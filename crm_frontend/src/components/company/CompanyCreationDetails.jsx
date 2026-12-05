@@ -1820,7 +1820,7 @@ export default function CompanyCreationDetails() {
         if (Array.isArray(data)) setOwnerOptions(data);
         else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Fetch Company Details
@@ -1984,7 +1984,15 @@ export default function CompanyCreationDetails() {
   };
 
   const handleBack = () => {
-    navigate('/companies');
+    if (
+      location.state?.fromInfo ||
+      sessionStorage.getItem('navigatingFromCompanyModal') === 'true' ||
+      sessionStorage.getItem('navigatingFromCustomerGroupModal') === 'true'
+    ) {
+      navigate(-1);
+    } else {
+      navigate('/companies');
+    }
   };
 
   // Save / Update Handler
@@ -2918,248 +2926,248 @@ export default function CompanyCreationDetails() {
               </div>
             </div>
 
-        {/* Right: Live Summary Sidebar (Accordion Style matching BOMDetail) */}
-        <aside className="pl-summary-column">
-          <div className="ls-panel">
-            <div className="ls-panel-head">
-              <div className="ls-panel-title-wrap">
-                <div className="ls-panel-icon">
-                  <Boxes size={13} />
-                </div>
-                <span className="ls-panel-heading">Live Summary</span>
-              </div>
-              <span className="ls-panel-id">{displayId}</span>
-            </div>
-
-            {/* Accordion 1: Quick Overview */}
-            <div className="ls-section">
-              <div
-                className="ls-row"
-                onClick={() => toggleSidebarSection("overview")}
-              >
-                <div className="ls-row-left">
-                  <div className="ls-row-icon">
-                    <Boxes size={12} />
+            {/* Right: Live Summary Sidebar (Accordion Style matching BOMDetail) */}
+            <aside className="pl-summary-column">
+              <div className="ls-panel">
+                <div className="ls-panel-head">
+                  <div className="ls-panel-title-wrap">
+                    <div className="ls-panel-icon">
+                      <Boxes size={13} />
+                    </div>
+                    <span className="ls-panel-heading">Live Summary</span>
                   </div>
-                  <span className="ls-row-label">Quick Overview</span>
+                  <span className="ls-panel-id">{displayId}</span>
                 </div>
-                <div className="ls-row-right">
-                  <span className="ls-row-preview">{isDirty ? "Not Saved" : "Saved"}</span>
-                  <svg
-                    className={`ls-chevron ${openSections.overview ? "open" : ""}`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
+
+                {/* Accordion 1: Quick Overview */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("overview")}
                   >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </div>
-              </div>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <Boxes size={12} />
+                      </div>
+                      <span className="ls-row-label">Quick Overview</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{isDirty ? "Not Saved" : "Saved"}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.overview ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
 
-              <div className={`ls-body ${openSections.overview ? "open" : ""}`}>
-                <div className="ls-body-inner">
-                  <div className="ls-kv">
-                    <span className="ls-k">Status</span>
-                    <span className="ls-v" style={{ color: isDirty ? "#f59e0b" : "#10b981", fontWeight: 700 }}>
-                      {isDirty ? "Not Saved" : "Saved"}
-                    </span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Company</span>
-                    <span className="ls-v">{formData.company_name || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Abbreviation</span>
-                    <span className="ls-v">{formData.abbr || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Country</span>
-                    <span className="ls-v">{formData.country || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Currency</span>
-                    <span className="ls-v">{formData.default_currency || "—"}</span>
+                  <div className={`ls-body ${openSections.overview ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Status</span>
+                        <span className="ls-v" style={{ color: isDirty ? "#f59e0b" : "#10b981", fontWeight: 700 }}>
+                          {isDirty ? "Not Saved" : "Saved"}
+                        </span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Company</span>
+                        <span className="ls-v">{formData.company_name || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Abbreviation</span>
+                        <span className="ls-v">{formData.abbr || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Country</span>
+                        <span className="ls-v">{formData.country || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Currency</span>
+                        <span className="ls-v">{formData.default_currency || "—"}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Accordion 2: Structure & Tax */}
-            <div className="ls-section">
-              <div
-                className="ls-row"
-                onClick={() => toggleSidebarSection("structure")}
-              >
-                <div className="ls-row-left">
-                  <div className="ls-row-icon">
-                    <Globe size={12} />
-                  </div>
-                  <span className="ls-row-label">Structure &amp; Tax</span>
-                </div>
-                <div className="ls-row-right">
-                  <span className="ls-row-preview">{formData.is_group ? "Group" : "Single"}</span>
-                  <svg
-                    className={`ls-chevron ${openSections.structure ? "open" : ""}`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
+                {/* Accordion 2: Structure & Tax */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("structure")}
                   >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </div>
-              </div>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <Globe size={12} />
+                      </div>
+                      <span className="ls-row-label">Structure &amp; Tax</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{formData.is_group ? "Group" : "Single"}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.structure ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
 
-              <div className={`ls-body ${openSections.structure ? "open" : ""}`}>
-                <div className="ls-body-inner">
-                  <div className="ls-kv">
-                    <span className="ls-k">Is Group</span>
-                    <span className="ls-v">{formData.is_group ? "Yes" : "No"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Parent Company</span>
-                    <span className="ls-v">{getParentCompanyName(formData.parent_company_id) || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Child Companies</span>
-                    <span className="ls-v">{childCompanies.length} companies</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Tax ID</span>
-                    <span className="ls-v">{formData.tax_id || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Established</span>
-                    <span className="ls-v">{formData.date_of_establishment ? new Date(formData.date_of_establishment).toLocaleDateString() : "—"}</span>
+                  <div className={`ls-body ${openSections.structure ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Is Group</span>
+                        <span className="ls-v">{formData.is_group ? "Yes" : "No"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Parent Company</span>
+                        <span className="ls-v">{getParentCompanyName(formData.parent_company_id) || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Child Companies</span>
+                        <span className="ls-v">{childCompanies.length} companies</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Tax ID</span>
+                        <span className="ls-v">{formData.tax_id || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Established</span>
+                        <span className="ls-v">{formData.date_of_establishment ? new Date(formData.date_of_establishment).toLocaleDateString() : "—"}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Accordion 3: Defaults & Distribution */}
-            <div className="ls-section">
-              <div
-                className="ls-row"
-                onClick={() => toggleSidebarSection("distribution")}
-              >
-                <div className="ls-row-left">
-                  <div className="ls-row-icon">
-                    <Layers size={12} />
-                  </div>
-                  <span className="ls-row-label">Defaults &amp; Settings</span>
-                </div>
-                <div className="ls-row-right">
-                  <span className="ls-row-preview">{formData.allow_lead_distribution ? "Distributed" : "Standard"}</span>
-                  <svg
-                    className={`ls-chevron ${openSections.distribution ? "open" : ""}`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
+                {/* Accordion 3: Defaults & Distribution */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("distribution")}
                   >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </div>
-              </div>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <Layers size={12} />
+                      </div>
+                      <span className="ls-row-label">Defaults &amp; Settings</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">{formData.allow_lead_distribution ? "Distributed" : "Standard"}</span>
+                      <svg
+                        className={`ls-chevron ${openSections.distribution ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
+                  </div>
 
-              <div className={`ls-body ${openSections.distribution ? "open" : ""}`}>
-                <div className="ls-body-inner">
-                  <div className="ls-kv">
-                    <span className="ls-k">Domain</span>
-                    <span className="ls-v">{formData.domain || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Holiday List</span>
-                    <span className="ls-v">{formData.default_holiday_list || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Letter Head</span>
-                    <span className="ls-v">{formData.default_letter_head || "—"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Lead Distribution</span>
-                    <span className="ls-v">{formData.allow_lead_distribution ? "Enabled" : "Disabled"}</span>
-                  </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Distribution Type</span>
-                    <span className="ls-v">{formData.lead_distribution_type || "—"}</span>
+                  <div className={`ls-body ${openSections.distribution ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Domain</span>
+                        <span className="ls-v">{formData.domain || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Holiday List</span>
+                        <span className="ls-v">{formData.default_holiday_list || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Letter Head</span>
+                        <span className="ls-v">{formData.default_letter_head || "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Lead Distribution</span>
+                        <span className="ls-v">{formData.allow_lead_distribution ? "Enabled" : "Disabled"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Distribution Type</span>
+                        <span className="ls-v">{formData.lead_distribution_type || "—"}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Accordion 4: Audit & Lifecycle */}
-            <div className="ls-section">
-              <div
-                className="ls-row"
-                onClick={() => toggleSidebarSection("audit")}
-              >
-                <div className="ls-row-left">
-                  <div className="ls-row-icon">
-                    <Clock size={12} />
-                  </div>
-                  <span className="ls-row-label">Audit &amp; Lifecycle</span>
-                </div>
-                <div className="ls-row-right">
-                  <span className="ls-row-preview">Active</span>
-                  <svg
-                    className={`ls-chevron ${openSections.audit ? "open" : ""}`}
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
+                {/* Accordion 4: Audit & Lifecycle */}
+                <div className="ls-section">
+                  <div
+                    className="ls-row"
+                    onClick={() => toggleSidebarSection("audit")}
                   >
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </div>
-              </div>
-
-              <div className={`ls-body ${openSections.audit ? "open" : ""}`}>
-                <div className="ls-body-inner">
-                  <div className="ls-kv">
-                    <span className="ls-k">Created At</span>
-                    <span className="ls-v">{company.created_at ? new Date(company.created_at).toLocaleDateString() : "—"}</span>
+                    <div className="ls-row-left">
+                      <div className="ls-row-icon">
+                        <Clock size={12} />
+                      </div>
+                      <span className="ls-row-label">Audit &amp; Lifecycle</span>
+                    </div>
+                    <div className="ls-row-right">
+                      <span className="ls-row-preview">Active</span>
+                      <svg
+                        className={`ls-chevron ${openSections.audit ? "open" : ""}`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </div>
                   </div>
-                  <div className="ls-kv">
-                    <span className="ls-k">Last Updated</span>
-                    <span className="ls-v">{company.updated_at ? new Date(company.updated_at).toLocaleDateString() : (company.created_at ? new Date(company.created_at).toLocaleDateString() : "—")}</span>
+
+                  <div className={`ls-body ${openSections.audit ? "open" : ""}`}>
+                    <div className="ls-body-inner">
+                      <div className="ls-kv">
+                        <span className="ls-k">Created At</span>
+                        <span className="ls-v">{company.created_at ? new Date(company.created_at).toLocaleDateString() : "—"}</span>
+                      </div>
+                      <div className="ls-kv">
+                        <span className="ls-k">Last Updated</span>
+                        <span className="ls-v">{company.updated_at ? new Date(company.updated_at).toLocaleDateString() : (company.created_at ? new Date(company.created_at).toLocaleDateString() : "—")}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Record Actions (Matching BOMDetail Exactly) */}
+                <div className="ls-record-wrap">
+                  <div className="ls-record-head">
+                    <div className="ls-panel-icon">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                    </div>
+                    <span className="ls-record-heading">Record Actions</span>
+                  </div>
+                  <div className="ls-record-body">
+                    <RecordSidebar
+                      doctype="companies"
+                      docId={id}
+                      assignedTo={assignedTo || ""}
+                      onAssignedTo={(email) => setAssignedTo(email)}
+                      ownerOptions={ownerOptions}
+                      tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
+                      onTagsChange={(newTags) => {
+                        setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
+                      }}
+                    />
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Record Actions (Matching BOMDetail Exactly) */}
-            <div className="ls-record-wrap">
-              <div className="ls-record-head">
-                <div className="ls-panel-icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                </div>
-                <span className="ls-record-heading">Record Actions</span>
-              </div>
-              <div className="ls-record-body">
-                <RecordSidebar
-                  doctype="companies"
-                  docId={id}
-                  assignedTo={assignedTo || ""}
-                  onAssignedTo={(email) => setAssignedTo(email)}
-                  ownerOptions={ownerOptions}
-                  tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
-                  onTagsChange={(newTags) => {
-                    setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
-                  }}
-                />
-              </div>
-            </div>
+            </aside>
           </div>
-        </aside>
-      </div>
-    </div>
+        </div>
 
         {/* Submodal: Add Child Company */}
         {isAddChildModalOpen && (
@@ -3251,7 +3259,7 @@ export default function CompanyCreationDetails() {
             onClose={() => setActiveAdvSearch(false)}
           />
         )}
-</div>
+      </div>
     </>
   );
 }

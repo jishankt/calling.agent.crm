@@ -575,6 +575,14 @@ def mark_quotation_lost(quotation_id: int, payload: LostReasonPayload, db: Sessi
         lead = db.query(models.Lead).filter(models.Lead.id == quotation.customer).first()
         if lead:
             lead.status = "Lost Quotation"
+
+    # Sync status back to Opportunity if applicable
+    opp_id = quotation.opportunity or (quotation.customer if quotation.quotation_to == "Opportunity" else None)
+    if opp_id:
+        opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+        if opp:
+            opp.status = "Lost"
+            opp.sales_stage = "Closed Lost"
             
     db.commit()
     return {"message": "Quotation marked as Lost", "quotation_id": quotation.id, "status": "Lost"}
@@ -606,6 +614,15 @@ def reopen_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
         lead = db.query(models.Lead).filter(models.Lead.id == quotation.customer).first()
         if lead:
             lead.status = "Quotation"
+
+    # Sync status back to Opportunity if applicable
+    opp_id = quotation.opportunity or (quotation.customer if quotation.quotation_to == "Opportunity" else None)
+    if opp_id:
+        opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_id).first()
+        if opp:
+            opp.status = "Quotation"
+            if opp.sales_stage == "Closed Lost":
+                opp.sales_stage = "Qualification"
             
     db.commit()
     return {"message": "Quotation reopened successfully", "quotation_id": quotation.id, "status": "Submitted"}

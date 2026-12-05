@@ -1177,10 +1177,39 @@ def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_
 
 
 
+DEFAULT_INDUSTRIES = [
+    "Retail & Wholesale",
+    "Studio & Store",
+    "Construction",
+    "Service",
+    "Manufacturing",
+    "Consumer Products",
+    "Advertising",
+    "Food, Beverage & Tobacco",
+    "Energy",
+    "Technology",
+    "Entertainment & Leisure",
+    "Accounting",
+    "Transportation",
+    "Real Estate",
+    "Education",
+    "Consulting",
+    "Apparel & Accessories",
+    "Electronics",
+]
+
 @router.get("/api/industries", response_model=List[schemas.IndustryResponse])
 def get_industries(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "Industry", "read")
-    # Permission verified above
+    existing = {row.industry_name.strip().lower() for row in db.query(models.Industry).all() if row.industry_name}
+    missing = [name for name in DEFAULT_INDUSTRIES if name.lower() not in existing]
+    if missing:
+        try:
+            for name in missing:
+                db.add(models.Industry(industry_name=name))
+            db.commit()
+        except Exception:
+            db.rollback()
     return db.query(models.Industry).all()
 
 

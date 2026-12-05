@@ -1704,6 +1704,110 @@ function CustomerSwitch({
   );
 }
 
+function CustomerCountryCodeDropdown({ options = [], value, onChange, disabled = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredOptions = options.filter(opt =>
+    opt && opt.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div ref={dropdownRef} style={{ position: "relative", width: "76px", height: "32px", flexShrink: 0 }}>
+      <div
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        style={{
+          height: "32px",
+          padding: "0 8px",
+          border: "1px solid var(--clp-input-border)",
+          borderRight: "none",
+          borderRadius: "6px 0 0 6px",
+          background: disabled ? "var(--clp-card-subtle)" : "var(--clp-input-bg)",
+          color: "var(--clp-text-primary)",
+          fontSize: "12.5px",
+          fontWeight: 600,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "4px",
+          cursor: disabled ? "not-allowed" : "pointer",
+          userSelect: "none",
+          boxSizing: "border-box"
+        }}
+      >
+        <span>{value || "+91"}</span>
+        <ChevronDown size={12} style={{ color: "var(--clp-text-muted)", flexShrink: 0 }} />
+      </div>
+      {isOpen && !disabled && (
+        <div
+          style={{
+            position: "absolute",
+            top: "calc(100% + 4px)",
+            left: 0,
+            width: "140px",
+            background: "var(--clp-card-bg)",
+            border: "1px solid var(--clp-border)",
+            borderRadius: "8px",
+            boxShadow: "var(--clp-card-elevated-shadow)",
+            zIndex: 120,
+            padding: "6px",
+            maxHeight: "220px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px"
+          }}
+        >
+          <input
+            type="text"
+            placeholder="Search code..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            className="clp-input"
+            style={{ height: "28px", fontSize: "12px", padding: "0 8px" }}
+          />
+          <div style={{ overflowY: "auto", maxHeight: "170px" }}>
+            {filteredOptions.length > 0 ? filteredOptions.map(code => (
+              <div
+                key={code}
+                onClick={() => {
+                  onChange(code);
+                  setIsOpen(false);
+                  setSearchTerm("");
+                }}
+                style={{
+                  padding: "6px 8px",
+                  fontSize: "12.5px",
+                  borderRadius: "5px",
+                  cursor: "pointer",
+                  color: "var(--clp-text-primary)"
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-hover)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+              >
+                {code}
+              </div>
+            )) : (
+              <div style={{ padding: "8px", fontSize: "11px", color: "var(--clp-text-muted)" }}>No match</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 import { getTaxRuleForCountry, validateTaxRegistrationNo } from "../../utils/taxRules";
 
 export default function CustomerModal({ isOpen = true, onClose, onSuccess, initialData, editingCustomer, isPage = false }) {
@@ -1805,6 +1909,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     getSectionProperty
   } = customerCustom;
 
+  const getSafeSectionGridProps = (secKey, defaultCols, fields) => {
+    if (customerCustom && typeof customerCustom.getSectionGridProps === 'function') {
+      const res = customerCustom.getSectionGridProps(secKey, defaultCols, fields);
+      if (res && Array.isArray(res.columnBuckets) && res.columnBuckets.some(b => b.length > 0)) {
+        return res;
+      }
+    }
+    const mid = Math.ceil(fields.length / 2);
+    return { numCols: defaultCols, columnBuckets: [fields.slice(0, mid), fields.slice(mid)] };
+  };
+
   const customSections = getCustomSections();
   const renderCustomFieldsForSection = (secKey, secLabel = null) => {
     let fields = [];
@@ -1858,17 +1973,20 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   ], []);
 
   const STEP_CONFIG = useMemo(() => {
+    const LEGACY_DEFAULT_TABS = new Set(['basic details', 'contact & address', 'financial & tax', 'additional']);
     if (customerCustom && typeof customerCustom.getDynamicStepConfig === 'function') {
       const dynamicSteps = customerCustom.getDynamicStepConfig(BASE_STEPS, { includeReview: false });
       if (dynamicSteps && dynamicSteps.length > 0) {
-        return dynamicSteps.map((s, idx) => ({
-          id: s.id || s.key,
-          key: s.key || s.id,
-          label: s.label || s.title,
-          number: idx + 1,
-          num: String(idx + 1).padStart(2, '0'),
-          is_custom: s.is_custom || false
-        }));
+        return dynamicSteps
+          .filter(s => !LEGACY_DEFAULT_TABS.has(String(s.label || s.title || '').trim().toLowerCase()))
+          .map((s, idx) => ({
+            id: s.id || s.key,
+            key: s.key || s.id,
+            label: s.label || s.title,
+            number: idx + 1,
+            num: String(idx + 1).padStart(2, '0'),
+            is_custom: s.is_custom || false
+          }));
       }
     }
     return BASE_STEPS.filter(s => !customerCustom?.isSectionHidden(s.id) && !customerCustom?.isSectionHidden(s.label)).map((s, idx) => ({
@@ -1906,6 +2024,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
   // URL Helper Functions
   const openSubModal = (modalName) => {
+    saveModalState();
     const newParams = new URLSearchParams(searchParams);
     newParams.set('modal', modalName);
     setSearchParams(newParams);
@@ -1950,6 +2069,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const [salutationsData, setSalutationsData] = useState([]);
   const [gendersData, setGendersData] = useState([]);
   const [countriesData, setCountriesData] = useState([]);
+  const [countryCodes, setCountryCodes] = useState(["+91", "+1", "+44", "+971", "+61", "+65", "+49"]);
   const [currenciesData, setCurrenciesData] = useState([]);
   const [sourcesData, setSourcesData] = useState([]);
   const [campaignsData, setCampaignsData] = useState([]);
@@ -2002,6 +2122,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     loyalty_tier: "",
     primary_contact_id: null,
     primary_contact_name: "",
+    country_code: initState.country_code || initState.primary_contact_code || "",
     primary_contact_number: initState.primary_contact_number || "",
     primary_address_id: initState.primary_address_id || null,
     primary_address_text: initState.primary_address_text || "",
@@ -2041,6 +2162,15 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       setFormData(prev => ({ ...prev, currency: companyCurrency }));
     }
   }, [companyCurrency]);
+
+  useEffect(() => {
+    if (formData.primary_address_country && countriesData.length > 0) {
+      const sel = countriesData.find(c => c.country_name === formData.primary_address_country);
+      if (sel?.phone_code && !formData.country_code) {
+        handleChange("country_code", sel.phone_code);
+      }
+    }
+  }, [formData.primary_address_country, countriesData]);
 
   // Dropdown Options
   const [meta, setMeta] = useState({
@@ -2164,26 +2294,16 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   const fetchLinkedAddresses = async (token) => {
     setLoadingAddresses(true);
     try {
-      // If you are editing a customer, you likely have the customer code/name
-      // Let's assume you have a way to know the 'customer_code' 
-      // If you are creating a NEW customer, you might just want to see ALL addresses 
-      // or address templates available for selection.
-
-      // For now, try fetching with no filters to get all available addresses:
       const response = await fetch(`${API_BASE_URL}/addresses/`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (response.ok) {
         const data = await response.json();
-        // Debug: see exactly what you get
         console.log("DEBUG: Addresses data received:", data);
 
-        // If your API returns just the list, use data.
-        // If it returns a paginated structure { data: [...] }, use data.data
         let addresses = Array.isArray(data) ? data : (data.data || []);
 
-        // Use initState instead of initialData to ensure location.state is merged
         if (initState?.addresses?.length) {
           const existingIds = new Set(addresses.map(a => a.id));
           const newAddresses = initState.addresses.filter(a => !existingIds.has(a.id));
@@ -2213,8 +2333,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     }
     return ["Standard", "Wholesale", "Retail", "Premium", "Export"];
   };
-
-
 
   const fetchPaymentTermsTemplates = async (token) => {
     try {
@@ -2266,14 +2384,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
   const fetchGenders = async (token) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/genders/details`, { // Use the 'details' endpoint
+      const response = await fetch(`${API_BASE_URL}/genders/details`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
-        // Store the full objects
         setGendersData(data);
-        // Create the map
         const idMap = {};
         data.forEach(g => { idMap[g.name] = g.id; });
         setGenderIdMap(idMap);
@@ -2293,6 +2409,8 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       if (response.ok) {
         const data = await response.json();
         setCountriesData(data);
+        const codes = Array.from(new Set(data.map(c => c.phone_code).filter(Boolean)));
+        if (codes.length > 0) setCountryCodes(codes);
         return data.map(c => c.country_name);
       }
     } catch (err) {
@@ -2702,6 +2820,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   };
 
   useEffect(() => {
+    let clearTimer = null;
     if (isOpen) {
       const token = localStorage.getItem('access_token');
       const navigatingBack = sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
@@ -2714,25 +2833,29 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           // NEW LOGIC: Check if CreateContact passed a new ID back to us
           const newContactId = sessionStorage.getItem('newlyCreatedContactId');
           if (newContactId) {
-            parsedData.primary_contact_id = parseInt(newContactId, 10);
-            sessionStorage.removeItem('newlyCreatedContactId'); // Clean up
+            parsedData.primary_contact_id = isNaN(Number(newContactId)) ? newContactId : Number(newContactId);
           }
 
           const newSalesPerson = sessionStorage.getItem('newlyCreatedSalesPerson');
           if (newSalesPerson) {
             parsedData.sales_person = newSalesPerson;
-            sessionStorage.removeItem('newlyCreatedSalesPerson');
           }
 
           setFormData(parsedData);
           const savedStep = sessionStorage.getItem('customerModalActiveStep');
           if (savedStep) {
             setActiveStep(savedStep);
-            sessionStorage.removeItem('customerModalActiveStep');
           }
           fetchMeta();
-          sessionStorage.removeItem('navigatingFromCustomerModal');
-          sessionStorage.removeItem('customerModalFormData');
+          if (!searchParams.get('modal')) {
+            clearTimer = setTimeout(() => {
+              sessionStorage.removeItem('newlyCreatedContactId');
+              sessionStorage.removeItem('newlyCreatedSalesPerson');
+              sessionStorage.removeItem('customerModalActiveStep');
+              sessionStorage.removeItem('navigatingFromCustomerModal');
+              sessionStorage.removeItem('customerModalFormData');
+            }, 500);
+          }
           // Leave 'customerModalIsOpen' alone so the modal stays open!
         } catch (err) {
           console.error("Error restoring form data:", err);
@@ -2750,6 +2873,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       fetchLinkedContacts(token);
       fetchLinkedAddresses(token);
     }
+    return () => {
+      if (clearTimer) clearTimeout(clearTimer);
+    };
   }, [isOpen, editingCustomer]);
 
   // Clear modal session storage on page refresh or tab close
@@ -3043,7 +3169,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       const taxValidation = validateTaxRegistrationNo(formData.tax_registration_no, activeCountry);
       if (!taxValidation.isValid) {
         setError(taxValidation.error);
-        setActiveSection(2); // Jump to Tax & Legal section tab
+        setActiveStep('sec-4');
         return;
       }
     }
@@ -3056,12 +3182,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         return;
       }
     }
-
-
-
-
-
-
 
     setSaving(true);
     setError("");
@@ -3147,15 +3267,20 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
         alert(editingCustomer ? "Customer updated successfully" : "Customer created successfully");
 
+        const returnUrl = location.state?.returnUrl || sessionStorage.getItem('customerReturnUrl');
+        if (returnUrl) {
+          sessionStorage.removeItem('customerReturnUrl');
+          const returnState = location.state?.returnState || {};
+          navigate(returnUrl, { replace: true, state: { ...returnState, newCustomer: resData.customer_name || resData.name, newCustomerId: resData.id } });
+          return;
+        }
+
         if (typeof onSuccess === 'function') {
           onSuccess(resData);
           return;
         }
 
-        if (location.state?.returnUrl) {
-          const returnState = location.state.returnState || {};
-          navigate(location.state.returnUrl, { replace: true, state: { ...returnState, newCustomer: resData.customer_name || resData.name, newCustomerId: resData.id } });
-        } else if (typeof onClose === 'function') {
+        if (typeof onClose === 'function') {
           handleMainClose();
         } else {
           // If used as a full page, redirect to the newly created customer's detail screen
@@ -3197,7 +3322,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   .add-form-title {
     font-size: 14px;
     font-weight: 700;
-    color: #099268;
+    color: var(--clp-primary, #2563EB);
     margin-bottom: 16px;
     font-family: 'Sora', sans-serif;
   }
@@ -3223,11 +3348,11 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     font-family: 'DM Sans', sans-serif;
   }
   .add-form-btn-primary {
-    background: #099268;
+    background: var(--clp-primary, #2563EB);
     color: white;
   }
   .add-form-btn-primary:hover {
-    background: #087f5b;
+    background: var(--clp-primary-hover, #1D4ED8);
     transform: translateY(-1px);
   }
   .add-form-btn-secondary {
@@ -3245,9 +3370,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     }
   }
 `;
-
-
-
 
   // Hoisted standard field definitions across all steps for unified cross-section customisation
   const standardOrgFields = [
@@ -3289,7 +3411,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomFormField
           fieldname="customer_type"
           section="sec-1"
-          customization={customerCustom}
+          customization={{ ...customerCustom, isFieldRequired: () => true }}
           label="Customer Type"
           required={true}
           className="clp-form-group customer-group"
@@ -3318,7 +3440,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomFormField
           fieldname="customer_group"
           section="sec-1"
-          customization={customerCustom}
+          customization={{ ...customerCustom, isFieldRequired: () => true }}
           label="Customer Group"
           required={true}
           className="clp-form-group customer-group"
@@ -3357,7 +3479,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomFormField
           fieldname="territory"
           section="sec-1"
-          customization={customerCustom}
+          customization={{ ...customerCustom, isFieldRequired: () => true }}
           label="Territory"
           required={true}
           className="clp-form-group customer-group"
@@ -3415,7 +3537,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     }
   ];
 
-
   const addressFields = [
     {
       fieldname: "customer_primary_address",
@@ -3450,6 +3571,10 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 handleChange("primary_address_text", `${address.address_line1 || address.building_name || ''} ${address.address_line2 || address.street || ''}`);
                 if (address.country) {
                   handleChange("primary_address_country", address.country);
+                  const sel = countriesData.find(c => c.country_name === address.country);
+                  if (sel?.phone_code) {
+                    handleChange("country_code", sel.phone_code);
+                  }
                 }
               }
             }}
@@ -3517,10 +3642,18 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             name="primary_address_country"
             options={meta.countries}
             value={formData.primary_address_country || ""}
-            onChange={(val) => handleChange("primary_address_country", val)}
+            onChange={(val) => {
+              handleChange("primary_address_country", val);
+              if (val && countriesData.length > 0) {
+                const sel = countriesData.find(c => c.country_name === val);
+                if (sel?.phone_code) {
+                  handleChange("country_code", sel.phone_code);
+                }
+              }
+            }}
             placeholder="Select country..."
             entityName="Country"
-            onCreateNew={() => openSubModal('new-country')}
+            showCreateNew={false}
             canNavigate={true}
             onNavigateToDetail={() => {
               if (formData.primary_address_country && countriesData.length > 0) {
@@ -3538,7 +3671,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       )
     }
   ];
-
 
   const contactFields = [
     {
@@ -3562,7 +3694,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             )}
             value={formData.primary_contact_id ?
               (() => {
-                const c = linkedContactsData.find(c => c.id === formData.primary_contact_id);
+                const c = linkedContactsData.find(c => String(c.id) === String(formData.primary_contact_id));
                 return c ? `${c.first_name} ${c.last_name || ''} - ${c.email_id || c.mobile_no || ''}` : "";
               })() : ""}
             onChange={(val) => {
@@ -3616,16 +3748,25 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           className="clp-form-group customer-group"
           labelClassName="clp-label customer-label"
         >
-          <input
-            type="text"
-            name="primary_contact_number"
-            className="clp-input customer-input"
-            value={formData.primary_contact_number || ""}
-            onChange={e => handleChange("primary_contact_number", e.target.value)}
-            placeholder={getFieldProperty("primary_contact_number").placeholder || "Enter contact number..."}
-            disabled={isFieldReadOnly("primary_contact_number")}
-            readOnly={isFieldReadOnly("primary_contact_number")}
-          />
+          <div style={{ display: "flex", width: "100%", alignItems: "center" }}>
+            <CustomerCountryCodeDropdown
+              options={countryCodes}
+              value={formData.country_code}
+              onChange={(code) => handleChange("country_code", code)}
+              disabled={isFieldReadOnly("primary_contact_number")}
+            />
+            <input
+              type="text"
+              name="primary_contact_number"
+              className="clp-input customer-input"
+              style={{ borderRadius: "0 6px 6px 0" }}
+              value={formData.primary_contact_number || ""}
+              onChange={e => handleChange("primary_contact_number", e.target.value)}
+              placeholder={getFieldProperty("primary_contact_number").placeholder || "Enter contact number..."}
+              disabled={isFieldReadOnly("primary_contact_number")}
+              readOnly={isFieldReadOnly("primary_contact_number")}
+            />
+          </div>
         </CustomFormField>
       )
     },
@@ -3708,7 +3849,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       )
     }
   ];
-
 
   const standardTaxFields = [
     {
@@ -3918,7 +4058,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     }
   ];
 
-
   const standardFinancialFields = [
     {
       fieldname: "currency",
@@ -4071,6 +4210,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             type="number"
             name="credit_limit"
             className="clp-input customer-input"
+            style={{ textAlign: "right" }}
             value={formData.credit_limit}
             onChange={e => handleChange("credit_limit", e.target.value)}
             placeholder={getFieldProperty("credit_limit").placeholder || "0.00"}
@@ -4081,7 +4221,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       )
     }
   ];
-
 
   const standardCrmFields = [
     {
@@ -4290,6 +4429,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             type="number"
             name="annual_revenue"
             className="clp-input customer-input"
+            style={{ textAlign: "right" }}
             value={formData.annual_revenue}
             onChange={e => handleChange("annual_revenue", e.target.value)}
             placeholder={getFieldProperty("annual_revenue").placeholder || "Annual revenue"}
@@ -4327,7 +4467,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       )
     }
   ];
-
 
   const standardInternalControlFields = [
     {
@@ -4451,7 +4590,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       )
     }
   ];
-
 
   const allCustomerStandardFields = [
     ...standardOrgFields,
@@ -4635,11 +4773,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                // hoisted standard fields
-
-                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? customerCustom.getSectionGridProps('sec-1', 2, standardOrgFields)
-                  : { numCols: 2, columnBuckets: [standardOrgFields.slice(0, 3), standardOrgFields.slice(3)] };
+                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-1', 2, standardOrgFields);
 
                 return (
                   <div
@@ -4706,17 +4840,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {(() => {
-                // hoisted standard fields
+                const addrGrid = getSafeSectionGridProps('sec-2-addr', 2, addressFields);
 
-                // hoisted standard fields
-
-                const addrGrid = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? (customerCustom.getSectionGridProps('sec-2-addr', 2, addressFields) || customerCustom.getSectionGridProps('address', 2, addressFields))
-                  : { numCols: 2, columnBuckets: [addressFields.slice(0, 2), addressFields.slice(2)] };
-
-                const contactGrid = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? (customerCustom.getSectionGridProps('sec-2-contact', 2, contactFields) || customerCustom.getSectionGridProps('contact', 2, contactFields))
-                  : { numCols: 2, columnBuckets: [contactFields.slice(0, 2), contactFields.slice(2)] };
+                const contactGrid = getSafeSectionGridProps('sec-2-contact', 2, contactFields);
 
                 const addrCols = addrGrid?.numCols || 2;
                 const contactCols = contactGrid?.numCols || 2;
@@ -4907,11 +5033,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                // hoisted standard fields
-
-                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? customerCustom.getSectionGridProps('sec-4', 2, standardTaxFields)
-                  : { numCols: 2, columnBuckets: [standardTaxFields.slice(0, 3), standardTaxFields.slice(3)] };
+                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-4', 2, standardTaxFields);
 
                 return (
                   <div
@@ -4996,11 +5118,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                // hoisted standard fields
-
-                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? customerCustom.getSectionGridProps('sec-5', 2, standardFinancialFields)
-                  : { numCols: 2, columnBuckets: [standardFinancialFields.slice(0, 2), standardFinancialFields.slice(2)] };
+                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-5', 2, standardFinancialFields);
 
                 return (
                   <div
@@ -5096,17 +5214,21 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                                   <input className="customer-input" style={{ height: 36 }} placeholder="SWIFT"
                                     value={editingBank.swift_code || ''}
                                     onChange={e => setEditingBank({ ...editingBank, swift_code: e.target.value })} />
-                                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                                    <input type="checkbox" checked={editingBank.is_primary_account || false}
-                                      onChange={e => setEditingBank({ ...editingBank, is_primary_account: e.target.checked })} />
-                                    Primary
-                                  </label>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                                    <span style={{ fontWeight: 600 }}>Primary:</span>
+                                    <CustomerSwitch
+                                      checked={editingBank.is_primary_account || false}
+                                      onChange={val => setEditingBank({ ...editingBank, is_primary_account: val })}
+                                      activeText="Yes"
+                                      inactiveText="No"
+                                    />
+                                  </div>
                                 </div>
                               </td>
                               <td>
                                 <div className="child-table-actions">
                                   <button className="child-btn" style={{ color: '#099268' }}
-                                    onClick={() => handleUpdateBank(idx)}>✕</button>
+                                    onClick={() => handleUpdateBank(idx)}>✓</button>
                                   <button className="child-btn child-btn-delete"
                                     onClick={() => { setEditingBankIndex(null); setEditingBank(null); }}>✕</button>
                                 </div>
@@ -5118,7 +5240,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                               <td>{bank.account_name}</td>
                               <td>{bank.account_number}</td>
                               <td>{bank.iban || '—'}</td>
-                              <td>{bank.is_primary_account ? '?' : ''}</td>
+                              <td>{bank.is_primary_account ? '✓' : ''}</td>
                               <td>
                                 <div className="child-table-actions">
                                   <button className="child-btn" title="Edit"
@@ -5189,15 +5311,14 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                         {meta.currencies?.map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
                     </div>
-                    <div className="customer-checkbox-group">
-                      <label className="customer-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={newBankAccount.is_primary_account}
-                          onChange={e => setNewBankAccount({ ...newBankAccount, is_primary_account: e.target.checked })}
-                        />
-                        <span>Primary Account</span>
-                      </label>
+                    <div className="clp-form-group customer-group" style={{ marginBottom: 12 }}>
+                      <label className="clp-label customer-label">Primary Account</label>
+                      <CustomerSwitch
+                        checked={newBankAccount.is_primary_account}
+                        onChange={val => setNewBankAccount({ ...newBankAccount, is_primary_account: val })}
+                        activeText="Yes"
+                        inactiveText="No"
+                      />
                     </div>
                     <div className="add-form-actions">
                       <button className="add-form-btn add-form-btn-secondary" onClick={() => setShowAddBankAccount(false)}>
@@ -5243,11 +5364,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                // hoisted standard fields
-
-                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? customerCustom.getSectionGridProps('sec-6', 2, standardCrmFields)
-                  : { numCols: 2, columnBuckets: [standardCrmFields.slice(0, 4), standardCrmFields.slice(4)] };
+                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-6', 2, standardCrmFields);
 
                 return (
                   <div
@@ -5396,7 +5513,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                           <td>
                             <div className="child-table-actions">
                               <button className="child-btn" style={{ color: '#099268' }}
-                                onClick={() => handleUpdateDoc(idx)}>✕</button>
+                                onClick={() => handleUpdateDoc(idx)}>✓</button>
                               <button className="child-btn child-btn-delete"
                                 onClick={() => { setEditingDocIndex(null); setEditingDoc(null); }}>✕</button>
                             </div>
@@ -5798,8 +5915,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             );
           })}
 
-
-
           {/* Section 8: Internal Controls */}
           <div
             data-section="sec-8"
@@ -5842,11 +5957,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                // hoisted standard fields
-
-                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
-                  ? customerCustom.getSectionGridProps('sec-8', 2, standardInternalControlFields)
-                  : { numCols: 2, columnBuckets: [standardInternalControlFields.slice(0, 3), standardInternalControlFields.slice(3)] };
+                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-8', 2, standardInternalControlFields);
 
                 return (
                   <div
@@ -5904,7 +6015,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           </div>
         </div>
       </main>
-
     </div>
   );
 
@@ -5961,15 +6071,10 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           isOpen={true}
           onClose={closeSubModal}
           onSubmit={async (newCampaign) => {
-            // 1. Refresh your campaign list
             await refreshCampaigns();
-
-            // 2. Update the form data with the new campaign name
             if (newCampaign?.campaign_name) {
               handleChange("campaign", newCampaign.campaign_name);
             }
-
-            // 3. Close the sub-modal
             closeSubModal();
           }}
         />
@@ -6049,43 +6154,28 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       )}
 
       {activeSubModal === 'new-address' && (
-        <div className="sub-modal-overlay" onClick={closeSubModal}>
-          <div onClick={e => e.stopPropagation()} style={{ width: "90vw", maxWidth: 800 }}>
-            <AddressModal
-              isOpen={true}
-              onClose={closeSubModal}
-              // Notice we are using onSubmit here, matching AddressModal's props!
-              onSubmit={async (newAddressData) => {
-                const token = localStorage.getItem('access_token');
+        <AddressModal
+          isOpen={true}
+          onClose={closeSubModal}
+          onSubmit={async (newAddressData) => {
+            const token = localStorage.getItem('access_token');
+            const addressId = newAddressData?.id || newAddressData?.address_id || newAddressData?.name;
 
-                // 1. Extract ID (fallback to address_id or name depending on your API)
-                const addressId = newAddressData?.id || newAddressData?.address_id || newAddressData?.name;
+            if (newAddressData && addressId) {
+              setLinkedAddressesData(prev => {
+                const exists = prev.find(a => a.id === addressId);
+                return exists ? prev : [...prev, { ...newAddressData, id: addressId }];
+              });
+              handleChange("primary_address_id", addressId);
+              const displayText = `${newAddressData.address_type || 'Billing'}: ${newAddressData.address_line1 || newAddressData.building_name || ''} ${newAddressData.address_line2 || newAddressData.street || ''}, ${newAddressData.city || ''}`;
+              handleChange("primary_address_text", displayText);
+            }
 
-                if (newAddressData && addressId) {
-                  // 2. Inject into local array instantly
-                  setLinkedAddressesData(prev => {
-                    const exists = prev.find(a => a.id === addressId);
-                    return exists ? prev : [...prev, { ...newAddressData, id: addressId }];
-                  });
-
-                  // 3. Auto-select in the main form
-                  handleChange("primary_address_id", addressId);
-
-                  // Format the display text carefully to match the dropdown mapping
-                  const displayText = `${newAddressData.address_type || 'Billing'}: ${newAddressData.address_line1 || newAddressData.building_name || ''} ${newAddressData.address_line2 || newAddressData.street || ''}, ${newAddressData.city || ''}`;
-                  handleChange("primary_address_text", displayText);
-                }
-
-                // 4. Close the modal and silently refresh backend list
-                closeSubModal();
-                await fetchLinkedAddresses(token);
-              }}
-            />
-          </div>
-        </div>
+            closeSubModal();
+            await fetchLinkedAddresses(token);
+          }}
+        />
       )}
-
-
 
       {activeSubModal === 'new-customer-group' && (
         <CustomerGroupModal
@@ -6178,7 +6268,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           }
           onSelect={(val) => {
             if (activeAdvSearch === "contact") {
-              // Find the contact by name and set its ID
               const contact = linkedContactsData.find(c =>
                 `${c.first_name} ${c.last_name || ''}` === val.split(' - ')[0]
               );
@@ -6187,7 +6276,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
                 handleChange("primary_contact_name", `${contact.first_name} ${contact.last_name || ''}`);
               }
             } else if (activeAdvSearch === "address") {
-              // Find the address by description and set its ID
               const address = linkedAddressesData.find(a =>
                 `${a.address_type}: ${a.address_line1 || a.building_name || ''}` === val.split(',')[0]
               );
@@ -6205,7 +6293,3 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     </>
   );
 }
-
-
-
-

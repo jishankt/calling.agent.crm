@@ -2848,10 +2848,18 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
   const DEFAULT_STATES = [];
 
-  const [genderOptions, setGenderOptions] = useState([]);
+  const DEFAULT_GENDERS = ["Male", "Female", "Other", "Prefer not to say"];
+  const [genderOptions, setGenderOptions] = useState(DEFAULT_GENDERS);
   const [salutationOptions, setSalutationOptions] = useState([]);
   const [sourceOptions, setSourceOptions] = useState([]);
-  const [industryOptions, setIndustryOptions] = useState([]);
+  const DEFAULT_INDUSTRIES = [
+    "Retail & Wholesale", "Studio & Store", "Construction", "Service",
+    "Manufacturing", "Consumer Products", "Advertising", "Food, Beverage & Tobacco",
+    "Energy", "Technology", "Entertainment & Leisure", "Accounting",
+    "Transportation", "Real Estate", "Education", "Consulting",
+    "Apparel & Accessories", "Electronics"
+  ];
+  const [industryOptions, setIndustryOptions] = useState(DEFAULT_INDUSTRIES);
   const [territoryOptions, setTerritoryOptions] = useState([]);
   const [campaignOptions, setCampaignOptions] = useState([]);
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
@@ -3114,7 +3122,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data.map(i => (typeof i === "string" ? i : i.industry_name || i.name || i.industry)).filter(Boolean) : [];
-        if (list.length > 0) setIndustryOptions(list);
+        if (list.length > 0) {
+          setIndustryOptions(Array.from(new Set([...DEFAULT_INDUSTRIES, ...list])));
+        }
       }
     } catch (err) {
       console.error("Failed to fetch industries:", err);
@@ -3165,7 +3175,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         const data = await res.json();
         const list = Array.isArray(data) ? data.map(g => (typeof g === "string" ? g : g.name || g.gender || g.gender_name)).filter(Boolean) : [];
         if (list.length > 0) {
-          setGenderOptions(list);
+          setGenderOptions(Array.from(new Set([...DEFAULT_GENDERS, ...list])));
         }
       }
     } catch (err) {
@@ -3389,8 +3399,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       scrollToSection("main_info");
       return;
     }
-    const orgProp = leadCustom.getFieldProperty("organization_name", { required: true });
-    if (!orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
+    const isIndividual = formData.leadCategory === "Individual";
+    const orgProp = leadCustom.getFieldProperty("organization_name", { required: !isIndividual });
+    if (!isIndividual && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
       setError("Organization Name is required in Organization section.");
       scrollToSection("organization");
       return;
@@ -3433,7 +3444,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         whatsapp_code: formData.whatsappCode,
         primary_contact_code: formData.primaryContactCode,
         primary_contact_number: formData.primaryContactNumber,
-        organization_name: formData.organizationName,
+        organization_name: isIndividual
+          ? (formData.organizationName?.trim() || [formData.firstName, formData.lastName].filter(Boolean).join(" "))
+          : formData.organizationName,
         annual_revenue: formData.annualRevenue ? String(formData.annualRevenue) : null,
         territory: formData.territory,
         no_of_employees: formData.noOfEmployees,
@@ -4641,8 +4654,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     if ((normKeySet.has("maininfo") || normKeySet.has("maininformation")) && !fnProp.hidden && fnProp.required !== false && !formData.firstName?.trim()) {
       return "First Name is required in Main Information.";
     }
-    const orgProp = leadCustom.getFieldProperty("organization_name", { required: true });
-    if ((normKeySet.has("organization") || normKeySet.has("organizationdetails")) && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
+    const isIndividual = formData.leadCategory === "Individual";
+    const orgProp = leadCustom.getFieldProperty("organization_name", { required: !isIndividual });
+    if (!isIndividual && (normKeySet.has("organization") || normKeySet.has("organizationdetails")) && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
       return "Organization Name is required in Organization section.";
     }
     const mobProp = leadCustom.getFieldProperty("mobile_no", { required: true });
@@ -4825,22 +4839,28 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 usersLoading,
                 onRefreshUsers: fetchUsers,
                 countryCodes,
-                fieldRenderers: Object.fromEntries(
-                  [
-                    "series", "job_title", "salutation", "first_name", "middle_name", "last_name",
-                    "lead_category", "status", "gender", "source", "date", "next_follow_up",
-                    "estimated_value", "currency", "request_type", "organization_name",
-                    "annual_revenue", "territory", "no_of_employees", "industry", "market_segment",
-                    "address_line_1", "address_line_2", "landmark", "city", "state_province",
-                    "postal_code", "country", "address_type", "email", "phone_ext", "phone",
-                    "website", "primary_contact", "campaign_name", "company", "disabled",
-                    "unsubscribed", "blog_subscriber"
-                  ].map((fn) => [
-                    fn,
-                    ({ label, required, readOnly: fieldRO, field }) =>
-                      renderDefaultField(toCamel(fn), label, required, fieldRO, field)
-                  ])
-                ),
+                fieldRenderers: {
+                  ...Object.fromEntries(
+                    [
+                      "series", "job_title", "salutation", "first_name", "middle_name", "last_name",
+                      "lead_category", "status", "gender", "source", "date", "next_follow_up",
+                      "estimated_value", "currency", "request_type",
+                      "annual_revenue", "territory", "no_of_employees", "industry", "market_segment",
+                      "address_line_1", "address_line_2", "landmark", "city", "state_province",
+                      "postal_code", "country", "address_type", "email",
+                      "website", "primary_contact", "campaign_name", "company", "disabled",
+                      "unsubscribed", "blog_subscriber"
+                    ].map((fn) => [
+                      fn,
+                      ({ label, required, readOnly: fieldRO, field }) =>
+                        renderDefaultField(toCamel(fn), label, required, fieldRO, field)
+                    ])
+                  ),
+                  organization_name: ({ label, readOnly: fieldRO, field }) =>
+                    formData.leadCategory === "Individual"
+                      ? <></>
+                      : renderDefaultField("organizationName", label, true, fieldRO, field),
+                },
               }}
               activeStep={activeStep}
               onStepChange={(stepId) => scrollToSection(stepId)}

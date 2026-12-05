@@ -2,30 +2,30 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
-    Boxes,
-    Building2,
-    Globe,
-    Calendar,
-    ShieldCheck,
-    FileText,
-    Info,
-    Plus,
-    Search,
-    Trash2,
-    Printer,
-    X,
-    ChevronLeft,
-    Clock,
-    Layers,
-    Folder,
-    Users,
-    CreditCard,
-    CheckCircle2,
-    XCircle,
-    ChevronDown,
-    ExternalLink,
-    RefreshCw,
-    MoreVertical
+  Boxes,
+  Building2,
+  Globe,
+  Calendar,
+  ShieldCheck,
+  FileText,
+  Info,
+  Plus,
+  Search,
+  Trash2,
+  Printer,
+  X,
+  ChevronLeft,
+  Clock,
+  Layers,
+  Folder,
+  Users,
+  CreditCard,
+  CheckCircle2,
+  XCircle,
+  ChevronDown,
+  ExternalLink,
+  RefreshCw,
+  MoreVertical
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
@@ -36,12 +36,12 @@ import PaymentTermsTemplateModal from "../modeOfPayment/PaymentTermsTemplateModa
 import RecordSidebar from "../common/RecordSidebar";
 
 const INITIAL_FORM = {
-    group_name: "",
-    parent_group_id: null,
-    is_group: false,
-    default_price_list: "",
-    default_payment_terms: "",
-    credit_limits: []
+  group_name: "",
+  parent_group_id: null,
+  is_group: false,
+  default_price_list: "",
+  default_payment_terms: "",
+  credit_limits: []
 };
 
 const css = `
@@ -1645,1277 +1645,1297 @@ const css = `
 
 // Searchable Select Component
 function SearchableSelect({
-    options,
-    value,
-    onChange,
-    placeholder,
-    disabled = false,
-    loading = false,
-    onCreateNew,
-    onAdvancedSearch,
-    canNavigate = false,
-    onNavigateToDetail,
-    valueKey = "name",
-    displayKey = "name",
-    showCreateNew = true,
-    entityName = ""
+  options,
+  value,
+  onChange,
+  placeholder,
+  disabled = false,
+  loading = false,
+  onCreateNew,
+  onAdvancedSearch,
+  canNavigate = false,
+  onNavigateToDetail,
+  valueKey = "name",
+  displayKey = "name",
+  showCreateNew = true,
+  entityName = ""
 }) {
-    const [isOpen, setIsOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState("");
-    const containerRef = useRef(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const containerRef = useRef(null);
 
-    const getDisplayValue = () => {
-        if (!value) return "";
-        if (typeof value === 'object') return value[displayKey] || "";
-        const match = options.find(opt => {
-            if (typeof opt === 'object') {
-                return String(opt[valueKey]) === String(value);
-            }
-            return String(opt) === String(value);
-        });
-        if (match) {
-            return typeof match === 'object' ? match[displayKey] : match;
-        }
-        return String(value);
-    };
-
-    useEffect(() => {
-        const handleClickOutside = (e) => {
-            if (containerRef.current && !containerRef.current.contains(e.target)) {
-                setIsOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
-
-    const filteredOptions = (options || []).filter(opt => {
-        const text = typeof opt === 'object' ? (opt[displayKey] || opt.label || opt.name || "") : String(opt);
-        return text.toLowerCase().includes(searchTerm.toLowerCase());
+  const getDisplayValue = () => {
+    if (!value) return "";
+    if (typeof value === 'object') return value[displayKey] || "";
+    const match = options.find(opt => {
+      if (typeof opt === 'object') {
+        return String(opt[valueKey]) === String(value);
+      }
+      return String(opt) === String(value);
     });
+    if (match) {
+      return typeof match === 'object' ? match[displayKey] : match;
+    }
+    return String(value);
+  };
 
-    const handleSelect = (opt) => {
-        if (typeof opt === 'object') {
-            onChange(opt[valueKey] !== undefined ? opt[valueKey] : opt);
-        } else {
-            onChange(opt);
-        }
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
-        setSearchTerm("");
+      }
     };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-    return (
-        <div
-            className={`pl-searchable-select ${isOpen ? 'is-open' : ''}`}
-            ref={containerRef}
-            style={{ position: 'relative', zIndex: isOpen ? 99999 : 'auto' }}
-        >
-            <div className="pl-select-input-container">
-                <div className="pl-select-wrapper">
-                    <input
-                        type="text"
-                        className="pl-select-input"
-                        placeholder={placeholder}
-                        value={isOpen ? searchTerm : getDisplayValue()}
-                        onChange={(e) => {
-                            setSearchTerm(e.target.value);
-                            if (!isOpen) setIsOpen(true);
-                        }}
-                        onFocus={() => {
-                            if (!disabled && !loading) {
-                                setIsOpen(true);
-                                setSearchTerm("");
-                            }
-                        }}
-                        disabled={disabled || loading}
-                    />
-                    <div className="pl-select-actions">
-                        {value && !disabled && (
-                            <button
-                                type="button"
-                                className="pl-clear-btn"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onChange("");
-                                    setSearchTerm("");
-                                }}
-                                title="Clear"
-                            >
-                                <X size={12} />
-                            </button>
-                        )}
-                        <div
-                            onClick={() => {
-                                if (!disabled && !loading) {
-                                    setIsOpen(!isOpen);
-                                    if (!isOpen) setSearchTerm("");
-                                }
-                            }}
-                            style={{
-                                cursor: disabled ? "not-allowed" : "pointer",
-                                padding: "2px",
-                                color: "var(--pl-text-muted)",
-                                display: "flex",
-                                alignItems: "center"
-                            }}
-                        >
-                            <ChevronDown size={13} style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
-                        </div>
-                    </div>
-                </div>
+  const filteredOptions = (options || []).filter(opt => {
+    const text = typeof opt === 'object' ? (opt[displayKey] || opt.label || opt.name || "") : String(opt);
+    return text.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
-                {canNavigate && onNavigateToDetail && value && (
-                    <button
-                        type="button"
-                        onClick={onNavigateToDetail}
-                        className="pl-view-detail-btn"
-                        title={`View ${entityName} details`}
-                    >
-                        <ExternalLink size={13} />
-                    </button>
-                )}
-            </div>
+  const handleSelect = (opt) => {
+    if (typeof opt === 'object') {
+      onChange(opt[valueKey] !== undefined ? opt[valueKey] : opt);
+    } else {
+      onChange(opt);
+    }
+    setIsOpen(false);
+    setSearchTerm("");
+  };
 
-            {isOpen && !disabled && (
-                <div className="pl-dropdown-menu">
-                    <div style={{ maxHeight: "200px", overflowY: "auto" }}>
-                        {filteredOptions.length > 0 ? (
-                            filteredOptions.map((opt, idx) => {
-                                const optText = typeof opt === 'object' ? (opt[displayKey] || opt.label || opt.name || "") : String(opt);
-                                const isSelected = getDisplayValue() === optText;
-                                return (
-                                    <div
-                                        key={idx}
-                                        className={`pl-dropdown-item ${isSelected ? "is-selected" : ""}`}
-                                        onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            handleSelect(opt);
-                                        }}
-                                    >
-                                        {optText}
-                                    </div>
-                                );
-                            })
-                        ) : (
-                            <div style={{ padding: "10px 12px", textAlign: "center", fontSize: "11.5px", color: "var(--pl-text-muted)" }}>
-                                No matching {entityName || "options"}
-                            </div>
-                        )}
-                    </div>
-
-                    {(showCreateNew && onCreateNew || onAdvancedSearch) && (
-                        <div style={{ borderTop: "1px solid var(--pl-card-border)", background: "rgba(0, 0, 0, 0.02)" }}>
-                            {showCreateNew && onCreateNew && (
-                                <div
-                                    className="pl-dropdown-create-btn"
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        onCreateNew();
-                                        setIsOpen(false);
-                                    }}
-                                >
-                                    <Plus size={13} />
-                                    Create New {entityName}
-                                </div>
-                            )}
-                            {onAdvancedSearch && (
-                                <div
-                                    className="pl-dropdown-adv-btn"
-                                    onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        onAdvancedSearch();
-                                        setIsOpen(false);
-                                    }}
-                                >
-                                    <Search size={13} />
-                                    Advanced Search
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
+  return (
+    <div
+      className={`pl-searchable-select ${isOpen ? 'is-open' : ''}`}
+      ref={containerRef}
+      style={{ position: 'relative', zIndex: isOpen ? 99999 : 'auto' }}
+    >
+      <div className="pl-select-input-container">
+        <div className="pl-select-wrapper">
+          <input
+            type="text"
+            className="pl-select-input"
+            placeholder={placeholder}
+            value={isOpen ? searchTerm : getDisplayValue()}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              if (!isOpen) setIsOpen(true);
+            }}
+            onFocus={() => {
+              if (!disabled && !loading) {
+                setIsOpen(true);
+                setSearchTerm("");
+              }
+            }}
+            disabled={disabled || loading}
+          />
+          <div className="pl-select-actions">
+            {value && !disabled && (
+              <button
+                type="button"
+                className="pl-clear-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChange("");
+                  setSearchTerm("");
+                }}
+                title="Clear"
+              >
+                <X size={12} />
+              </button>
             )}
+            <div
+              onClick={() => {
+                if (!disabled && !loading) {
+                  setIsOpen(!isOpen);
+                  if (!isOpen) setSearchTerm("");
+                }
+              }}
+              style={{
+                cursor: disabled ? "not-allowed" : "pointer",
+                padding: "2px",
+                color: "var(--pl-text-muted)",
+                display: "flex",
+                alignItems: "center"
+              }}
+            >
+              <ChevronDown size={13} style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+            </div>
+          </div>
         </div>
-    );
+
+        {canNavigate && onNavigateToDetail && value && (
+          <button
+            type="button"
+            onClick={onNavigateToDetail}
+            className="pl-view-detail-btn"
+            title={`View ${entityName} details`}
+          >
+            <ExternalLink size={13} />
+          </button>
+        )}
+      </div>
+
+      {isOpen && !disabled && (
+        <div className="pl-dropdown-menu">
+          <div style={{ maxHeight: "200px", overflowY: "auto" }}>
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((opt, idx) => {
+                const optText = typeof opt === 'object' ? (opt[displayKey] || opt.label || opt.name || "") : String(opt);
+                const isSelected = getDisplayValue() === optText;
+                return (
+                  <div
+                    key={idx}
+                    className={`pl-dropdown-item ${isSelected ? "is-selected" : ""}`}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      handleSelect(opt);
+                    }}
+                  >
+                    {optText}
+                  </div>
+                );
+              })
+            ) : (
+              <div style={{ padding: "10px 12px", textAlign: "center", fontSize: "11.5px", color: "var(--pl-text-muted)" }}>
+                No matching {entityName || "options"}
+              </div>
+            )}
+          </div>
+
+          {(showCreateNew && onCreateNew || onAdvancedSearch) && (
+            <div style={{ borderTop: "1px solid var(--pl-card-border)", background: "rgba(0, 0, 0, 0.02)" }}>
+              {showCreateNew && onCreateNew && (
+                <div
+                  className="pl-dropdown-create-btn"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onCreateNew();
+                    setIsOpen(false);
+                  }}
+                >
+                  <Plus size={13} />
+                  Create New {entityName}
+                </div>
+              )}
+              {onAdvancedSearch && (
+                <div
+                  className="pl-dropdown-adv-btn"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onAdvancedSearch();
+                    setIsOpen(false);
+                  }}
+                >
+                  <Search size={13} />
+                  Advanced Search
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 // Reusable AdvancedSearchModal component
 function AdvancedSearchModal({ title, options, onSelect, onClose }) {
-    const [pattern, setPattern] = useState("");
+  const [pattern, setPattern] = useState("");
 
-    const filtered = (options || []).filter(opt => {
-        if (!pattern.trim()) return true;
-        const p = pattern.toLowerCase();
-        const clean = p.replace(/%/g, "");
-        const isStart = p.startsWith("%");
-        const isEnd = p.endsWith("%");
-        const s = opt.toString().toLowerCase();
-        if (isStart && isEnd) return s.includes(clean);
-        if (isStart) return s.endsWith(clean);
-        if (isEnd) return s.startsWith(clean);
-        return s.includes(clean);
-    });
+  const filtered = (options || []).filter(opt => {
+    if (!pattern.trim()) return true;
+    const p = pattern.toLowerCase();
+    const clean = p.replace(/%/g, "");
+    const isStart = p.startsWith("%");
+    const isEnd = p.endsWith("%");
+    const s = opt.toString().toLowerCase();
+    if (isStart && isEnd) return s.includes(clean);
+    if (isStart) return s.endsWith(clean);
+    if (isEnd) return s.startsWith(clean);
+    return s.includes(clean);
+  });
 
-    return (
-        <div className="sub-modal-overlay" onClick={onClose}>
-            <div className="sub-modal-container" onClick={e => e.stopPropagation()}>
-                <div className="sub-modal-header">
-                    <h4 className="sub-modal-title">
-                        Advanced Search — {title}
-                    </h4>
-                    <button type="button" className="sub-modal-close" onClick={onClose}>
-                        <X size={16} />
-                    </button>
-                </div>
-                <div className="sub-modal-body">
-                    <div style={{ marginBottom: 14 }}>
-                        <label className="pl-field-label" style={{ marginBottom: 6, display: "block" }}>
-                            Search Pattern (use % for wildcard)
-                        </label>
-                        <input
-                            autoFocus
-                            type="text"
-                            className="pl-input"
-                            value={pattern}
-                            onChange={e => setPattern(e.target.value)}
-                            placeholder="Examples: Retail%, %West, %Special%"
-                        />
-                        <div className="pl-field-hint">
-                            Tip: % = wildcard. Retail% = starts with, %West = ends with, %Special% = contains
-                        </div>
-                    </div>
-                    <div className="sub-modal-results">
-                        {filtered.length > 0 ? filtered.map((opt, i) => (
-                            <div
-                                key={i}
-                                className="sub-modal-result-item"
-                                onClick={() => { onSelect(opt); onClose(); }}
-                            >
-                                {opt}
-                            </div>
-                        )) : (
-                            <div style={{ padding: 32, textAlign: "center", color: "var(--pl-text-muted)", fontSize: "12px" }}>
-                                No results found
-                            </div>
-                        )}
-                    </div>
-                    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-                        <button
-                            type="button"
-                            className="pl-btn-secondary"
-                            onClick={onClose}
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                </div>
-            </div>
+  return (
+    <div className="sub-modal-overlay" onClick={onClose}>
+      <div className="sub-modal-container" onClick={e => e.stopPropagation()}>
+        <div className="sub-modal-header">
+          <h4 className="sub-modal-title">
+            Advanced Search — {title}
+          </h4>
+          <button type="button" className="sub-modal-close" onClick={onClose}>
+            <X size={16} />
+          </button>
         </div>
-    );
+        <div className="sub-modal-body">
+          <div style={{ marginBottom: 14 }}>
+            <label className="pl-field-label" style={{ marginBottom: 6, display: "block" }}>
+              Search Pattern (use % for wildcard)
+            </label>
+            <input
+              autoFocus
+              type="text"
+              className="pl-input"
+              value={pattern}
+              onChange={e => setPattern(e.target.value)}
+              placeholder="Examples: Retail%, %West, %Special%"
+            />
+            <div className="pl-field-hint">
+              Tip: % = wildcard. Retail% = starts with, %West = ends with, %Special% = contains
+            </div>
+          </div>
+          <div className="sub-modal-results">
+            {filtered.length > 0 ? filtered.map((opt, i) => (
+              <div
+                key={i}
+                className="sub-modal-result-item"
+                onClick={() => { onSelect(opt); onClose(); }}
+              >
+                {opt}
+              </div>
+            )) : (
+              <div style={{ padding: 32, textAlign: "center", color: "var(--pl-text-muted)", fontSize: "12px" }}>
+                No results found
+              </div>
+            )}
+          </div>
+          <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+            <button
+              type="button"
+              className="pl-btn-secondary"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function CustomerGroupDetail() {
-    const { id } = useParams();
-    const navigate = useNavigate();
-    const location = useLocation();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    const [group, setGroup] = useState(null);
-    const [formData, setFormData] = useState(INITIAL_FORM);
-    const [originalData, setOriginalData] = useState(INITIAL_FORM);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+  const [group, setGroup] = useState(null);
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [originalData, setOriginalData] = useState(INITIAL_FORM);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-    // Reference collections
-    const [groups, setGroups] = useState([]);
-    const [companies, setCompanies] = useState([]);
-    const [priceLists, setPriceLists] = useState([]);
-    const [paymentTermsTemplates, setPaymentTermsTemplates] = useState([]);
-    const [childGroups, setChildGroups] = useState([]);
+  // Reference collections
+  const [groups, setGroups] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [priceLists, setPriceLists] = useState([]);
+  const [paymentTermsTemplates, setPaymentTermsTemplates] = useState([]);
+  const [childGroups, setChildGroups] = useState([]);
 
-    // Permissions
-    const [canWrite, setCanWrite] = useState(false);
-    const [canDelete, setCanDelete] = useState(false);
-    const [permissionsLoaded, setPermissionsLoaded] = useState(false);
+  // Permissions
+  const [canWrite, setCanWrite] = useState(false);
+  const [canDelete, setCanDelete] = useState(false);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
 
-    // Submodals
-    const [showCreatePriceListModal, setShowCreatePriceListModal] = useState(false);
-    const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
-    const [showCreatePaymentTermsModal, setShowCreatePaymentTermsModal] = useState(false);
-    const [activeAdvSearch, setActiveAdvSearch] = useState(null);
-    const [advSearchOptions, setAdvSearchOptions] = useState([]);
+  // Submodals
+  const [showCreatePriceListModal, setShowCreatePriceListModal] = useState(false);
+  const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(() => {
+    return sessionStorage.getItem('companyModalIsOpen') === 'true' &&
+      sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
+  });
+  const [editingCompanyIndex, setEditingCompanyIndex] = useState(null);
+  const [showCreatePaymentTermsModal, setShowCreatePaymentTermsModal] = useState(false);
+  const [activeAdvSearch, setActiveAdvSearch] = useState(null);
+  const [advSearchOptions, setAdvSearchOptions] = useState([]);
 
-    // Live summary accordion state
-    const [openSections, setOpenSections] = useState({
-        overview: true,
-        structure: false,
-        distribution: false,
-        audit: false
-    });
+  // Live summary accordion state
+  const [openSections, setOpenSections] = useState({
+    overview: true,
+    structure: false,
+    distribution: false,
+    audit: false
+  });
 
-    const toggleSidebarSection = (section) => {
-        setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
-    };
+  const toggleSidebarSection = (section) => {
+    setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
+  };
 
-    // Record Actions State
-    const [assignedTo, setAssignedTo] = useState("");
-    const [ownerOptions, setOwnerOptions] = useState([]);
-    const [tags, setTags] = useState([]);
+  // Record Actions State
+  const [assignedTo, setAssignedTo] = useState("");
+  const [ownerOptions, setOwnerOptions] = useState([]);
+  const [tags, setTags] = useState([]);
 
-    useEffect(() => {
-        const t = localStorage.getItem("access_token") || localStorage.getItem("token");
-        fetch(`${API_BASE_URL}/users`, {
-            headers: t ? { Authorization: `Bearer ${t}` } : {}
-        })
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data)) setOwnerOptions(data);
-                else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
-            })
-            .catch(() => { });
-    }, []);
+  useEffect(() => {
+    const t = localStorage.getItem("access_token") || localStorage.getItem("token");
+    fetch(`${API_BASE_URL}/users`, {
+      headers: t ? { Authorization: `Bearer ${t}` } : {}
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (Array.isArray(data)) setOwnerOptions(data);
+        else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
+      })
+      .catch(() => { });
+  }, []);
 
-    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
-    // Fetch reference data
-    const fetchGroups = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/customer-groups`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) setGroups(await res.json());
-        } catch (e) { console.error(e); }
-    };
+  // Fetch reference data
+  const fetchGroups = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/customer-groups`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setGroups(await res.json());
+    } catch (e) { console.error(e); }
+  };
 
-    const fetchCompanies = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/companies`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) setCompanies(await res.json());
-        } catch (e) { console.error(e); }
-    };
+  const fetchCompanies = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/companies?t=${Date.now()}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.companies || data.data || []);
+        setCompanies(list);
+        return list;
+      }
+    } catch (e) { console.error(e); }
+    return [];
+  };
 
-    const fetchPriceLists = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/price-lists`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) setPriceLists(await res.json());
-        } catch (e) { console.error(e); }
-    };
+  const fetchPriceLists = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/price-lists`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setPriceLists(await res.json());
+    } catch (e) { console.error(e); }
+  };
 
-    const fetchPaymentTermsTemplates = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/payment-terms-templates?is_active=true`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) setPaymentTermsTemplates(await res.json());
-        } catch (e) { console.error(e); }
-    };
+  const fetchPaymentTermsTemplates = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/payment-terms-templates?is_active=true`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) setPaymentTermsTemplates(await res.json());
+    } catch (e) { console.error(e); }
+  };
 
-    // Fetch current customer group details
-    const fetchGroupDetails = async () => {
-        try {
-            setLoading(true);
-            const res = await fetch(`${API_BASE_URL}/customer-groups/${id}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setGroup(data);
+  // Fetch current customer group details
+  const fetchGroupDetails = async () => {
+    try {
+      setLoading(true);
+      const res = await fetch(`${API_BASE_URL}/customer-groups/${id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGroup(data);
 
-                const normalized = {
-                    group_name: data.group_name || "",
-                    parent_group_id: data.parent_group_id || null,
-                    is_group: !!data.is_group,
-                    default_price_list: data.default_price_list || "",
-                    default_payment_terms: data.default_payment_terms || "",
-                    credit_limits: (data.credit_limits || []).map(cl => ({
-                        id: cl.id,
-                        company_id: cl.company_id || "",
-                        credit_limit: cl.credit_limit !== undefined ? cl.credit_limit : 0,
-                        bypass_credit_limit_check: !!cl.bypass_credit_limit_check
-                    }))
-                };
-
-                setFormData(normalized);
-                setOriginalData(normalized);
-                if (data?.assigned_to) setAssignedTo(data.assigned_to);
-                if (data?.tags) {
-                    setTags(Array.isArray(data.tags) ? data.tags : typeof data.tags === 'string' ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : []);
-                }
-            }
-        } catch (error) {
-            console.error("Error fetching group details:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // Fetch permissions
-    useEffect(() => {
-        const checkPermissions = async () => {
-            if (!token) return;
-            try {
-                const decoded = JSON.parse(atob(token.split('.')[1]));
-                const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                const data = await res.json();
-                const perm = data.permissions?.find(p => p.doctype === "CustomerGroup");
-                setCanWrite(perm?.can_write ?? true);
-                setCanDelete(perm?.can_delete ?? true);
-                setPermissionsLoaded(true);
-            } catch (err) {
-                console.error("Permission check failed:", err);
-                setPermissionsLoaded(true);
-            }
+        const normalized = {
+          group_name: data.group_name || "",
+          parent_group_id: data.parent_group_id || null,
+          is_group: !!data.is_group,
+          default_price_list: data.default_price_list || "",
+          default_payment_terms: data.default_payment_terms || "",
+          credit_limits: (data.credit_limits || []).map(cl => ({
+            id: cl.id,
+            company_id: cl.company_id || "",
+            credit_limit: cl.credit_limit !== undefined ? cl.credit_limit : 0,
+            bypass_credit_limit_check: !!cl.bypass_credit_limit_check
+          }))
         };
-        checkPermissions();
-    }, []);
 
-    useEffect(() => {
-        fetchGroupDetails();
-        fetchGroups();
-        fetchCompanies();
-        fetchPriceLists();
-        fetchPaymentTermsTemplates();
-    }, [id]);
-
-    // Compute child groups when groups list or id changes
-    useEffect(() => {
-        if (groups.length > 0 && id) {
-            setChildGroups(groups.filter(g => String(g.parent_group_id) === String(id)));
+        setFormData(normalized);
+        setOriginalData(normalized);
+        if (data?.assigned_to) setAssignedTo(data.assigned_to);
+        if (data?.tags) {
+          setTags(Array.isArray(data.tags) ? data.tags : typeof data.tags === 'string' ? data.tags.split(',').map(t => t.trim()).filter(Boolean) : []);
         }
-    }, [groups, id]);
+      }
+    } catch (error) {
+      console.error("Error fetching group details:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    // Is Dirty comparison
-    const isDirty = useMemo(() => {
-        if (!formData || !originalData) return false;
-        return JSON.stringify(formData) !== JSON.stringify(originalData);
-    }, [formData, originalData]);
-
-    // Stable 2-digit ID display
-    const displayId = useMemo(() => {
-        if (location.state?.displayId) return location.state.displayId;
-        if (!groups || groups.length === 0 || !id) return "";
-        const sorted = [...groups].sort((a, b) => {
-            const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
-            const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
-            if (timeA !== timeB) return timeA - timeB;
-            return String(a.id || "").localeCompare(String(b.id || ""));
+  // Fetch permissions
+  useEffect(() => {
+    const checkPermissions = async () => {
+      if (!token) return;
+      try {
+        const decoded = JSON.parse(atob(token.split('.')[1]));
+        const res = await fetch(`${API_BASE_URL}/role-permissions/${decoded.role}`, {
+          headers: { Authorization: `Bearer ${token}` }
         });
-        const idx = sorted.findIndex(g => String(g.id) === String(id));
-        return idx !== -1 ? String(idx + 1).padStart(2, "0") : "";
-    }, [groups, id, location.state]);
-
-    // Parent group name helper
-    const parentName = useMemo(() => {
-        if (!formData.parent_group_id) return "— (Root Level)";
-        const found = groups.find(g => String(g.id) === String(formData.parent_group_id));
-        return found ? found.group_name : "—";
-    }, [groups, formData.parent_group_id]);
-
-    const handleChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        const data = await res.json();
+        const perm = data.permissions?.find(p => p.doctype === "CustomerGroup");
+        setCanWrite(perm?.can_write ?? true);
+        setCanDelete(perm?.can_delete ?? true);
+        setPermissionsLoaded(true);
+      } catch (err) {
+        console.error("Permission check failed:", err);
+        setPermissionsLoaded(true);
+      }
     };
+    checkPermissions();
+  }, []);
 
-    // Credit limits table handlers
-    const addCreditLimitRow = () => {
-        setFormData(prev => ({
-            ...prev,
-            credit_limits: [
-                ...prev.credit_limits,
-                { company_id: "", credit_limit: 0, bypass_credit_limit_check: false }
-            ]
-        }));
-    };
+  useEffect(() => {
+    fetchGroupDetails();
+    fetchGroups();
+    fetchCompanies();
+    fetchPriceLists();
+    fetchPaymentTermsTemplates();
+  }, [id]);
 
-    const removeCreditLimitRow = (index) => {
-        setFormData(prev => ({
-            ...prev,
-            credit_limits: prev.credit_limits.filter((_, i) => i !== index)
-        }));
-    };
+  // Compute child groups when groups list or id changes
+  useEffect(() => {
+    if (groups.length > 0 && id) {
+      setChildGroups(groups.filter(g => String(g.parent_group_id) === String(id)));
+    }
+  }, [groups, id]);
 
-    const handleCreditLimitChange = (index, field, value) => {
-        setFormData(prev => {
-            const updated = [...prev.credit_limits];
-            updated[index] = { ...updated[index], [field]: value };
-            return { ...prev, credit_limits: updated };
-        });
-    };
+  // Is Dirty comparison
+  const isDirty = useMemo(() => {
+    if (!formData || !originalData) return false;
+    return JSON.stringify(formData) !== JSON.stringify(originalData);
+  }, [formData, originalData]);
 
-    // Advanced search handler
-    const handleAdvancedSearch = (field) => {
-        setActiveAdvSearch(field);
-        if (field === 'parent_group_id') {
-            setAdvSearchOptions(groups.filter(g => String(g.id) !== String(id)).map(g => g.group_name));
-        } else if (field === 'default_price_list') {
-            setAdvSearchOptions(priceLists.map(p => p.price_list_name));
-        } else if (field === 'default_payment_terms') {
-            setAdvSearchOptions(paymentTermsTemplates.map(t => t.template_name));
-        } else if (field === 'company') {
-            setAdvSearchOptions(companies.map(c => c.company_name));
-        }
-    };
+  // Stable 2-digit ID display
+  const displayId = useMemo(() => {
+    if (location.state?.displayId) return location.state.displayId;
+    if (!groups || groups.length === 0 || !id) return "";
+    const sorted = [...groups].sort((a, b) => {
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      if (timeA !== timeB) return timeA - timeB;
+      return String(a.id || "").localeCompare(String(b.id || ""));
+    });
+    const idx = sorted.findIndex(g => String(g.id) === String(id));
+    return idx !== -1 ? String(idx + 1).padStart(2, "0") : "";
+  }, [groups, id, location.state]);
 
-    // Save changes handler (matching CompanyCreationDetails.jsx)
-    const handleUpdate = async (e) => {
-        if (e && e.preventDefault) e.preventDefault();
+  // Parent group name helper
+  const parentName = useMemo(() => {
+    if (!formData.parent_group_id) return "— (Root Level)";
+    const found = groups.find(g => String(g.id) === String(formData.parent_group_id));
+    return found ? found.group_name : "—";
+  }, [groups, formData.parent_group_id]);
 
-        // If no changes, prompt "No changes to save." with OK button only, then navigate to list page
-        if (!isDirty) {
-            alert("No changes to save.");
-            navigate("/customer-groups");
-            return;
-        }
+  const handleChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
 
-        // If there are changes, ask confirmation
-        const confirmSave = window.confirm("Are you sure want to save your changes?");
-        if (!confirmSave) {
-            // If Cancel is clicked, also navigate to list page as requested
-            navigate("/customer-groups");
-            return;
-        }
+  // Credit limits table handlers
+  const addCreditLimitRow = () => {
+    setFormData(prev => ({
+      ...prev,
+      credit_limits: [
+        ...prev.credit_limits,
+        { company_id: "", credit_limit: 0, bypass_credit_limit_check: false }
+      ]
+    }));
+  };
 
-        if (permissionsLoaded && !canWrite) {
-            alert("You do not have write permission for Customer Groups.");
-            return;
-        }
+  const removeCreditLimitRow = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      credit_limits: prev.credit_limits.filter((_, i) => i !== index)
+    }));
+  };
 
-        if (!formData.group_name.trim()) {
-            alert("Customer Group Name is required.");
-            return;
-        }
+  const handleCreditLimitChange = (index, field, value) => {
+    setFormData(prev => {
+      const updated = [...prev.credit_limits];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, credit_limits: updated };
+    });
+  };
 
-        setSaving(true);
-        try {
-            // Filter out empty rows
-            const cleanCreditLimits = formData.credit_limits
-                .filter(cl => cl.company_id)
-                .map(cl => ({
-                    company_id: cl.company_id,
-                    credit_limit: parseFloat(cl.credit_limit) || 0,
-                    bypass_credit_limit_check: Boolean(cl.bypass_credit_limit_check)
-                }));
+  // Advanced search handler
+  const handleAdvancedSearch = (field) => {
+    setActiveAdvSearch(field);
+    if (field === 'parent_group_id') {
+      setAdvSearchOptions(groups.filter(g => String(g.id) !== String(id)).map(g => g.group_name));
+    } else if (field === 'default_price_list') {
+      setAdvSearchOptions(priceLists.map(p => p.price_list_name));
+    } else if (field === 'default_payment_terms') {
+      setAdvSearchOptions(paymentTermsTemplates.map(t => t.template_name));
+    } else if (field === 'company') {
+      setAdvSearchOptions(companies.map(c => c.company_name));
+    }
+  };
 
-            const payload = {
-                group_name: formData.group_name.trim(),
-                parent_group_id: formData.parent_group_id ? parseInt(formData.parent_group_id) : null,
-                is_group: Boolean(formData.is_group),
-                default_price_list: formData.default_price_list || null,
-                default_payment_terms: formData.default_payment_terms || null,
-                credit_limits: cleanCreditLimits
-            };
+  // Save changes handler (matching CompanyCreationDetails.jsx)
+  const handleUpdate = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
 
-            const response = await fetch(`${API_BASE_URL}/customer-groups/${id}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(payload)
-            });
-
-            if (response.ok) {
-                // Saved successfully -> navigate to customer groups list page
-                navigate("/customer-groups");
-            } else {
-                const err = await response.json().catch(() => ({}));
-                alert(err.detail || "Failed to save customer group");
-            }
-        } catch (error) {
-            console.error("Error saving customer group:", error);
-            alert("Failed to save customer group");
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    // Delete handler
-    const handleDelete = async () => {
-        if (permissionsLoaded && !canDelete) {
-            alert("You do not have permission to delete this customer group.");
-            return;
-        }
-        if (!window.confirm(`Are you sure you want to delete "${formData.group_name || "this customer group"}"?`)) {
-            return;
-        }
-        try {
-            const response = await fetch(`${API_BASE_URL}/customer-groups/${id}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (response.ok) {
-                navigate('/customer-groups');
-            } else {
-                const err = await response.json().catch(() => ({}));
-                alert(err.detail || "Failed to delete customer group");
-            }
-        } catch (err) {
-            console.error("Delete customer group error:", err);
-            alert("Failed to delete customer group");
-        }
-    };
-
-    if (loading) {
-        return (
-            <div className="pl-form-shell" style={{ alignItems: "center", justifyContent: "center" }}>
-                <style dangerouslySetInnerHTML={{ __html: css }} />
-                <div style={{ color: "var(--pl-text-muted)", fontSize: 13, fontWeight: 600 }}>
-                    Loading Customer Group Details...
-                </div>
-            </div>
-        );
+    // If no changes, prompt "No changes to save." with OK button only, then navigate to list page
+    if (!isDirty) {
+      alert("No changes to save.");
+      navigate("/customer-groups");
+      return;
     }
 
-    if (!group) {
-        return (
-            <div className="pl-form-shell">
-                <style dangerouslySetInnerHTML={{ __html: css }} />
-                <div className="clp-header pl-header">
-                    <div className="clp-header-left pl-header-left">
-                        <button
-                            type="button"
-                            className="uiverse-back-btn"
-                            onClick={() => navigate('/customer-groups')}
-                        >
-                            <div className="green-box">
-                                <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M19 12H5M12 19l-7-7 7-7" />
-                                </svg>
-                            </div>
-                            <span className="btn-label">Go Back</span>
-                        </button>
-                        <h1 className="clp-title pl-title">Customer Group Not Found</h1>
-                    </div>
-                </div>
-            </div>
-        );
+    // If there are changes, ask confirmation
+    const confirmSave = window.confirm("Are you sure want to save your changes?");
+    if (!confirmSave) {
+      // If Cancel is clicked, also navigate to list page as requested
+      navigate("/customer-groups");
+      return;
     }
 
+    if (permissionsLoaded && !canWrite) {
+      alert("You do not have write permission for Customer Groups.");
+      return;
+    }
+
+    if (!formData.group_name.trim()) {
+      alert("Customer Group Name is required.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Filter out empty rows
+      const cleanCreditLimits = formData.credit_limits
+        .filter(cl => cl.company_id)
+        .map(cl => ({
+          company_id: cl.company_id,
+          credit_limit: parseFloat(cl.credit_limit) || 0,
+          bypass_credit_limit_check: Boolean(cl.bypass_credit_limit_check)
+        }));
+
+      const payload = {
+        group_name: formData.group_name.trim(),
+        parent_group_id: formData.parent_group_id ? parseInt(formData.parent_group_id) : null,
+        is_group: Boolean(formData.is_group),
+        default_price_list: formData.default_price_list || null,
+        default_payment_terms: formData.default_payment_terms || null,
+        credit_limits: cleanCreditLimits
+      };
+
+      const response = await fetch(`${API_BASE_URL}/customer-groups/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        // Saved successfully -> navigate to customer groups list page
+        navigate("/customer-groups");
+      } else {
+        const err = await response.json().catch(() => ({}));
+        alert(err.detail || "Failed to save customer group");
+      }
+    } catch (error) {
+      console.error("Error saving customer group:", error);
+      alert("Failed to save customer group");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Delete handler
+  const handleDelete = async () => {
+    if (permissionsLoaded && !canDelete) {
+      alert("You do not have permission to delete this customer group.");
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to delete "${formData.group_name || "this customer group"}"?`)) {
+      return;
+    }
+    try {
+      const response = await fetch(`${API_BASE_URL}/customer-groups/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        navigate('/customer-groups');
+      } else {
+        const err = await response.json().catch(() => ({}));
+        alert(err.detail || "Failed to delete customer group");
+      }
+    } catch (err) {
+      console.error("Delete customer group error:", err);
+      alert("Failed to delete customer group");
+    }
+  };
+
+  if (loading) {
     return (
-        <div className="pl-form-shell">
-            <style dangerouslySetInnerHTML={{ __html: css }} />
-
-            {/* Header (Matching CompanyCreationDetails.jsx) */}
-            <div className="clp-header pl-header">
-                <div className="clp-header-left pl-header-left">
-                    <button
-                        type="button"
-                        className="uiverse-back-btn"
-                        onClick={() => navigate('/customer-groups')}
-                        title="Back to Customer Groups"
-                    >
-                        <div className="green-box">
-                            <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M19 12H5M12 19l-7-7 7-7" />
-                            </svg>
-                        </div>
-                        <span className="btn-label">Go Back</span>
-                    </button>
-
-                    <h1 className="clp-title pl-title">
-                        {formData.group_name || `Customer Group #${id}`}
-                    </h1>
-
-                    <div className="clp-status-pill pl-status-pill">
-                        <div className={`clp-status-dot ${isDirty ? "not-saved" : ""}`} />
-                        {isDirty ? "Not Saved" : "Saved"}
-                    </div>
-                </div>
-
-                <div className="clp-header-actions pl-header-actions">
-                    {/* Add Child Customer Group Button */}
-                    {formData.is_group && permissionsLoaded && canWrite && (
-                        <button
-                            type="button"
-                            className="pl-btn-add-child"
-                            onClick={() => navigate("/customer-groups/new", { state: { parent_group_id: id, parent_group_name: formData.group_name } })}
-                            title="Add Child Group"
-                        >
-                            <Plus size={13} />
-                            <span>Add Child</span>
-                        </button>
-                    )}
-
-                    {/* 3D Save Button */}
-                    {permissionsLoaded && canWrite && (
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleUpdate}
-                            disabled={saving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        {saving ? "Saving..." : "Save"}
-                                    </span>
-                                </div>
-                            </div>
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {/* Main Body */}
-            <div className="pl-body">
-                <div className="pl-layout">
-                    {/* Main Form Column */}
-                    <div className="pl-main-column">
-                        <div className="clp-section-stack">
-                            {/* SECTION 1: IDENTITY & STRUCTURE */}
-                            <div className="clp-section-card">
-                                <div className="clp-section-header">
-                                    <div className="clp-section-header-left">
-                                        <div className="clp-section-number-badge">01</div>
-                                        <h3 className="pl-section-title">Customer Group Details</h3>
-                                    </div>
-                                </div>
-                                <div className="clp-section-body">
-
-                            <div className="pl-grid-2">
-                                {/* Left Column: Group Name, Parent Group & Is Group */}
-                                <div className="pl-col">
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">
-                                            Customer Group Name <span className="req">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="pl-input"
-                                            placeholder="e.g. Commercial Enterprise, Retail, Wholesale"
-                                            value={formData.group_name}
-                                            onChange={(e) => handleChange("group_name", e.target.value)}
-                                            disabled={saving || !canWrite}
-                                            required
-                                        />
-                                    </div>
-
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">Parent Customer Group</label>
-                                        <SearchableSelect
-                                            options={groups
-                                                .filter(g => String(g.id) !== String(id))
-                                                .map(g => ({ id: g.id, name: g.group_name }))
-                                            }
-                                            value={formData.parent_group_id}
-                                            onChange={(val) => handleChange("parent_group_id", val)}
-                                            placeholder="Select parent customer group..."
-                                            entityName="Customer Group"
-                                            valueKey="id"
-                                            displayKey="name"
-                                            showCreateNew={false}
-                                            onAdvancedSearch={() => handleAdvancedSearch('parent_group_id')}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                if (formData.parent_group_id) {
-                                                    navigate(`/customer-groups/${formData.parent_group_id}`);
-                                                }
-                                            }}
-                                        />
-                                    </div>
-
-                                    {/* Is Group Checkbox */}
-                                    <div style={{ marginTop: "4px" }}>
-                                        <label className="pl-checkbox-row">
-                                            <input
-                                                type="checkbox"
-                                                className="pl-checkbox-input"
-                                                checked={formData.is_group}
-                                                onChange={(e) => handleChange("is_group", e.target.checked)}
-                                                disabled={!canWrite}
-                                            />
-                                            <span className="pl-checkbox-text">Is Group (Folder)</span>
-                                        </label>
-
-                                        {formData.is_group && (
-                                            <div style={{
-                                                background: 'var(--pl-input-bg)',
-                                                padding: '12px 14px',
-                                                borderRadius: '8px',
-                                                border: '1px solid var(--pl-card-border)',
-                                                marginTop: '10px'
-                                            }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                                    <label className="pl-field-label" style={{ margin: 0 }}>Child Customer Groups</label>
-                                                    {permissionsLoaded && canWrite && (
-                                                        <span
-                                                            className="pl-accent-link"
-                                                            style={{ fontSize: '11px' }}
-                                                            onClick={() => navigate("/customer-groups/new", { state: { parent_group_id: id, parent_group_name: formData.group_name } })}
-                                                        >
-                                                            + Add Child
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                {childGroups.length === 0 ? (
-                                                    <div style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', fontStyle: 'italic' }}>
-                                                        No child customer groups found.
-                                                    </div>
-                                                ) : (
-                                                    <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: 'var(--pl-text)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                                        {childGroups.map(child => (
-                                                            <li key={child.id}>
-                                                                <span
-                                                                    className="pl-accent-link"
-                                                                    onClick={() => navigate(`/customer-groups/${child.id}`)}
-                                                                >
-                                                                    {child.group_name}
-                                                                </span>
-                                                                <span style={{ color: 'var(--pl-text-muted)', marginLeft: '6px', fontSize: '11px' }}>
-                                                                    ({child.is_group ? "Folder" : "Leaf"})
-                                                                </span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Right Column: Defaults & Commercial Policies */}
-                                <div className="pl-col">
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">Default Price List</label>
-                                        <SearchableSelect
-                                            options={priceLists.map(p => ({ name: p.price_list_name, label: p.price_list_name }))}
-                                            value={formData.default_price_list}
-                                            onChange={(val) => handleChange("default_price_list", val)}
-                                            placeholder="Select default price list..."
-                                            entityName="Price List"
-                                            valueKey="name"
-                                            displayKey="name"
-                                            onCreateNew={() => setShowCreatePriceListModal(true)}
-                                            onAdvancedSearch={() => handleAdvancedSearch('default_price_list')}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                const match = priceLists.find(p => p.price_list_name === formData.default_price_list);
-                                                if (match?.id) navigate(`/price-lists/${match.id}`);
-                                            }}
-                                        />
-                                    </div>
-
-                                    <div className="pl-field-group">
-                                        <label className="pl-field-label">Default Payment Terms</label>
-                                        <SearchableSelect
-                                            options={paymentTermsTemplates.map(t => ({ name: t.template_name, label: t.template_name }))}
-                                            value={formData.default_payment_terms}
-                                            onChange={(val) => handleChange("default_payment_terms", val)}
-                                            placeholder="Select payment terms..."
-                                            entityName="Payment Terms Template"
-                                            valueKey="name"
-                                            displayKey="name"
-                                            onCreateNew={() => setShowCreatePaymentTermsModal(true)}
-                                            onAdvancedSearch={() => handleAdvancedSearch('default_payment_terms')}
-                                            canNavigate={true}
-                                            onNavigateToDetail={() => {
-                                                const match = paymentTermsTemplates.find(t => t.template_name === formData.default_payment_terms);
-                                                if (match?.id) navigate(`/payment-terms-templates/${match.id}`);
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* SECTION 2: CREDIT LIMITS */}
-                                </div>
-                            </div>
-                            <div className="clp-section-card">
-                                <div className="clp-section-header">
-                                    <div className="clp-section-header-left">
-                                        <div className="clp-section-number-badge">02</div>
-                                        <h3 className="pl-section-title">Credit Limits</h3>
-                                    </div>
-                                </div>
-                                <div className="clp-section-body">
-
-                            <div className="pl-table-wrapper">
-                                <table className="pl-table">
-                                    <thead>
-                                        <tr>
-                                            <th style={{ width: "40px", textAlign: "center" }}>#</th>
-                                            <th style={{ minWidth: "220px" }}>Company</th>
-                                            <th style={{ width: "200px" }}>Credit Limit (₹)</th>
-                                            <th style={{ width: "150px", textAlign: "center" }}>Bypass Check</th>
-                                            <th style={{ width: "48px", textAlign: "center" }}></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {formData.credit_limits.map((limit, index) => (
-                                            <tr key={index} style={{ position: 'relative', zIndex: formData.credit_limits.length - index + 20 }}>
-                                                <td style={{ textAlign: "center", color: "var(--pl-text-muted)", fontSize: "12px" }}>
-                                                    {index + 1}
-                                                </td>
-                                                <td style={{ position: 'relative' }}>
-                                                    <SearchableSelect
-                                                        options={companies.map(c => ({ id: c.id, name: c.company_name }))}
-                                                        value={limit.company_id}
-                                                        onChange={(val) => handleCreditLimitChange(index, "company_id", val)}
-                                                        placeholder="Select company..."
-                                                        entityName="Company"
-                                                        onCreateNew={() => setShowCreateCompanyModal(true)}
-                                                        onAdvancedSearch={() => handleAdvancedSearch('company')}
-                                                        canNavigate={true}
-                                                        onNavigateToDetail={() => {
-                                                            if (limit.company_id) {
-                                                                navigate(`/company/${limit.company_id}`);
-                                                            }
-                                                        }}
-                                                        valueKey="id"
-                                                        displayKey="name"
-                                                    />
-                                                </td>
-                                                <td>
-                                                    <input
-                                                        type="number"
-                                                        className="pl-input"
-                                                        value={limit.credit_limit === 0 ? "" : limit.credit_limit}
-                                                        onChange={e => handleCreditLimitChange(index, "credit_limit", parseFloat(e.target.value) || 0)}
-                                                        onFocus={e => e.target.select()}
-                                                        placeholder="0.00"
-                                                        min="0"
-                                                        step="0.01"
-                                                    />
-                                                </td>
-                                                <td style={{ textAlign: "center" }}>
-                                                    <input
-                                                        type="checkbox"
-                                                        className="pl-table-checkbox"
-                                                        checked={limit.bypass_credit_limit_check}
-                                                        onChange={e => handleCreditLimitChange(index, "bypass_credit_limit_check", e.target.checked)}
-                                                    />
-                                                </td>
-                                                <td style={{ textAlign: "center" }}>
-                                                    <button
-                                                        type="button"
-                                                        className="pl-delete-row-btn"
-                                                        onClick={() => removeCreditLimitRow(index)}
-                                                        title="Remove row"
-                                                    >
-                                                        <Trash2 size={14} />
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <button
-                                type="button"
-                                className="pl-add-row-btn"
-                                onClick={addCreditLimitRow}
-                            >
-                                <Plus size={13} />
-                                Add Row
-                            </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Right: Live Summary Sidebar (Accordion Style matching CompanyCreationDetails.jsx) */}
-                    <aside className="pl-summary-column">
-                        <div className="ls-panel">
-                            <div className="ls-panel-head">
-                                <div className="ls-panel-title-wrap">
-                                    <div className="ls-panel-icon">
-                                        <Boxes size={13} />
-                                    </div>
-                                    <span className="ls-panel-heading">Live Summary</span>
-                                </div>
-                                <span className="ls-panel-id">{displayId || "01"}</span>
-                            </div>
-
-                            {/* Accordion 1: Quick Overview */}
-                            <div className="ls-section">
-                                <div
-                                    className="ls-row"
-                                    onClick={() => toggleSidebarSection("overview")}
-                                >
-                                    <div className="ls-row-left">
-                                        <div className="ls-row-icon">
-                                            <Boxes size={12} />
-                                        </div>
-                                        <span className="ls-row-label">Quick Overview</span>
-                                    </div>
-                                    <div className="ls-row-right">
-                                        <span className="ls-row-preview" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
-                                            {isDirty ? "Not Saved" : "Saved"}
-                                        </span>
-                                        <svg
-                                            className={`ls-chevron ${openSections.overview ? "open" : ""}`}
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                        >
-                                            <polyline points="9 18 15 12 9 6" />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <div className={`ls-body ${openSections.overview ? "open" : ""}`}>
-                                    <div className="ls-body-inner">
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Status</span>
-                                            <span className="ls-v" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
-                                                {isDirty ? "Not Saved" : "Saved"}
-                                            </span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Customer Group</span>
-                                            <span className="ls-v">{formData.group_name || "—"}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Node Type</span>
-                                            <span className="ls-v">{formData.is_group ? "Folder (Group)" : "Leaf Node"}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Parent Group</span>
-                                            <span className="ls-v">{parentName}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Sub-Groups</span>
-                                            <span className="ls-v">{childGroups.length} groups</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Accordion 2: Structure & Hierarchy */}
-                            <div className="ls-section">
-                                <div
-                                    className="ls-row"
-                                    onClick={() => toggleSidebarSection("structure")}
-                                >
-                                    <div className="ls-row-left">
-                                        <div className="ls-row-icon">
-                                            <Globe size={12} />
-                                        </div>
-                                        <span className="ls-row-label">Structure &amp; Hierarchy</span>
-                                    </div>
-                                    <div className="ls-row-right">
-                                        <span className="ls-row-preview">{formData.is_group ? "Folder" : "Leaf"}</span>
-                                        <svg
-                                            className={`ls-chevron ${openSections.structure ? "open" : ""}`}
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                        >
-                                            <polyline points="9 18 15 12 9 6" />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <div className={`ls-body ${openSections.structure ? "open" : ""}`}>
-                                    <div className="ls-body-inner">
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Is Group</span>
-                                            <span className="ls-v">{formData.is_group ? "Yes (Folder)" : "No (Leaf)"}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Parent Group</span>
-                                            <span className="ls-v">{parentName}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Child Groups</span>
-                                            <span className="ls-v">{childGroups.length} sub-groups</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Direct Assign</span>
-                                            <span className="ls-v">{formData.is_group ? "No (Sub-groups only)" : "Yes (Customers)"}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Accordion 3: Defaults & Commercial */}
-                            <div className="ls-section">
-                                <div
-                                    className="ls-row"
-                                    onClick={() => toggleSidebarSection("distribution")}
-                                >
-                                    <div className="ls-row-left">
-                                        <div className="ls-row-icon">
-                                            <Layers size={12} />
-                                        </div>
-                                        <span className="ls-row-label">Defaults &amp; Settings</span>
-                                    </div>
-                                    <div className="ls-row-right">
-                                        <span className="ls-row-preview">{formData.default_price_list || "Standard"}</span>
-                                        <svg
-                                            className={`ls-chevron ${openSections.distribution ? "open" : ""}`}
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                        >
-                                            <polyline points="9 18 15 12 9 6" />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <div className={`ls-body ${openSections.distribution ? "open" : ""}`}>
-                                    <div className="ls-body-inner">
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Price List</span>
-                                            <span className="ls-v">{formData.default_price_list || "—"}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Payment Terms</span>
-                                            <span className="ls-v">{formData.default_payment_terms || "—"}</span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Credit Rules</span>
-                                            <span className="ls-v">{formData.credit_limits.length} rules</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Accordion 4: Audit & Lifecycle */}
-                            <div className="ls-section">
-                                <div
-                                    className="ls-row"
-                                    onClick={() => toggleSidebarSection("audit")}
-                                >
-                                    <div className="ls-row-left">
-                                        <div className="ls-row-icon">
-                                            <Clock size={12} />
-                                        </div>
-                                        <span className="ls-row-label">Audit &amp; Lifecycle</span>
-                                    </div>
-                                    <div className="ls-row-right">
-                                        <span className="ls-row-preview">Active</span>
-                                        <svg
-                                            className={`ls-chevron ${openSections.audit ? "open" : ""}`}
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2.5"
-                                        >
-                                            <polyline points="9 18 15 12 9 6" />
-                                        </svg>
-                                    </div>
-                                </div>
-
-                                <div className={`ls-body ${openSections.audit ? "open" : ""}`}>
-                                    <div className="ls-body-inner">
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Created At</span>
-                                            <span className="ls-v">
-                                                {group.created_at ? new Date(group.created_at).toLocaleDateString() : "—"}
-                                            </span>
-                                        </div>
-                                        <div className="ls-kv">
-                                            <span className="ls-k">Last Updated</span>
-                                            <span className="ls-v">
-                                                {group.updated_at ? new Date(group.updated_at).toLocaleDateString() : (group.created_at ? new Date(group.created_at).toLocaleDateString() : "—")}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Record Actions (Matching CompanyCreationDetails.jsx) */}
-                            <div className="ls-record-wrap">
-                                <div className="ls-record-head">
-                                    <div className="ls-panel-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                            <circle cx="9" cy="7" r="4" />
-                                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                        </svg>
-                                    </div>
-                                    <span className="ls-record-heading">Record Actions</span>
-                                </div>
-                                <div className="ls-record-body">
-                                    <RecordSidebar
-                                        doctype="customer-groups"
-                                        docId={String(id)}
-                                        assignedTo={assignedTo || ""}
-                                        onAssignedTo={(email) => setAssignedTo(email)}
-                                        ownerOptions={ownerOptions}
-                                        tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
-                                        onTagsChange={(newTags) => {
-                                            setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </aside>
-                </div>
-            </div>
-
-            {/* Sub-modals */}
-            {activeAdvSearch && (
-                <AdvancedSearchModal
-                    title={activeAdvSearch.replace(/_/g, " ")}
-                    options={advSearchOptions}
-                    onSelect={(val) => {
-                        if (activeAdvSearch === 'parent_group_id') {
-                            const found = groups.find(g => g.group_name === val);
-                            handleChange("parent_group_id", found?.id || null);
-                        } else if (activeAdvSearch === 'default_payment_terms') {
-                            handleChange("default_payment_terms", val);
-                        } else if (activeAdvSearch === 'default_price_list') {
-                            handleChange("default_price_list", val);
-                        }
-                        setActiveAdvSearch(null);
-                    }}
-                    onClose={() => setActiveAdvSearch(null)}
-                />
-            )}
-
-            {showCreatePriceListModal && (
-                <PriceListModal
-                    isOpen={showCreatePriceListModal}
-                    onClose={() => setShowCreatePriceListModal(false)}
-                    onSubmit={async (newPriceList) => {
-                        await fetchPriceLists();
-                        if (newPriceList?.price_list_name) {
-                            handleChange("default_price_list", newPriceList.price_list_name);
-                        }
-                        setShowCreatePriceListModal(false);
-                    }}
-                />
-            )}
-
-            {showCreatePaymentTermsModal && (
-                <PaymentTermsTemplateModal
-                    isOpen={showCreatePaymentTermsModal}
-                    onClose={() => setShowCreatePaymentTermsModal(false)}
-                    onSubmit={async (newTemplate) => {
-                        await fetchPaymentTermsTemplates();
-                        if (newTemplate?.template_name) {
-                            handleChange("default_payment_terms", newTemplate.template_name);
-                        }
-                        setShowCreatePaymentTermsModal(false);
-                    }}
-                />
-            )}
-
-            {showCreateCompanyModal && (
-                <CompanyCreateModal
-                    isOpen={showCreateCompanyModal}
-                    onClose={() => setShowCreateCompanyModal(false)}
-                    onSubmit={async (newCompany) => {
-                        await fetchCompanies();
-                        setShowCreateCompanyModal(false);
-                    }}
-                />
-            )}
+      <div className="pl-form-shell" style={{ alignItems: "center", justifyContent: "center" }}>
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <div style={{ color: "var(--pl-text-muted)", fontSize: 13, fontWeight: 600 }}>
+          Loading Customer Group Details...
         </div>
+      </div>
     );
+  }
+
+  if (!group) {
+    return (
+      <div className="pl-form-shell">
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate('/customer-groups')}
+            >
+              <div className="green-box">
+                <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
+            <h1 className="clp-title pl-title">Customer Group Not Found</h1>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pl-form-shell">
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+
+      {/* Header (Matching CompanyCreationDetails.jsx) */}
+      <div className="clp-header pl-header">
+        <div className="clp-header-left pl-header-left">
+          <button
+            type="button"
+            className="uiverse-back-btn"
+            onClick={() => navigate('/customer-groups')}
+            title="Back to Customer Groups"
+          >
+            <div className="green-box">
+              <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+            </div>
+            <span className="btn-label">Go Back</span>
+          </button>
+
+          <h1 className="clp-title pl-title">
+            {formData.group_name || `Customer Group #${id}`}
+          </h1>
+
+          <div className="clp-status-pill pl-status-pill">
+            <div className={`clp-status-dot ${isDirty ? "not-saved" : ""}`} />
+            {isDirty ? "Not Saved" : "Saved"}
+          </div>
+        </div>
+
+        <div className="clp-header-actions pl-header-actions">
+          {/* Add Child Customer Group Button */}
+          {formData.is_group && permissionsLoaded && canWrite && (
+            <button
+              type="button"
+              className="pl-btn-add-child"
+              onClick={() => navigate("/customer-groups/new", { state: { parent_group_id: id, parent_group_name: formData.group_name } })}
+              title="Add Child Group"
+            >
+              <Plus size={13} />
+              <span>Add Child</span>
+            </button>
+          )}
+
+          {/* 3D Save Button */}
+          {permissionsLoaded && canWrite && (
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleUpdate}
+              disabled={saving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {saving ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Body */}
+      <div className="pl-body">
+        <div className="pl-layout">
+          {/* Main Form Column */}
+          <div className="pl-main-column">
+            <div className="clp-section-stack">
+              {/* SECTION 1: IDENTITY & STRUCTURE */}
+              <div className="clp-section-card">
+                <div className="clp-section-header">
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">01</div>
+                    <h3 className="pl-section-title">Customer Group Details</h3>
+                  </div>
+                </div>
+                <div className="clp-section-body">
+
+                  <div className="pl-grid-2">
+                    {/* Left Column: Group Name, Parent Group & Is Group */}
+                    <div className="pl-col">
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">
+                          Customer Group Name <span className="req">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          className="pl-input"
+                          placeholder="e.g. Commercial Enterprise, Retail, Wholesale"
+                          value={formData.group_name}
+                          onChange={(e) => handleChange("group_name", e.target.value)}
+                          disabled={saving || !canWrite}
+                          required
+                        />
+                      </div>
+
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Parent Customer Group</label>
+                        <SearchableSelect
+                          options={groups
+                            .filter(g => String(g.id) !== String(id))
+                            .map(g => ({ id: g.id, name: g.group_name }))
+                          }
+                          value={formData.parent_group_id}
+                          onChange={(val) => handleChange("parent_group_id", val)}
+                          placeholder="Select parent customer group..."
+                          entityName="Customer Group"
+                          valueKey="id"
+                          displayKey="name"
+                          showCreateNew={false}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            if (formData.parent_group_id) {
+                              navigate(`/customer-groups/${formData.parent_group_id}`);
+                            }
+                          }}
+                        />
+                      </div>
+
+                      {/* Is Group Checkbox */}
+                      <div style={{ marginTop: "4px" }}>
+                        <label className="pl-checkbox-row">
+                          <input
+                            type="checkbox"
+                            className="pl-checkbox-input"
+                            checked={formData.is_group}
+                            onChange={(e) => handleChange("is_group", e.target.checked)}
+                            disabled={!canWrite}
+                          />
+                          <span className="pl-checkbox-text">Is Group (Folder)</span>
+                        </label>
+
+                        {formData.is_group && (
+                          <div style={{
+                            background: 'var(--pl-input-bg)',
+                            padding: '12px 14px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--pl-card-border)',
+                            marginTop: '10px'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                              <label className="pl-field-label" style={{ margin: 0 }}>Child Customer Groups</label>
+                              {permissionsLoaded && canWrite && (
+                                <span
+                                  className="pl-accent-link"
+                                  style={{ fontSize: '11px' }}
+                                  onClick={() => navigate("/customer-groups/new", { state: { parent_group_id: id, parent_group_name: formData.group_name } })}
+                                >
+                                  + Add Child
+                                </span>
+                              )}
+                            </div>
+                            {childGroups.length === 0 ? (
+                              <div style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', fontStyle: 'italic' }}>
+                                No child customer groups found.
+                              </div>
+                            ) : (
+                              <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: 'var(--pl-text)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                {childGroups.map(child => (
+                                  <li key={child.id}>
+                                    <span
+                                      className="pl-accent-link"
+                                      onClick={() => navigate(`/customer-groups/${child.id}`)}
+                                    >
+                                      {child.group_name}
+                                    </span>
+                                    <span style={{ color: 'var(--pl-text-muted)', marginLeft: '6px', fontSize: '11px' }}>
+                                      ({child.is_group ? "Folder" : "Leaf"})
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right Column: Defaults & Commercial Policies */}
+                    <div className="pl-col">
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Default Price List</label>
+                        <SearchableSelect
+                          options={priceLists.map(p => ({ name: p.price_list_name, label: p.price_list_name }))}
+                          value={formData.default_price_list}
+                          onChange={(val) => handleChange("default_price_list", val)}
+                          placeholder="Select default price list..."
+                          entityName="Price List"
+                          valueKey="name"
+                          displayKey="name"
+                          onCreateNew={() => setShowCreatePriceListModal(true)}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            const match = priceLists.find(p => p.price_list_name === formData.default_price_list);
+                            if (match?.id) navigate(`/price-lists/${match.id}`);
+                          }}
+                        />
+                      </div>
+
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Default Payment Terms</label>
+                        <SearchableSelect
+                          options={paymentTermsTemplates.map(t => ({ name: t.template_name, label: t.template_name }))}
+                          value={formData.default_payment_terms}
+                          onChange={(val) => handleChange("default_payment_terms", val)}
+                          placeholder="Select payment terms..."
+                          entityName="Payment Terms Template"
+                          valueKey="name"
+                          displayKey="name"
+                          onCreateNew={() => setShowCreatePaymentTermsModal(true)}
+                          canNavigate={true}
+                          onNavigateToDetail={() => {
+                            const match = paymentTermsTemplates.find(t => t.template_name === formData.default_payment_terms);
+                            if (match?.id) navigate(`/payment-terms-templates/${match.id}`);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 2: CREDIT LIMITS */}
+                </div>
+              </div>
+              <div className="clp-section-card">
+                <div className="clp-section-header">
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">02</div>
+                    <h3 className="pl-section-title">Credit Limits</h3>
+                  </div>
+                </div>
+                <div className="clp-section-body">
+
+                  <div className="pl-table-wrapper">
+                    <table className="pl-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: "40px", textAlign: "center" }}>#</th>
+                          <th style={{ minWidth: "220px" }}>Company</th>
+                          <th style={{ width: "200px" }}>Credit Limit (₹)</th>
+                          <th style={{ width: "150px", textAlign: "center" }}>Bypass Check</th>
+                          <th style={{ width: "48px", textAlign: "center" }}></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {formData.credit_limits.map((limit, index) => (
+                          <tr key={index} style={{ position: 'relative', zIndex: formData.credit_limits.length - index + 20 }}>
+                            <td style={{ textAlign: "center", color: "var(--pl-text-muted)", fontSize: "12px" }}>
+                              {index + 1}
+                            </td>
+                            <td style={{ position: 'relative' }}>
+                              <SearchableSelect
+                                options={companies.map(c => ({ id: c.id, name: c.company_name }))}
+                                value={limit.company_id}
+                                onChange={(val) => handleCreditLimitChange(index, "company_id", val)}
+                                placeholder="Select company..."
+                                entityName="Company"
+                                onCreateNew={() => {
+                                  setEditingCompanyIndex(index);
+                                  setShowCreateCompanyModal(true);
+                                }}
+                                canNavigate={true}
+                                onNavigateToDetail={() => {
+                                  if (limit.company_id) {
+                                    navigate(`/company/${limit.company_id}`, { state: { fromInfo: true } });
+                                  }
+                                }}
+                                valueKey="id"
+                                displayKey="name"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="number"
+                                className="pl-input"
+                                style={{ textAlign: "right" }}
+                                value={limit.credit_limit === 0 ? "" : limit.credit_limit}
+                                onChange={e => handleCreditLimitChange(index, "credit_limit", parseFloat(e.target.value) || 0)}
+                                onFocus={e => e.target.select()}
+                                placeholder="0.00"
+                                min="0"
+                                step="0.01"
+                              />
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <input
+                                type="checkbox"
+                                className="pl-table-checkbox"
+                                checked={limit.bypass_credit_limit_check}
+                                onChange={e => handleCreditLimitChange(index, "bypass_credit_limit_check", e.target.checked)}
+                              />
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <button
+                                type="button"
+                                className="pl-delete-row-btn"
+                                onClick={() => removeCreditLimitRow(index)}
+                                title="Remove row"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="pl-add-row-btn"
+                    onClick={addCreditLimitRow}
+                  >
+                    <Plus size={13} />
+                    Add Row
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Live Summary Sidebar (Accordion Style matching CompanyCreationDetails.jsx) */}
+          <aside className="pl-summary-column">
+            <div className="ls-panel">
+              <div className="ls-panel-head">
+                <div className="ls-panel-title-wrap">
+                  <div className="ls-panel-icon">
+                    <Boxes size={13} />
+                  </div>
+                  <span className="ls-panel-heading">Live Summary</span>
+                </div>
+                <span className="ls-panel-id">{displayId || "01"}</span>
+              </div>
+
+              {/* Accordion 1: Quick Overview */}
+              <div className="ls-section">
+                <div
+                  className="ls-row"
+                  onClick={() => toggleSidebarSection("overview")}
+                >
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon">
+                      <Boxes size={12} />
+                    </div>
+                    <span className="ls-row-label">Quick Overview</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
+                      {isDirty ? "Not Saved" : "Saved"}
+                    </span>
+                    <svg
+                      className={`ls-chevron ${openSections.overview ? "open" : ""}`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className={`ls-body ${openSections.overview ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Status</span>
+                      <span className="ls-v" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
+                        {isDirty ? "Not Saved" : "Saved"}
+                      </span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Customer Group</span>
+                      <span className="ls-v">{formData.group_name || "—"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Node Type</span>
+                      <span className="ls-v">{formData.is_group ? "Folder (Group)" : "Leaf Node"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Parent Group</span>
+                      <span className="ls-v">{parentName}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Sub-Groups</span>
+                      <span className="ls-v">{childGroups.length} groups</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Accordion 2: Structure & Hierarchy */}
+              <div className="ls-section">
+                <div
+                  className="ls-row"
+                  onClick={() => toggleSidebarSection("structure")}
+                >
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon">
+                      <Globe size={12} />
+                    </div>
+                    <span className="ls-row-label">Structure &amp; Hierarchy</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview">{formData.is_group ? "Folder" : "Leaf"}</span>
+                    <svg
+                      className={`ls-chevron ${openSections.structure ? "open" : ""}`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className={`ls-body ${openSections.structure ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Is Group</span>
+                      <span className="ls-v">{formData.is_group ? "Yes (Folder)" : "No (Leaf)"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Parent Group</span>
+                      <span className="ls-v">{parentName}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Child Groups</span>
+                      <span className="ls-v">{childGroups.length} sub-groups</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Direct Assign</span>
+                      <span className="ls-v">{formData.is_group ? "No (Sub-groups only)" : "Yes (Customers)"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Accordion 3: Defaults & Commercial */}
+              <div className="ls-section">
+                <div
+                  className="ls-row"
+                  onClick={() => toggleSidebarSection("distribution")}
+                >
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon">
+                      <Layers size={12} />
+                    </div>
+                    <span className="ls-row-label">Defaults &amp; Settings</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview">{formData.default_price_list || "Standard"}</span>
+                    <svg
+                      className={`ls-chevron ${openSections.distribution ? "open" : ""}`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className={`ls-body ${openSections.distribution ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Price List</span>
+                      <span className="ls-v">{formData.default_price_list || "—"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Payment Terms</span>
+                      <span className="ls-v">{formData.default_payment_terms || "—"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Credit Rules</span>
+                      <span className="ls-v">{formData.credit_limits.length} rules</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Accordion 4: Audit & Lifecycle */}
+              <div className="ls-section">
+                <div
+                  className="ls-row"
+                  onClick={() => toggleSidebarSection("audit")}
+                >
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon">
+                      <Clock size={12} />
+                    </div>
+                    <span className="ls-row-label">Audit &amp; Lifecycle</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview">Active</span>
+                    <svg
+                      className={`ls-chevron ${openSections.audit ? "open" : ""}`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+
+                <div className={`ls-body ${openSections.audit ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Created At</span>
+                      <span className="ls-v">
+                        {group.created_at ? new Date(group.created_at).toLocaleDateString() : "—"}
+                      </span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Last Updated</span>
+                      <span className="ls-v">
+                        {group.updated_at ? new Date(group.updated_at).toLocaleDateString() : (group.created_at ? new Date(group.created_at).toLocaleDateString() : "—")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Record Actions (Matching CompanyCreationDetails.jsx) */}
+              <div className="ls-record-wrap">
+                <div className="ls-record-head">
+                  <div className="ls-panel-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    </svg>
+                  </div>
+                  <span className="ls-record-heading">Record Actions</span>
+                </div>
+                <div className="ls-record-body">
+                  <RecordSidebar
+                    doctype="customer-groups"
+                    docId={String(id)}
+                    assignedTo={assignedTo || ""}
+                    onAssignedTo={(email) => setAssignedTo(email)}
+                    ownerOptions={ownerOptions}
+                    tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
+                    onTagsChange={(newTags) => {
+                      setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* Sub-modals */}
+      {activeAdvSearch && (
+        <AdvancedSearchModal
+          title={activeAdvSearch.replace(/_/g, " ")}
+          options={advSearchOptions}
+          onSelect={(val) => {
+            if (activeAdvSearch === 'parent_group_id') {
+              const found = groups.find(g => g.group_name === val);
+              handleChange("parent_group_id", found?.id || null);
+            } else if (activeAdvSearch === 'default_payment_terms') {
+              handleChange("default_payment_terms", val);
+            } else if (activeAdvSearch === 'default_price_list') {
+              handleChange("default_price_list", val);
+            }
+            setActiveAdvSearch(null);
+          }}
+          onClose={() => setActiveAdvSearch(null)}
+        />
+      )}
+
+      {showCreatePriceListModal && (
+        <PriceListModal
+          isOpen={showCreatePriceListModal}
+          onClose={() => setShowCreatePriceListModal(false)}
+          onSubmit={async (newPriceList) => {
+            await fetchPriceLists();
+            if (newPriceList?.price_list_name) {
+              handleChange("default_price_list", newPriceList.price_list_name);
+            }
+            setShowCreatePriceListModal(false);
+          }}
+        />
+      )}
+
+      {showCreatePaymentTermsModal && (
+        <PaymentTermsTemplateModal
+          isOpen={showCreatePaymentTermsModal}
+          onClose={() => setShowCreatePaymentTermsModal(false)}
+          onSubmit={async (newTemplate) => {
+            await fetchPaymentTermsTemplates();
+            if (newTemplate?.template_name) {
+              handleChange("default_payment_terms", newTemplate.template_name);
+            }
+            setShowCreatePaymentTermsModal(false);
+          }}
+        />
+      )}
+
+      {showCreateCompanyModal && (
+        <CompanyCreateModal
+          isOpen={showCreateCompanyModal}
+          onClose={() => setShowCreateCompanyModal(false)}
+          onSuccess={async (newCompany) => {
+            const freshCompanies = await fetchCompanies();
+            const created = newCompany?.data || newCompany?.company || newCompany;
+            const matched = created?.id
+              ? (freshCompanies.find(c => c.id === created.id) || created)
+              : freshCompanies.find(c => c.company_name === created?.company_name);
+            const companyId = matched?.id || created?.id;
+            if (companyId && editingCompanyIndex !== null) {
+              handleCreditLimitChange(editingCompanyIndex, "company_id", companyId);
+              setEditingCompanyIndex(null);
+            }
+            setShowCreateCompanyModal(false);
+          }}
+          isEditing={false}
+        />
+      )}
+    </div>
+  );
 }

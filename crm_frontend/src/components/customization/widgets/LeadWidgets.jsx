@@ -37,7 +37,7 @@ function CountryCodePicker({ options = [], value, onChange, disabled = false }) 
           pointerEvents: disabled ? "none" : "auto",
         }}
       >
-        {value || "+91"}
+        {value || ""}
       </div>
       {isOpen && !disabled && (
         <div className="country-code-menu">
@@ -210,11 +210,11 @@ function createPhoneCodeWidget(codeFieldSnake, codeFieldCamel, placeholderText) 
 
     const countryCodes = context?.countryCodes || [];
     const codeValue =
-      formData?.[codeFieldSnake] ??
-      formData?.[codeFieldCamel] ??
-      formData?.country_code ??
-      formData?.countryCode ??
-      "+91";
+      formData?.[codeFieldSnake] ||
+      formData?.[codeFieldCamel] ||
+      formData?.country_code ||
+      formData?.countryCode ||
+      "";
     const readOnlyStyle = readOnly
       ? { backgroundColor: "#f1f5f9", cursor: "not-allowed", color: "#64748b" }
       : {};

@@ -11455,10 +11455,12 @@ export default function LeadScreen() {
       annualRevenue: form?.annualRevenue,
       noOfEmployees: form?.noOfEmployees,
       currency: form?.currency, // Pass the Lead's currency
+      dealValue: form?.estimatedValue ?? "",
+      estimated_value: form?.estimatedValue ?? "",
       jobTitle: form?.jobTitle, // Pass the Lead's Job Title
       opportunity_from: "Lead",
       status: "Open",
-      probability: 50,
+      probability: "",
       email: form?.email,
       contactEmail: form?.email,
       contactPhone: form?.mobileNo,
@@ -14637,24 +14639,30 @@ export default function LeadScreen() {
                       "+61", "+65", "+60", "+49", "+33", "+39", "+34", "+31", "+64", "+27",
                       "+94", "+92", "+880", "+977", "+960"
                     ],
-                    fieldRenderers: Object.fromEntries(
-                      [
-                        "series", "salutation", "first_name", "middle_name", "last_name",
-                        "lead_owner", "lead_category", "status", "gender", "source", "date",
-                        "next_follow_up", "estimated_value", "currency", "request_type",
-                        "job_title", "organization_name", "annual_revenue", "territory",
-                        "no_of_employees", "industry", "market_segment", "address_line_1",
-                        "address_line_2", "landmark", "city", "state_province", "postal_code",
-                        "country", "address_type", "qualification_status", "qualified_by",
-                        "qualified_on", "email", "phone", "website", "phone_ext",
-                        "primary_contact", "campaign_name", "print_language", "company",
-                        "disabled", "unsubscribed", "blog_subscriber"
-                      ].map((fn) => [
-                        fn,
-                        ({ label, required, readOnly: fieldRO }) =>
-                          renderDefaultField(toCamel(fn), label, required, fieldRO)
-                      ])
-                    ),
+                    fieldRenderers: {
+                      ...Object.fromEntries(
+                        [
+                          "series", "salutation", "first_name", "middle_name", "last_name",
+                          "lead_owner", "lead_category", "status", "gender", "source", "date",
+                          "next_follow_up", "estimated_value", "currency", "request_type",
+                          "job_title", "annual_revenue", "territory",
+                          "no_of_employees", "industry", "market_segment", "address_line_1",
+                          "address_line_2", "landmark", "city", "state_province", "postal_code",
+                          "country", "address_type", "qualification_status", "qualified_by",
+                          "qualified_on", "email", "website", "primary_contact",
+                          "campaign_name", "print_language", "company", "disabled",
+                          "unsubscribed", "blog_subscriber"
+                        ].map((fn) => [
+                          fn,
+                          ({ label, required, readOnly: fieldRO }) =>
+                            renderDefaultField(toCamel(fn), label, required, fieldRO)
+                        ])
+                      ),
+                      organization_name: ({ label, required, readOnly: fieldRO }) =>
+                        form?.leadCategory === "Individual"
+                          ? <></>
+                          : renderDefaultField("organizationName", label, required, fieldRO),
+                    },
                   }}
                   activeStep={activeStep}
                   onStepChange={setActiveStep}
@@ -17083,14 +17091,40 @@ export default function LeadScreen() {
 
                 {/* Identity Header */}
                 <div style={{ padding: '14px 14px 10px', display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid var(--clp-border-subtle)', background: 'var(--clp-card-bg)' }}>
-                  <div style={{ position: 'relative', flexShrink: 0 }}>
-                    <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#f3e8ff', color: '#7e22ce', fontWeight: 700, fontSize: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {((form?.firstName?.[0] || '') + (form?.lastName?.[0] || '')).toUpperCase() || 'L'}
+                  <label
+                    htmlFor="lead-avatar-upload"
+                    title="Upload Lead Photo"
+                    style={{ position: 'relative', flexShrink: 0, cursor: 'pointer' }}
+                  >
+                    <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#f3e8ff', color: '#7e22ce', fontWeight: 700, fontSize: '15px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                      {form?.image ? (
+                        <img src={form.image} alt={fullName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        ((form?.firstName?.[0] || '') + (form?.lastName?.[0] || '')).toUpperCase() || 'L'
+                      )}
                     </div>
                     <div style={{ position: 'absolute', bottom: -1, right: -1, width: '16px', height: '16px', borderRadius: '50%', background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Camera size={9} color="var(--clp-text-muted)" />
                     </div>
-                  </div>
+                    <input
+                      id="lead-avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') {
+                            handleChange('image', reader.result);
+                          }
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--clp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {fullName}
@@ -17879,7 +17913,7 @@ export default function LeadScreen() {
             noOfEmployees: form?.noOfEmployees,
             opportunity_from: "Lead",
             status: "Open",
-            probability: 50,
+            probability: "",
             email: form?.email,
             contactEmail: form?.email,
             phone: form?.phone || form?.mobileNo,
@@ -17998,7 +18032,7 @@ export default function LeadScreen() {
             noOfEmployees: form?.noOfEmployees,
             opportunity_from: "Lead",
             status: "Open",
-            probability: 50,
+            probability: "",
             organization_name: form?.organizationName,
             email: form?.email,
             contactEmail: form?.email,

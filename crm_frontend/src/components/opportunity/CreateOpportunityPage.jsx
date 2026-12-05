@@ -1626,7 +1626,7 @@ const defaultFormState = {
   dealValue: '',
   currency: localStorage.getItem('company_currency') || 'INR',
   stage: '',
-  probability: 50,
+  probability: '',
   closingDate: '',
   lossReason: '',
   pipeline: 'Sales',
@@ -1749,9 +1749,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         opportunityDate: pageInitialData.id ? (pageInitialData.opportunityDate || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
         closingDate: pageInitialData.closingDate || pageInitialData.closing_date || '',
         currency: pageInitialData.currency || pageInitialData.default_currency || localStorage.getItem('company_currency') || 'INR',
-        dealValue: pageInitialData.dealValue || pageInitialData.deal_value || pageInitialData.opportunityAmount || '',
+        dealValue: pageInitialData.dealValue || pageInitialData.deal_value || pageInitialData.opportunityAmount || pageInitialData.estimated_value || pageInitialData.estimatedValue || '',
         status: pageInitialData.status || 'Open',
-        probability: pageInitialData.probability !== undefined ? pageInitialData.probability : 50,
+        probability: pageInitialData.probability !== undefined ? pageInitialData.probability : '',
         company: pageInitialData.company || localStorage.getItem('setup_company_name') || '',
         opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '',
       };
@@ -2162,6 +2162,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           annualRevenue: leadObj.annual_revenue || formData.annualRevenue,
           website: leadObj.website || '',
           city: leadObj.city || '',
+          ...(leadObj.estimated_value !== undefined && leadObj.estimated_value !== null ? { dealValue: leadObj.estimated_value } : (leadObj.estimatedValue !== undefined && leadObj.estimatedValue !== null ? { dealValue: leadObj.estimatedValue } : {})),
           ...(leadObj.currency ? { currency: leadObj.currency } : {})
         };
         // Construct Address array from Lead
@@ -2319,10 +2320,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
         alert(`Opportunity successfully ${isEdit ? 'updated' : 'created'}!`);
         const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
-        if (location.state?.returnTo) {
-          navigate(location.state.returnTo, { replace: true });
-        } else if (newOppId) {
+        if (newOppId) {
           navigate(`/opportunity/${newOppId}`, { replace: true });
+        } else if (location.state?.returnTo) {
+          navigate(location.state.returnTo, { replace: true });
         } else {
           navigate('/opportunity', { replace: true });
         }

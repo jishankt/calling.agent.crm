@@ -920,20 +920,20 @@ export default function AddressModal({
       <style>{`
         .addr-modal-overlay {
           position: fixed;
-          top: 0;
+          top: 72px;
           left: 0;
           right: 0;
           bottom: 0;
           background: rgba(15, 23, 42, 0.5);
           backdrop-filter: blur(4px);
-          z-index: 1050;
+          z-index: 1100;
           display: flex;
           flex-direction: column;
           overflow: hidden;
         }
 
         .addr-modal-overlay .clp-page {
-          height: 100vh;
+          height: 100% !important;
           width: 100%;
           display: flex;
           flex-direction: column;
@@ -1418,457 +1418,457 @@ export default function AddressModal({
 
                   {/* Section 01: Basic Information */}
                   {!addressCustom?.isSectionHidden("basic_information") && (
-                  <div className="clp-section-card" data-section="basic_information">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">
-                            {addressCustom?.getSectionLabel("basic_information", "Basic Information")}
-                          </h3>
-                          <p className="clp-section-desc">
-                            Primary address details, physical location, and contact information
-                          </p>
+                    <div className="clp-section-card" data-section="basic_information">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">01</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                              {addressCustom?.getSectionLabel("basic_information", "Basic Information")}
+                            </h3>
+                            <p className="clp-section-desc">
+                              Primary address details, physical location, and contact information
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="clp-section-body">
-                      <div className="clp-grid-2">
-                        {/* Left Column: Address Details */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                          {!addressCustom?.isFieldHidden("address_title") && (
-                            <div className="clp-form-group" data-fieldname="address_title" data-fieldtype="Data" data-original-label="Address Title">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("address_title", "Address Title")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.address_title}
-                                onChange={(e) =>
-                                  handleChange("address_title", e.target.value)
-                                }
-                                placeholder="e.g., Head Office"
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("address_type") && (
-                            <div className="clp-form-group" data-fieldname="address_type" data-fieldtype="Select" data-original-label="Address Type">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("address_type", "Address Type")} <span className="clp-required-star">*</span>
-                              </label>
-                              <select
-                                className="clp-select"
-                                value={formData.address_type}
-                                onChange={(e) =>
-                                  handleChange("address_type", e.target.value)
-                                }
-                              >
-                                {addressTypes.map((type) => (
-                                  <option key={type} value={type}>{type}</option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("address_line1") && (
-                            <div className="clp-form-group" data-fieldname="address_line1" data-fieldtype="Data" data-original-label="Address Line 1">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("address_line1", "Address Line 1")} <span className="clp-required-star">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.address_line1}
-                                onChange={(e) =>
-                                  handleChange("address_line1", e.target.value)
-                                }
-                                placeholder="Street address"
-                                required
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("address_line2") && (
-                            <div className="clp-form-group" data-fieldname="address_line2" data-fieldtype="Data" data-original-label="Address Line 2">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("address_line2", "Address Line 2")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.address_line2}
-                                onChange={(e) =>
-                                  handleChange("address_line2", e.target.value)
-                                }
-                                placeholder="Apartment, suite, unit, etc."
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("city") && (
-                            <div className="clp-form-group" data-fieldname="city" data-fieldtype="Data" data-original-label="City/Town">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("city", "City/Town")} <span className="clp-required-star">*</span>
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.city}
-                                onChange={(e) => handleChange("city", e.target.value)}
-                                placeholder="City / Town"
-                                required
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("county") && (
-                            <div className="clp-form-group" data-fieldname="county" data-fieldtype="Data" data-original-label="County">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("county", "County")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.county}
-                                onChange={(e) => handleChange("county", e.target.value)}
-                                placeholder="County"
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("state") && (
-                            <div className="clp-form-group" data-fieldname="state" data-fieldtype="Data" data-original-label="State/Province">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("state", "State/Province")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.state}
-                                onChange={(e) => handleChange("state", e.target.value)}
-                                placeholder="State / Province"
-                              />
-                            </div>
-                          )}
-                        </div>
+                      <div className="clp-section-body">
+                        <div className="clp-grid-2">
+                          {/* Left Column: Address Details */}
+                          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                            {!addressCustom?.isFieldHidden("address_title") && (
+                              <div className="clp-form-group" data-fieldname="address_title" data-fieldtype="Data" data-original-label="Address Title">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("address_title", "Address Title")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.address_title}
+                                  onChange={(e) =>
+                                    handleChange("address_title", e.target.value)
+                                  }
+                                  placeholder="e.g., Head Office"
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("address_type") && (
+                              <div className="clp-form-group" data-fieldname="address_type" data-fieldtype="Select" data-original-label="Address Type">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("address_type", "Address Type")} <span className="clp-required-star">*</span>
+                                </label>
+                                <select
+                                  className="clp-select"
+                                  value={formData.address_type}
+                                  onChange={(e) =>
+                                    handleChange("address_type", e.target.value)
+                                  }
+                                >
+                                  {addressTypes.map((type) => (
+                                    <option key={type} value={type}>{type}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("address_line1") && (
+                              <div className="clp-form-group" data-fieldname="address_line1" data-fieldtype="Data" data-original-label="Address Line 1">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("address_line1", "Address Line 1")} <span className="clp-required-star">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.address_line1}
+                                  onChange={(e) =>
+                                    handleChange("address_line1", e.target.value)
+                                  }
+                                  placeholder="Street address"
+                                  required
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("address_line2") && (
+                              <div className="clp-form-group" data-fieldname="address_line2" data-fieldtype="Data" data-original-label="Address Line 2">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("address_line2", "Address Line 2")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.address_line2}
+                                  onChange={(e) =>
+                                    handleChange("address_line2", e.target.value)
+                                  }
+                                  placeholder="Apartment, suite, unit, etc."
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("city") && (
+                              <div className="clp-form-group" data-fieldname="city" data-fieldtype="Data" data-original-label="City/Town">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("city", "City/Town")} <span className="clp-required-star">*</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.city}
+                                  onChange={(e) => handleChange("city", e.target.value)}
+                                  placeholder="City / Town"
+                                  required
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("county") && (
+                              <div className="clp-form-group" data-fieldname="county" data-fieldtype="Data" data-original-label="County">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("county", "County")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.county}
+                                  onChange={(e) => handleChange("county", e.target.value)}
+                                  placeholder="County"
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("state") && (
+                              <div className="clp-form-group" data-fieldname="state" data-fieldtype="Data" data-original-label="State/Province">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("state", "State/Province")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.state}
+                                  onChange={(e) => handleChange("state", e.target.value)}
+                                  placeholder="State / Province"
+                                />
+                              </div>
+                            )}
+                          </div>
 
-                        {/* Right Column: Contact & Location */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                          {!addressCustom?.isFieldHidden("email_id") && (
-                            <div className="clp-form-group" data-fieldname="email_id" data-fieldtype="Data" data-original-label="Email Address">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("email_id", "Email Address")}
-                              </label>
-                              <input
-                                type="email"
-                                className="clp-input"
-                                value={formData.email_id}
-                                onChange={(e) =>
-                                  handleChange("email_id", e.target.value)
-                                }
-                                placeholder="email@example.com"
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("phone") && (
-                            <div className="clp-form-group" data-fieldname="phone" data-fieldtype="Data" data-original-label="Phone">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("phone", "Phone")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.phone}
-                                onChange={(e) => handleChange("phone", e.target.value)}
-                                placeholder="Phone number"
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("fax") && (
-                            <div className="clp-form-group" data-fieldname="fax" data-fieldtype="Data" data-original-label="Fax">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("fax", "Fax")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.fax}
-                                onChange={(e) => handleChange("fax", e.target.value)}
-                                placeholder="Fax number"
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("tax_category") && (
-                            <div className="clp-form-group" data-fieldname="tax_category" data-fieldtype="Link" data-original-label="Tax Category">
-                              <SearchableSelect
-                                options={taxCategories}
-                                value={formData.tax_category}
-                                onChange={(val) => handleChange("tax_category", val)}
-                                placeholder="Search Tax Category..."
-                                entityName="Tax Category"
-                                onCreateNew={() => {
-                                  saveModalState();
-                                  setShowCreateTaxCategoryModal(true);
-                                }}
-                                label={addressCustom?.getFieldLabel("tax_category", "Tax Category")}
-                                required={false}
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("emirate") && (
-                            <div className="clp-form-group" data-fieldname="emirate" data-fieldtype="Select" data-original-label="Emirate">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("emirate", "Emirate")}
-                              </label>
-                              <select
-                                className="clp-select"
-                                value={formData.emirate}
-                                onChange={(e) =>
-                                  handleChange("emirate", e.target.value)
-                                }
-                              >
-                                <option value="">Select Emirate</option>
-                                {EMIRATES.map((emirate) => (
-                                  <option key={emirate} value={emirate}>
-                                    {emirate}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("country") && (
-                            <div className="clp-form-group" data-fieldname="country" data-fieldtype="Link" data-original-label="Country">
-                              <SearchableSelect
-                                options={countries}
-                                value={formData.country}
-                                onChange={(val) => handleChange("country", val)}
-                                placeholder="Search Country..."
-                                entityName="Country"
-                                showCreateNew={false}
-                                label={addressCustom?.getFieldLabel("country", "Country")}
-                                required={true}
-                              />
-                            </div>
-                          )}
-                          {!addressCustom?.isFieldHidden("postal_code") && (
-                            <div className="clp-form-group" data-fieldname="postal_code" data-fieldtype="Data" data-original-label="Postal Code">
-                              <label className="clp-label">
-                                {addressCustom?.getFieldLabel("postal_code", "Postal Code")}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                value={formData.postal_code}
-                                onChange={(e) =>
-                                  handleChange("postal_code", e.target.value)
-                                }
-                                placeholder="Postal / Zip code"
-                              />
-                            </div>
-                          )}
+                          {/* Right Column: Contact & Location */}
+                          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                            {!addressCustom?.isFieldHidden("email_id") && (
+                              <div className="clp-form-group" data-fieldname="email_id" data-fieldtype="Data" data-original-label="Email Address">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("email_id", "Email Address")}
+                                </label>
+                                <input
+                                  type="email"
+                                  className="clp-input"
+                                  value={formData.email_id}
+                                  onChange={(e) =>
+                                    handleChange("email_id", e.target.value)
+                                  }
+                                  placeholder="email@example.com"
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("phone") && (
+                              <div className="clp-form-group" data-fieldname="phone" data-fieldtype="Data" data-original-label="Phone">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("phone", "Phone")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.phone}
+                                  onChange={(e) => handleChange("phone", e.target.value)}
+                                  placeholder="Phone number"
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("fax") && (
+                              <div className="clp-form-group" data-fieldname="fax" data-fieldtype="Data" data-original-label="Fax">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("fax", "Fax")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.fax}
+                                  onChange={(e) => handleChange("fax", e.target.value)}
+                                  placeholder="Fax number"
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("tax_category") && (
+                              <div className="clp-form-group" data-fieldname="tax_category" data-fieldtype="Link" data-original-label="Tax Category">
+                                <SearchableSelect
+                                  options={taxCategories}
+                                  value={formData.tax_category}
+                                  onChange={(val) => handleChange("tax_category", val)}
+                                  placeholder="Search Tax Category..."
+                                  entityName="Tax Category"
+                                  onCreateNew={() => {
+                                    saveModalState();
+                                    setShowCreateTaxCategoryModal(true);
+                                  }}
+                                  label={addressCustom?.getFieldLabel("tax_category", "Tax Category")}
+                                  required={false}
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("emirate") && (
+                              <div className="clp-form-group" data-fieldname="emirate" data-fieldtype="Select" data-original-label="Emirate">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("emirate", "Emirate")}
+                                </label>
+                                <select
+                                  className="clp-select"
+                                  value={formData.emirate}
+                                  onChange={(e) =>
+                                    handleChange("emirate", e.target.value)
+                                  }
+                                >
+                                  <option value="">Select Emirate</option>
+                                  {EMIRATES.map((emirate) => (
+                                    <option key={emirate} value={emirate}>
+                                      {emirate}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("country") && (
+                              <div className="clp-form-group" data-fieldname="country" data-fieldtype="Link" data-original-label="Country">
+                                <SearchableSelect
+                                  options={countries}
+                                  value={formData.country}
+                                  onChange={(val) => handleChange("country", val)}
+                                  placeholder="Search Country..."
+                                  entityName="Country"
+                                  showCreateNew={false}
+                                  label={addressCustom?.getFieldLabel("country", "Country")}
+                                  required={true}
+                                />
+                              </div>
+                            )}
+                            {!addressCustom?.isFieldHidden("postal_code") && (
+                              <div className="clp-form-group" data-fieldname="postal_code" data-fieldtype="Data" data-original-label="Postal Code">
+                                <label className="clp-label">
+                                  {addressCustom?.getFieldLabel("postal_code", "Postal Code")}
+                                </label>
+                                <input
+                                  type="text"
+                                  className="clp-input"
+                                  value={formData.postal_code}
+                                  onChange={(e) =>
+                                    handleChange("postal_code", e.target.value)
+                                  }
+                                  placeholder="Postal / Zip code"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="clp-grid-2" style={{ marginTop: '12px' }}>
+                          {renderCustomFieldsForSection("basic_information")}
                         </div>
                       </div>
-                      <div className="clp-grid-2" style={{ marginTop: '12px' }}>
-                        {renderCustomFieldsForSection("basic_information")}
-                      </div>
                     </div>
-                  </div>
                   )}
 
                   {/* Section 02: Flags & Status */}
                   {!addressCustom?.isSectionHidden("flags_status") && (
-                  <div className="clp-section-card" data-section="flags_status">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">02</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">
-                            {addressCustom?.getSectionLabel("flags_status", "Flags & Status")}
-                          </h3>
-                          <p className="clp-section-desc">
-                            Address usage roles, company ownership and active state
-                          </p>
+                    <div className="clp-section-card" data-section="flags_status">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">02</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                              {addressCustom?.getSectionLabel("flags_status", "Flags & Status")}
+                            </h3>
+                            <p className="clp-section-desc">
+                              Address usage roles, company ownership and active state
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="clp-section-body">
+                        <div className="addr-checkbox-grid">
+                          {!addressCustom?.isFieldHidden("is_primary_address") && (
+                            <div data-fieldname="is_primary_address">
+                              <ToggleSwitch
+                                checked={formData.is_primary_address}
+                                onChange={(e) =>
+                                  handleChange("is_primary_address", e.target.checked)
+                                }
+                                label={addressCustom?.getFieldLabel("is_primary_address", "Preferred Billing Address")}
+                              />
+                            </div>
+                          )}
+                          {!addressCustom?.isFieldHidden("is_shipping_address") && (
+                            <div data-fieldname="is_shipping_address">
+                              <ToggleSwitch
+                                checked={formData.is_shipping_address}
+                                onChange={(e) =>
+                                  handleChange("is_shipping_address", e.target.checked)
+                                }
+                                label={addressCustom?.getFieldLabel("is_shipping_address", "Preferred Shipping Address")}
+                              />
+                            </div>
+                          )}
+                          {!addressCustom?.isFieldHidden("is_company_address") && (
+                            <div data-fieldname="is_company_address">
+                              <ToggleSwitch
+                                checked={formData.is_company_address}
+                                onChange={(e) =>
+                                  handleChange("is_company_address", e.target.checked)
+                                }
+                                label={addressCustom?.getFieldLabel("is_company_address", "Is Your Company Address")}
+                              />
+                            </div>
+                          )}
+                          {!addressCustom?.isFieldHidden("disabled") && (
+                            <div data-fieldname="disabled">
+                              <ToggleSwitch
+                                checked={formData.disabled}
+                                onChange={(e) =>
+                                  handleChange("disabled", e.target.checked)
+                                }
+                                label={addressCustom?.getFieldLabel("disabled", "Disabled")}
+                                labelStyle={{ color: "#dc2626" }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                        <div className="clp-grid-2" style={{ marginTop: '12px' }}>
+                          {renderCustomFieldsForSection("flags_status")}
                         </div>
                       </div>
                     </div>
-                    <div className="clp-section-body">
-                      <div className="addr-checkbox-grid">
-                        {!addressCustom?.isFieldHidden("is_primary_address") && (
-                          <div data-fieldname="is_primary_address">
-                            <ToggleSwitch
-                              checked={formData.is_primary_address}
-                              onChange={(e) =>
-                                handleChange("is_primary_address", e.target.checked)
-                              }
-                              label={addressCustom?.getFieldLabel("is_primary_address", "Preferred Billing Address")}
-                            />
-                          </div>
-                        )}
-                        {!addressCustom?.isFieldHidden("is_shipping_address") && (
-                          <div data-fieldname="is_shipping_address">
-                            <ToggleSwitch
-                              checked={formData.is_shipping_address}
-                              onChange={(e) =>
-                                handleChange("is_shipping_address", e.target.checked)
-                              }
-                              label={addressCustom?.getFieldLabel("is_shipping_address", "Preferred Shipping Address")}
-                            />
-                          </div>
-                        )}
-                        {!addressCustom?.isFieldHidden("is_company_address") && (
-                          <div data-fieldname="is_company_address">
-                            <ToggleSwitch
-                              checked={formData.is_company_address}
-                              onChange={(e) =>
-                                handleChange("is_company_address", e.target.checked)
-                              }
-                              label={addressCustom?.getFieldLabel("is_company_address", "Is Your Company Address")}
-                            />
-                          </div>
-                        )}
-                        {!addressCustom?.isFieldHidden("disabled") && (
-                          <div data-fieldname="disabled">
-                            <ToggleSwitch
-                              checked={formData.disabled}
-                              onChange={(e) =>
-                                handleChange("disabled", e.target.checked)
-                              }
-                              label={addressCustom?.getFieldLabel("disabled", "Disabled")}
-                              labelStyle={{ color: "#dc2626" }}
-                            />
-                          </div>
-                        )}
-                      </div>
-                      <div className="clp-grid-2" style={{ marginTop: '12px' }}>
-                        {renderCustomFieldsForSection("flags_status")}
-                      </div>
-                    </div>
-                  </div>
                   )}
 
                   {/* Section 03: Links */}
                   {!addressCustom?.isSectionHidden("links") && (
-                  <div className="clp-section-card" data-section="links">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">03</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">
-                            {addressCustom?.getSectionLabel("links", "Links")}
-                          </h3>
-                          <p className="clp-section-desc">
-                            Entities linked to this address (Customers, Leads, Contacts)
-                          </p>
+                    <div className="clp-section-card" data-section="links">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">03</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                              {addressCustom?.getSectionLabel("links", "Links")}
+                            </h3>
+                            <p className="clp-section-desc">
+                              Entities linked to this address (Customers, Leads, Contacts)
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="clp-section-body">
+                        <div className="addr-links-container">
+                          <table className="addr-links-table">
+                            <thead>
+                              <tr>
+                                <th style={{ width: "48px", textAlign: "center" }}>
+                                  No.
+                                </th>
+                                <th>Link Document Type</th>
+                                <th>Link Name</th>
+                                <th style={{ width: "80px", textAlign: "right" }}>
+                                  Actions
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {formData.links.length > 0 ? (
+                                formData.links.map((link, index) => (
+                                  <tr key={index}>
+                                    <td
+                                      style={{
+                                        textAlign: "center",
+                                        color: "var(--clp-text-muted)",
+                                      }}
+                                    >
+                                      {index + 1}
+                                    </td>
+                                    <td>
+                                      <input
+                                        type="text"
+                                        className="clp-input addr-link-input"
+                                        placeholder="Customer/Lead/Contact"
+                                        value={link.link_doctype}
+                                        onChange={(e) =>
+                                          handleLinkChange(
+                                            index,
+                                            "link_doctype",
+                                            e.target.value,
+                                          )
+                                        }
+                                      />
+                                    </td>
+                                    <td>
+                                      <input
+                                        type="text"
+                                        className="clp-input addr-link-input"
+                                        placeholder="Entity ID/Name"
+                                        value={link.link_name}
+                                        onChange={(e) =>
+                                          handleLinkChange(
+                                            index,
+                                            "link_name",
+                                            e.target.value,
+                                          )
+                                        }
+                                      />
+                                    </td>
+                                    <td style={{ textAlign: "right" }}>
+                                      <button
+                                        type="button"
+                                        className="addr-remove-btn"
+                                        onClick={() => removeLinkRow(index)}
+                                        title="Remove link"
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))
+                              ) : (
+                                <tr>
+                                  <td
+                                    colSpan="4"
+                                    className="addr-empty-links"
+                                  >
+                                    <LinkIcon
+                                      size={28}
+                                      className="addr-empty-icon"
+                                    />
+                                    <div>No links added</div>
+                                  </td>
+                                </tr>
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            marginTop: "12px",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost addr-add-row-btn"
+                            onClick={addLinkRow}
+                          >
+                            <Plus size={14} />
+                            Add Row
+                          </button>
+                          <span className="addr-links-hint">
+                            Link this address to Customers, Leads, or Contacts
+                          </span>
+                        </div>
+                        <div className="clp-grid-2" style={{ marginTop: '12px' }}>
+                          {renderCustomFieldsForSection("links")}
                         </div>
                       </div>
                     </div>
-                    <div className="clp-section-body">
-                      <div className="addr-links-container">
-                        <table className="addr-links-table">
-                          <thead>
-                            <tr>
-                              <th style={{ width: "48px", textAlign: "center" }}>
-                                No.
-                              </th>
-                              <th>Link Document Type</th>
-                              <th>Link Name</th>
-                              <th style={{ width: "80px", textAlign: "right" }}>
-                                Actions
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {formData.links.length > 0 ? (
-                              formData.links.map((link, index) => (
-                                <tr key={index}>
-                                  <td
-                                    style={{
-                                      textAlign: "center",
-                                      color: "var(--clp-text-muted)",
-                                    }}
-                                  >
-                                    {index + 1}
-                                  </td>
-                                  <td>
-                                    <input
-                                      type="text"
-                                      className="clp-input addr-link-input"
-                                      placeholder="Customer/Lead/Contact"
-                                      value={link.link_doctype}
-                                      onChange={(e) =>
-                                        handleLinkChange(
-                                          index,
-                                          "link_doctype",
-                                          e.target.value,
-                                        )
-                                      }
-                                    />
-                                  </td>
-                                  <td>
-                                    <input
-                                      type="text"
-                                      className="clp-input addr-link-input"
-                                      placeholder="Entity ID/Name"
-                                      value={link.link_name}
-                                      onChange={(e) =>
-                                        handleLinkChange(
-                                          index,
-                                          "link_name",
-                                          e.target.value,
-                                        )
-                                      }
-                                    />
-                                  </td>
-                                  <td style={{ textAlign: "right" }}>
-                                    <button
-                                      type="button"
-                                      className="addr-remove-btn"
-                                      onClick={() => removeLinkRow(index)}
-                                      title="Remove link"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
-                                  </td>
-                                </tr>
-                              ))
-                            ) : (
-                              <tr>
-                                <td
-                                  colSpan="4"
-                                  className="addr-empty-links"
-                                >
-                                  <LinkIcon
-                                    size={28}
-                                    className="addr-empty-icon"
-                                  />
-                                  <div>No links added</div>
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          marginTop: "12px",
-                        }}
-                      >
-                        <button
-                          type="button"
-                          className="clp-btn clp-btn-ghost addr-add-row-btn"
-                          onClick={addLinkRow}
-                        >
-                          <Plus size={14} />
-                          Add Row
-                        </button>
-                        <span className="addr-links-hint">
-                          Link this address to Customers, Leads, or Contacts
-                        </span>
-                      </div>
-                      <div className="clp-grid-2" style={{ marginTop: '12px' }}>
-                        {renderCustomFieldsForSection("links")}
-                      </div>
-                    </div>
-                  </div>
                   )}
 
                   {/* Custom Sections */}

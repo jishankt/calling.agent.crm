@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -22,6 +23,7 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 // Import the modal components
 import CountryCreateForm from "../country/CountryCreateForm";
@@ -740,30 +742,36 @@ const css = `
   /* Modal Overlay when rendered as modal */
   .company-modal-overlay {
     position: fixed;
-    inset: 0;
+    top: 64px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     background: rgba(15, 23, 42, 0.7);
     backdrop-filter: blur(4px);
     display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 20px;
+    align-items: stretch;
+    justify-content: stretch;
+    z-index: 900;
+    padding: 0;
     animation: fadeIn 0.18s ease-out;
   }
   .company-modal-container {
     width: 100%;
-    max-width: 1040px;
-    max-height: 92vh;
-    border-radius: 12px;
+    max-width: 100%;
+    height: calc(100vh - 64px);
+    max-height: calc(100vh - 64px);
+    border-radius: 0;
     overflow: hidden;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .company-modal-container .pl-form-shell {
-    min-height: auto;
-    max-height: 92vh;
+    min-height: 100%;
+    height: 100%;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
   }
 
   .company-sub-modal-overlay {
@@ -1263,7 +1271,19 @@ function SearchableSelect({
 export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSuccess, initialData, isEditing }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [formData, setFormData] = useState(INITIAL_FORM);
+  const restoredFromNavRef = useRef(false);
+  const [formData, setFormData] = useState(() => {
+    const navigatingBack = sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
+    const savedFormData = sessionStorage.getItem('companyModalFormData');
+    if (navigatingBack && savedFormData) {
+      try {
+        return JSON.parse(savedFormData);
+      } catch (err) {
+        console.error("Error restoring form data:", err);
+      }
+    }
+    return initialData || INITIAL_FORM;
+  });
   const [loading, setLoading] = useState(false);
   const [coaNote, setCoaNote] = useState(null);
 
@@ -1481,23 +1501,31 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
   useEffect(() => {
     const navigatingBack = sessionStorage.getItem('navigatingFromCompanyModal') === 'true';
     const savedFormData = sessionStorage.getItem('companyModalFormData');
+    let clearTimer = null;
 
     if (navigatingBack && savedFormData) {
+      restoredFromNavRef.current = true;
       try {
         const parsedData = JSON.parse(savedFormData);
         setFormData(parsedData);
-        sessionStorage.removeItem('navigatingFromCompanyModal');
-        sessionStorage.removeItem('companyModalFormData');
-        sessionStorage.removeItem('companyModalIsOpen');
       } catch (err) {
         console.error("Error restoring form data:", err);
       }
-    } else {
+      clearTimer = setTimeout(() => {
+        sessionStorage.removeItem('navigatingFromCompanyModal');
+        sessionStorage.removeItem('companyModalFormData');
+        sessionStorage.removeItem('companyModalIsOpen');
+      }, 500);
+    } else if (!restoredFromNavRef.current) {
       setFormData(initialData || INITIAL_FORM);
     }
     fetchParentCompanies();
     fetchCountries();
     fetchCurrencies();
+
+    return () => {
+      if (clearTimer) clearTimeout(clearTimer);
+    };
   }, [isOpen, initialData]);
 
   const fetchParentCompanies = async () => {
@@ -1841,18 +1869,17 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
                       disabled={isFieldReadOnly('country')}
                       label={getFieldProperty('country', { label: 'Country' }).label}
                       required={true}
-                      onCreateNew={() => {
-                        saveModalState();
-                        setShowCreateCountryModal(true);
-                      }}
-                      onAdvancedSearch={() => handleAdvancedSearch('country', countriesRaw.map(c => c.country_name))}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.country) {
-                          const found = countriesRaw.find(c => c.country_name === formData.country);
-                          if (found?.id) {
+                          const val = formData.country.trim();
+                          const found = countriesRaw.find(
+                            c => c.country_name === val || c.country_name?.toLowerCase() === val.toLowerCase()
+                          );
+                          const targetId = found?.id || found?._id;
+                          if (targetId) {
                             saveModalState();
-                            navigate(`/countries/${found.id}`);
+                            navigate(`/countries/${targetId}`);
                           }
                         }
                       }}
@@ -1870,19 +1897,22 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
                       disabled={isFieldReadOnly('default_currency')}
                       label={getFieldProperty('default_currency', { label: 'Default Currency' }).label}
                       required={true}
-                      onCreateNew={() => {
-                        saveModalState();
-                        setShowCreateCurrencyModal(true);
-                      }}
-                      onAdvancedSearch={() => handleAdvancedSearch('currency', currenciesRaw.map(c => `${c.currency_name} (${c.symbol})`))}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.default_currency) {
-                          const cleanName = formData.default_currency.split(' ')[0];
-                          const found = currenciesRaw.find(c => c.currency_name === cleanName);
-                          if (found?.id) {
+                          const val = formData.default_currency.trim();
+                          const withoutSymbol = val.replace(/\s*\([^)]*\)\s*$/, '').trim();
+                          const found = currenciesRaw.find(
+                            c =>
+                              `${c.currency_name} (${c.symbol})` === val ||
+                              c.currency_name === val ||
+                              c.currency_name === withoutSymbol ||
+                              c.currency_name?.toLowerCase() === withoutSymbol.toLowerCase()
+                          );
+                          const targetId = found?.id || found?._id;
+                          if (targetId) {
                             saveModalState();
-                            navigate(`/currencies/${found.id}`);
+                            navigate(`/currencies/${targetId}`);
                           }
                         }
                       }}
@@ -1910,16 +1940,16 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
                 {/* Left Column: Is Group & Parent Company */}
                 <div className="pl-col">
                   <CustomFormField fieldname="is_group" section="structure_tax" customization={companyCustom} label="Is Group Company" showLabel={false}>
-                    <label className="pl-checkbox-row">
-                      <input
-                        type="checkbox"
-                        className="pl-checkbox-input"
+                    <div className="pl-checkbox-row" style={{ cursor: 'default' }}>
+                      <ToggleSwitch
+                        id="company_is_group"
                         checked={formData.is_group}
                         onChange={(e) => handleChange("is_group", e.target.checked)}
                         disabled={isFieldReadOnly('is_group')}
+                        label={getFieldProperty('is_group', { label: 'Is Group Company' }).label}
+                        labelClassName="pl-checkbox-text"
                       />
-                      <span className="pl-checkbox-text">{getFieldProperty('is_group', { label: 'Is Group Company' }).label}</span>
-                    </label>
+                    </div>
                   </CustomFormField>
 
                   {formData.is_group && isEditing && (
@@ -1972,10 +2002,6 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
                       disabled={isFieldReadOnly('parent_company_id')}
                       label={getFieldProperty('parent_company_id', { label: 'Parent Company' }).label}
                       required={isFieldRequired('parent_company_id')}
-                      onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
-                        .filter(c => c.id !== initialData?.id && (c.is_group || c.id === formData.parent_company_id))
-                        .map(c => c.company_name)
-                      )}
                       canNavigate={true}
                       onNavigateToDetail={() => {
                         if (formData.parent_company_id) {
@@ -2136,10 +2162,9 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
 
                 <div className="pl-col" style={{ justifyContent: 'center' }}>
                   <CustomFormField fieldname="allow_lead_distribution" section="settings" customization={companyCustom} label="Allow lead distribution" showLabel={false}>
-                    <label className="pl-checkbox-row">
-                      <input
-                        type="checkbox"
-                        className="pl-checkbox-input"
+                    <div className="pl-checkbox-row" style={{ cursor: 'default' }}>
+                      <ToggleSwitch
+                        id="company_allow_lead_distribution"
                         checked={formData.allow_lead_distribution || false}
                         disabled={isFieldReadOnly('allow_lead_distribution')}
                         onChange={(e) => {
@@ -2155,9 +2180,10 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
                             }, 10);
                           }
                         }}
+                        label={getFieldProperty('allow_lead_distribution', { label: 'Allow lead distribution' }).label}
+                        labelClassName="pl-checkbox-text"
                       />
-                      <span className="pl-checkbox-text">{getFieldProperty('allow_lead_distribution', { label: 'Allow lead distribution' }).label}</span>
-                    </label>
+                    </div>
                   </CustomFormField>
                 </div>
                 {renderCustomFieldsForSection('settings')}

@@ -67,17 +67,20 @@ CUSTOMER_CANONICAL_LAYOUT = {
                 {
                     "fieldname": "customer_type",
                     "label": "Customer Type",
-                    "fieldtype": "Data"
+                    "fieldtype": "Data",
+                    "required": True
                 },
                 {
                     "fieldname": "customer_group",
                     "label": "Customer Group",
-                    "fieldtype": "Data"
+                    "fieldtype": "Data",
+                    "required": True
                 },
                 {
                     "fieldname": "territory",
                     "label": "Territory",
-                    "fieldtype": "Data"
+                    "fieldtype": "Data",
+                    "required": True
                 },
                 {
                     "fieldname": "salutation",

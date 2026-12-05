@@ -1029,8 +1029,8 @@ const pageCss = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px 12px 20px;
-    margin-top: 0px;
+    padding: 16px 20px 12px 20px;
+    margin-top: 8px;
     border-top: none;
     background: transparent;
     box-sizing: border-box;
@@ -3779,45 +3779,65 @@ export default function DetailOpportunityPage() {
                       </div>
                     </div>
                     {isConnectionsExpanded && (
-                      <div className="clp-section-body clp-connections-body" style={{ padding: '12px 20px' }}>
-                        <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+                      <div className="clp-section-body clp-connections-body" style={{ padding: '16px 20px' }}>
+                        <div className="clp-connections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                           {/* Customer */}
-                          <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                          <div className="clp-connection-card" style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', transition: 'all 0.15s ease', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
                             <div
                               onClick={() => navigate(`/customers?opportunity_id=${id}`)}
                               title="View linked Customers"
                               style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, cursor: 'pointer' }}
                             >
-                              <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <div className="clp-connection-icon" style={{ width: '34px', height: '34px', borderRadius: '8px', background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                 <User size={16} />
                               </div>
                               <div style={{ minWidth: 0 }}>
-                                <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Customer</div>
-                                <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{customerCount} linked {customerCount === 1 ? 'record' : 'records'}</div>
+                                <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Customer</div>
+                                <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{customerCount} {customerCount === 1 ? 'record' : 'records'}</div>
                               </div>
                             </div>
-                            <button type="button" className="clp-connection-btn" onClick={handleCreateCustomer} style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                              <Plus size={12} /> Add
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#ffffff', background: '#8b5cf6', padding: '2px 8px', borderRadius: '10px', minWidth: '20px', textAlign: 'center' }}>
+                                {customerCount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleCreateCustomer}
+                                style={{ background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '6px', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--lp-text-secondary)', transition: 'all 0.15s' }}
+                                title="Create Customer from Opportunity"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
                           </div>
                           {/* Quotation */}
-                          <div className="clp-connection-card" style={{ padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '48px' }}>
+                          <div className="clp-connection-card" style={{ padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--lp-border)', background: 'var(--lp-bg-card-secondary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', transition: 'all 0.15s ease', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
                             <div
                               onClick={() => navigate(`/quotations?opportunity_id=${id}`)}
                               title="View linked Quotations"
                               style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, cursor: 'pointer' }}
                             >
-                              <div className="clp-connection-icon" style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                              <div className="clp-connection-icon" style={{ width: '34px', height: '34px', borderRadius: '8px', background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                 <FileText size={16} />
                               </div>
                               <div style={{ minWidth: 0 }}>
-                                <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: '1.2' }}>Quotations</div>
-                                <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{quotationCount} linked {quotationCount === 1 ? 'quote' : 'quotes'}</div>
+                                <div className="clp-connection-title" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Quotation</div>
+                                <div className="clp-connection-sub" style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>{quotationCount} {quotationCount === 1 ? 'quote' : 'quotes'}</div>
                               </div>
                             </div>
-                            <button type="button" className="clp-connection-btn" onClick={handleCreateQuotation} style={{ padding: '4px 10px', borderRadius: '5px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', color: 'var(--lp-btn-secondary-text)', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                              <Plus size={12} /> Add
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#ffffff', background: '#2563eb', padding: '2px 8px', borderRadius: '10px', minWidth: '20px', textAlign: 'center' }}>
+                                {quotationCount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleCreateQuotation}
+                                style={{ background: 'var(--lp-btn-secondary-bg)', border: '1px solid var(--lp-btn-secondary-border)', borderRadius: '6px', width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--lp-text-secondary)', transition: 'all 0.15s' }}
+                                title="Create Quotation from Opportunity"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>

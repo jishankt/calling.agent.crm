@@ -1,32 +1,181 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  Building2,
-  ChevronLeft,
   Edit3,
   Trash2,
   Globe,
-  MapPin,
-  Briefcase,
-  Calendar,
   ShieldCheck,
-  FileText,
-  Printer,
-  MoreVertical,
   Tag,
-  CheckCircle2,
-  XCircle,
   X,
-  Settings
+  Plus
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import PriceListModal from "./PriceListModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import RecordSidebar from "../common/RecordSidebar";
+import ToggleSwitch from "../common/ToggleSwitch";
+
+function DetailItemDropdown({ value, itemsData = [], onChange, onCreateNew }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const [pos, setPos] = useState({ top: 0, bottom: "auto", left: 0, width: 200, maxHeight: 240 });
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (
+        triggerRef.current && !triggerRef.current.contains(e.target) &&
+        menuRef.current && !menuRef.current.contains(e.target)
+      ) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const updatePosition = () => {
+    if (!triggerRef.current) return;
+    const r = triggerRef.current.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      setIsOpen(false);
+      return;
+    }
+    const spaceBelow = window.innerHeight - r.bottom - 12;
+    const spaceAbove = r.top - 72;
+    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+    setPos({
+      top: openUpward ? "auto" : `${r.bottom + 4}px`,
+      bottom: openUpward ? `${window.innerHeight - r.top + 4}px` : "auto",
+      left: `${r.left}px`,
+      width: `${Math.max(r.width, 210)}px`,
+      maxHeight: Math.min(240, Math.max(120, openUpward ? spaceAbove : spaceBelow))
+    });
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    updatePosition();
+    const handleScroll = (e) => {
+      if (menuRef.current && menuRef.current.contains(e.target)) return;
+      updatePosition();
+    };
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [isOpen]);
+
+  const toggleOpen = () => {
+    if (!isOpen) {
+      updatePosition();
+    }
+    setIsOpen(v => !v);
+  };
+
+  return (
+    <div style={{ position: "relative", width: "100%" }}>
+      <div
+        ref={triggerRef}
+        onClick={toggleOpen}
+        className="pl-input"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          cursor: "pointer",
+          color: value ? "var(--pl-input-text)" : "var(--pl-text-muted)"
+        }}
+      >
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {value || "Select item..."}
+        </span>
+        <span style={{ fontSize: "10px", opacity: 0.7, marginLeft: "6px" }}>▾</span>
+      </div>
+      {isOpen && createPortal(
+        <div
+          ref={menuRef}
+          style={{
+            position: "fixed",
+            top: pos.top,
+            bottom: pos.bottom,
+            left: pos.left,
+            width: pos.width,
+            background: "var(--pl-card-bg, #ffffff)",
+            border: "1px solid var(--pl-card-border, #e2e8f0)",
+            borderRadius: "8px",
+            boxShadow: "0 10px 25px rgba(0, 0, 0, 0.2)",
+            zIndex: 999999,
+            maxHeight: `${pos.maxHeight}px`,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden"
+          }}
+        >
+          <div style={{ overflowY: "auto", flex: 1, maxHeight: `${Math.max(80, pos.maxHeight - 44)}px` }}>
+            {itemsData.length > 0 ? itemsData.map((it) => {
+              const code = it.item_code || it.name || it.item_name;
+              return (
+                <div
+                  key={it.id || code}
+                  onClick={() => {
+                    onChange(code);
+                    setIsOpen(false);
+                  }}
+                  style={{
+                    padding: "7px 12px",
+                    fontSize: "12.5px",
+                    cursor: "pointer",
+                    fontWeight: value === code ? 700 : 500,
+                    color: "var(--pl-text, #0f172a)",
+                    background: value === code ? "rgba(37, 99, 235, 0.1)" : "transparent"
+                  }}
+                >
+                  {code}
+                </div>
+              );
+            }) : (
+              <div style={{ padding: "10px 12px", fontSize: "12px", color: "var(--pl-text-muted, #64748b)" }}>
+                No items available
+              </div>
+            )}
+          </div>
+          {onCreateNew && (
+            <div style={{ borderTop: "1px solid var(--pl-card-border, #e2e8f0)", padding: "4px", background: "var(--pl-bg, #f8fafc)" }}>
+              <div
+                onClick={() => {
+                  setIsOpen(false);
+                  onCreateNew();
+                }}
+                style={{
+                  padding: "7px 10px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#2563eb",
+                  cursor: "pointer",
+                  borderRadius: "6px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px"
+                }}
+              >
+                <span style={{ fontSize: "14px", fontWeight: 700 }}>+</span> Create New {getDoctypeAlias('Item')}
+              </div>
+            </div>
+          )}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
 
 export default function PriceListDetail() {
   const { id } = useParams();
@@ -34,8 +183,25 @@ export default function PriceListDetail() {
   const [priceList, setPriceList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [countries, setCountries] = useState([]);
+  const [currencies, setCurrencies] = useState([]);
+  const [parentPriceLists, setParentPriceLists] = useState([]);
+  const [itemsData, setItemsData] = useState([]);
   const [parentName, setParentName] = useState("—");
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    price_list_name: "",
+    parent_price_list_id: "",
+    currency: "",
+    description: "",
+    enabled: true,
+    is_default: false,
+    buying: false,
+    selling: false,
+    price_not_uom_dependent: false,
+    applicable_for_countries: [],
+    items: []
+  });
+  const [isDirty, setIsDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -80,6 +246,17 @@ export default function PriceListDetail() {
   const [editingItemData, setEditingItemData] = useState(null);
   const [isSavingRow, setIsSavingRow] = useState(false);
 
+  const [openSummarySections, setOpenSummarySections] = useState({
+    overview: true,
+    settings: false,
+    coverage: false
+  });
+  const [assignedTo, setAssignedTo] = useState("");
+  const [tags, setTags] = useState("");
+  const toggleSummarySection = (key) => {
+    setOpenSummarySections(prev => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
   const fetchPriceList = async () => {
@@ -90,6 +267,51 @@ export default function PriceListDetail() {
       if (res.ok) {
         const data = await res.json();
         setPriceList(data);
+        const savedDraftRaw = sessionStorage.getItem(`priceListDetailFormData_${id}`);
+        if (savedDraftRaw) {
+          try {
+            const parsedDraft = JSON.parse(savedDraftRaw);
+            const createdItemRaw = sessionStorage.getItem('itemTableCreatedItem');
+            const pendingIdxRaw = sessionStorage.getItem('priceListDetailPendingItemIndex');
+            if (createdItemRaw && pendingIdxRaw !== null && Array.isArray(parsedDraft.items)) {
+              const created = JSON.parse(createdItemRaw);
+              const idx = parseInt(pendingIdxRaw, 10);
+              const code = created.item_code || created.name || created.item_name || "";
+              const rate = created.selling_price || created.standard_rate || 0;
+              if (code && idx >= 0 && idx < parsedDraft.items.length) {
+                parsedDraft.items[idx] = {
+                  ...parsedDraft.items[idx],
+                  item: code,
+                  price: rate || parsedDraft.items[idx].price,
+                  actual_price: rate || parsedDraft.items[idx].actual_price
+                };
+              }
+            }
+            setFormData(parsedDraft);
+            setIsDirty(true);
+          } catch (e) {
+            console.error("Failed to restore detail draft:", e);
+          } finally {
+            sessionStorage.removeItem(`priceListDetailFormData_${id}`);
+            sessionStorage.removeItem('itemTableCreatedItem');
+            sessionStorage.removeItem('priceListDetailPendingItemIndex');
+          }
+        } else {
+          setFormData({
+            price_list_name: data.price_list_name || "",
+            parent_price_list_id: data.parent_price_list_id ? String(data.parent_price_list_id) : "",
+            currency: data.currency || "",
+            description: data.description || "",
+            enabled: data.enabled !== false,
+            is_default: Boolean(data.is_default),
+            buying: Boolean(data.buying),
+            selling: Boolean(data.selling),
+            price_not_uom_dependent: Boolean(data.price_not_uom_dependent),
+            applicable_for_countries: Array.isArray(data.applicable_for_countries) ? data.applicable_for_countries : [],
+            items: Array.isArray(data.items) ? data.items : []
+          });
+          setIsDirty(false);
+        }
 
         // Fetch parent name
         if (data.parent_price_list_id) {
@@ -100,15 +322,35 @@ export default function PriceListDetail() {
             const parentData = await parentRes.json();
             setParentName(parentData.price_list_name);
           }
+        } else {
+          setParentName("—");
         }
 
-        // Fetch countries
-        const countriesRes = await fetch(`${API_BASE_URL}/countries`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        // Fetch countries, currencies, parent price lists, and items
+        const [countriesRes, currenciesRes, listsRes, itemsRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/countries`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`${API_BASE_URL}/currencies`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`${API_BASE_URL}/price-lists`, { headers: { 'Authorization': `Bearer ${token}` } }),
+          fetch(`${API_BASE_URL}/items`, { headers: { 'Authorization': `Bearer ${token}` } })
+        ]);
         if (countriesRes.ok) {
           const countriesData = await countriesRes.json();
-          setCountries(countriesData);
+          setCountries(Array.isArray(countriesData) ? countriesData : (countriesData.data || []));
+        }
+        if (currenciesRes.ok) {
+          const currData = await currenciesRes.json();
+          const list = Array.isArray(currData) ? currData : (currData.currencies || currData.data || []);
+          setCurrencies(list.map(c => c.currency_name || c.name || c).filter(Boolean));
+        }
+        if (listsRes.ok) {
+          const plData = await listsRes.json();
+          const list = Array.isArray(plData) ? plData : (plData.data || []);
+          setParentPriceLists(list.filter(pl => String(pl.id) !== String(id)));
+        }
+        if (itemsRes.ok) {
+          const itData = await itemsRes.json();
+          const list = Array.isArray(itData) ? itData : (itData.data || []);
+          setItemsData(list);
         }
       }
     } catch (error) {
@@ -144,10 +386,147 @@ export default function PriceListDetail() {
     fetchPriceList();
   }, [id]);
 
-  const handleUpdate = () => {
-    fetchPriceList();
-    priceListCustom?.refetch();
-    setIsEditModalOpen(false);
+  const handleFieldChange = (field, value) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    setIsDirty(true);
+  };
+
+  const handleItemFieldChange = (index, field, value) => {
+    setFormData(prev => {
+      const updated = [...(prev.items || [])];
+      const item = { ...updated[index], [field]: value };
+
+      if (field === "item") {
+        const matched = itemsData.find(it => (it.item_code || it.name) === value);
+        if (matched) {
+          const rate = matched.selling_price || matched.standard_rate || 0;
+          if (!item.price) item.price = rate;
+          if (!item.actual_price) item.actual_price = rate;
+        }
+      }
+
+      const basePrice = parseFloat(item.price);
+      const proposedPct = parseFloat(item.proposed_percentage);
+      if (!isNaN(basePrice) && !isNaN(proposedPct)) {
+        item.actual_price = (basePrice + (basePrice * (proposedPct / 100))).toFixed(2);
+      }
+
+      const suggested = parseFloat(item.suggested_price);
+      if (!isNaN(basePrice) && !isNaN(suggested) && suggested !== 0) {
+        item.margin = (((suggested - basePrice) / suggested) * 100).toFixed(2) + "% Margin";
+      }
+
+      updated[index] = item;
+      return { ...prev, items: updated };
+    });
+    setIsDirty(true);
+  };
+
+  const handleAddItemRow = () => {
+    setFormData(prev => ({
+      ...prev,
+      items: [...(prev.items || []), { item: "", price: "", proposed_percentage: "", actual_price: "", suggested_price: "", margin: "", price_history: "" }]
+    }));
+    setIsDirty(true);
+  };
+
+  const handleRemoveItemRow = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      items: (prev.items || []).filter((_, i) => i !== index)
+    }));
+    setIsDirty(true);
+  };
+
+  const handleAddCountryRow = () => {
+    setFormData(prev => ({
+      ...prev,
+      applicable_for_countries: [...(prev.applicable_for_countries || []), ""]
+    }));
+    setIsDirty(true);
+  };
+
+  const handleCountryChange = (index, val) => {
+    setFormData(prev => {
+      const updated = [...(prev.applicable_for_countries || [])];
+      updated[index] = val;
+      return { ...prev, applicable_for_countries: updated };
+    });
+    setIsDirty(true);
+  };
+
+  const handleRemoveCountryRow = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      applicable_for_countries: (prev.applicable_for_countries || []).filter((_, i) => i !== index)
+    }));
+    setIsDirty(true);
+  };
+
+  const handleSave = async () => {
+    if (!formData.price_list_name.trim()) {
+      alert("Price List Name is required");
+      return;
+    }
+    setSaving(true);
+    try {
+      const countryNames = (formData.applicable_for_countries || [])
+        .filter(Boolean)
+        .map(val => {
+          const found = countries.find(c => String(c.id) === String(val) || c.country_name === val);
+          return found ? found.country_name : val;
+        });
+
+      const validItems = (formData.items || [])
+        .filter(i => i.item && i.item.trim() !== "")
+        .map(i => ({
+          item: i.item,
+          price: parseFloat(i.price) || 0,
+          proposed_percentage: parseFloat(i.proposed_percentage) || 0,
+          actual_price: parseFloat(i.actual_price) || 0,
+          suggested_price: parseFloat(i.suggested_price) || 0,
+          margin: i.margin || "",
+          price_history: i.price_history || ""
+        }));
+
+      const payload = {
+        ...priceList,
+        price_list_name: formData.price_list_name.trim(),
+        parent_price_list_id: formData.parent_price_list_id ? parseInt(formData.parent_price_list_id, 10) : null,
+        currency: formData.currency,
+        description: formData.description || "",
+        enabled: Boolean(formData.enabled),
+        is_default: Boolean(formData.is_default),
+        buying: Boolean(formData.buying),
+        selling: Boolean(formData.selling),
+        price_not_uom_dependent: Boolean(formData.price_not_uom_dependent),
+        applicable_for_countries: countryNames,
+        items: validItems
+      };
+
+      const res = await fetch(`${API_BASE_URL}/price-lists/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        await fetchPriceList();
+        priceListCustom?.refetch?.();
+        setIsDirty(false);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || "Failed to save price list.");
+      }
+    } catch (err) {
+      console.error("Save price list error:", err);
+      alert("An error occurred while saving.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleRowItemChange = (field, value) => {
@@ -291,614 +670,1129 @@ export default function PriceListDetail() {
   };
 
   if (loading) return (
-    <div className="loading-screen">
-      <div className="spinner"></div>
+    <div className="pl-form-shell" style={{ alignItems: "center", justifyContent: "center", minHeight: "calc(100vh - 72px)" }}>
+      <div style={{ color: "#64748b", fontSize: 13, fontWeight: 600 }}>
+        Loading Price List Details...
+      </div>
     </div>
   );
 
   if (!priceList) return null;
 
   return (
-    <div className="price-list-detail-page">
+    <div className="pl-form-shell">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
-        .price-list-detail-page {
-          display: flex;
-          height: 100vh;
-          background: #f8f9fc;
-          font-family: 'Inter', sans-serif;
-          overflow: hidden;
-        }
+        *, *::before, *::after { box-sizing: border-box; }
 
-        .sidebar {
-          width: 280px;
-          background: white;
-          border-right: 1px solid #e2e8f0;
-          display: flex;
-          flex-direction: column;
-          z-index: 10;
-        }
-
-        .sidebar-header {
-          padding: 40px 24px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 16px;
-          border-bottom: 1px solid #f1f5f9;
-        }
-
-        .price-list-avatar {
-          width: 100px;
-          height: 100px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          border-radius: 24px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: white;
-          box-shadow: 0 10px 25px rgba(14, 138, 102, 0.2);
-        }
-
-        .price-list-avatar svg {
-          width: 42px;
-          height: 42px;
-          stroke-width: 1.5;
-        }
-
-        .main-content {
-          flex: 1;
+        .pl-form-shell {
+          --pl-bg: #f8fafc;
+          --pl-header-bg: #ffffff;
+          --pl-header-border: #e2e8f0;
+          --pl-card-bg: #ffffff;
+          --pl-card-border: #e2e8f0;
+          --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+          --pl-card-title-color: #0f172a;
+          --pl-text: #0f172a;
+          --pl-text-muted: #64748b;
+          --pl-field-label: #475569;
+          --pl-input-bg: #ffffff;
+          --pl-input-border: #cbd5e1;
+          --pl-input-text: #0f172a;
+          --pl-btn-secondary-bg: #ffffff;
+          --pl-btn-secondary-border: #cbd5e1;
+          --pl-btn-secondary-text: #334155;
+          --pl-btn-secondary-hover-bg: #f1f5f9;
+          background: var(--pl-bg);
+          min-height: calc(100vh - 72px);
           display: flex;
           flex-direction: column;
-          overflow: hidden;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          color: var(--pl-text);
+          font-size: 13.5px;
+          width: 100%;
         }
 
-        .topbar {
-          height: 72px;
-          background: white;
-          border-bottom: 1px solid #e2e8f0;
+        html[data-theme="dark"] .pl-form-shell,
+        [data-theme="dark"] .pl-form-shell {
+          --pl-bg: #0b0f19;
+          --pl-header-bg: #111726;
+          --pl-header-border: #1e293b;
+          --pl-card-bg: #111726;
+          --pl-card-border: #1e293b;
+          --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+          --pl-card-title-color: #ffffff;
+          --pl-text: #f1f5f9;
+          --pl-text-muted: #94a3b8;
+          --pl-field-label: #94a3b8;
+          --pl-input-bg: #0b0e17;
+          --pl-input-border: #263445;
+          --pl-input-text: #ffffff;
+          --pl-btn-secondary-bg: #151d30;
+          --pl-btn-secondary-border: #263445;
+          --pl-btn-secondary-text: #cbd5e1;
+          --pl-btn-secondary-hover-bg: #1c2744;
+        }
+
+        .pl-form-shell .clp-header,
+        .pl-form-shell .pl-header {
+          height: 48px !important;
+          min-height: 48px !important;
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          background: var(--pl-header-bg);
+          border-bottom: 1px solid var(--pl-header-border);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 0 32px;
-          flex-shrink: 0;
+          padding: 0 20px;
+          gap: 12px;
         }
 
-        .topbar-left {
+        .pl-header-left {
           display: flex;
           align-items: center;
-          gap: 16px;
+          gap: 10px;
+          min-width: 0;
         }
 
-        .page-title {
-          font-size: 18px;
+        .pl-title {
+          font-size: 14.5px;
           font-weight: 700;
-          color: #1e293b;
+          color: var(--pl-card-title-color);
+          margin: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
         .abbr-badge {
-          background: #f1f5f9;
-          color: #64748b;
-          padding: 4px 10px;
-          border-radius: 8px;
-          font-size: 12px;
+          background: rgba(37, 99, 235, 0.12);
+          color: #2563eb;
+          padding: 2px 9px;
+          border-radius: 999px;
+          font-size: 11px;
           font-weight: 700;
+          font-family: 'JetBrains Mono', monospace;
+          flex-shrink: 0;
+        }
+        html[data-theme="dark"] .abbr-badge,
+        [data-theme="dark"] .abbr-badge {
+          background: rgba(59, 130, 246, 0.18);
+          color: #60a5fa;
         }
 
-        .topbar-right {
+        .pl-header-actions {
           display: flex;
+          align-items: center;
           gap: 8px;
+          flex-shrink: 0;
         }
 
-        .icon-btn {
-          width: 40px;
-          height: 40px;
-          border-radius: 10px;
-          border: 1px solid #e2e8f0;
-          background: white;
-          display: flex;
+        .pl-icon-btn {
+          width: 30px;
+          height: 30px;
+          border-radius: 6px;
+          border: 1px solid var(--pl-btn-secondary-border);
+          background: var(--pl-btn-secondary-bg);
+          color: var(--pl-btn-secondary-text);
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          color: #64748b;
-          transition: all 0.2s;
+          transition: all 0.15s;
+        }
+        .pl-icon-btn:hover {
+          background: var(--pl-btn-secondary-hover-bg);
         }
 
-        .icon-btn:hover {
-          border-color: #0e8a66;
-          color: #0e8a66;
+        .pl-more-menu {
+          position: absolute;
+          top: calc(100% + 4px);
+          right: 0;
+          min-width: 170px;
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 8px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+          padding: 4px;
+          z-index: 500;
         }
 
-        .edit-btn {
-          padding: 0 24px;
-          background: #0e8a66;
-          color: white;
-          border: none;
-          border-radius: 10px;
-          font-weight: 700;
-          font-size: 14px;
-          cursor: pointer;
+        .pl-more-item {
+          width: 100%;
           display: flex;
           align-items: center;
           gap: 8px;
-          box-shadow: 0 4px 12px rgba(14, 138, 102, 0.2);
-        }
-
-        .edit-btn:hover {
-          background: #0a6b50;
-        }
-
-        .delete-btn {
-          padding: 0 24px;
-          background: #ef4444;
-          color: white;
+          padding: 7px 10px;
           border: none;
-          border-radius: 10px;
-          font-weight: 700;
-          font-size: 14px;
+          background: transparent;
+          color: var(--pl-text);
+          font-size: 12.5px;
+          font-weight: 500;
+          border-radius: 6px;
           cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 8px;
+          text-align: left;
+        }
+        .pl-more-item:hover {
+          background: var(--pl-btn-secondary-hover-bg);
+        }
+        .pl-more-item.danger {
+          color: #ef4444;
         }
 
-        .delete-btn:hover {
-          background: #dc2626;
-        }
-
-        .scroll-area {
+        .pl-body {
           flex: 1;
-          overflow-y: auto;
-          padding: 32px 40px;
-          background: #f8fafc;
+          padding: 16px 20px 32px;
+          width: 100%;
         }
 
-        .info-card {
-          background: white;
-          border-radius: 16px;
-          border: 1px solid #e2e8f0;
-          margin-bottom: 24px;
+        .pl-form-shell .clp-status-dot {
+          background: #10b981;
+        }
+        .pl-form-shell .clp-status-dot.not-saved {
+          background: #f59e0b;
+        }
+
+        .pl-layout {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 310px;
+          gap: 18px;
+          align-items: start;
+        }
+
+        .pl-main-column {
+          min-width: 0;
+        }
+
+        .clp-section-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        .pl-form-shell .clp-section-card {
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 10px;
+          box-shadow: var(--pl-card-shadow);
           overflow: hidden;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
-        .card-header {
-          padding: 20px 24px;
-          background: #fcfcfd;
-          border-bottom: 1px solid #f1f5f9;
-          font-size: 15px;
-          font-weight: 700;
-          color: #1e293b;
+        .pl-form-shell .clp-section-header {
+          padding: 12px 18px;
+          border-bottom: 1px solid var(--pl-card-border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .pl-form-shell .clp-section-header-left {
           display: flex;
           align-items: center;
           gap: 10px;
         }
 
-        .card-body {
-          padding: 24px;
+        .pl-form-shell .clp-section-number-badge {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
+          background: rgba(37, 99, 235, 0.1);
+          color: #2563eb;
+          font-size: 11px;
+          font-weight: 700;
+          font-family: 'JetBrains Mono', monospace;
+          flex-shrink: 0;
+        }
+
+        .pl-section-title {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: var(--pl-card-title-color);
+          margin: 0;
+        }
+
+        .pl-form-shell .clp-section-body {
+          padding: 18px;
         }
 
         .data-grid {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 24px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px 24px;
         }
 
         .data-item {
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          gap: 4px;
         }
 
         .item-label {
           font-size: 11px;
-          font-weight: 700;
-          color: #94a3b8;
+          font-weight: 600;
+          color: var(--pl-field-label);
           text-transform: uppercase;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.04em;
         }
 
         .item-value {
-          font-size: 14px;
+          font-size: 13.5px;
           font-weight: 600;
-          color: #1e293b;
+          color: var(--pl-text);
+          word-break: break-word;
         }
 
         .status-badge {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          padding: 4px 12px;
-          border-radius: 20px;
-          font-size: 12px;
+          gap: 5px;
+          padding: 3px 10px;
+          border-radius: 999px;
+          font-size: 11.5px;
           font-weight: 600;
+          width: fit-content;
         }
-
         .status-active {
-          background: #f0fdf4;
+          background: rgba(22, 163, 74, 0.14);
           color: #16a34a;
         }
-
         .status-inactive {
-          background: #fef2f2;
+          background: rgba(220, 38, 38, 0.14);
           color: #dc2626;
-        }
-
-        .country-tag {
-          display: inline-flex;
-          align-items: center;
-          padding: 4px 12px;
-          background: #f1f5f9;
-          border-radius: 6px;
-          font-size: 13px;
-          color: #1e293b;
-          border: 1px solid #e2e8f0;
-          margin: 4px;
         }
 
         .country-tags-container {
           display: flex;
           flex-wrap: wrap;
-          gap: 4px;
+          gap: 6px;
         }
 
-        .loading-screen {
-          padding: 40px;
-          text-align: center;
+        .country-tag {
+          display: inline-flex;
+          align-items: center;
+          padding: 4px 10px;
+          background: var(--pl-btn-secondary-bg);
+          border-radius: 6px;
+          font-size: 12.5px;
+          font-weight: 500;
+          color: var(--pl-text);
+          border: 1px solid var(--pl-card-border);
         }
 
-        .spinner {
-          width: 40px;
-          height: 40px;
-          border: 3px solid #f1f5f9;
-          border-top-color: #0e8a66;
-          border-radius: 50%;
-          animation: spin 1s linear infinite;
-          margin: 0 auto;
+        .pl-input {
+          width: 100%;
+          height: 32px;
+          padding: 0 10px;
+          border: 1px solid var(--pl-input-border);
+          border-radius: 6px;
+          font-size: 12.5px;
+          color: var(--pl-input-text);
+          background-color: var(--pl-input-bg);
+          outline: none;
+          box-sizing: border-box;
+        }
+        .pl-input[readonly] {
+          background-color: var(--pl-bg);
+          color: var(--pl-text-muted);
+          cursor: default;
         }
 
-        @keyframes spin {
-          to { transform: rotate(360deg); }
+        .pl-items-table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .pl-items-table th {
+          padding: 9px 10px;
+          text-align: left;
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--pl-field-label);
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          border-bottom: 1px solid var(--pl-card-border);
+        }
+        .pl-items-table td {
+          padding: 8px 6px;
+          border-bottom: 1px solid var(--pl-card-border);
+          vertical-align: middle;
         }
 
+        /* Live Summary Sidebar (Matching CustomerGroupDetail.jsx) */
+        .pl-summary-column {
+          position: sticky;
+          top: 64px;
+        }
+
+        .ls-panel {
+          background: var(--pl-card-bg);
+          border: 1px solid var(--pl-card-border);
+          border-radius: 10px;
+          box-shadow: var(--pl-card-shadow);
+          overflow: hidden;
+        }
+
+        .ls-panel-head {
+          padding: 12px 14px;
+          border-bottom: 1px solid var(--pl-card-border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .ls-panel-title-wrap {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ls-panel-icon {
+          width: 24px;
+          height: 24px;
+          border-radius: 6px;
+          background: rgba(37, 99, 235, 0.1);
+          color: #2563eb;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .ls-panel-heading {
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: var(--pl-card-title-color);
+        }
+
+        .ls-record-section {
+          border-top: 1px solid var(--pl-card-border);
+          padding: 12px 14px 14px;
+        }
+        .ls-record-head {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+        .ls-record-heading {
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: var(--pl-card-title-color);
+        }
+
+        .ls-panel-id {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 11px;
+          font-weight: 600;
+          color: var(--pl-text-muted);
+        }
+
+        .ls-section {
+          border-bottom: 1px solid var(--pl-card-border);
+        }
+        .ls-section:last-child {
+          border-bottom: none;
+        }
+
+        .ls-row {
+          padding: 10px 14px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          cursor: pointer;
+          user-select: none;
+        }
+        .ls-row:hover {
+          background: rgba(37, 99, 235, 0.04);
+        }
+
+        .ls-row-left {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .ls-row-icon {
+          color: #2563eb;
+          display: flex;
+          align-items: center;
+        }
+
+        .ls-row-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--pl-text);
+        }
+
+        .ls-row-right {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .ls-row-preview {
+          font-size: 11.5px;
+          color: var(--pl-text-muted);
+          max-width: 110px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .ls-chevron {
+          width: 12px;
+          height: 12px;
+          color: var(--pl-text-muted);
+          transition: transform 0.2s;
+        }
+        .ls-chevron.open {
+          transform: rotate(90deg);
+        }
+
+        .ls-body {
+          display: grid;
+          grid-template-rows: 0fr;
+          transition: grid-template-rows 0.2s ease;
+        }
+        .ls-body.open {
+          grid-template-rows: 1fr;
+        }
+        .ls-body-inner {
+          overflow: hidden;
+          padding: 0 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .ls-body.open .ls-body-inner {
+          padding: 2px 14px 12px;
+        }
+
+        .ls-kv {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          font-size: 11.5px;
+        }
+        .ls-k {
+          color: var(--pl-text-muted);
+        }
+        .ls-v {
+          color: var(--pl-text);
+          font-weight: 600;
+          text-align: right;
+        }
+
+        @media (max-width: 1024px) {
+          .pl-layout { grid-template-columns: 1fr; }
+          .pl-summary-column { position: static; }
+        }
         @media (max-width: 768px) {
-          .data-grid {
-            grid-template-columns: 1fr;
-          }
-          .topbar {
-            padding: 0 16px;
-            flex-direction: column;
-            height: auto;
-            gap: 12px;
-            padding: 16px;
-          }
-          .scroll-area {
-            padding: 16px;
-          }
-          .sidebar {
-            display: none;
-          }
+          .data-grid { grid-template-columns: 1fr; }
+          .pl-body { padding: 14px; }
         }
       `}</style>
 
-      <div className="sidebar">
-        <div className="sidebar-header">
-          <div className="price-list-avatar">
-            <Tag size={42} />
+      {/* Header matching CustomerGroupDetail */}
+      <div className="clp-header pl-header">
+        <div className="pl-header-left">
+          <button
+            type="button"
+            className="uiverse-back-btn"
+            onClick={() => navigate('/price-lists')}
+            title="Back to Price Lists"
+          >
+            <div className="green-box">
+              <svg className="back-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+            </div>
+            <span className="btn-label">Go Back</span>
+          </button>
+
+          <h1 className="clp-title pl-title">{formData.price_list_name || priceList.price_list_name}</h1>
+          {formData.currency && <span className="abbr-badge">{formData.currency}</span>}
+          <div className="clp-status-pill">
+            <div className={`clp-status-dot ${isDirty ? "not-saved" : ""}`} />
+            {isDirty ? "Not Saved" : "Saved"}
           </div>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontWeight: 700, fontSize: '18px', color: '#1e293b' }}>{priceList.price_list_name}</div>
-            <div style={{ fontSize: '12px', color: '#64748b' }}>ID: {id}</div>
-          </div>
+        </div>
+
+        <div className="pl-header-actions">
+          {permissionsLoaded && canWrite && (
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={saving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {saving ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="main-content">
-        <div className="topbar">
-          <div className="topbar-left">
-            <button className="icon-btn" onClick={() => navigate('/price-lists')}>
-              <ChevronLeft size={18} />
-            </button>
-            <span className="page-title">{priceList.price_list_name}</span>
-            <span className="abbr-badge">{priceList.currency}</span>
-          </div>
-          <div className="topbar-right">
-            <button className="icon-btn"><Printer size={18} /></button>
-
-
-            {permissionsLoaded && canDelete && (
-              <button className="delete-btn" onClick={handleDelete}>
-                <Trash2 size={18} /> Delete
-              </button>
-            )}
-
-            {permissionsLoaded && canWrite && (
-              <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
-                <Edit3 size={18} /> Edit
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="scroll-area">
-          {/* Basic Information */}
-          {priceListCustom?.isSectionVisible("details") !== false && (
-          <div className="info-card" data-section="details">
-            <div className="card-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>01</span>
-              {priceListCustom?.getSectionLabel("details", "Basic Information")}
-            </div>
-            <div className="card-body">
-              <div className="data-grid">
-                {!priceListCustom?.isFieldHidden("price_list_name") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("price_list_name", "Price List Name")}</div>
-                  <div className="item-value">{priceList.price_list_name}</div>
-                </div>
-                )}
-                {!priceListCustom?.isFieldHidden("parent_price_list_id") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("parent_price_list_id", "Parent Price List")}</div>
-                  <div className="item-value">{parentName || 'None (Root Level)'}</div>
-                </div>
-                )}
-                {!priceListCustom?.isFieldHidden("currency") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("currency", "Currency")}</div>
-                  <div className="item-value">{priceList.currency}</div>
-                </div>
-                )}
-                {!priceListCustom?.isFieldHidden("description") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("description", "Description")}</div>
-                  <div className="item-value">{priceList.description || 'No description'}</div>
-                </div>
-                )}
-                {renderCustomFieldsForSection("details")}
-              </div>
-            </div>
-          </div>
-          )}
-
-          {/* Settings */}
-          {priceListCustom?.isSectionVisible("settings") !== false && (
-          <div className="info-card" data-section="settings">
-            <div className="card-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>02</span>
-              {priceListCustom?.getSectionLabel("settings", "Settings")}
-            </div>
-            <div className="card-body">
-              <div className="data-grid">
-                {!priceListCustom?.isFieldHidden("enabled") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("enabled", "Status")}</div>
-                  <div className="item-value">
-                    <span className={`status-badge ${priceList.enabled ? 'status-active' : 'status-inactive'}`}>
-                      {priceList.enabled ? (
-                        <><CheckCircle2 size={14} /> Active</>
-                      ) : (
-                        <><XCircle size={14} /> Inactive</>
+      {/* Main Body */}
+      <div className="pl-body">
+        <div className="pl-layout">
+          <div className="pl-main-column">
+            <div className="clp-section-stack">
+              {/* 01: Basic Information */}
+              {priceListCustom?.isSectionVisible("details") !== false && (
+                <div className="clp-section-card" data-section="details">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">01</div>
+                      <h3 className="pl-section-title">{priceListCustom?.getSectionLabel("details", "Basic Information")}</h3>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="data-grid">
+                      {!priceListCustom?.isFieldHidden("price_list_name") && (
+                        <div className="data-item">
+                          <label className="item-label">
+                            {priceListCustom?.getFieldLabel("price_list_name", "Price List Name")} <span style={{ color: "#ef4444" }}>*</span>
+                          </label>
+                          <input
+                            type="text"
+                            className="pl-input"
+                            value={formData.price_list_name}
+                            onChange={(e) => handleFieldChange("price_list_name", e.target.value)}
+                            placeholder="e.g., Standard Pricing"
+                          />
+                        </div>
                       )}
-                    </span>
+                      {!priceListCustom?.isFieldHidden("parent_price_list_id") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("parent_price_list_id", "Parent Price List")}</label>
+                          <select
+                            className="pl-input"
+                            value={formData.parent_price_list_id}
+                            onChange={(e) => handleFieldChange("parent_price_list_id", e.target.value)}
+                          >
+                            <option value="">None (Root Level)</option>
+                            {parentPriceLists.map(pl => (
+                              <option key={pl.id} value={String(pl.id)}>{pl.price_list_name}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      {!priceListCustom?.isFieldHidden("currency") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("currency", "Currency")}</label>
+                          <select
+                            className="pl-input"
+                            value={formData.currency}
+                            onChange={(e) => handleFieldChange("currency", e.target.value)}
+                          >
+                            <option value="">Select currency...</option>
+                            {Array.from(new Set([formData.currency, ...currencies].filter(Boolean))).map(c => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      {!priceListCustom?.isFieldHidden("description") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("description", "Description")}</label>
+                          <input
+                            type="text"
+                            className="pl-input"
+                            value={formData.description}
+                            onChange={(e) => handleFieldChange("description", e.target.value)}
+                            placeholder="Enter description..."
+                          />
+                        </div>
+                      )}
+                      {renderCustomFieldsForSection("details")}
+                    </div>
                   </div>
                 </div>
-                )}
-                {!priceListCustom?.isFieldHidden("is_default") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("is_default", "Default")}</div>
-                  <div className="item-value">{priceList.is_default ? 'Yes' : 'No'}</div>
-                </div>
-                )}
-                {!priceListCustom?.isFieldHidden("buying") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("buying", "Buying")}</div>
-                  <div className="item-value">{priceList.buying ? 'Yes' : 'No'}</div>
-                </div>
-                )}
-                {!priceListCustom?.isFieldHidden("selling") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("selling", "Selling")}</div>
-                  <div className="item-value">{priceList.selling ? 'Yes' : 'No'}</div>
-                </div>
-                )}
-                {!priceListCustom?.isFieldHidden("price_not_uom_dependent") && (
-                <div className="data-item">
-                  <div className="item-label">{priceListCustom?.getFieldLabel("price_not_uom_dependent", "Price Not UOM Dependent")}</div>
-                  <div className="item-value">{priceList.price_not_uom_dependent ? 'Yes' : 'No'}</div>
-                </div>
-                )}
-                <div className="data-item">
-                  <div className="item-label">Created</div>
-                  <div className="item-value">{new Date(priceList.created_at).toLocaleDateString()}</div>
-                </div>
-                {renderCustomFieldsForSection("settings")}
-              </div>
-            </div>
-          </div>
-          )}
+              )}
 
-          {/* Applicable for Countries */}
-          {priceListCustom?.isSectionVisible("applicable_countries") !== false && (
-          <div className="info-card" data-section="applicable_countries">
-            <div className="card-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>03</span>
-              {priceListCustom?.getSectionLabel("applicable_countries", "Applicable for Countries")}
-            </div>
-            <div className="card-body">
-              <div style={{ marginBottom: '12px', fontSize: '13px', color: '#64748b' }}>
-                Countries where this price list is applicable.
-              </div>
-              {priceList.applicable_for_countries?.length === 0 ? (
-                <div style={{
-                  padding: '40px',
-                  textAlign: 'center',
-                  color: '#94a3b8',
-                  border: '1px dashed #e2e8f0',
-                  borderRadius: '12px'
-                }}>
-                  <Globe size={32} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.5 }} />
-                  No countries selected
-                </div>
-              ) : (
-                <div className="country-tags-container">
-                  {priceList.applicable_for_countries?.map(countryId => {
-                    const country = countries.find(c => c.id === countryId);
-                    return (
-                      <span key={countryId} className="country-tag">
-                        {country?.country_name || countryId}
-                      </span>
-                    );
-                  })}
+              {/* 02: Settings */}
+              {priceListCustom?.isSectionVisible("settings") !== false && (
+                <div className="clp-section-card" data-section="settings">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">02</div>
+                      <h3 className="pl-section-title">{priceListCustom?.getSectionLabel("settings", "Settings")}</h3>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="data-grid">
+                      {!priceListCustom?.isFieldHidden("enabled") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("enabled", "Status")}</label>
+                          <ToggleSwitch
+                            id="pl-detail-enabled"
+                            checked={Boolean(formData.enabled)}
+                            onChange={(e) => handleFieldChange("enabled", e.target.checked)}
+                            label={formData.enabled ? "Active" : "Inactive"}
+                          />
+                        </div>
+                      )}
+                      {!priceListCustom?.isFieldHidden("is_default") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("is_default", "Default")}</label>
+                          <ToggleSwitch
+                            id="pl-detail-default"
+                            checked={Boolean(formData.is_default)}
+                            onChange={(e) => handleFieldChange("is_default", e.target.checked)}
+                            label={formData.is_default ? "Yes" : "No"}
+                          />
+                        </div>
+                      )}
+                      {!priceListCustom?.isFieldHidden("buying") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("buying", "Buying")}</label>
+                          <ToggleSwitch
+                            id="pl-detail-buying"
+                            checked={Boolean(formData.buying)}
+                            onChange={(e) => handleFieldChange("buying", e.target.checked)}
+                            label={formData.buying ? "Yes" : "No"}
+                          />
+                        </div>
+                      )}
+                      {!priceListCustom?.isFieldHidden("selling") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("selling", "Selling")}</label>
+                          <ToggleSwitch
+                            id="pl-detail-selling"
+                            checked={Boolean(formData.selling)}
+                            onChange={(e) => handleFieldChange("selling", e.target.checked)}
+                            label={formData.selling ? "Yes" : "No"}
+                          />
+                        </div>
+                      )}
+                      {!priceListCustom?.isFieldHidden("price_not_uom_dependent") && (
+                        <div className="data-item">
+                          <label className="item-label">{priceListCustom?.getFieldLabel("price_not_uom_dependent", "Price Not UOM Dependent")}</label>
+                          <ToggleSwitch
+                            id="pl-detail-uom"
+                            checked={Boolean(formData.price_not_uom_dependent)}
+                            onChange={(e) => handleFieldChange("price_not_uom_dependent", e.target.checked)}
+                            label={formData.price_not_uom_dependent ? "Yes" : "No"}
+                          />
+                        </div>
+                      )}
+                      {renderCustomFieldsForSection("settings")}
+                    </div>
+                  </div>
                 </div>
               )}
-              <div className="data-grid" style={{ marginTop: '12px' }}>
-                {renderCustomFieldsForSection("applicable_countries")}
-              </div>
-            </div>
-          </div>
-          )}
 
-          {/* Items Table */}
-          {priceListCustom?.isSectionVisible("items") !== false && (
-          <div className="info-card" data-section="items">
-            <div className="card-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 7, background: '#eff6ff', color: '#2563eb', fontSize: 11.5, fontWeight: 700, border: '1px solid #dbeafe' }}>04</span>
-              {priceListCustom?.getSectionLabel("items", "Price List Items")}
-            </div>
-            <div className="card-body" style={{ padding: '24px', overflowX: 'auto' }}>
-              <style>{`
-                .pl-input {
-                    width: 100%;
-                    height: 34px !important;
-                    padding: 0 12px !important;
-                    border: 1px solid #cbd5e1 !important;
-                    border-radius: 6px;
-                    font-size: 13px;
-                    color: #334155;
-                    background-color: #ffffff;
-                    outline: none;
-                    box-sizing: border-box;
-                    transition: border-color 0.2s, box-shadow 0.2s;
-                }
-                .pl-input[readonly] {
-                    background-color: #f8fafc !important;
-                    color: #64748b !important;
-                    cursor: not-allowed;
-                    border: 1px solid #e2e8f0 !important;
-                }
-                .pl-items-table {
-                    border-collapse: separate;
-                    border-spacing: 12px 8px;
-                }
-                .pl-items-table th {
-                    background: #f8fafc;
-                    padding: 12px 16px;
-                    text-align: left;
-                    font-size: 11px;
-                    font-weight: 700;
-                    color: #475569;
-                    text-transform: uppercase;
-                    letter-spacing: 0.5px;
-                    border-radius: 6px;
-                }
-              `}</style>
-              {priceList.items && priceList.items.length > 0 ? (
-                <table className="pl-items-table" style={{ width: '100%' }}>
-                  <thead>
-                    <tr>
-                      <th>Item</th>
-                      <th>Price</th>
-                      <th>Proposed %</th>
-                      <th>Actual Price</th>
-                      <th>Suggested Price</th>
-                      <th>Margin %</th>
-                      <th>Price History</th>
-                      <th style={{ width: '60px', textAlign: 'right' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {priceList.items.map((item, index) => (
-                      <tr key={index}>
-                        <td>
-                          <input type="text" className="pl-input" value={item.item || ""} readOnly />
-                        </td>
-                        <td>
-                          <input type="text" className="pl-input" value={item.price || ""} readOnly />
-                        </td>
-                        <td>
-                          <input type="text" className="pl-input" value={item.proposed_percentage || ""} readOnly />
-                        </td>
-                        <td>
-                          <input type="text" className="pl-input" value={item.actual_price || ""} readOnly />
-                        </td>
-                        <td>
-                          <input type="text" className="pl-input" value={item.suggested_price || ""} readOnly />
-                        </td>
-                        <td>
-                          <input type="text" className="pl-input" value={item.margin || ""} readOnly />
-                        </td>
-                        <td style={{ minWidth: '200px' }}>
-                          <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'flex-start' }}>
-                            <textarea
-                              className="pl-input"
-                              value={item.price_history || ""}
-                              readOnly
-                              style={{ height: '34px', width: '100%', padding: '4px 8px', resize: 'none', fontSize: '12px' }}
-                            />
-                          </div>
-                        </td>
-                        <td style={{ textAlign: 'right', display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center', height: '100%', paddingTop: '10px' }}>
-                          <button
-                            className="country-action-btn edit"
-                            onClick={() => {
-                              setRowViewingIndex(index);
-                              setEditingItemData({ ...priceList.items[index] });
-                            }}
-                            title="Edit {getDoctypeAlias('Item')} Details"
-                            style={{ color: '#0ea5e9', border: 'none', background: 'none', cursor: 'pointer' }}
-                          >
-                            <Edit3 size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <div style={{
-                  padding: '40px',
-                  textAlign: 'center',
-                  color: '#94a3b8',
-                  border: '1px dashed #e2e8f0',
-                  borderRadius: '12px'
-                }}>
-                  <Tag size={32} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.5 }} />
-                  No items in this price list
+              {/* 03: Applicable for Countries */}
+              {priceListCustom?.isSectionVisible("applicable_countries") !== false && (
+                <div className="clp-section-card" data-section="applicable_countries">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">03</div>
+                      <h3 className="pl-section-title">{priceListCustom?.getSectionLabel("applicable_countries", "Applicable for Countries")}</h3>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    {(formData.applicable_for_countries || []).length === 0 ? (
+                      <div style={{
+                        padding: '24px',
+                        textAlign: 'center',
+                        color: 'var(--pl-text-muted)',
+                        border: '1px dashed var(--pl-card-border)',
+                        borderRadius: '10px',
+                        fontSize: '12.5px'
+                      }}>
+                        <Globe size={24} style={{ margin: '0 auto 6px', display: 'block', opacity: 0.5 }} />
+                        No countries selected
+                      </div>
+                    ) : (
+                      <table className="pl-items-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: '44px', textAlign: 'center' }}>#</th>
+                            <th>Country</th>
+                            <th style={{ width: '52px', textAlign: 'right' }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(formData.applicable_for_countries || []).map((countryVal, idx) => {
+                            const matched = countries.find(c => String(c.id) === String(countryVal) || c.country_name === countryVal);
+                            const selectVal = matched ? matched.country_name : (countryVal || "");
+                            return (
+                              <tr key={idx}>
+                                <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)', fontSize: '12px' }}>{idx + 1}</td>
+                                <td>
+                                  <select
+                                    className="pl-input"
+                                    value={selectVal}
+                                    onChange={(e) => handleCountryChange(idx, e.target.value)}
+                                  >
+                                    <option value="">Select country...</option>
+                                    {countries.map(c => (
+                                      <option key={c.id || c.country_name} value={c.country_name}>{c.country_name}</option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <button
+                                    type="button"
+                                    className="pl-icon-btn"
+                                    onClick={() => handleRemoveCountryRow(idx)}
+                                    title="Remove Country"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddCountryRow}
+                      style={{
+                        marginTop: '10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '6px 12px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        borderRadius: '6px',
+                        border: '1px solid var(--pl-btn-secondary-border)',
+                        background: 'var(--pl-btn-secondary-bg)',
+                        color: 'var(--pl-btn-secondary-text)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Plus size={13} /> Add Row
+                    </button>
+                    <div className="data-grid" style={{ marginTop: '12px' }}>
+                      {renderCustomFieldsForSection("applicable_countries")}
+                    </div>
+                  </div>
                 </div>
               )}
-              <div className="data-grid" style={{ marginTop: '12px' }}>
-                {renderCustomFieldsForSection("items")}
-              </div>
+
+              {/* 04: Price List Items */}
+              {priceListCustom?.isSectionVisible("items") !== false && (
+                <div className="clp-section-card" data-section="items">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">04</div>
+                      <h3 className="pl-section-title">{priceListCustom?.getSectionLabel("items", "Price List Items")}</h3>
+                    </div>
+                  </div>
+                  <div className="clp-section-body" style={{ overflowX: 'auto' }}>
+                    {(formData.items || []).length > 0 ? (
+                      <table className="pl-items-table">
+                        <thead>
+                          <tr>
+                            <th style={{ minWidth: '180px' }}>Item</th>
+                            <th style={{ textAlign: 'right' }}>Price</th>
+                            <th style={{ textAlign: 'right' }}>Proposed %</th>
+                            <th style={{ textAlign: 'right' }}>Actual Price</th>
+                            <th style={{ textAlign: 'right' }}>Suggested Price</th>
+                            <th style={{ textAlign: 'right' }}>Margin %</th>
+                            <th>Price History</th>
+                            <th style={{ width: '76px', textAlign: 'right' }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(formData.items || []).map((item, index) => (
+                            <tr key={index}>
+                              <td>
+                                <DetailItemDropdown
+                                  value={item.item || ""}
+                                  itemsData={itemsData}
+                                  onChange={(val) => handleItemFieldChange(index, "item", val)}
+                                  onCreateNew={() => {
+                                    const returnPath = `/price-lists/${id}`;
+                                    sessionStorage.setItem(`priceListDetailFormData_${id}`, JSON.stringify(formData));
+                                    sessionStorage.setItem('priceListDetailPendingItemIndex', String(index));
+                                    sessionStorage.setItem('itemTableReturnUrl', returnPath);
+                                    sessionStorage.removeItem('itemReturnUrl');
+                                    sessionStorage.removeItem('returnUrl');
+                                    navigate('/items/new', { state: { returnUrl: returnPath } });
+                                  }}
+                                />
+                              </td>
+                              <td>
+                                <input
+                                  type="number"
+                                  className="pl-input"
+                                  style={{ textAlign: 'right' }}
+                                  value={item.price ?? ""}
+                                  onChange={(e) => handleItemFieldChange(index, "price", e.target.value)}
+                                  placeholder="0.00"
+                                />
+                              </td>
+                              <td>
+                                <input
+                                  type="number"
+                                  className="pl-input"
+                                  style={{ textAlign: 'right' }}
+                                  value={item.proposed_percentage ?? ""}
+                                  onChange={(e) => handleItemFieldChange(index, "proposed_percentage", e.target.value)}
+                                  placeholder="0"
+                                />
+                              </td>
+                              <td>
+                                <input
+                                  type="number"
+                                  className="pl-input"
+                                  style={{ textAlign: 'right' }}
+                                  value={item.actual_price ?? ""}
+                                  onChange={(e) => handleItemFieldChange(index, "actual_price", e.target.value)}
+                                  placeholder="0.00"
+                                />
+                              </td>
+                              <td>
+                                <input
+                                  type="number"
+                                  className="pl-input"
+                                  style={{ textAlign: 'right' }}
+                                  value={item.suggested_price ?? ""}
+                                  onChange={(e) => handleItemFieldChange(index, "suggested_price", e.target.value)}
+                                  placeholder="0.00"
+                                />
+                              </td>
+                              <td>
+                                <input
+                                  type="text"
+                                  className="pl-input"
+                                  style={{ textAlign: 'right' }}
+                                  value={item.margin || ""}
+                                  readOnly
+                                />
+                              </td>
+                              <td style={{ minWidth: '170px' }}>
+                                <textarea
+                                  className="pl-input"
+                                  value={item.price_history || ""}
+                                  readOnly
+                                  style={{ height: '32px', width: '100%', padding: '5px 8px', resize: 'none', fontSize: '12px' }}
+                                />
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <div style={{ display: 'inline-flex', gap: '4px', justifyContent: 'flex-end' }}>
+                                  <button
+                                    type="button"
+                                    className="pl-icon-btn"
+                                    onClick={() => {
+                                      setRowViewingIndex(index);
+                                      setEditingItemData({ ...formData.items[index] });
+                                    }}
+                                    title={`View ${getDoctypeAlias('Item')} Details`}
+                                  >
+                                    <Edit3 size={13} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="pl-icon-btn"
+                                    onClick={() => handleRemoveItemRow(index)}
+                                    title="Remove Row"
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      <div style={{
+                        padding: '24px',
+                        textAlign: 'center',
+                        color: 'var(--pl-text-muted)',
+                        border: '1px dashed var(--pl-card-border)',
+                        borderRadius: '10px',
+                        fontSize: '12.5px'
+                      }}>
+                        <Tag size={24} style={{ margin: '0 auto 6px', display: 'block', opacity: 0.5 }} />
+                        No items in this price list
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddItemRow}
+                      style={{
+                        marginTop: '10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '6px 12px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        borderRadius: '6px',
+                        border: '1px solid var(--pl-btn-secondary-border)',
+                        background: 'var(--pl-btn-secondary-bg)',
+                        color: 'var(--pl-btn-secondary-text)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <Plus size={13} /> Add Row
+                    </button>
+                    <div className="data-grid" style={{ marginTop: '12px' }}>
+                      {renderCustomFieldsForSection("items")}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Custom Sections */}
+              {priceListCustom?.getCustomSections?.()?.map(renderCustomSection)}
             </div>
           </div>
-          )}
 
-          {/* Custom Sections */}
-          {priceListCustom?.getCustomSections?.()?.map(renderCustomSection)}
+          {/* Right: Live Summary Sidebar */}
+          <aside className="pl-summary-column">
+            <div className="ls-panel">
+              <div className="ls-panel-head">
+                <div className="ls-panel-title-wrap">
+                  <div className="ls-panel-icon">
+                    <Tag size={13} />
+                  </div>
+                  <span className="ls-panel-heading">Live Summary</span>
+                </div>
+                <span className="ls-panel-id">#{id}</span>
+              </div>
+
+              {/* Quick Overview */}
+              <div className="ls-section">
+                <div className="ls-row" onClick={() => toggleSummarySection("overview")}>
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon"><Tag size={12} /></div>
+                    <span className="ls-row-label">Quick Overview</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview">{formData.enabled ? "Active" : "Inactive"}</span>
+                    <svg className={`ls-chevron ${openSummarySections.overview ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+                <div className={`ls-body ${openSummarySections.overview ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Name</span>
+                      <span className="ls-v">{formData.price_list_name || "—"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Currency</span>
+                      <span className="ls-v">{formData.currency || "—"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Parent</span>
+                      <span className="ls-v">{parentName || "None"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pricing Rules */}
+              <div className="ls-section">
+                <div className="ls-row" onClick={() => toggleSummarySection("settings")}>
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon"><ShieldCheck size={12} /></div>
+                    <span className="ls-row-label">Pricing Rules</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview">
+                      {[formData.buying && "Buying", formData.selling && "Selling"].filter(Boolean).join(", ") || "None"}
+                    </span>
+                    <svg className={`ls-chevron ${openSummarySections.settings ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+                <div className={`ls-body ${openSummarySections.settings ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Buying</span>
+                      <span className="ls-v">{formData.buying ? "Yes" : "No"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Selling</span>
+                      <span className="ls-v">{formData.selling ? "Yes" : "No"}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Non-UOM</span>
+                      <span className="ls-v">{formData.price_not_uom_dependent ? "Yes" : "No"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Coverage */}
+              <div className="ls-section">
+                <div className="ls-row" onClick={() => toggleSummarySection("coverage")}>
+                  <div className="ls-row-left">
+                    <div className="ls-row-icon"><Globe size={12} /></div>
+                    <span className="ls-row-label">Coverage &amp; Items</span>
+                  </div>
+                  <div className="ls-row-right">
+                    <span className="ls-row-preview">{(formData.items || []).length} items</span>
+                    <svg className={`ls-chevron ${openSummarySections.coverage ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </div>
+                </div>
+                <div className={`ls-body ${openSummarySections.coverage ? "open" : ""}`}>
+                  <div className="ls-body-inner">
+                    <div className="ls-kv">
+                      <span className="ls-k">Countries</span>
+                      <span className="ls-v">{(formData.applicable_for_countries || []).length}</span>
+                    </div>
+                    <div className="ls-kv">
+                      <span className="ls-k">Items</span>
+                      <span className="ls-v">{(formData.items || []).length}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Record Actions (Matching CustomerGroupDetail) */}
+              <div className="ls-record-section">
+                <div className="ls-record-head">
+                  <div className="ls-panel-icon">
+                    <Tag size={12} />
+                  </div>
+                  <span className="ls-record-heading">Record Actions</span>
+                </div>
+                <RecordSidebar
+                  doctype="price-lists"
+                  docId={String(id)}
+                  assignedTo={assignedTo || ""}
+                  onAssignedTo={(email) => setAssignedTo(email)}
+                  tags={tags || ""}
+                  onTagsChange={(newTags) => setTags(typeof newTags === 'string' ? newTags : (Array.isArray(newTags) ? newTags.join(', ') : ''))}
+                />
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
-      {/* Edit Modal */}
-      {isEditModalOpen && permissionsLoaded && canWrite && (
-        <PriceListModal
-          isOpen={isEditModalOpen}
-          onClose={() => setIsEditModalOpen(false)}
-          onSubmit={handleUpdate}
-          initialData={priceList}
-          isEditing={true}
-        />
-      )}
-
       {/* Row View Sub-Modal */}
       {rowViewingIndex !== null && editingItemData && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -917,23 +1811,23 @@ export default function PriceListDetail() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Price</label>
-                  <input type="number" className="pl-input" value={editingItemData.price || ''} onChange={(e) => handleRowItemChange('price', e.target.value)} disabled={isSavingRow} />
+                  <input type="number" className="pl-input" style={{ textAlign: 'right' }} value={editingItemData.price || ''} onChange={(e) => handleRowItemChange('price', e.target.value)} disabled={isSavingRow} />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Proposed %</label>
-                  <input type="number" className="pl-input" value={editingItemData.proposed_percentage || ''} onChange={(e) => handleRowItemChange('proposed_percentage', e.target.value)} disabled={isSavingRow} />
+                  <input type="number" className="pl-input" style={{ textAlign: 'right' }} value={editingItemData.proposed_percentage || ''} onChange={(e) => handleRowItemChange('proposed_percentage', e.target.value)} disabled={isSavingRow} />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Actual Price</label>
-                  <input type="number" className="pl-input" value={editingItemData.actual_price || ''} onChange={(e) => handleRowItemChange('actual_price', e.target.value)} disabled={isSavingRow} />
+                  <input type="number" className="pl-input" style={{ textAlign: 'right' }} value={editingItemData.actual_price || ''} onChange={(e) => handleRowItemChange('actual_price', e.target.value)} disabled={isSavingRow} />
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Suggested Price</label>
-                  <input type="number" className="pl-input" value={editingItemData.suggested_price || ''} onChange={(e) => handleRowItemChange('suggested_price', e.target.value)} disabled={isSavingRow} />
+                  <input type="number" className="pl-input" style={{ textAlign: 'right' }} value={editingItemData.suggested_price || ''} onChange={(e) => handleRowItemChange('suggested_price', e.target.value)} disabled={isSavingRow} />
                 </div>
                 <div style={{ gridColumn: '1 / -1' }}>
                   <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '8px' }}>Margin %</label>
-                  <input type="text" className="pl-input" value={editingItemData.margin || ''} readOnly style={{ background: '#f8fafc', color: '#64748b' }} />
+                  <input type="text" className="pl-input" value={editingItemData.margin || ''} readOnly style={{ textAlign: 'right', background: '#f8fafc', color: '#64748b' }} />
                 </div>
               </div>
               <div>
@@ -968,10 +1862,9 @@ export default function PriceListDetail() {
           </div>
         </div>
       )}
-</div>
+    </div>
   );
 };
-
 
 
 

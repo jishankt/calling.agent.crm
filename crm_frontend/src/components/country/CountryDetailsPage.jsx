@@ -913,6 +913,14 @@ export default function CountryDetailsPage() {
     );
   }, [formData]);
 
+  const handleGoBack = () => {
+    if (sessionStorage.getItem("navigatingFromCompanyModal") === "true") {
+      navigate(-1);
+    } else {
+      navigate("/countries");
+    }
+  };
+
   // Save changes
   const handleUpdate = async (e) => {
     if (e) e.preventDefault();
@@ -1001,7 +1009,7 @@ export default function CountryDetailsPage() {
               <button
                 type="button"
                 className="uiverse-back-btn"
-                onClick={() => navigate("/countries")}
+                onClick={handleGoBack}
               >
                 <div className="green-box">
                   <svg
@@ -1043,7 +1051,7 @@ export default function CountryDetailsPage() {
                   width: "110px",
                   paddingRight: "14px",
                 }}
-                onClick={() => navigate("/countries")}
+                onClick={handleGoBack}
               >
                 <div className="green-box">
                   <svg
@@ -1077,7 +1085,7 @@ export default function CountryDetailsPage() {
               <button
                 type="button"
                 className="uiverse-back-btn"
-                onClick={() => navigate("/countries")}
+                onClick={handleGoBack}
               >
                 <div className="green-box">
                   <svg
@@ -1149,77 +1157,77 @@ export default function CountryDetailsPage() {
                 <h3 className="clp-section-title">Country Identity</h3>
               </div>
               <div className="clp-section-body">
-            <div className="pl-grid-2">
-              {/* Left Column: Country Name * */}
-              <div className="pl-col">
-                <div className="pl-field-group">
-                  <label className="pl-field-label">
-                    Country Name <span className="req">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="pl-input"
-                    placeholder="e.g. United States, India, Germany"
-                    value={formData.country_name}
-                    onChange={(e) =>
-                      handleChange("country_name", e.target.value)
-                    }
-                    disabled={!canWrite}
-                    required
-                  />
-                  <span className="pl-field-hint">
-                    Official international name of the country.
-                  </span>
-                </div>
-              </div>
-
-              {/* Right Column: Code & Phone Code */}
-              <div className="pl-col">
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "12px",
-                  }}
-                >
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">ISO Code</label>
-                    <input
-                      type="text"
-                      className="pl-input"
-                      placeholder="e.g. US, IN, DE"
-                      maxLength={10}
-                      value={formData.code || ""}
-                      onChange={(e) =>
-                        handleChange("code", e.target.value.toUpperCase())
-                      }
-                      disabled={!canWrite}
-                    />
-                    <span className="pl-field-hint">
-                      Two or three-letter country code.
-                    </span>
+                <div className="pl-grid-2">
+                  {/* Left Column: Country Name * */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Country Name <span className="req">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="pl-input"
+                        placeholder="e.g. United States, India, Germany"
+                        value={formData.country_name}
+                        onChange={(e) =>
+                          handleChange("country_name", e.target.value)
+                        }
+                        disabled={!canWrite}
+                        required
+                      />
+                      <span className="pl-field-hint">
+                        Official international name of the country.
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="pl-field-group">
-                    <label className="pl-field-label">Phone Code</label>
-                    <input
-                      type="text"
-                      className="pl-input"
-                      placeholder="e.g. +1, +91"
-                      maxLength={15}
-                      value={formData.phone_code || ""}
-                      onChange={(e) =>
-                        handleChange("phone_code", e.target.value)
-                      }
-                      disabled={!canWrite}
-                    />
-                    <span className="pl-field-hint">
-                      International calling prefix.
-                    </span>
+                  {/* Right Column: Code & Phone Code */}
+                  <div className="pl-col">
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: "12px",
+                      }}
+                    >
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">ISO Code</label>
+                        <input
+                          type="text"
+                          className="pl-input"
+                          placeholder="e.g. US, IN, DE"
+                          maxLength={10}
+                          value={formData.code || ""}
+                          onChange={(e) =>
+                            handleChange("code", e.target.value.toUpperCase())
+                          }
+                          disabled={!canWrite}
+                        />
+                        <span className="pl-field-hint">
+                          Two or three-letter country code.
+                        </span>
+                      </div>
+
+                      <div className="pl-field-group">
+                        <label className="pl-field-label">Phone Code</label>
+                        <input
+                          type="text"
+                          className="pl-input"
+                          placeholder="e.g. +1, +91"
+                          maxLength={15}
+                          value={formData.phone_code || ""}
+                          onChange={(e) =>
+                            handleChange("phone_code", e.target.value)
+                          }
+                          disabled={!canWrite}
+                        />
+                        <span className="pl-field-hint">
+                          International calling prefix.
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
               </div>
             </div>
 
@@ -1230,91 +1238,91 @@ export default function CountryDetailsPage() {
                 <h3 className="clp-section-title">Regional &amp; Localization Settings</h3>
               </div>
               <div className="clp-section-body">
-            <div className="pl-grid-2">
-              {/* Left Column: Date & Time Formats */}
-              <div className="pl-col">
-                <div className="pl-field-group">
-                  <label className="pl-field-label">Date Format</label>
-                  <select
-                    className="pl-select"
-                    value={formData.date_format || "dd-mm-yyyy"}
-                    onChange={(e) =>
-                      handleChange("date_format", e.target.value)
-                    }
-                    disabled={!canWrite}
-                  >
-                    <option value="dd-mm-yyyy">
-                      dd-mm-yyyy (e.g. 29-10-2026)
-                    </option>
-                    <option value="yyyy-mm-dd">
-                      yyyy-mm-dd (e.g. 2026-10-29)
-                    </option>
-                    <option value="dd/mm/yyyy">
-                      dd/mm/yyyy (e.g. 29/10/2026)
-                    </option>
-                    <option value="mm/dd/yyyy">
-                      mm/dd/yyyy (e.g. 10/29/2026)
-                    </option>
-                    <option value="dd.mm.yyyy">
-                      dd.mm.yyyy (e.g. 29.10.2026)
-                    </option>
-                  </select>
-                  <span className="pl-field-hint">
-                    Default date display format for this region.
-                  </span>
-                </div>
+                <div className="pl-grid-2">
+                  {/* Left Column: Date & Time Formats */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Date Format</label>
+                      <select
+                        className="pl-select"
+                        value={formData.date_format || "dd-mm-yyyy"}
+                        onChange={(e) =>
+                          handleChange("date_format", e.target.value)
+                        }
+                        disabled={!canWrite}
+                      >
+                        <option value="dd-mm-yyyy">
+                          dd-mm-yyyy (e.g. 29-10-2026)
+                        </option>
+                        <option value="yyyy-mm-dd">
+                          yyyy-mm-dd (e.g. 2026-10-29)
+                        </option>
+                        <option value="dd/mm/yyyy">
+                          dd/mm/yyyy (e.g. 29/10/2026)
+                        </option>
+                        <option value="mm/dd/yyyy">
+                          mm/dd/yyyy (e.g. 10/29/2026)
+                        </option>
+                        <option value="dd.mm.yyyy">
+                          dd.mm.yyyy (e.g. 29.10.2026)
+                        </option>
+                      </select>
+                      <span className="pl-field-hint">
+                        Default date display format for this region.
+                      </span>
+                    </div>
 
-                <div className="pl-field-group">
-                  <label className="pl-field-label">Time Format</label>
-                  <select
-                    className="pl-select"
-                    value={formData.time_format || "HH:mm:ss"}
-                    onChange={(e) =>
-                      handleChange("time_format", e.target.value)
-                    }
-                    disabled={!canWrite}
-                  >
-                    <option value="HH:mm:ss">
-                      HH:mm:ss (24-hour, e.g. 14:30:00)
-                    </option>
-                    <option value="hh:mm:ss a">
-                      hh:mm:ss a (12-hour, e.g. 02:30:00 PM)
-                    </option>
-                    <option value="HH:mm">
-                      HH:mm (24-hour, e.g. 14:30)
-                    </option>
-                    <option value="hh:mm a">
-                      hh:mm a (12-hour, e.g. 02:30 PM)
-                    </option>
-                  </select>
-                  <span className="pl-field-hint">
-                    Default time display format for this region.
-                  </span>
-                </div>
-              </div>
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Time Format</label>
+                      <select
+                        className="pl-select"
+                        value={formData.time_format || "HH:mm:ss"}
+                        onChange={(e) =>
+                          handleChange("time_format", e.target.value)
+                        }
+                        disabled={!canWrite}
+                      >
+                        <option value="HH:mm:ss">
+                          HH:mm:ss (24-hour, e.g. 14:30:00)
+                        </option>
+                        <option value="hh:mm:ss a">
+                          hh:mm:ss a (12-hour, e.g. 02:30:00 PM)
+                        </option>
+                        <option value="HH:mm">
+                          HH:mm (24-hour, e.g. 14:30)
+                        </option>
+                        <option value="hh:mm a">
+                          hh:mm a (12-hour, e.g. 02:30 PM)
+                        </option>
+                      </select>
+                      <span className="pl-field-hint">
+                        Default time display format for this region.
+                      </span>
+                    </div>
+                  </div>
 
-              {/* Right Column: Time Zones */}
-              <div className="pl-col">
-                <div className="pl-field-group">
-                  <label className="pl-field-label">Time Zones</label>
-                  <textarea
-                    className="pl-textarea"
-                    rows={4}
-                    placeholder={
-                      "America/New_York\nAmerica/Los_Angeles\nAmerica/Chicago"
-                    }
-                    value={formData.time_zones || ""}
-                    onChange={(e) =>
-                      handleChange("time_zones", e.target.value)
-                    }
-                    disabled={!canWrite}
-                  />
-                  <span className="pl-field-hint">
-                    Enter multiple time zones separated by new lines.
-                  </span>
+                  {/* Right Column: Time Zones */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">Time Zones</label>
+                      <textarea
+                        className="pl-textarea"
+                        rows={4}
+                        placeholder={
+                          "America/New_York\nAmerica/Los_Angeles\nAmerica/Chicago"
+                        }
+                        value={formData.time_zones || ""}
+                        onChange={(e) =>
+                          handleChange("time_zones", e.target.value)
+                        }
+                        disabled={!canWrite}
+                      />
+                      <span className="pl-field-hint">
+                        Enter multiple time zones separated by new lines.
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
               </div>
             </div>
           </div>
@@ -1323,4 +1331,3 @@ export default function CountryDetailsPage() {
     </>
   );
 }
-

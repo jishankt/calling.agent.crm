@@ -416,7 +416,11 @@ def update_customer(
             raise HTTPException(400, f"Customer with name '{customer_data.customer_name}' already exists")
     
     if customer_data.tax_registration_no:
-        effective_country = customer_data.country or customer.country
+        effective_country = (
+            getattr(customer_data, 'country', None)
+            or getattr(customer, 'country', None)
+            or (getattr(customer.addresses[0], 'country', None) if getattr(customer, 'addresses', None) else None)
+        )
         validate_tax_registration(customer_data.tax_registration_no, effective_country)
 
     # Update main customer fields

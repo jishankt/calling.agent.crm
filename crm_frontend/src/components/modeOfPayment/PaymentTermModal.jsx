@@ -1,6 +1,6 @@
+import "../../styles/clp-theme.css";
 import { useState, useEffect } from "react";
 import {
-  X,
   Calendar,
   Percent,
   DollarSign,
@@ -9,6 +9,7 @@ import {
   Tag
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const INITIAL_FORM = {
   term_name: "",
@@ -36,7 +37,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
           due_date_based_on: initialData.due_date_based_on || "Day(s) after invoice date",
           credit_days: initialData.credit_days || 0,
           discount_type: initialData.discount_type || "Percentage",
-          discount: initialData.discount || 0,
+          discount: initialData.discount_value || initialData.discount || 0,
           description: initialData.description || "",
           is_active: initialData.is_active !== undefined ? initialData.is_active : true
         });
@@ -53,7 +54,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     setLoading(true);
     setError("");
     setSuccess("");
@@ -86,9 +87,9 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
       const payload = {
         term_name: formData.term_name,
         due_date_based_on: formData.due_date_based_on,
-        credit_days: parseInt(formData.credit_days),
+        credit_days: parseInt(formData.credit_days) || 0,
         discount_type: formData.discount_type,
-        discount_value: parseFloat(formData.discount),
+        discount_value: parseFloat(formData.discount) || 0,
         description: formData.description,
         is_active: formData.is_active
       };
@@ -107,7 +108,7 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
         setSuccess(isEditing ? "Payment term updated successfully!" : "Payment term created successfully!");
         setTimeout(() => {
           onClose(responseData.id);
-        }, 1500);
+        }, 500);
       } else {
         const errorData = await response.json();
         setError(errorData.detail || "Failed to save payment term");
@@ -136,547 +137,277 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
-
-        *, *::before, *::after { box-sizing: border-box; }
-
-        .payment-term-overlay {
+        .pt-modal-overlay {
           position: fixed;
-          inset: 0;
-          background: rgba(15, 14, 30, 0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 99999;
-          backdrop-filter: blur(5px);
+          top: 64px;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 900;
+          background: var(--pl-bg, #f8fafc);
+          overflow-y: auto;
         }
-
-        .payment-term-modal {
-          background: #f5f4fb;
-          width: 100%;
-          height: 100%;
+        .pl-form-shell {
+          --pl-bg: #f8fafc;
+          --pl-header-bg: #ffffff;
+          --pl-header-border: #e2e8f0;
+          --pl-card-bg: #ffffff;
+          --pl-card-border: #e2e8f0;
+          --pl-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+          --pl-card-title-color: #0f172a;
+          --pl-text: #0f172a;
+          --pl-text-muted: #64748b;
+          --pl-field-label: #475569;
+          --pl-input-bg: #ffffff;
+          --pl-input-border: #cbd5e1;
+          --pl-input-text: #0f172a;
+          background: var(--pl-bg);
+          min-height: calc(100vh - 64px);
           display: flex;
           flex-direction: column;
-          overflow: hidden;
-          font-family: 'DM Sans', sans-serif;
-          animation: slide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          color: var(--pl-text);
+          font-size: 13.5px;
         }
-
-        @keyframes slide {
-          from { opacity: 0; transform: translateY(14px); }
-          to { opacity: 1; transform: translateY(0); }
+        html[data-theme="dark"] .pl-form-shell,
+        [data-theme="dark"] .pl-form-shell {
+          --pl-bg: #0b0f19;
+          --pl-header-bg: #111726;
+          --pl-header-border: #1e293b;
+          --pl-card-bg: #111726;
+          --pl-card-border: #1e293b;
+          --pl-card-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+          --pl-card-title-color: #ffffff;
+          --pl-text: #f1f5f9;
+          --pl-text-muted: #94a3b8;
+          --pl-field-label: #94a3b8;
+          --pl-input-bg: #0b0e17;
+          --pl-input-border: #263445;
+          --pl-input-text: #ffffff;
         }
-
-        .payment-term-header {
-          height: 68px;
-          padding: 0 32px;
-          border-bottom: 1px solid #e4e2f0;
-          background: #fff;
+        .pl-form-shell .clp-header {
+          height: 48px !important;
+          min-height: 48px !important;
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          background: var(--pl-header-bg);
+          border-bottom: 1px solid var(--pl-header-border);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          flex-shrink: 0;
-        }
-
-        .payment-term-header-left {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-        }
-
-        .payment-term-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .payment-term-header-icon svg {
-          width: 18px;
-          height: 18px;
-          stroke: #fff;
-          stroke-width: 2;
-        }
-
-        .payment-term-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 18px;
-          font-weight: 600;
-          color: #1c1b2e;
-          margin: 0;
-        }
-
-        .payment-term-subtitle {
-          font-size: 12px;
-          color: #9b98b8;
-          margin-left: 8px;
-          font-weight: 400;
-        }
-
-        .payment-term-close {
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          background: #f5f4fb;
-          border: 1px solid #e4e2f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          font-size: 20px;
-          color: #7a788e;
-          transition: all 0.15s;
-        }
-
-        .payment-term-close:hover {
-          background: #edeaf8;
-          color: #1c1b2e;
-          border-color: #c0bde0;
-        }
-
-        .payment-term-body {
-          flex: 1;
-          overflow-y: auto;
-          padding: 28px 32px;
-          scroll-behavior: smooth;
-        }
-
-        .payment-term-body::-webkit-scrollbar {
-          width: 6px;
-        }
-        .payment-term-body::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .payment-term-body::-webkit-scrollbar-thumb {
-          background: #d0cde8;
-          border-radius: 10px;
-        }
-
-        .payment-term-layout {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 24px;
-          align-items: start;
-        }
-
-        .payment-term-card {
-          background: #fff;
-          border: 1px solid #e4e2f0;
-          border-radius: 16px;
-          overflow: hidden;
-          margin-bottom: 24px;
-        }
-
-        .payment-term-card-header {
-          display: flex;
-          align-items: center;
+          padding: 0 20px;
           gap: 12px;
-          padding: 18px 24px;
-          border-bottom: 1px solid #f0eef8;
-          background: #fefefe;
         }
-
-        .payment-term-card-number {
-          width: 28px;
-          height: 28px;
-          border-radius: 8px;
-          background: #0e8a66;
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .payment-term-card-title {
-          font-family: 'Sora', sans-serif;
-          font-size: 13px;
-          font-weight: 600;
-          color: #1c1b2e;
-          text-transform: uppercase;
-          letter-spacing: 0.5px;
-        }
-
-        .payment-term-card-body {
-          padding: 24px;
-        }
-
-        .payment-term-grid {
-          display: grid;
-          grid-template-columns: 1fr;
-          gap: 20px;
-        }
-
-        .payment-term-group {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .payment-term-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          color: #6b6884;
-          text-transform: uppercase;
-          letter-spacing: 0.4px;
-        }
-
-        .payment-term-label-required::after {
-          content: ' *';
-          color: #e74c3c;
-        }
-
-        .payment-term-input,
-        .payment-term-select,
-        .payment-term-textarea {
-          height: 44px;
-          padding: 0 14px;
-          border: 1.5px solid #e4e2f0;
-          border-radius: 10px;
-          font-size: 14px;
-          font-family: 'DM Sans', sans-serif;
-          color: #1c1b2e;
-          background: #fff;
-          outline: none;
-          transition: all 0.15s;
-          width: 100%;
-        }
-
-        .payment-term-textarea {
-          height: auto;
-          padding: 12px 14px;
-          resize: vertical;
-          min-height: 80px;
-        }
-
-        .payment-term-input:focus,
-        .payment-term-select:focus,
-        .payment-term-textarea:focus {
-          border-color: #0e8a66;
-          box-shadow: 0 0 0 3px rgba(14, 138, 102, 0.1);
-        }
-
-        .payment-term-select {
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b98b8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 14px center;
-          padding-right: 38px;
-          cursor: pointer;
-        }
-
-        .payment-term-checkbox {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          background: #faf9fd;
-          padding: 12px 16px;
-          border-radius: 10px;
-          border: 1.5px solid #e4e2f0;
-          transition: all 0.15s;
-        }
-
-        .payment-term-checkbox:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-        }
-
-        .payment-term-checkbox input {
-          width: 18px;
-          height: 18px;
-          accent-color: #0e8a66;
-          cursor: pointer;
-        }
-
-        .payment-term-checkbox span {
-          font-size: 13px;
-          font-weight: 500;
-          color: #2d2a44;
-        }
-
-        .discount-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-        }
-
-        .payment-term-alert {
-          padding: 12px 16px;
-          border-radius: 10px;
-          margin-bottom: 20px;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 13px;
-        }
-
-        .payment-term-alert-error {
-          background: #fee2e2;
-          color: #991b1b;
-          border: 1px solid #fecaca;
-        }
-
-        .payment-term-alert-success {
-          background: #e0f2e9;
-          color: #0a6b50;
-          border: 1px solid #b4dfcf;
-        }
-
-        .payment-term-footer {
-          padding: 18px 32px;
-          border-top: 1px solid #e4e2f0;
-          background: #fff;
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
-        }
-
-        .payment-term-btn {
-          height: 44px;
-          padding: 0 28px;
-          border-radius: 10px;
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          transition: all 0.15s;
-          font-family: 'DM Sans', sans-serif;
-          border: none;
-        }
-
-        .payment-term-btn-secondary {
-          background: #fff;
-          border: 1.5px solid #e4e2f0;
-          color: #6b6884;
-        }
-
-        .payment-term-btn-secondary:hover {
-          background: #f5f4fb;
-          border-color: #c0bde0;
-          color: #1c1b2e;
-        }
-
-        .payment-term-btn-primary {
-          background: linear-gradient(135deg, #0e8a66, #0a6b50);
-          color: #fff;
-          font-family: 'Sora', sans-serif;
-        }
-
-        .payment-term-btn-primary:hover:not(:disabled) {
-          opacity: 0.92;
-          transform: translateY(-1px);
-        }
-
-        .payment-term-btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-
-        .payment-term-spinner {
-          width: 18px;
-          height: 18px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.6s linear infinite;
-        }
-
-        .helper-text {
-          font-size: 11px;
-          color: #9b98b8;
-          margin-top: 4px;
-        }
-
-        .discount-preview {
-          background: #e0f2e9;
-          border-radius: 10px;
-          padding: 12px 16px;
-          margin-top: 16px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 13px;
-          color: #0a6b50;
-        }
-
-        @media (max-width: 1024px) {
-          .payment-term-layout {
-            grid-template-columns: 1fr;
-            gap: 20px;
-          }
-        }
-
-        @media (max-width: 768px) {
-          .payment-term-header {
-            padding: 0 20px;
-          }
-          .payment-term-body {
-            padding: 20px;
-          }
-          .payment-term-footer {
-            padding: 16px 20px;
-            flex-direction: column-reverse;
-          }
-          .payment-term-btn {
-            width: 100%;
-            justify-content: center;
-          }
-          .discount-row {
-            grid-template-columns: 1fr;
-          }
-        }
+        .pl-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .pl-title { font-size: 14.5px; font-weight: 700; color: var(--pl-card-title-color); margin: 0; }
+        .pl-body { flex: 1; padding: 16px 20px 32px; width: 100%; }
+        .pl-layout { display: block; width: 100%; }
+        .clp-section-stack { display: flex; flex-direction: column; gap: 14px; }
+        .pl-form-shell .clp-section-card { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 10px; box-shadow: var(--pl-card-shadow); overflow: hidden; }
+        .pl-form-shell .clp-section-header { padding: 12px 18px; border-bottom: 1px solid var(--pl-card-border); display: flex; align-items: center; }
+        .pl-form-shell .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
+        .pl-form-shell .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: rgba(37, 99, 235, 0.1); color: #2563eb; font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+        .pl-section-title { font-size: 13.5px; font-weight: 700; color: var(--pl-card-title-color); margin: 0; }
+        .pl-form-shell .clp-section-body { padding: 18px; }
+        .pt-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+        .pt-field-group { display: flex; flex-direction: column; gap: 5px; }
+        .pt-field-label { font-size: 12px; font-weight: 600; color: var(--pl-field-label); }
+        .pl-input, .pl-textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--pl-input-border); border-radius: 6px; font-size: 13px; color: var(--pl-input-text); background: var(--pl-input-bg); outline: none; font-family: inherit; }
+        .pl-input { height: 34px; }
+        .pl-input:focus, .pl-textarea:focus { border-color: #2563eb; }
+        .pt-help { font-size: 11.5px; color: var(--pl-text-muted); margin-top: 2px; }
+        .ls-panel { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 10px; box-shadow: var(--pl-card-shadow); overflow: hidden; }
+        .ls-panel-head { padding: 12px 14px; border-bottom: 1px solid var(--pl-card-border); display: flex; align-items: center; justify-content: space-between; }
+        .ls-panel-title-wrap { display: flex; align-items: center; gap: 8px; }
+        .ls-panel-icon { width: 24px; height: 24px; border-radius: 6px; background: rgba(37, 99, 235, 0.1); color: #2563eb; display: flex; align-items: center; justify-content: center; }
+        .ls-panel-heading { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--pl-card-title-color); }
+        .ls-body-inner { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+        .ls-kv { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        .ls-k { color: var(--pl-text-muted); }
+        .ls-v { color: var(--pl-text); font-weight: 600; }
+        @media (max-width: 1024px) { .pl-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) { .pt-grid-2 { grid-template-columns: 1fr; } }
       `}</style>
 
-      <div className="payment-term-overlay" onClick={() => onClose()}>
-        <div className="payment-term-modal" onClick={e => e.stopPropagation()}>
-          <div className="payment-term-header">
-            <div className="payment-term-header-left">
-              <div className="payment-term-header-icon">
-                <Calendar size={18} />
+      <div className="pt-modal-overlay" onClick={(e) => e.stopPropagation()}>
+        <div className="pl-form-shell">
+          <div className="clp-header">
+            <div className="pl-header-left">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => onClose()}
+                title="Go Back"
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <h1 className="pl-title">{isEditing ? "Edit Payment Term" : "New Payment Term"}</h1>
+              <div className="clp-status-pill">
+                <div className="clp-status-dot not-saved" />
+                {isEditing ? "Editing" : "Not Saved"}
               </div>
-              <h2 className="payment-term-title">
-                {isEditing ? "Edit Payment Term" : "New Payment Term"}
-                <span className="payment-term-subtitle">— {isEditing ? "Modify payment term" : "Configure payment schedule"}</span>
-              </h2>
             </div>
-            <button className="payment-term-close" onClick={() => onClose()}>—</button>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      {loading ? "Saving..." : "Save"}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
 
-          <div className="payment-term-body">
-            <div className="payment-term-layout">
-              {/* Left Column - Basic Information */}
-              <div>
-                <div className="payment-term-card">
-                  <div className="payment-term-card-header">
-                    <div className="payment-term-card-number">1</div>
-                    <div className="payment-term-card-title">Basic Information</div>
+          <div className="pl-body">
+            {error && (
+              <div style={{ marginBottom: 14, padding: "10px 14px", borderRadius: 8, background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", color: "#dc2626", fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+                <AlertCircle size={16} /> {error}
+              </div>
+            )}
+            {success && (
+              <div style={{ marginBottom: 14, padding: "10px 14px", borderRadius: 8, background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", color: "#059669", fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+                <CheckCircle size={16} /> {success}
+              </div>
+            )}
+
+            <div className="pl-layout">
+              <div className="clp-section-stack">
+                {/* 01 Basic Information */}
+                <div className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">01</div>
+                      <h3 className="pl-section-title">Basic Information</h3>
+                    </div>
                   </div>
-                  <div className="payment-term-card-body">
-                    <div className="payment-term-grid">
-                      <div className="payment-term-group">
-                        <label className="payment-term-label payment-term-label-required">Payment Term Name</label>
+                  <div className="clp-section-body">
+                    <div className="pt-grid-2">
+                      <div className="pt-field-group">
+                        <label className="pt-field-label">Payment Term Name <span style={{ color: "#ef4444" }}>*</span></label>
                         <input
                           type="text"
-                          className="payment-term-input"
+                          className="pl-input"
                           value={formData.term_name}
                           onChange={e => handleChange("term_name", e.target.value)}
                           placeholder="e.g., Net 30, Cash on Delivery"
                         />
                       </div>
 
-                      <div className="payment-term-group">
-                        <label className="payment-term-label">Description</label>
+                      <div className="pt-field-group">
+                        <label className="pt-field-label">Status</label>
+                        <ToggleSwitch
+                          id="pt-modal-active"
+                          checked={Boolean(formData.is_active)}
+                          onChange={(e) => handleChange("is_active", e.target.checked)}
+                          label={formData.is_active ? "Active" : "Inactive"}
+                        />
+                      </div>
+
+                      <div className="pt-field-group" style={{ gridColumn: "1 / -1" }}>
+                        <label className="pt-field-label">Description</label>
                         <textarea
-                          className="payment-term-textarea"
+                          className="pl-textarea"
                           rows="3"
                           value={formData.description}
                           onChange={e => handleChange("description", e.target.value)}
                           placeholder="Brief description of this payment term..."
                         />
                       </div>
-
-                      <div className="payment-term-group">
-                        <label className="payment-term-checkbox">
-                          <input
-                            type="checkbox"
-                            checked={formData.is_active}
-                            onChange={e => handleChange("is_active", e.target.checked)}
-                          />
-                          <span>Active</span>
-                        </label>
-                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Right Column - Payment Rules */}
-              <div>
-                <div className="payment-term-card">
-                  <div className="payment-term-card-header">
-                    <div className="payment-term-card-number">2</div>
-                    <div className="payment-term-card-title">Due Date Rules</div>
+                {/* 02 Due Date Rules */}
+                <div className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">02</div>
+                      <h3 className="pl-section-title">Due Date Rules</h3>
+                    </div>
                   </div>
-                  <div className="payment-term-card-body">
-                    <div className="payment-term-grid">
-                      <div className="payment-term-group">
-                        <label className="payment-term-label">Due Date Based On</label>
+                  <div className="clp-section-body">
+                    <div className="pt-grid-2">
+                      <div className="pt-field-group">
+                        <label className="pt-field-label">Due Date Based On</label>
                         <select
-                          className="payment-term-select"
+                          className="pl-input"
                           value={formData.due_date_based_on}
                           onChange={e => handleChange("due_date_based_on", e.target.value)}
                         >
                           {dueDateOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
+                            <option key={option.value} value={option.value}>{option.label}</option>
                           ))}
                         </select>
-                        <div className="helper-text">
+                        <span className="pt-help">
                           {dueDateOptions.find(o => o.value === formData.due_date_based_on)?.description}
-                        </div>
+                        </span>
                       </div>
 
-                      <div className="payment-term-group">
-                        <label className="payment-term-label">Credit Days</label>
+                      <div className="pt-field-group">
+                        <label className="pt-field-label">Credit Days</label>
                         <input
                           type="number"
-                          className="payment-term-input"
+                          className="pl-input"
                           value={formData.credit_days}
                           onChange={e => handleChange("credit_days", e.target.value)}
                           min="0"
                           step="1"
                         />
-                        <div className="helper-text">Number of days for credit period (0 = immediate payment)</div>
+                        <span className="pt-help">Number of days for credit period (0 = immediate payment)</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Discount Card - Frappe Style */}
-                <div className="payment-term-card">
-                  <div className="payment-term-card-header">
-                    <div className="payment-term-card-number">3</div>
-                    <div className="payment-term-card-title">Early Payment Discount</div>
+                {/* 03 Early Payment Discount */}
+                <div className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">03</div>
+                      <h3 className="pl-section-title">Early Payment Discount</h3>
+                    </div>
                   </div>
-                  <div className="payment-term-card-body">
-                    <div className="discount-row">
-                      <div className="payment-term-group">
-                        <label className="payment-term-label">Discount Type</label>
+                  <div className="clp-section-body">
+                    <div className="pt-grid-2">
+                      <div className="pt-field-group">
+                        <label className="pt-field-label">Discount Type</label>
                         <select
-                          className="payment-term-select"
+                          className="pl-input"
                           value={formData.discount_type}
                           onChange={e => handleChange("discount_type", e.target.value)}
                         >
                           {discountTypeOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
+                            <option key={option.value} value={option.value}>{option.label}</option>
                           ))}
                         </select>
                       </div>
 
-                      <div className="payment-term-group">
-                        <label className="payment-term-label">
+                      <div className="pt-field-group">
+                        <label className="pt-field-label">
                           Discount {formData.discount_type === "Percentage" ? "(%)" : "Amount"}
                         </label>
                         <input
                           type="number"
-                          className="payment-term-input"
+                          className="pl-input"
+                          style={formData.discount_type === "Percentage" ? undefined : { textAlign: "right" }}
                           value={formData.discount}
                           onChange={e => handleChange("discount", e.target.value)}
                           min="0"
@@ -686,12 +417,10 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
                     </div>
 
                     {formData.discount > 0 && (
-                      <div className="discount-preview">
-                        <Tag size={16} />
+                      <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 8, background: "rgba(16,185,129,0.1)", color: "#059669", fontSize: 12.5, display: "flex", alignItems: "center", gap: 8 }}>
+                        <Tag size={14} />
                         <span>
-                          Customers get {formData.discount}
-                          {formData.discount_type === "Percentage" ? "%" : " fixed amount"} discount 
-                          for early payment
+                          Customers get {formData.discount}{formData.discount_type === "Percentage" ? "%" : " fixed amount"} discount for early payment
                         </span>
                       </div>
                     )}
@@ -699,53 +428,9 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
                 </div>
               </div>
             </div>
-
-            {error && (
-              <div className="payment-term-alert payment-term-alert-error" style={{ marginTop: '20px' }}>
-                <AlertCircle size={16} />
-                {error}
-              </div>
-            )}
-            {success && (
-              <div className="payment-term-alert payment-term-alert-success" style={{ marginTop: '20px' }}>
-                <CheckCircle size={16} />
-                {success}
-              </div>
-            )}
-          </div>
-
-          <div className="payment-term-footer">
-            <button 
-              type="button" 
-              className="payment-term-btn payment-term-btn-secondary" 
-              onClick={() => onClose()}
-            >
-              Cancel
-            </button>
-            <button 
-              type="button" 
-              className="payment-term-btn payment-term-btn-primary" 
-              onClick={handleSubmit} 
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <div className="payment-term-spinner"></div>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Calendar size={16} />
-                  {isEditing ? "Update Term" : "Create Term"}
-                </>
-              )}
-            </button>
           </div>
         </div>
       </div>
     </>
   );
 }
-
-
-

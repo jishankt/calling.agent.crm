@@ -68,10 +68,14 @@ def create_contact_with_child_tables(payload: schemas.ContactCreateSchema, db: S
         )
         db_contact.social_links.append(db_social) # Relational tracking automatically links contact_id
 
-    db.add(db_contact)
-    db.commit()
-    db.refresh(db_contact)
-    return db_contact
+    try:
+        db.add(db_contact)
+        db.commit()
+        db.refresh(db_contact)
+        return db_contact
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Failed to create contact: {str(e)}")
 
 
 @router.get("/api/contacts", response_model=schemas.ContactListResponseSchema)

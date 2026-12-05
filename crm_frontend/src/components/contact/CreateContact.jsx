@@ -366,7 +366,7 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
             const parsed = JSON.parse(raw);
             if (parsed.id) newSupplierId = parsed.id;
           }
-        } catch (e) {}
+        } catch (e) { }
 
         if (newSupplierId || newlyCreatedSupplierName) {
           const targetedSupp = safeSuppList.find(s =>
@@ -645,7 +645,7 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
           navigate('/contact-list');
         }
       } else {
-        const result = await response.json();
+        const result = await response.json().catch(() => ({ detail: response.statusText || "Internal Server Error" }));
         console.error("Validation Details:", result.detail);
         alert(`API Error: ${JSON.stringify(result.detail)}`);
       }
@@ -1383,7 +1383,16 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
                 className="uiverse-back-btn"
                 onClick={() => {
                   if (isModal && onClose) onClose();
-                  else navigate('/contact-list');
+                  else if (
+                    sessionStorage.getItem('navigatingFromCustomerModal') === 'true' ||
+                    sessionStorage.getItem('returnToCustomerModal') === 'true'
+                  ) {
+                    navigate(-1);
+                  } else if (location.state?.returnUrl) {
+                    navigate(location.state.returnUrl, { state: { ...location.state } });
+                  } else {
+                    navigate('/contact-list');
+                  }
                 }}
               >
                 <div className="back-arrow-box green-box">
@@ -1446,106 +1455,106 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
               </div>
               <div className="clp-section-body">
                 <div className="pl-grid-3">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">First Name <span className="req">*</span></label>
-                      <input
-                        type="text"
-                        name="first_name"
-                        required
-                        value={formData.first_name}
-                        onChange={handleInputChange}
-                        className="pl-input"
-                        placeholder="e.g. John"
-                        autoFocus
-                      />
-                    </div>
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Middle Name</label>
-                      <input
-                        type="text"
-                        name="middle_name"
-                        value={formData.middle_name}
-                        onChange={handleInputChange}
-                        className="pl-input"
-                        placeholder="e.g. Robert"
-                      />
-                    </div>
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Last Name <span className="req">*</span></label>
-                      <input
-                        type="text"
-                        name="last_name"
-                        required
-                        value={formData.last_name}
-                        onChange={handleInputChange}
-                        className="pl-input"
-                        placeholder="e.g. Doe"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pl-grid-3">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Email Address <span className="req">*</span></label>
-                      <input
-                        type="email"
-                        name="email_address"
-                        required
-                        value={formData.email_address}
-                        onChange={handleInputChange}
-                        className="pl-input"
-                        placeholder="john.doe@company.com"
-                      />
-                    </div>
-
-                    <ContactSearchableSelect
-                      label="Pipeline Status Context"
-                      required={true}
-                      value={formData.status}
-                      placeholder="Select status..."
-                      options={['Open', 'Passive', 'Replied']}
-                      onChange={(val) => setFormData(prev => ({ ...prev, status: val }))}
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">First Name <span className="req">*</span></label>
+                    <input
+                      type="text"
+                      name="first_name"
+                      required
+                      value={formData.first_name}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                      placeholder="e.g. John"
+                      autoFocus
                     />
+                  </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Middle Name</label>
+                    <input
+                      type="text"
+                      name="middle_name"
+                      value={formData.middle_name}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                      placeholder="e.g. Robert"
+                    />
+                  </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Last Name <span className="req">*</span></label>
+                    <input
+                      type="text"
+                      name="last_name"
+                      required
+                      value={formData.last_name}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                      placeholder="e.g. Doe"
+                    />
+                  </div>
+                </div>
 
-                    <ContactSearchableSelect
-                      label="Gender Classification"
-                      required={true}
-                      value={formData.gender}
-                      placeholder="Select gender..."
-                      options={genderOptions}
-                      onChange={(val) => setFormData(prev => ({ ...prev, gender: val }))}
-                      onCreateNew={() => setShowGenderModal(true)}
-                      createNewText="Create New Gender"
+                <div className="pl-grid-3">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Email Address <span className="req">*</span></label>
+                    <input
+                      type="email"
+                      name="email_address"
+                      required
+                      value={formData.email_address}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                      placeholder="john.doe@company.com"
                     />
                   </div>
 
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Designation / Corporate Role</label>
-                      <input
-                        type="text"
-                        name="designation"
-                        value={formData.designation}
-                        onChange={handleInputChange}
-                        className="pl-input"
-                        placeholder="e.g. Chief Procurement Analyst"
-                      />
-                    </div>
+                  <ContactSearchableSelect
+                    label="Pipeline Status Context"
+                    required={true}
+                    value={formData.status}
+                    placeholder="Select status..."
+                    options={['Open', 'Passive', 'Replied']}
+                    onChange={(val) => setFormData(prev => ({ ...prev, status: val }))}
+                  />
 
-                    <ContactSearchableSelect
-                      label="Company Name"
-                      value={formData.company_name}
-                      placeholder="Select or enter company name..."
-                      options={savedCompanies.map(c => ({
-                        id: c.company_name || c.name,
-                        label: c.company_name || c.name,
-                        sublabel: c.country ? `${c.country}` : ''
-                      }))}
-                      onChange={(val) => setFormData(prev => ({ ...prev, company_name: val }))}
-                      onCreateNew={() => setShowCompanyModal(true)}
-                      createNewText="Create New Company"
-                      allowCustom={true}
+                  <ContactSearchableSelect
+                    label="Gender Classification"
+                    required={true}
+                    value={formData.gender}
+                    placeholder="Select gender..."
+                    options={genderOptions}
+                    onChange={(val) => setFormData(prev => ({ ...prev, gender: val }))}
+                    onCreateNew={() => setShowGenderModal(true)}
+                    createNewText="Create New Gender"
+                  />
+                </div>
+
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Designation / Corporate Role</label>
+                    <input
+                      type="text"
+                      name="designation"
+                      value={formData.designation}
+                      onChange={handleInputChange}
+                      className="pl-input"
+                      placeholder="e.g. Chief Procurement Analyst"
                     />
+                  </div>
+
+                  <ContactSearchableSelect
+                    label="Company Name"
+                    value={formData.company_name}
+                    placeholder="Select or enter company name..."
+                    options={savedCompanies.map(c => ({
+                      id: c.company_name || c.name,
+                      label: c.company_name || c.name,
+                      sublabel: c.country ? `${c.country}` : ''
+                    }))}
+                    onChange={(val) => setFormData(prev => ({ ...prev, company_name: val }))}
+                    onCreateNew={() => setShowCompanyModal(true)}
+                    createNewText="Create New Company"
+                    allowCustom={true}
+                  />
                 </div>
               </div>
             </div>
@@ -1562,87 +1571,87 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
               </div>
               <div className="clp-section-body">
 
-                  <div className="pl-grid-2" style={{ alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                      <div className="pl-field-group" ref={dropdownRef}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label className="pl-field-label">Link Global Address Record</label>
-                          {formData.address_id && (
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/addresses/${formData.address_id}`)}
-                              title="Navigate to Address Details"
-                              className="pl-btn-secondary"
-                              style={{ height: '22px', minHeight: '22px', padding: '0 8px', fontSize: '10.5px' }}
-                            >
-                              Details ↗
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="contact-autocomplete-container">
-                          <input
-                            type="text"
-                            value={addressSearchQuery}
-                            onChange={handleAddressSearchChange}
-                            onFocus={() => setShowAddressDropdown(true)}
-                            className="pl-input"
-                            placeholder="Type to search saved addresses..."
-                          />
-
-                          {showAddressDropdown && (
-                            <div className="contact-autocomplete-dropdown">
-                              {filteredAddresses.length > 0 ? (
-                                filteredAddresses.map(addr => (
-                                  <div key={addr.id} className="contact-autocomplete-item" onClick={() => selectAddressItem(addr)}>
-                                    {addr.address_title} {addr.address_type ? `(${addr.address_type})` : ''}
-                                  </div>
-                                ))
-                              ) : (
-                                <div className="contact-autocomplete-no-results">No saved database match. Keeping custom text mode...</div>
-                              )}
-
-                              <div
-                                className="contact-autocomplete-create-btn"
-                                onClick={() => {
-                                  setShowAddressDropdown(false);
-                                  setShowAddressModal(true);
-                                }}
-                              >
-                                <Plus size={14} />
-                                <span>Create New {getDoctypeAlias('Address Wizard')}</span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                <div className="pl-grid-2" style={{ alignItems: 'flex-start' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                    <div className="pl-field-group" ref={dropdownRef}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <label className="pl-field-label">Link Global Address Record</label>
+                        {formData.address_id && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/addresses/${formData.address_id}`)}
+                            title="Navigate to Address Details"
+                            className="pl-btn-secondary"
+                            style={{ height: '22px', minHeight: '22px', padding: '0 8px', fontSize: '10.5px' }}
+                          >
+                            Details ↗
+                          </button>
+                        )}
                       </div>
 
-                      <ContactSearchableSelect
-                        label="Relational Supplier Master Anchor"
-                        value={formData.supplier_id}
-                        placeholder="-- Select or search supplier --"
-                        options={savedSuppliers.map(supp => ({
-                          id: String(supp.id),
-                          label: supp.supplier_name,
-                          sublabel: supp.supplier_type ? `(${supp.supplier_type})` : ''
-                        }))}
-                        onChange={(val) => setFormData(prev => ({ ...prev, supplier_id: val }))}
-                        onCreateNew={handleNavigateToCreateSupplier}
-                        createNewText="Create New Supplier"
-                      />
+                      <div className="contact-autocomplete-container">
+                        <input
+                          type="text"
+                          value={addressSearchQuery}
+                          onChange={handleAddressSearchChange}
+                          onFocus={() => setShowAddressDropdown(true)}
+                          className="pl-input"
+                          placeholder="Type to search saved addresses..."
+                        />
+
+                        {showAddressDropdown && (
+                          <div className="contact-autocomplete-dropdown">
+                            {filteredAddresses.length > 0 ? (
+                              filteredAddresses.map(addr => (
+                                <div key={addr.id} className="contact-autocomplete-item" onClick={() => selectAddressItem(addr)}>
+                                  {addr.address_title} {addr.address_type ? `(${addr.address_type})` : ''}
+                                </div>
+                              ))
+                            ) : (
+                              <div className="contact-autocomplete-no-results">No saved database match. Keeping custom text mode...</div>
+                            )}
+
+                            <div
+                              className="contact-autocomplete-create-btn"
+                              onClick={() => {
+                                setShowAddressDropdown(false);
+                                setShowAddressModal(true);
+                              }}
+                            >
+                              <Plus size={14} />
+                              <span>Create New {getDoctypeAlias('Address Wizard')}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="pl-field-group" style={{ height: '100%' }}>
-                      <label className="pl-field-label">Full Address Profile Summary Preview</label>
-                      <textarea
-                        readOnly
-                        value={selectedAddressPreview}
-                        placeholder="Search and select an address name to populate properties here..."
-                        className="pl-textarea"
-                        style={{ height: '126px', opacity: 0.85, cursor: 'not-allowed' }}
-                      />
-                    </div>
+                    <ContactSearchableSelect
+                      label="Relational Supplier Master Anchor"
+                      value={formData.supplier_id}
+                      placeholder="-- Select or search supplier --"
+                      options={savedSuppliers.map(supp => ({
+                        id: String(supp.id),
+                        label: supp.supplier_name,
+                        sublabel: supp.supplier_type ? `(${supp.supplier_type})` : ''
+                      }))}
+                      onChange={(val) => setFormData(prev => ({ ...prev, supplier_id: val }))}
+                      onCreateNew={handleNavigateToCreateSupplier}
+                      createNewText="Create New Supplier"
+                    />
                   </div>
+
+                  <div className="pl-field-group" style={{ height: '100%' }}>
+                    <label className="pl-field-label">Full Address Profile Summary Preview</label>
+                    <textarea
+                      readOnly
+                      value={selectedAddressPreview}
+                      placeholder="Search and select an address name to populate properties here..."
+                      className="pl-textarea"
+                      style={{ height: '126px', opacity: 0.85, cursor: 'not-allowed' }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1661,35 +1670,35 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
               </div>
               <div className="clp-section-body">
 
-                  <div>
-                    {formData.phone_numbers.map((phone, idx) => (
-                      <div key={idx} className="pl-target-row">
-                        <select value={phone.phone_type} onChange={(e) => handlePhoneRowChange(idx, 'phone_type', e.target.value)} className="pl-select">
-                          <option value="Mobile">Mobile Line</option>
-                          <option value="Office">Office Extension</option>
-                          <option value="WhatsApp">WhatsApp Business</option>
-                          <option value="Landline">Home Landline</option>
-                        </select>
-                        <input
-                          type="text"
-                          required
-                          value={phone.phone_number}
-                          onChange={(e) => handlePhoneRowChange(idx, 'phone_number', e.target.value)}
-                          className="pl-input"
-                          placeholder="Enter contact digits (e.g. +919445011223)"
-                        />
-                        <button
-                          type="button"
-                          disabled={formData.phone_numbers.length === 1}
-                          onClick={() => removePhoneRow(idx)}
-                          className="trash-btn"
-                          title="Remove Phone Row"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                <div>
+                  {formData.phone_numbers.map((phone, idx) => (
+                    <div key={idx} className="pl-target-row">
+                      <select value={phone.phone_type} onChange={(e) => handlePhoneRowChange(idx, 'phone_type', e.target.value)} className="pl-select">
+                        <option value="Mobile">Mobile Line</option>
+                        <option value="Office">Office Extension</option>
+                        <option value="WhatsApp">WhatsApp Business</option>
+                        <option value="Landline">Home Landline</option>
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={phone.phone_number}
+                        onChange={(e) => handlePhoneRowChange(idx, 'phone_number', e.target.value)}
+                        className="pl-input"
+                        placeholder="Enter contact digits (e.g. +919445011223)"
+                      />
+                      <button
+                        type="button"
+                        disabled={formData.phone_numbers.length === 1}
+                        onClick={() => removePhoneRow(idx)}
+                        className="trash-btn"
+                        title="Remove Phone Row"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -1708,35 +1717,35 @@ export default function CreateContact({ isModal = false, onClose, onSuccess, ini
               </div>
               <div className="clp-section-body">
 
-                  <div>
-                    {formData.social_links.map((social, idx) => (
-                      <div key={idx} className="pl-target-row">
-                        <select value={social.platform} onChange={(e) => handleSocialRowChange(idx, 'platform', e.target.value)} className="pl-select">
-                          <option value="LinkedIn">LinkedIn Profile</option>
-                          <option value="Twitter">Twitter / X Link</option>
-                          <option value="GitHub">GitHub Handle</option>
-                          <option value="Portfolio">Professional Portfolio</option>
-                        </select>
-                        <input
-                          type="url"
-                          required
-                          value={social.profile_url}
-                          onChange={(e) => handleSocialRowChange(idx, 'profile_url', e.target.value)}
-                          className="pl-input"
-                          placeholder="https://platform.com/username"
-                        />
-                        <button
-                          type="button"
-                          disabled={formData.social_links.length === 1}
-                          onClick={() => removeSocialRow(idx)}
-                          className="trash-btn"
-                          title="Remove Platform Link"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                <div>
+                  {formData.social_links.map((social, idx) => (
+                    <div key={idx} className="pl-target-row">
+                      <select value={social.platform} onChange={(e) => handleSocialRowChange(idx, 'platform', e.target.value)} className="pl-select">
+                        <option value="LinkedIn">LinkedIn Profile</option>
+                        <option value="Twitter">Twitter / X Link</option>
+                        <option value="GitHub">GitHub Handle</option>
+                        <option value="Portfolio">Professional Portfolio</option>
+                      </select>
+                      <input
+                        type="url"
+                        required
+                        value={social.profile_url}
+                        onChange={(e) => handleSocialRowChange(idx, 'profile_url', e.target.value)}
+                        className="pl-input"
+                        placeholder="https://platform.com/username"
+                      />
+                      <button
+                        type="button"
+                        disabled={formData.social_links.length === 1}
+                        onClick={() => removeSocialRow(idx)}
+                        className="trash-btn"
+                        title="Remove Platform Link"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 

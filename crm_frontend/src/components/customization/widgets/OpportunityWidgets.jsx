@@ -470,7 +470,7 @@ function CurrencyWidget({ value, onChange, label, required, readOnly, context = 
 
 function ProbabilityWidget({ value, onChange, label, required, readOnly }) {
   const normalizedVal =
-    value !== undefined && value !== null && value !== "" ? String(value) : "50";
+    value !== undefined && value !== null && value !== "" ? String(value) : "";
   return (
     <div className="clp-form-group" key="probability">
       <label className="clp-label">
@@ -482,9 +482,10 @@ function ProbabilityWidget({ value, onChange, label, required, readOnly }) {
       <select
         className="clp-select"
         value={normalizedVal}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
         disabled={readOnly}
       >
+        <option value="">Select Probability...</option>
         <option value="25">Cool</option>
         <option value="50">Warm</option>
         <option value="75">Hot</option>

@@ -1,4 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
@@ -10,7 +11,7 @@ import {
   Activity, ChevronRight as ChevronRightIcon, Eye, Download,
   TrendingUp, DollarSign, Package, MessageCircle, AlertCircle,
   ChevronDown, Paperclip, Tag, Share2, Heart, MessageSquare,
-  Building, Save, Layers, RefreshCw, Settings, ShoppingBag, Receipt, Truck, FolderKanban
+  Building, Save, Layers, RefreshCw, Settings, ShoppingBag, Receipt, Truck, FolderKanban, Upload
 } from "lucide-react";
 
 // Import all necessary modal components
@@ -2032,6 +2033,62 @@ export default function CustomerDetailScreen() {
 
   // Bank Account states (inline editing like Customer Modal)
   const [showAddBankAccount, setShowAddBankAccount] = useState(false);
+  const [showAddDocument, setShowAddDocument] = useState(false);
+  const [newDocument, setNewDocument] = useState({
+    document_type: "",
+    document_number: "",
+    issuing_authority: "",
+    issue_date: "",
+    expiry_date: "",
+    verification_status: "Pending",
+    attachment: null,
+  });
+
+  const handleDocumentFileChange = (file) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError("File size must be under 5MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setNewDocument(prev => ({
+        ...prev,
+        attachment: { name: file.name, size: file.size, data: reader.result }
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddDocument = () => {
+    if (!newDocument.document_type) {
+      setError("Please select a Document Type");
+      return;
+    }
+    const docToAdd = {
+      document_type: newDocument.document_type,
+      document_number: newDocument.document_number || "",
+      issuing_authority: newDocument.issuing_authority || "",
+      issue_date: newDocument.issue_date || null,
+      expiry_date: newDocument.expiry_date || null,
+      verification_status: newDocument.verification_status || "Pending",
+      attachment: newDocument.attachment?.data || null,
+    };
+    setForm(prev => ({
+      ...prev,
+      documents: [...(prev.documents || []), docToAdd]
+    }));
+    setNewDocument({
+      document_type: "",
+      document_number: "",
+      issuing_authority: "",
+      issue_date: "",
+      expiry_date: "",
+      verification_status: "Pending",
+      attachment: null,
+    });
+    setShowAddDocument(false);
+  };
   const [editingBankIndex, setEditingBankIndex] = useState(null);
   const [editingBank, setEditingBank] = useState(null);
   const [newBankAccount, setNewBankAccount] = useState({
@@ -2389,6 +2446,8 @@ export default function CustomerDetailScreen() {
       } catch (e) {
         console.error("Error checking transactions:", e);
       }
+
+      setLoading(false);
 
       // Fetch Connections counts for this customer
       try {
@@ -2771,6 +2830,7 @@ export default function CustomerDetailScreen() {
       if (response.ok) {
         setIsDirty(false);
         setSaveSuccess(true);
+        setSaving(false);
         await fetchCustomerDetails();
         fetchActivities();
         setTimeout(() => {
@@ -3282,9 +3342,9 @@ export default function CustomerDetailScreen() {
                       <div className="info-field"><label className="info-label">{form.customer_type === 'Company' ? 'Organization Name' : 'Customer Name'}</label><input className="field-input" value={form.customer_name} onChange={e => handleChange("customer_name", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Customer Type</label><select className="field-select" value={form.customer_type} onChange={e => handleChange("customer_type", e.target.value)}><option value="Individual">Individual</option><option value="Company">Company</option><option value="Partnership">Partnership</option></select></div>
 
-                      <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder="Select customer group..." entityName="Customer Group" onCreateNew={() => openSubModal('new-customer-group')} onAdvancedSearch={() => openAdvSearch("customer_group")} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label="Customer Group" required={true} className="field-input" />
+                      <SearchableSelect options={customerGroupsData.map(g => g.group_name)} value={form.customer_group} onChange={(val) => handleChange("customer_group", val)} placeholder="Select customer group..." entityName="Customer Group" onCreateNew={() => openSubModal('new-customer-group')} canNavigate={true} onNavigateToDetail={handleNavigateToCustomerGroup} label="Customer Group" required={true} className="field-input" />
 
-                      <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." entityName="Territory" onCreateNew={() => openSubModal('new-territory')} onAdvancedSearch={() => openAdvSearch("territory")} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label="Territory" required={true} className="field-input" />
+                      <SearchableSelect options={territoriesData.map(t => t.territory_name)} value={form.territory} onChange={(val) => handleChange("territory", val)} placeholder="Select territory..." entityName="Territory" onCreateNew={() => openSubModal('new-territory')} canNavigate={true} onNavigateToDetail={handleNavigateToTerritory} label="Territory" required={true} className="field-input" />
 
                       <div className="info-field"><label className="info-label">Customer Since</label><input type="date" className="field-input" value={form.customer_since} onChange={e => handleChange("customer_since", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                     </div>
@@ -3348,9 +3408,9 @@ export default function CustomerDetailScreen() {
 
                       <div className="info-field"><label className="info-label">Primary Contact Number</label><input className="field-input" value={form.primary_contact_number || ""} onChange={e => handleChange("primary_contact_number", e.target.value)} /></div>
 
-                      <SearchableSelect options={salutationsData.map(s => s.name)} value={form.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." entityName="Salutation" onCreateNew={() => openSubModal('new-salutation')} onAdvancedSearch={() => openAdvSearch("salutation")} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} label="Salutation" className="field-input" />
+                      <SearchableSelect options={salutationsData.map(s => s.name)} value={form.salutation} onChange={(val) => handleChange("salutation", val)} placeholder="Select salutation..." entityName="Salutation" onCreateNew={() => openSubModal('new-salutation')} canNavigate={true} onNavigateToDetail={handleNavigateToSalutation} label="Salutation" className="field-input" />
 
-                      <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} onAdvancedSearch={() => openAdvSearch("gender")} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" className="field-input" />
+                      <SearchableSelect options={gendersData.map(g => g.name)} value={form.gender} onChange={(val) => handleChange("gender", val)} placeholder="Select gender..." entityName="Gender" onCreateNew={() => openSubModal('new-gender')} canNavigate={true} onNavigateToDetail={handleNavigateToGender} label="Gender" className="field-input" />
                     </div>
                   </div>
                 </div>
@@ -3367,10 +3427,10 @@ export default function CustomerDetailScreen() {
                             Locked (Has transactions)
                           </span>
                         )}
-                        <SearchableSelect options={currenciesData.map(c => c.currency_name)} value={form.currency} onChange={(val) => handleChange("currency", val)} placeholder="Select currency..." entityName="Currency" onCreateNew={() => openSubModal('new-currency')} onAdvancedSearch={() => openAdvSearch("currency")} canNavigate={true} onNavigateToDetail={handleNavigateToCurrency} label="Currency" required={true} isReadOnly={currencyLocked} className="field-input" />
+                        <SearchableSelect options={currenciesData.map(c => c.currency_name)} value={form.currency} onChange={(val) => handleChange("currency", val)} placeholder="Select currency..." entityName="Currency" onCreateNew={() => openSubModal('new-currency')} canNavigate={true} onNavigateToDetail={handleNavigateToCurrency} label="Currency" required={true} isReadOnly={currencyLocked} className="field-input" />
                       </div>
 
-                      <SearchableSelect options={priceListsData.map(pl => pl.price_list_name)} value={form.price_list} onChange={(val) => handleChange("price_list", val)} placeholder="Select price list..." entityName="Price List" onCreateNew={() => openSubModal('new-price-list')} onAdvancedSearch={() => openAdvSearch("price_list")} canNavigate={true} onNavigateToDetail={handleNavigateToPriceList} label="Price List" className="field-input" />
+                      <SearchableSelect options={priceListsData.map(pl => pl.price_list_name)} value={form.price_list} onChange={(val) => handleChange("price_list", val)} placeholder="Select price list..." entityName="Price List" onCreateNew={() => openSubModal('new-price-list')} canNavigate={true} onNavigateToDetail={handleNavigateToPriceList} label="Price List" className="field-input" />
 
                       <SearchableSelect
                         options={paymentTermsTemplatesData.map(t => t.template_name)}
@@ -3379,14 +3439,13 @@ export default function CustomerDetailScreen() {
                         placeholder="Select payment terms..."
                         entityName="Payment Terms Template"
                         onCreateNew={() => openSubModal('new-payment-terms-template')}
-                        onAdvancedSearch={() => openAdvSearch("payment_terms")}
                         canNavigate={true}
                         onNavigateToDetail={handleNavigateToPaymentTerms}
                         label="Payment Terms Template"
                         className="field-input"
                       />
 
-                      <div className="info-field"><label className="info-label">Credit Limit</label><input type="number" className="field-input" value={form.credit_limit} onChange={e => handleChange("credit_limit", e.target.value)} /></div>
+                      <div className="info-field"><label className="info-label">Credit Limit</label><input type="number" className="field-input" style={{ textAlign: "right" }} value={form.credit_limit} onChange={e => handleChange("credit_limit", e.target.value)} /></div>
                     </div>
                   </div>
                 </div>
@@ -3399,13 +3458,13 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><div className="clp-section-number-badge">04</div><h3 className="pl-section-title">Tax & Legal Information</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={taxCategoriesData.map(tc => tc.title)} value={form.tax_category} onChange={(val) => handleChange("tax_category", val)} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => openSubModal('new-tax-category')} onAdvancedSearch={() => openAdvSearch("tax_category")} canNavigate={true} onNavigateToDetail={handleNavigateToTaxCategory} label="Tax Category" className="field-input" />
+                      <SearchableSelect options={taxCategoriesData.map(tc => tc.title)} value={form.tax_category} onChange={(val) => handleChange("tax_category", val)} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => openSubModal('new-tax-category')} canNavigate={true} onNavigateToDetail={handleNavigateToTaxCategory} label="Tax Category" className="field-input" />
 
                       <div className="info-field"><label className="info-label">Tax Registration No / TRN</label><input className="field-input" value={form.tax_registration_no} onChange={e => handleChange("tax_registration_no", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Trade License No</label><input className="field-input" value={form.trade_license_no} onChange={e => handleChange("trade_license_no", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Trade License Issued</label><input type="date" className="field-input" value={form.trade_license_issued || ""} onChange={e => handleChange("trade_license_issued", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
                       <div className="info-field"><label className="info-label">Trade License Expiry</label><input type="date" className="field-input" value={form.trade_license_expiry} onChange={e => handleChange("trade_license_expiry", e.target.value)} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} /></div>
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_tax_payer} onChange={e => handleChange("is_tax_payer", e.target.checked)} /><span>Yes, registered for tax</span></label></div>
+                      <div className="info-field"><div className="field-checkbox-row" style={{ cursor: "default" }}><ToggleSwitch id="cust-detail-tax-payer" checked={form.is_tax_payer} onChange={e => handleChange("is_tax_payer", e.target.checked)} label="Yes, registered for tax" /></div></div>
                     </div>
                   </div>
                 </div>
@@ -3415,16 +3474,16 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><div className="clp-section-number-badge">05</div><h3 className="pl-section-title">CRM & Sales</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <SearchableSelect options={sourcesData} value={form.lead_source} onChange={(val) => handleChange("lead_source", val)} placeholder="Select lead source..." entityName="Source" onCreateNew={() => openSubModal('new-lead-source')} onAdvancedSearch={() => openAdvSearch("lead_source")} canNavigate={true} onNavigateToDetail={handleNavigateToSource} label="Lead Source" className="field-input" />
+                      <SearchableSelect options={sourcesData} value={form.lead_source} onChange={(val) => handleChange("lead_source", val)} placeholder="Select lead source..." entityName="Source" onCreateNew={() => openSubModal('new-lead-source')} canNavigate={true} onNavigateToDetail={handleNavigateToSource} label="Lead Source" className="field-input" />
 
-                      <SearchableSelect options={salesStagesData.map(s => s.name)} value={form.sales_stage} onChange={(val) => handleChange("sales_stage", val)} placeholder="Select sales stage..." entityName="Sales Stage" onCreateNew={() => openSubModal('new-sales-stage')} onAdvancedSearch={() => openAdvSearch("sales_stage")} canNavigate={true} onNavigateToDetail={handleNavigateToSalesStage} label="Sales Stage" className="field-input" />
+                      <SearchableSelect options={salesStagesData.map(s => s.name)} value={form.sales_stage} onChange={(val) => handleChange("sales_stage", val)} placeholder="Select sales stage..." entityName="Sales Stage" onCreateNew={() => openSubModal('new-sales-stage')} canNavigate={true} onNavigateToDetail={handleNavigateToSalesStage} label="Sales Stage" className="field-input" />
 
                       <div className="info-field"><label className="info-label">Sales Person</label><input className="field-input" value={form.sales_person} onChange={e => handleChange("sales_person", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Account Manager</label><input className="field-input" value={form.account_manager} onChange={e => handleChange("account_manager", e.target.value)} /></div>
 
-                      <SearchableSelect options={campaignsData.map(c => c.campaign_name)} value={form.campaign} onChange={(val) => handleChange("campaign", val)} placeholder="Select campaign..." entityName="Campaign" onCreateNew={() => openSubModal('new-campaign')} onAdvancedSearch={() => openAdvSearch("campaign")} canNavigate={true} onNavigateToDetail={handleNavigateToCampaign} label="Campaign" className="field-input" />
+                      <SearchableSelect options={campaignsData.map(c => c.campaign_name)} value={form.campaign} onChange={(val) => handleChange("campaign", val)} placeholder="Select campaign..." entityName="Campaign" onCreateNew={() => openSubModal('new-campaign')} canNavigate={true} onNavigateToDetail={handleNavigateToCampaign} label="Campaign" className="field-input" />
 
-                      <div className="info-field"><label className="info-label">Annual Revenue</label><input type="number" className="field-input" value={form.annual_revenue} onChange={e => handleChange("annual_revenue", e.target.value)} /></div>
+                      <div className="info-field"><label className="info-label">Annual Revenue</label><input type="number" className="field-input" style={{ textAlign: "right" }} value={form.annual_revenue} onChange={e => handleChange("annual_revenue", e.target.value)} /></div>
                       <div className="info-field"><label className="info-label">Employee Count</label><input type="number" className="field-input" value={form.employee_count} onChange={e => handleChange("employee_count", e.target.value)} /></div>
                     </div>
                   </div>
@@ -3435,9 +3494,9 @@ export default function CustomerDetailScreen() {
                   <div className="card-header"><div className="card-header-left"><div className="clp-section-number-badge">06</div><h3 className="pl-section-title">Internal Controls</h3></div></div>
                   <div className="card-body">
                     <div className="info-grid">
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.disabled} onChange={e => handleChange("disabled", e.target.checked)} /><span>Disabled Account</span></label></div>
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_frozen} onChange={e => handleChange("is_frozen", e.target.checked)} /><span>Frozen Account</span></label></div>
-                      <div className="info-field"><label className="field-checkbox-row"><input type="checkbox" checked={form.is_internal_customer} onChange={e => handleChange("is_internal_customer", e.target.checked)} /><span>Internal Customer</span></label></div>
+                      <div className="info-field"><div className="field-checkbox-row" style={{ cursor: "default" }}><ToggleSwitch id="cust-detail-disabled" checked={form.disabled} onChange={e => handleChange("disabled", e.target.checked)} label="Disabled Account" /></div></div>
+                      <div className="info-field"><div className="field-checkbox-row" style={{ cursor: "default" }}><ToggleSwitch id="cust-detail-frozen" checked={form.is_frozen} onChange={e => handleChange("is_frozen", e.target.checked)} label="Frozen Account" /></div></div>
+                      <div className="info-field"><div className="field-checkbox-row" style={{ cursor: "default" }}><ToggleSwitch id="cust-detail-internal" checked={form.is_internal_customer} onChange={e => handleChange("is_internal_customer", e.target.checked)} label="Internal Customer" /></div></div>
                     </div>
                     {form.is_frozen && (
                       <div className="info-field" style={{ marginTop: 16 }}><label className="info-label">Freeze Reason</label><textarea className="field-textarea" value={form.freeze_reason} onChange={e => handleChange("freeze_reason", e.target.value)} rows={2} /></div>
@@ -3677,7 +3736,6 @@ export default function CustomerDetailScreen() {
                     placeholder="Select existing contact..."
                     entityName="Contact"
                     onCreateNew={() => openContactModal()}
-                    onAdvancedSearch={() => openAdvSearch("contact")}
                     canNavigate={true}
                     onNavigateToDetail={() => {
                       if (form.primary_contact_id) {
@@ -3721,20 +3779,11 @@ export default function CustomerDetailScreen() {
             {/* Documents Tab */}
             {activeTab === "Documents" && (
               <div className="pl-form-container info-card">
-                <div className="card-header" style={{ justifyContent: 'space-between' }}>
+                <div className="card-header">
                   <div className="card-header-left">
                     <div className="clp-section-number-badge">01</div>
                     <h3 className="pl-section-title">Documents & Attachments</h3>
                   </div>
-                  <label className="add-btn" style={{ cursor: 'pointer' }}>
-                    <Plus size={14} /> Upload Document
-                    <input
-                      type="file"
-                      style={{ display: 'none' }}
-                      onChange={handleFileUpload}
-                      accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
-                    />
-                  </label>
                 </div>
                 <div className="card-body">
                   {attachmentsLoading ? (
@@ -3827,7 +3876,7 @@ export default function CustomerDetailScreen() {
                                 </td>
                                 <td>
                                   <div className="child-table-actions">
-                                    <button className="child-btn" style={{ color: '#099268' }} onClick={() => handleUpdateDocument(idx)}>✕</button>
+                                    <button className="child-btn" style={{ color: '#099268' }} onClick={() => handleUpdateDocument(idx)}>✓</button>
                                     <button className="child-btn child-btn-delete" onClick={() => { setEditingDocIndex(null); setEditingDoc(null); }}>✕</button>
                                   </div>
                                 </td>
@@ -3879,6 +3928,206 @@ export default function CustomerDetailScreen() {
                       </table>
                     </div>
                   )}
+                  {!showAddDocument ? (
+                    <div className="add-row-btn" onClick={() => setShowAddDocument(true)}>
+                      <Plus size={14} /> Upload Document
+                    </div>
+                  ) : (
+                    <div className="add-form">
+                      <div className="add-form-title">New Document</div>
+                      <div className="add-form-grid">
+                        <div>
+                          <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Document Type <span style={{ color: '#ef4444' }}>*</span>
+                          </label>
+                          <select
+                            className="field-select"
+                            value={newDocument.document_type}
+                            onChange={e => setNewDocument(prev => ({ ...prev, document_type: e.target.value }))}
+                          >
+                            <option value="">Select Document Type</option>
+                            {[
+                              "Passport", "National ID", "Trade License",
+                              "VAT Certificate", "Bank Statement", "Utility Bill",
+                              "Company MOA", "Power of Attorney"
+                            ].map(d => <option key={d} value={d}>{d}</option>)}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Document Number
+                          </label>
+                          <input
+                            type="text"
+                            className="field-input"
+                            placeholder="e.g. A12345678"
+                            value={newDocument.document_number}
+                            onChange={e => setNewDocument(prev => ({ ...prev, document_number: e.target.value }))}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Issuing Authority
+                          </label>
+                          <input
+                            type="text"
+                            className="field-input"
+                            placeholder="e.g. Ministry of Interior"
+                            value={newDocument.issuing_authority}
+                            onChange={e => setNewDocument(prev => ({ ...prev, issuing_authority: e.target.value }))}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Issue Date
+                          </label>
+                          <input
+                            type="date"
+                            className="field-input"
+                            value={newDocument.issue_date}
+                            max={new Date().toISOString().split('T')[0]}
+                            onChange={e => setNewDocument(prev => ({ ...prev, issue_date: e.target.value }))}
+                            onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Expiry Date
+                          </label>
+                          <input
+                            type="date"
+                            className="field-input"
+                            value={newDocument.expiry_date}
+                            onChange={e => setNewDocument(prev => ({ ...prev, expiry_date: e.target.value }))}
+                            onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                            Verification Status
+                          </label>
+                          <select
+                            className="field-select"
+                            value={newDocument.verification_status}
+                            onChange={e => setNewDocument(prev => ({ ...prev, verification_status: e.target.value }))}
+                          >
+                            <option value="Pending">Pending</option>
+                            <option value="Verified">Verified</option>
+                            <option value="Rejected">Rejected</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div style={{ marginTop: 14 }}>
+                        <label className="info-label" style={{ display: 'block', marginBottom: 6 }}>
+                          Attachment <span style={{ fontWeight: 400, color: '#94a3b8' }}>PDF, JPG or PNG — max 5MB</span>
+                        </label>
+                        {newDocument.attachment ? (
+                          <div style={{
+                            display: 'flex', alignItems: 'center', gap: 12,
+                            padding: '12px 14px', borderRadius: 10,
+                            border: '1px solid #cbd5e1', background: '#f8fafc'
+                          }}>
+                            <FileText size={20} color="#2563eb" />
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {newDocument.attachment.name}
+                              </div>
+                              <div style={{ fontSize: 11, color: '#64748b' }}>
+                                {(newDocument.attachment.size / 1024).toFixed(1)} KB
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setNewDocument(prev => ({ ...prev, attachment: null }))}
+                              style={{
+                                width: 28, height: 28, borderRadius: 6,
+                                background: '#fee2e2', border: 'none', cursor: 'pointer',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                color: '#e11d48'
+                              }}
+                              title="Remove file"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        ) : (
+                          <label
+                            style={{
+                              display: 'flex', flexDirection: 'column', alignItems: 'center',
+                              gap: 10, padding: '28px 20px', cursor: 'pointer',
+                              border: '2px dashed #cbd5e1', borderRadius: 12,
+                              background: '#f8fafc', transition: 'all 0.2s'
+                            }}
+                            onDragOver={e => {
+                              e.preventDefault();
+                              e.currentTarget.style.borderColor = '#2563eb';
+                              e.currentTarget.style.background = '#eff6ff';
+                            }}
+                            onDragLeave={e => {
+                              e.currentTarget.style.borderColor = '#cbd5e1';
+                              e.currentTarget.style.background = '#f8fafc';
+                            }}
+                            onDrop={e => {
+                              e.preventDefault();
+                              e.currentTarget.style.borderColor = '#cbd5e1';
+                              e.currentTarget.style.background = '#f8fafc';
+                              const file = e.dataTransfer.files[0];
+                              if (file) handleDocumentFileChange(file);
+                            }}
+                          >
+                            <div style={{
+                              width: 44, height: 44, borderRadius: 12,
+                              background: '#e2e8f0', display: 'flex',
+                              alignItems: 'center', justifyContent: 'center'
+                            }}>
+                              <Upload size={20} color="#64748b" />
+                            </div>
+                            <div style={{ textAlign: 'center' }}>
+                              <div style={{ fontSize: 13, fontWeight: 600, color: '#334155' }}>
+                                Click to upload or drag &amp; drop
+                              </div>
+                              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+                                PDF, JPG, PNG up to 5MB
+                              </div>
+                            </div>
+                            <input
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              style={{ display: 'none' }}
+                              onChange={e => {
+                                const file = e.target.files[0];
+                                if (file) handleDocumentFileChange(file);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        )}
+                      </div>
+
+                      <div className="add-form-actions">
+                        <button
+                          type="button"
+                          className="add-form-btn add-form-btn-secondary"
+                          onClick={() => setShowAddDocument(false)}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          className="add-form-btn add-form-btn-primary"
+                          onClick={handleAddDocument}
+                        >
+                          Add Document
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -3923,17 +4172,18 @@ export default function CustomerDetailScreen() {
                                       <input className="field-input" style={{ height: 36 }} placeholder="SWIFT"
                                         value={editingBank.swift_code || ''}
                                         onChange={e => setEditingBank({ ...editingBank, swift_code: e.target.value })} />
-                                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                                        <input type="checkbox" checked={editingBank.is_primary_account || false}
-                                          onChange={e => setEditingBank({ ...editingBank, is_primary_account: e.target.checked })} />
-                                        Primary
-                                      </label>
+                                      <ToggleSwitch
+                                        id={`cust-detail-edit-bank-primary-${idx}`}
+                                        checked={editingBank.is_primary_account || false}
+                                        onChange={e => setEditingBank({ ...editingBank, is_primary_account: e.target.checked })}
+                                        label="Primary"
+                                      />
                                     </div>
                                   </td>
                                   <td>
                                     <div className="child-table-actions">
                                       <button className="child-btn" style={{ color: '#099268' }}
-                                        onClick={() => handleUpdateBank(idx)}>✕</button>
+                                        onClick={() => handleUpdateBank(idx)}>✓</button>
                                       <button className="child-btn child-btn-delete"
                                         onClick={() => { setEditingBankIndex(null); setEditingBank(null); }}>✕</button>
                                     </div>
@@ -3945,7 +4195,7 @@ export default function CustomerDetailScreen() {
                                   <td>{bank.account_name}</td>
                                   <td>{bank.account_number}</td>
                                   <td>{bank.iban || '—'}</td>
-                                  <td>{bank.is_primary_account ? '?' : ''}</td>
+                                  <td>{bank.is_primary_account ? '✓' : ''}</td>
                                   <td>
                                     <div className="child-table-actions">
                                       <button className="child-btn" title="Edit"
@@ -4024,14 +4274,12 @@ export default function CustomerDetailScreen() {
                         </select>
                       </div>
                       <div className="customer-checkbox-group">
-                        <label className="customer-checkbox">
-                          <input
-                            type="checkbox"
-                            checked={newBankAccount.is_primary_account}
-                            onChange={e => setNewBankAccount({ ...newBankAccount, is_primary_account: e.target.checked })}
-                          />
-                          <span>Primary Account</span>
-                        </label>
+                        <ToggleSwitch
+                          id="cust-detail-new-bank-primary"
+                          checked={newBankAccount.is_primary_account}
+                          onChange={e => setNewBankAccount({ ...newBankAccount, is_primary_account: e.target.checked })}
+                          label="Primary Account"
+                        />
                       </div>
                       <div className="add-form-actions">
                         <button className="add-form-btn add-form-btn-secondary" onClick={() => setShowAddBankAccount(false)}>
@@ -4339,5 +4587,4 @@ export default function CustomerDetailScreen() {
     </div>
   );
 }
-
 

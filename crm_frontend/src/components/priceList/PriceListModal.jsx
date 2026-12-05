@@ -21,6 +21,7 @@ import { API_BASE_URL } from "../../config";
 import CurrencyCreateForm from "../currency/CurrencyCreateForm";
 import CountryCreateForm from "../country/CountryCreateForm";
 import ItemModal from "../item/ItemModal";
+import ToggleSwitch from "../common/ToggleSwitch";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
@@ -662,9 +663,30 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                     setSelectedCountries(JSON.parse(savedCountries));
                 }
                 const savedItems = sessionStorage.getItem('priceListModalItems');
-                if (savedItems) {
-                    setItems(JSON.parse(savedItems));
+                let parsedItems = savedItems ? JSON.parse(savedItems) : null;
+                const createdItemRaw = sessionStorage.getItem('itemTableCreatedItem');
+                const pendingIdxRaw = sessionStorage.getItem('priceListPendingItemIndex');
+                if (createdItemRaw && pendingIdxRaw !== null && Array.isArray(parsedItems)) {
+                    try {
+                        const created = JSON.parse(createdItemRaw);
+                        const idx = parseInt(pendingIdxRaw, 10);
+                        const itemCode = created.item_code || created.name || created.item_name || "";
+                        const rate = created.selling_price || created.standard_rate || 0;
+                        if (itemCode && idx >= 0 && idx < parsedItems.length) {
+                            parsedItems[idx] = {
+                                ...parsedItems[idx],
+                                item: itemCode,
+                                price: rate || parsedItems[idx].price,
+                                actual_price: rate || parsedItems[idx].actual_price
+                            };
+                        }
+                    } catch (e) { console.error("Error applying created item:", e); }
                 }
+                if (parsedItems) {
+                    setItems(parsedItems);
+                }
+                sessionStorage.removeItem('itemTableCreatedItem');
+                sessionStorage.removeItem('priceListPendingItemIndex');
                 sessionStorage.removeItem('navigatingFromPriceListModal');
                 sessionStorage.removeItem('priceListModalFormData');
                 sessionStorage.removeItem('priceListModalSelectedCountries');
@@ -761,21 +783,22 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
     const fetchItems = async () => {
         const tok = localStorage.getItem('access_token') || localStorage.getItem('token');
         try {
-            let res = await fetch(`${API_BASE_URL}/items`, {
+            let res = await fetch(`${API_BASE_URL}/items?t=${Date.now()}`, {
                 headers: { 'Authorization': `Bearer ${tok}` }
             });
             if (!res.ok) {
-                res = await fetch(`${API_BASE_URL}/items/`, {
+                res = await fetch(`${API_BASE_URL}/items/?t=${Date.now()}`, {
                     headers: { 'Authorization': `Bearer ${tok}` }
                 });
             }
             if (res.ok) {
                 const data = await res.json();
-                if (Array.isArray(data)) setItemsData(data);
-                else if (data && Array.isArray(data.data)) setItemsData(data.data);
-                else setItemsData([]);
+                const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+                setItemsData(list);
+                return list;
             }
         } catch (e) { console.error(e); }
+        return [];
     };
 
     const fetchParentPriceLists = async () => {
@@ -1398,376 +1421,368 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
 
                                     {/* Section 01: Price List Details */}
                                     {priceListCustom?.isSectionVisible("details") !== false && (
-                                    <div className="clp-section-card" data-section="details">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">01</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("details", `${getDoctypeAlias('Price List')} Details`)}</h3>
-                                                    <p className="clp-section-desc">
-                                                        Basic price list information and currency configurations
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="clp-section-body">
-                                            <div className="clp-grid-2">
-                                                {/* Price List Name */}
-                                                {!priceListCustom?.isFieldHidden("price_list_name") && (
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">
-                                                        {priceListCustom?.getFieldLabel("price_list_name", "Price List Name")} {priceListCustom?.isFieldRequired("price_list_name") !== false && <span className="clp-required-star">*</span>}
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        className="clp-input"
-                                                        required={priceListCustom?.isFieldRequired("price_list_name") !== false}
-                                                        value={formData.price_list_name || ''}
-                                                        onChange={e => handleChange("price_list_name", e.target.value)}
-                                                        placeholder="e.g., Standard Pricing"
-                                                    />
-                                                </div>
-                                                )}
-
-                                                {/* Parent Price List */}
-                                                {!priceListCustom?.isFieldHidden("parent_price_list_id") && (
-                                                <div className="clp-form-group">
-                                                    <SearchableSelect
-                                                        options={parentPriceLists}
-                                                        value={formData.parent_price_list_name}
-                                                        onChange={(val) => handleChange("parent_price_list_name", val)}
-                                                        placeholder="Select parent price list..."
-                                                        entityName="Price List"
-                                                        label={priceListCustom?.getFieldLabel("parent_price_list_id", "Parent Price List")}
-                                                        required={priceListCustom?.isFieldRequired("parent_price_list_id") || false}
-                                                    />
-                                                </div>
-                                                )}
-
-                                                {/* Currency */}
-                                                {!priceListCustom?.isFieldHidden("currency") && (
-                                                <div className="clp-form-group">
-                                                    <SearchableSelect
-                                                        options={currencies}
-                                                        value={formData.currency}
-                                                        onChange={(val) => handleChange("currency", val)}
-                                                        placeholder="Select currency..."
-                                                        entityName="Currency"
-                                                        onCreateNew={() => {
-                                                            saveModalState();
-                                                            setShowCreateCurrencyModal(true);
-                                                        }}
-                                                        label={priceListCustom?.getFieldLabel("currency", "Currency")}
-                                                        required={priceListCustom?.isFieldRequired("currency") !== false}
-                                                    />
-                                                </div>
-                                                )}
-
-                                                {/* Checkboxes */}
-                                                {(!priceListCustom?.isFieldHidden("buying") || !priceListCustom?.isFieldHidden("selling") || !priceListCustom?.isFieldHidden("price_not_uom_dependent")) && (
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">Pricing Rules</label>
-                                                    <div className="clp-checkbox-group pl-checkbox-group">
-                                                        {!priceListCustom?.isFieldHidden("buying") && (
-                                                        <label className="clp-checkbox-label pl-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
-                                                                checked={formData.buying}
-                                                                onChange={e => handleChange("buying", e.target.checked)}
-                                                            />
-                                                            <span>{priceListCustom?.getFieldLabel("buying", "Buying")}</span>
-                                                        </label>
-                                                        )}
-                                                        {!priceListCustom?.isFieldHidden("selling") && (
-                                                        <label className="clp-checkbox-label pl-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
-                                                                checked={formData.selling}
-                                                                onChange={e => handleChange("selling", e.target.checked)}
-                                                            />
-                                                            <span>{priceListCustom?.getFieldLabel("selling", "Selling")}</span>
-                                                        </label>
-                                                        )}
-                                                        {!priceListCustom?.isFieldHidden("price_not_uom_dependent") && (
-                                                        <label className="clp-checkbox-label pl-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="clp-checkbox"
-                                                                checked={formData.price_not_uom_dependent}
-                                                                onChange={e => handleChange("price_not_uom_dependent", e.target.checked)}
-                                                            />
-                                                            <span>{priceListCustom?.getFieldLabel("price_not_uom_dependent", "Price Not UOM Dependent")}</span>
-                                                        </label>
-                                                        )}
+                                        <div className="clp-section-card" data-section="details">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("details", `${getDoctypeAlias('Price List')} Details`)}</h3>
+                                                        <p className="clp-section-desc">
+                                                            Basic price list information and currency configurations
+                                                        </p>
                                                     </div>
                                                 </div>
-                                                )}
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {/* Price List Name */}
+                                                    {!priceListCustom?.isFieldHidden("price_list_name") && (
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">
+                                                                {priceListCustom?.getFieldLabel("price_list_name", "Price List Name")} {priceListCustom?.isFieldRequired("price_list_name") !== false && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                required={priceListCustom?.isFieldRequired("price_list_name") !== false}
+                                                                value={formData.price_list_name || ''}
+                                                                onChange={e => handleChange("price_list_name", e.target.value)}
+                                                                placeholder="e.g., Standard Pricing"
+                                                            />
+                                                        </div>
+                                                    )}
 
-                                                {renderCustomFieldsForSection("details")}
+                                                    {/* Parent Price List */}
+                                                    {!priceListCustom?.isFieldHidden("parent_price_list_id") && (
+                                                        <div className="clp-form-group">
+                                                            <SearchableSelect
+                                                                options={parentPriceLists}
+                                                                value={formData.parent_price_list_name}
+                                                                onChange={(val) => handleChange("parent_price_list_name", val)}
+                                                                placeholder="Select parent price list..."
+                                                                entityName="Price List"
+                                                                label={priceListCustom?.getFieldLabel("parent_price_list_id", "Parent Price List")}
+                                                                required={priceListCustom?.isFieldRequired("parent_price_list_id") || false}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Currency */}
+                                                    {!priceListCustom?.isFieldHidden("currency") && (
+                                                        <div className="clp-form-group">
+                                                            <SearchableSelect
+                                                                options={currencies}
+                                                                value={formData.currency}
+                                                                onChange={(val) => handleChange("currency", val)}
+                                                                placeholder="Select currency..."
+                                                                entityName="Currency"
+                                                                label={priceListCustom?.getFieldLabel("currency", "Currency")}
+                                                                required={priceListCustom?.isFieldRequired("currency") !== false}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Toggle Switches */}
+                                                    {(!priceListCustom?.isFieldHidden("buying") || !priceListCustom?.isFieldHidden("selling") || !priceListCustom?.isFieldHidden("price_not_uom_dependent")) && (
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Pricing Rules</label>
+                                                            <div className="clp-checkbox-group pl-checkbox-group">
+                                                                {!priceListCustom?.isFieldHidden("buying") && (
+                                                                    <ToggleSwitch
+                                                                        id="pl-toggle-buying"
+                                                                        checked={Boolean(formData.buying)}
+                                                                        onChange={(e) => handleChange("buying", e.target.checked)}
+                                                                        label={priceListCustom?.getFieldLabel("buying", "Buying")}
+                                                                    />
+                                                                )}
+                                                                {!priceListCustom?.isFieldHidden("selling") && (
+                                                                    <ToggleSwitch
+                                                                        id="pl-toggle-selling"
+                                                                        checked={Boolean(formData.selling)}
+                                                                        onChange={(e) => handleChange("selling", e.target.checked)}
+                                                                        label={priceListCustom?.getFieldLabel("selling", "Selling")}
+                                                                    />
+                                                                )}
+                                                                {!priceListCustom?.isFieldHidden("price_not_uom_dependent") && (
+                                                                    <ToggleSwitch
+                                                                        id="pl-toggle-uom-dep"
+                                                                        checked={Boolean(formData.price_not_uom_dependent)}
+                                                                        onChange={(e) => handleChange("price_not_uom_dependent", e.target.checked)}
+                                                                        label={priceListCustom?.getFieldLabel("price_not_uom_dependent", "Price Not UOM Dependent")}
+                                                                    />
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {renderCustomFieldsForSection("details")}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
                                     )}
 
                                     {/* Section 02: Applicable Countries */}
                                     {priceListCustom?.isSectionVisible("applicable_countries") !== false && (
-                                    <div className="clp-section-card" data-section="applicable_countries">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">02</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("applicable_countries", "Applicable Countries")}</h3>
-                                                    <p className="clp-section-desc">
-                                                        Select countries where this price list will be applicable
-                                                    </p>
+                                        <div className="clp-section-card" data-section="applicable_countries">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("applicable_countries", "Applicable Countries")}</h3>
+                                                        <p className="clp-section-desc">
+                                                            Select countries where this price list will be applicable
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div className="clp-section-body">
-                                            <div className="pl-table-container">
-                                                <table className="pl-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ width: '48px', textAlign: 'center' }}>#</th>
-                                                            <th>Country</th>
-                                                            <th style={{ width: '80px', textAlign: 'right' }}>Actions</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {selectedCountries.length > 0 ? (
-                                                            selectedCountries.map((countryId, index) => (
-                                                                <tr key={index}>
-                                                                    <td style={{ textAlign: 'center', color: 'var(--clp-text-muted)' }}>
-                                                                        {index + 1}
-                                                                    </td>
-                                                                    <td>
-                                                                        {editingCountryIndex === index ? (
-                                                                            <SearchableSelect
-                                                                                options={countriesData.map(c => c.country_name)}
-                                                                                value={getCountryName(countryId)}
-                                                                                onChange={(val) => {
-                                                                                    const found = countriesData.find(c => c.country_name === val);
-                                                                                    if (found) {
-                                                                                        handleCountrySelect(found.id, index);
-                                                                                    }
-                                                                                }}
-                                                                                placeholder="Search country..."
-                                                                                entityName="Country"
-                                                                                onCreateNew={() => {
-                                                                                    saveModalState();
-                                                                                    setEditingCountryIndex(null);
-                                                                                    setShowCreateCountryModal(true);
-                                                                                }}
-                                                                            />
-                                                                        ) : (
-                                                                            <span style={{ fontWeight: 500, color: 'var(--clp-text-primary)' }}>
-                                                                                {getCountryName(countryId) || '—'}
-                                                                            </span>
-                                                                        )}
-                                                                    </td>
-                                                                    <td style={{ textAlign: 'right' }}>
-                                                                        <div style={{ display: 'inline-flex', gap: '4px', justifyContent: 'flex-end' }}>
-                                                                            {countryId && (
+                                            <div className="clp-section-body">
+                                                <div className="pl-table-container">
+                                                    <table className="pl-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style={{ width: '48px', textAlign: 'center' }}>#</th>
+                                                                <th>Country</th>
+                                                                <th style={{ width: '80px', textAlign: 'right' }}>Actions</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {selectedCountries.length > 0 ? (
+                                                                selectedCountries.map((countryId, index) => (
+                                                                    <tr key={index}>
+                                                                        <td style={{ textAlign: 'center', color: 'var(--clp-text-muted)' }}>
+                                                                            {index + 1}
+                                                                        </td>
+                                                                        <td>
+                                                                            {editingCountryIndex === index ? (
+                                                                                <SearchableSelect
+                                                                                    options={countriesData.map(c => c.country_name)}
+                                                                                    value={getCountryName(countryId)}
+                                                                                    onChange={(val) => {
+                                                                                        const found = countriesData.find(c => c.country_name === val);
+                                                                                        if (found) {
+                                                                                            handleCountrySelect(found.id, index);
+                                                                                        }
+                                                                                    }}
+                                                                                    placeholder="Search country..."
+                                                                                    entityName="Country"
+                                                                                />
+                                                                            ) : (
+                                                                                <span style={{ fontWeight: 500, color: 'var(--clp-text-primary)' }}>
+                                                                                    {getCountryName(countryId) || '—'}
+                                                                                </span>
+                                                                            )}
+                                                                        </td>
+                                                                        <td style={{ textAlign: 'right' }}>
+                                                                            <div style={{ display: 'inline-flex', gap: '4px', justifyContent: 'flex-end' }}>
+                                                                                {countryId && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="pl-row-action-btn"
+                                                                                        onClick={() => {
+                                                                                            saveModalState();
+                                                                                            navigate(`/countries/${countryId}`);
+                                                                                        }}
+                                                                                        title="View Country Details"
+                                                                                    >
+                                                                                        <Eye size={14} />
+                                                                                    </button>
+                                                                                )}
                                                                                 <button
                                                                                     type="button"
                                                                                     className="pl-row-action-btn"
-                                                                                    onClick={() => {
-                                                                                        saveModalState();
-                                                                                        navigate(`/countries/${countryId}`);
-                                                                                    }}
-                                                                                    title="View Country Details"
+                                                                                    onClick={() => setEditingCountryIndex(editingCountryIndex === index ? null : index)}
+                                                                                    title="Change Country"
                                                                                 >
-                                                                                    <Eye size={14} />
+                                                                                    <Edit3 size={14} />
                                                                                 </button>
-                                                                            )}
-                                                                            <button
-                                                                                type="button"
-                                                                                className="pl-row-action-btn"
-                                                                                onClick={() => setEditingCountryIndex(editingCountryIndex === index ? null : index)}
-                                                                                title="Change Country"
-                                                                            >
-                                                                                <Edit3 size={14} />
-                                                                            </button>
-                                                                            <button
-                                                                                type="button"
-                                                                                className="pl-row-action-btn"
-                                                                                onClick={() => handleRemoveRow(index)}
-                                                                                title="Remove Row"
-                                                                            >
-                                                                                <Trash2 size={14} />
-                                                                            </button>
-                                                                        </div>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="pl-row-action-btn"
+                                                                                    onClick={() => handleRemoveRow(index)}
+                                                                                    title="Remove Row"
+                                                                                >
+                                                                                    <Trash2 size={14} />
+                                                                                </button>
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))
+                                                            ) : (
+                                                                <tr>
+                                                                    <td colSpan="3" style={{ textAlign: 'center', padding: '24px', color: 'var(--clp-text-muted)' }}>
+                                                                        <Globe size={24} style={{ margin: '0 auto 6px', display: 'block', opacity: 0.5 }} />
+                                                                        No countries selected
                                                                     </td>
                                                                 </tr>
-                                                            ))
-                                                        ) : (
-                                                            <tr>
-                                                                <td colSpan="3" style={{ textAlign: 'center', padding: '24px', color: 'var(--clp-text-muted)' }}>
-                                                                    <Globe size={24} style={{ margin: '0 auto 6px', display: 'block', opacity: 0.5 }} />
-                                                                    No countries selected
-                                                                </td>
-                                                            </tr>
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
+                                                            )}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
 
-                                            <button
-                                                type="button"
-                                                className="clp-add-row-btn"
-                                                onClick={handleAddRow}
-                                            >
-                                                + Add row
-                                            </button>
+                                                <button
+                                                    type="button"
+                                                    className="clp-add-row-btn"
+                                                    onClick={handleAddRow}
+                                                >
+                                                    + Add row
+                                                </button>
 
-                                            <div className="clp-grid-2" style={{ marginTop: '16px' }}>
-                                                {renderCustomFieldsForSection("applicable_countries")}
+                                                <div className="clp-grid-2" style={{ marginTop: '16px' }}>
+                                                    {renderCustomFieldsForSection("applicable_countries")}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
                                     )}
 
                                     {/* Section 03: Price List Items */}
                                     {priceListCustom?.isSectionVisible("items") !== false && (
-                                    <div className="clp-section-card" data-section="items">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">03</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("items", "Price List Items")}</h3>
-                                                    <p className="clp-section-desc">
-                                                        Item pricing, proposed percentages, and margin calculations
-                                                    </p>
+                                        <div className="clp-section-card" data-section="items">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">03</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">{priceListCustom?.getSectionLabel("items", "Price List Items")}</h3>
+                                                        <p className="clp-section-desc">
+                                                            Item pricing, proposed percentages, and margin calculations
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="clp-section-body">
+                                                <div className="pl-table-container" style={{ overflowX: 'auto' }}>
+                                                    <table className="pl-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style={{ minWidth: '220px' }}>Item</th>
+                                                                <th style={{ minWidth: '95px', textAlign: 'right' }}>Price</th>
+                                                                <th style={{ minWidth: '95px', textAlign: 'right' }}>Proposed %</th>
+                                                                <th style={{ minWidth: '105px', textAlign: 'right' }}>Actual Price</th>
+                                                                <th style={{ minWidth: '115px', textAlign: 'right' }}>Suggested Price</th>
+                                                                <th style={{ minWidth: '110px', textAlign: 'right' }}>Margin %</th>
+                                                                <th style={{ minWidth: '160px' }}>Price History</th>
+                                                                <th style={{ width: '56px', textAlign: 'center' }}>Action</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {items.length > 0 ? (
+                                                                items.map((item, index) => (
+                                                                    <tr key={index}>
+                                                                        <td style={{ minWidth: '220px' }}>
+                                                                            <ItemSearchableSelect
+                                                                                value={item.item || ""}
+                                                                                onChange={(val) => handleItemChange(index, 'item', val)}
+                                                                                onSelect={(opt) => handleItemSelect(index, opt)}
+                                                                                itemsData={itemsData}
+                                                                                placeholder="Search/Type Item..."
+                                                                                onCreateNew={() => {
+                                                                                    const returnPath = window.location.pathname.includes('price-list')
+                                                                                        ? (window.location.pathname + window.location.search)
+                                                                                        : '/price-lists';
+                                                                                    saveModalState();
+                                                                                    sessionStorage.removeItem('itemReturnUrl');
+                                                                                    sessionStorage.removeItem('returnUrl');
+                                                                                    sessionStorage.setItem('priceListPendingItemIndex', String(index));
+                                                                                    sessionStorage.setItem('itemTableReturnUrl', returnPath);
+                                                                                    navigate('/items/new', { state: { returnUrl: returnPath } });
+                                                                                }}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="clp-input"
+                                                                                style={{ textAlign: 'right' }}
+                                                                                value={item.price}
+                                                                                onChange={(e) => handleItemChange(index, 'price', e.target.value)}
+                                                                                placeholder="0.00"
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="clp-input"
+                                                                                style={{ textAlign: 'right' }}
+                                                                                value={item.proposed_percentage}
+                                                                                onChange={(e) => handleItemChange(index, 'proposed_percentage', e.target.value)}
+                                                                                placeholder="0"
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="clp-input"
+                                                                                style={{ textAlign: 'right' }}
+                                                                                value={item.actual_price}
+                                                                                onChange={(e) => handleItemChange(index, 'actual_price', e.target.value)}
+                                                                                placeholder="0.00"
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                className="clp-input"
+                                                                                style={{ textAlign: 'right' }}
+                                                                                value={item.suggested_price}
+                                                                                onChange={(e) => handleItemChange(index, 'suggested_price', e.target.value)}
+                                                                                placeholder="0.00"
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="text"
+                                                                                className="clp-input"
+                                                                                value={item.margin || ""}
+                                                                                readOnly
+                                                                                placeholder="Margin %"
+                                                                                style={{ textAlign: 'right', background: 'var(--clp-card-subtle, #f8fafc)', color: 'var(--clp-text-secondary)' }}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="text"
+                                                                                className="clp-input"
+                                                                                value={item.price_history || ""}
+                                                                                readOnly
+                                                                                placeholder="System history..."
+                                                                                style={{ background: 'var(--clp-card-subtle, #f8fafc)', color: 'var(--clp-text-secondary)' }}
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ textAlign: 'center' }}>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="pl-row-action-btn"
+                                                                                onClick={() => handleRemoveItem(index)}
+                                                                                title="Remove Item"
+                                                                            >
+                                                                                <Trash2 size={14} />
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))
+                                                            ) : (
+                                                                <tr>
+                                                                    <td colSpan="8" style={{ textAlign: 'center', padding: '24px', color: 'var(--clp-text-muted)' }}>
+                                                                        No items added
+                                                                    </td>
+                                                                </tr>
+                                                            )}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    className="clp-add-row-btn"
+                                                    onClick={handleAddItem}
+                                                >
+                                                    + Add row
+                                                </button>
+
+                                                <div className="clp-grid-2" style={{ marginTop: '16px' }}>
+                                                    {renderCustomFieldsForSection("items")}
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="clp-section-body">
-                                            <div className="pl-table-container" style={{ overflowX: 'auto' }}>
-                                                <table className="pl-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ minWidth: '220px' }}>Item</th>
-                                                            <th style={{ minWidth: '95px' }}>Price</th>
-                                                            <th style={{ minWidth: '95px' }}>Proposed %</th>
-                                                            <th style={{ minWidth: '105px' }}>Actual Price</th>
-                                                            <th style={{ minWidth: '115px' }}>Suggested Price</th>
-                                                            <th style={{ minWidth: '110px' }}>Margin %</th>
-                                                            <th style={{ minWidth: '160px' }}>Price History</th>
-                                                            <th style={{ width: '56px', textAlign: 'center' }}>Action</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {items.length > 0 ? (
-                                                            items.map((item, index) => (
-                                                                <tr key={index}>
-                                                                    <td style={{ minWidth: '220px' }}>
-                                                                        <ItemSearchableSelect
-                                                                            value={item.item || ""}
-                                                                            onChange={(val) => handleItemChange(index, 'item', val)}
-                                                                            onSelect={(opt) => handleItemSelect(index, opt)}
-                                                                            itemsData={itemsData}
-                                                                            placeholder="Search/Type Item..."
-                                                                            onCreateNew={() => {
-                                                                                setPendingItemRowIndex(index);
-                                                                                sessionStorage.setItem('itemModalPendingIndex', String(index));
-                                                                                setShowCreateItemModal(true);
-                                                                            }}
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="clp-input"
-                                                                            value={item.price}
-                                                                            onChange={(e) => handleItemChange(index, 'price', e.target.value)}
-                                                                            placeholder="0.00"
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="clp-input"
-                                                                            value={item.proposed_percentage}
-                                                                            onChange={(e) => handleItemChange(index, 'proposed_percentage', e.target.value)}
-                                                                            placeholder="0"
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="clp-input"
-                                                                            value={item.actual_price}
-                                                                            onChange={(e) => handleItemChange(index, 'actual_price', e.target.value)}
-                                                                            placeholder="0.00"
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            className="clp-input"
-                                                                            value={item.suggested_price}
-                                                                            onChange={(e) => handleItemChange(index, 'suggested_price', e.target.value)}
-                                                                            placeholder="0.00"
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="text"
-                                                                            className="clp-input"
-                                                                            value={item.margin || ""}
-                                                                            readOnly
-                                                                            placeholder="Margin %"
-                                                                            style={{ background: 'var(--clp-card-subtle, #f8fafc)', color: 'var(--clp-text-secondary)' }}
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="text"
-                                                                            className="clp-input"
-                                                                            value={item.price_history || ""}
-                                                                            readOnly
-                                                                            placeholder="System history..."
-                                                                            style={{ background: 'var(--clp-card-subtle, #f8fafc)', color: 'var(--clp-text-secondary)' }}
-                                                                        />
-                                                                    </td>
-                                                                    <td style={{ textAlign: 'center' }}>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="pl-row-action-btn"
-                                                                            onClick={() => handleRemoveItem(index)}
-                                                                            title="Remove Item"
-                                                                        >
-                                                                            <Trash2 size={14} />
-                                                                        </button>
-                                                                    </td>
-                                                                </tr>
-                                                            ))
-                                                        ) : (
-                                                            <tr>
-                                                                <td colSpan="8" style={{ textAlign: 'center', padding: '24px', color: 'var(--clp-text-muted)' }}>
-                                                                    No items added
-                                                                </td>
-                                                            </tr>
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                className="clp-add-row-btn"
-                                                onClick={handleAddItem}
-                                            >
-                                                + Add row
-                                            </button>
-
-                                            <div className="clp-grid-2" style={{ marginTop: '16px' }}>
-                                                {renderCustomFieldsForSection("items")}
-                                            </div>
-                                        </div>
-                                    </div>
                                     )}
 
                                     {/* Custom Sections */}
@@ -1835,7 +1850,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
 
             {/* Item Create Modal */}
             {showCreateItemModal && (
-                <div style={{ position: "fixed", inset: 0, zIndex: 999999 }}>
+                <div style={{ position: "fixed", top: "64px", left: 0, right: 0, bottom: 0, zIndex: 950 }}>
                     <ItemModal
                         isOpen={showCreateItemModal}
                         onClose={() => {
@@ -1857,10 +1872,12 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                             sessionStorage.removeItem('itemModalReturnPath');
                             sessionStorage.removeItem('itemReturnUrl');
                             sessionStorage.removeItem('itemModalPendingIndex');
-                            await fetchItems();
-                            if (newItem && pendingItemRowIndex !== null) {
-                                const itemVal = newItem.item_code || newItem.name || newItem.item_name || "";
-                                const rate = newItem.selling_price || newItem.standard_rate || 0;
+                            const freshItems = await fetchItems();
+                            const created = newItem?.data || newItem?.item || newItem;
+                            if (created && pendingItemRowIndex !== null) {
+                                const itemVal = created.item_code || created.name || created.item_name || "";
+                                const matched = freshItems.find(it => it.item_code === itemVal || it.name === itemVal) || created;
+                                const rate = matched.selling_price || matched.standard_rate || 0;
                                 handleItemSelect(pendingItemRowIndex, { item_code: itemVal, selling_price: rate });
                             }
                             setShowCreateItemModal(false);

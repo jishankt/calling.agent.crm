@@ -1315,11 +1315,12 @@ const CreateQuotation = () => {
 
         const newTerms = sessionStorage.getItem('newlyCreatedTerms');
         if (newTerms) {
-          const token = localStorage.getItem('access_token');
+          const token = localStorage.getItem('access_token') || localStorage.getItem('token');
           fetch(`${API_BASE_URL}/terms`, { headers: { 'Authorization': `Bearer ${token}` } })
             .then(res => res.json())
             .then(data => {
-              const matchedTerm = data.find(t => t.title === newTerms);
+              const list = Array.isArray(data) ? data : (data?.data || []);
+              const matchedTerm = list.find(t => t.title === newTerms || (t.title || '').trim() === newTerms.trim());
               if (matchedTerm) {
                 setTermsData(prev => ({
                   ...prev,
@@ -1447,11 +1448,12 @@ const CreateQuotation = () => {
 
       const newTerms = sessionStorage.getItem('newlyCreatedTerms');
       if (newTerms) {
-        const token = localStorage.getItem('access_token');
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
         fetch(`${API_BASE_URL}/terms`, { headers: { 'Authorization': `Bearer ${token}` } })
           .then(res => res.json())
           .then(data => {
-            const matchedTerm = data.find(t => t.title === newTerms);
+            const list = Array.isArray(data) ? data : (data?.data || []);
+            const matchedTerm = list.find(t => t.title === newTerms || (t.title || '').trim() === newTerms.trim());
             if (matchedTerm) {
               setTermsData(prev => ({
                 ...prev,

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
@@ -98,60 +99,66 @@ const css = `
     min-width: 0;
   }
 
-  /* Blue Back Button */
+  /* Proportional Uiverse Go Back Button */
   .uiverse-back-btn {
+    position: relative;
+    height: 32px;
+    width: 104px;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 9px;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    background: transparent;
-    border: none;
+    justify-content: flex-end;
+    padding-right: 12px;
     cursor: pointer;
-    padding: 4px 6px;
-    border-radius: 8px;
-    transition: background 0.15s ease;
-    text-decoration: none;
+    outline: none;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
     flex-shrink: 0;
   }
-
   .uiverse-back-btn:hover {
-    background: rgba(37, 99, 235, 0.08);
+    border-color: var(--clp-primary, #2563eb);
+    box-shadow: 0 3px 10px var(--clp-primary-glow, rgba(37, 99, 235, 0.2));
   }
-
   .uiverse-back-btn .green-box {
-    width: 24px;
+    position: absolute;
+    left: 3px;
+    top: 3px;
     height: 24px;
-    background: #2563EB;
+    width: 24px;
+    background: var(--clp-primary, #2563eb);
     border-radius: 6px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
-    transition: transform 0.15s ease, background-color 0.15s ease;
+    justify-content: flex-start;
+    padding-left: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    z-index: 10;
   }
-
   .uiverse-back-btn:hover .green-box {
-    background: #1D4ED8;
-    transform: translateX(-1px);
+    width: calc(100% - 6px);
+    background: var(--clp-primary, #2563eb);
   }
-
   .uiverse-back-btn .back-arrow-icon {
     width: 13px;
     height: 13px;
     fill: #ffffff;
+    flex-shrink: 0;
   }
-
   .uiverse-back-btn .btn-label {
     font-size: 11.5px;
     font-weight: 600;
-    color: var(--lp-text-secondary);
-    letter-spacing: 0.01em;
+    color: var(--clp-text-primary, #1e293b);
+    z-index: 11;
+    transition: color 0.3s ease;
     user-select: none;
-    line-height: 1;
+    pointer-events: none;
+    padding-left: 24px;
   }
-
   .uiverse-back-btn:hover .btn-label {
-    color: var(--lp-text-primary);
+    color: #ffffff;
   }
 
   .clp-title-row {
@@ -804,16 +811,15 @@ export default function SourceDetailsPage() {
                     <label className="clp-label">
                       <span>Status</span>
                     </label>
-                    <label className="clp-checkbox-row">
-                      <input
-                        type="checkbox"
+                    <div className="clp-checkbox-row" style={{ cursor: "default" }}>
+                      <ToggleSwitch
+                        id="source-detail-active"
                         checked={isActive}
                         onChange={(e) => setIsActive(e.target.checked)}
+                        label={isActive ? "Active & Operational" : "Disabled / Inactive"}
+                        labelClassName="clp-checkbox-text"
                       />
-                      <span className="clp-checkbox-text">
-                        {isActive ? "Active & Operational" : "Disabled / Inactive"}
-                      </span>
-                    </label>
+                    </div>
                   </div>
 
                   <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>

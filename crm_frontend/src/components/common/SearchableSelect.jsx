@@ -272,8 +272,7 @@ const SearchableSelect = ({
             fontSize: "12px",
             fontWeight: "700",
             color: "var(--clp-text-secondary, #475569)",
-            textTransform: "uppercase",
-            letterSpacing: "0.5px"
+            letterSpacing: "0.2px"
           }}
         >
           {label}

@@ -65,7 +65,7 @@ const css = `
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 900;
+    z-index: 1100;
     overflow-y: auto;
     min-height: calc(100vh - 64px);
     background: var(--pl-bg);
@@ -944,10 +944,10 @@ export default function SalesStageModal({
               <div className="clp-status-pill pl-status-pill">
                 <div
                   className={`clp-status-dot ${!isEditing
-                      ? "not-saved"
-                      : !isActive
-                        ? "disabled"
-                        : ""
+                    ? "not-saved"
+                    : !isActive
+                      ? "disabled"
+                      : ""
                     }`}
                 />
                 {isEditing ? (isActive ? "Active" : "Inactive") : "Not Saved"}
@@ -1002,40 +1002,40 @@ export default function SalesStageModal({
               </div>
               <div className="clp-section-body">
 
-            <div className="pl-grid-2">
-              {/* Left Column: Stage Name */}
-              <div className="pl-col">
-                <div className="pl-field-group">
-                  <label className="pl-field-label">
-                    Stage Name <span className="req">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="pl-input"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Prospecting, Qualification, Negotiation"
-                    autoFocus
-                  />
-                </div>
-              </div>
+                <div className="pl-grid-2">
+                  {/* Left Column: Stage Name */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Stage Name <span className="req">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="pl-input"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="e.g. Prospecting, Qualification, Negotiation"
+                        autoFocus
+                      />
+                    </div>
+                  </div>
 
-              {/* Right Column: Active Status */}
-              <div className="pl-col">
-                <div className="pl-checkbox-group">
-                  <ToggleSwitch
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    label="Active Stage"
-                  />
-                  <span className="pl-field-help">
-                    Determines whether this stage is active and selectable in opportunities
-                  </span>
+                  {/* Right Column: Active Status */}
+                  <div className="pl-col">
+                    <div className="pl-checkbox-group">
+                      <ToggleSwitch
+                        checked={isActive}
+                        onChange={(e) => setIsActive(e.target.checked)}
+                        label="Active Stage"
+                      />
+                      <span className="pl-field-help">
+                        Determines whether this stage is active and selectable in opportunities
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Description Section */}
+                {/* Description Section */}
               </div>
             </div>
             <div className="clp-section-card">
@@ -1046,15 +1046,15 @@ export default function SalesStageModal({
                 </div>
               </div>
               <div className="clp-section-body">
-            <div className="pl-field-group">
-              <label className="pl-field-label">Description</label>
-              <textarea
-                className="pl-textarea"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe this stage's objectives, exit criteria, or progression requirements..."
-              />
-            </div>
+                <div className="pl-field-group">
+                  <label className="pl-field-label">Description</label>
+                  <textarea
+                    className="pl-textarea"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe this stage's objectives, exit criteria, or progression requirements..."
+                  />
+                </div>
               </div>
             </div>
 

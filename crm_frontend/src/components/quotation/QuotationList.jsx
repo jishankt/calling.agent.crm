@@ -1243,8 +1243,11 @@ const calculateTimeElapsed = (createdAt) => {
 };
 
 const mapQuotation = (raw) => {
-  const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
-  const initials = customerInitial;
+  const displayName = String(raw.customer_name || raw.party_name || raw.customer || '').trim();
+  const nameParts = displayName.split(/\s+/).filter(Boolean);
+  const initials = nameParts.length >= 2
+    ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
+    : (nameParts[0]?.[0]?.toUpperCase() || '?');
 
   const grandTotal = raw.grand_total != null
     ? formatListCurrency(raw.grand_total, raw.currency)
