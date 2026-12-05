@@ -681,7 +681,7 @@ app.include_router(account.router)
 app.include_router(supplier.router)
 app.include_router(tax_template.router)
 app.include_router(purchase_tax_template.router)
-# Removed conflicting router: app.include_router(sales_taxes_template.router)
+app.include_router(sales_taxes_template.router)
 app.include_router(cost_center.router)
 app.include_router(Item_attributes.router)
 app.include_router(sales_order.router)
@@ -1119,8 +1119,6 @@ def run_all_seeders_once():
     try:
         with Session(engine) as db:
             seed_address_permissions(db)
-            seed_warehouse_type_permissions(db)
-            seed_warehouse_permissions(db)
             from app.services.sidebar_seeder import seed_default_sidebar
             try:
                 seed_default_sidebar(None, db)
