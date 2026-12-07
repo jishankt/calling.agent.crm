@@ -7,6 +7,7 @@ from app.schemas import ProjectCreate
 from sqlalchemy import text
 from app.auth import get_current_user
 from app.permissions import check_doc_permission, filter_query_by_owner
+from app.api.naming_series import make_autoname
 
 router = APIRouter()
 
@@ -14,9 +15,10 @@ router = APIRouter()
 async def create_project(payload: ProjectCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     try:
         check_doc_permission(db, current_user, "Project", "create")
+        resolved_series = make_autoname(payload.series or "PROJ-.####", db)
         # Create Main Project Entity mapped from matching attributes
         new_project = DBProject(
-            series=payload.series,
+            series=resolved_series,
             from_template=payload.fromTemplate,
             project_name=payload.projectName,
             expected_start_date=payload.expectedStartDate,

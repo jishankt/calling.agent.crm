@@ -193,6 +193,12 @@ const CreateProject = () => {
         .then(data => {
           const arr = Array.isArray(data) ? data : (data.data || []);
           setCompanies(arr);
+          if (arr.length === 1) {
+            const singleComp = arr[0].company_name || arr[0].name || arr[0].id;
+            if (singleComp) {
+              setFormData(prev => (prev.company ? prev : { ...prev, company: singleComp }));
+            }
+          }
         })
         .catch(console.error);
 

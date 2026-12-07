@@ -239,7 +239,8 @@ function ItemSearchableSelect({
             const spaceBelow = window.innerHeight - rect.bottom;
             const openUpward = spaceBelow < 220 && rect.top > 220;
             setDropdownPos({
-                top: openUpward ? Math.max(10, rect.top - 230) : rect.bottom + 2,
+                top: openUpward ? "auto" : rect.bottom + 2 + "px",
+                bottom: openUpward ? (window.innerHeight - rect.top + 4) + "px" : "auto",
                 left: Math.max(8, rect.left),
                 width: Math.max(rect.width, 260)
             });
@@ -333,7 +334,8 @@ function ItemSearchableSelect({
                     className="item-searchable-select-menu"
                     style={{
                         position: "fixed",
-                        top: dropdownPos.top + "px",
+                        top: dropdownPos.top,
+                        bottom: dropdownPos.bottom || "auto",
                         left: dropdownPos.left + "px",
                         width: dropdownPos.width + "px",
                         background: "var(--clp-card-bg, #ffffff)",
@@ -342,6 +344,7 @@ function ItemSearchableSelect({
                         boxShadow: "var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(15,23,42,0.18))",
                         zIndex: 999999,
                         maxHeight: "240px",
+                        overflow: "hidden",
                         display: "flex",
                         flexDirection: "column",
                         overflow: "hidden",
@@ -1693,7 +1696,9 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                                 className="clp-input"
                                                                                 style={{ textAlign: 'right' }}
                                                                                 value={item.price}
+                                                                                onFocus={(e) => e.target.select()}
                                                                                 onChange={(e) => handleItemChange(index, 'price', e.target.value)}
+                                                                                onBlur={(e) => { const v = parseFloat(e.target.value); handleItemChange(index, 'price', isNaN(v) ? '0.00' : v.toFixed(2)); }}
                                                                                 placeholder="0.00"
                                                                             />
                                                                         </td>
@@ -1713,7 +1718,9 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                                 className="clp-input"
                                                                                 style={{ textAlign: 'right' }}
                                                                                 value={item.actual_price}
+                                                                                onFocus={(e) => e.target.select()}
                                                                                 onChange={(e) => handleItemChange(index, 'actual_price', e.target.value)}
+                                                                                onBlur={(e) => { const v = parseFloat(e.target.value); handleItemChange(index, 'actual_price', isNaN(v) ? '0.00' : v.toFixed(2)); }}
                                                                                 placeholder="0.00"
                                                                             />
                                                                         </td>
@@ -1723,7 +1730,9 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                                                                 className="clp-input"
                                                                                 style={{ textAlign: 'right' }}
                                                                                 value={item.suggested_price}
+                                                                                onFocus={(e) => e.target.select()}
                                                                                 onChange={(e) => handleItemChange(index, 'suggested_price', e.target.value)}
+                                                                                onBlur={(e) => { const v = parseFloat(e.target.value); handleItemChange(index, 'suggested_price', isNaN(v) ? '0.00' : v.toFixed(2)); }}
                                                                                 placeholder="0.00"
                                                                             />
                                                                         </td>

@@ -4319,6 +4319,13 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                         sessionStorage.removeItem('newlyCreatedItemAttribute');
                     }
 
+                    // 13. BOM
+                    const lastBOM = sessionStorage.getItem('newlyCreatedBOM');
+                    if (lastBOM && pendingField === 'default_bom') {
+                        parsedData.default_bom = lastBOM;
+                        sessionStorage.removeItem('newlyCreatedBOM');
+                    }
+
                     sessionStorage.removeItem('itemModalPendingField');
                     sessionStorage.removeItem('itemModalPendingIndex');
 
@@ -5990,8 +5997,8 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                         label: "Request For",
                                                         field: "request_for",
                                                         width: "20%",
-                                                        type: "select", // <--- CHANGED FROM "text" TO "select"
-                                                        options: warehouses, // <--- PASSED WAREHOUSES HERE
+                                                        type: "select",
+                                                        options: warehouses,
                                                         entityName: "Warehouse",
                                                         placeholder: "Select warehouse...",
                                                         onCreateNew: (index) => navigateAway('/warehouses/new', 'auto_reorder_request_for', index),
@@ -8094,4 +8101,3 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         </>
     );
 }
-

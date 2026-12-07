@@ -13,6 +13,7 @@ export default function NewSourcePage({ isOpen = true, onClose, close, onSuccess
   const navigate = useNavigate();
   const [sourceName, setSourceName] = useState("");
   const [description, setDescription] = useState("");
+  const [image, setImage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -52,6 +53,7 @@ export default function NewSourcePage({ isOpen = true, onClose, close, onSuccess
         body: JSON.stringify({
           name: sourceName.trim(),
           description: description.trim(),
+          image: image || null,
           is_active: true,
         }),
       });
@@ -67,6 +69,7 @@ export default function NewSourcePage({ isOpen = true, onClose, close, onSuccess
           body: JSON.stringify({
             name: sourceName.trim(),
             description: description.trim(),
+            image: image || null,
             is_active: true,
           }),
         });
@@ -495,6 +498,29 @@ export default function NewSourcePage({ isOpen = true, onClose, close, onSuccess
                           <span className="src-hint-subtle">
                             Context for sales and marketing teams regarding how leads from this origin are handled.
                           </span>
+                        </div>
+                        <div className="clp-form-group" style={{ gridColumn: "1 / -1", marginTop: "8px" }}>
+                          <label className="clp-label">Source Logo / Image <span style={{ color: "#64748b", fontWeight: 400 }}>(Optional)</span></label>
+                          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                            {image && <img src={image} alt="Source" style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover", border: "1px solid #cbd5e1" }} />}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => setImage(reader.result || "");
+                                reader.readAsDataURL(file);
+                              }}
+                              style={{ fontSize: "13px" }}
+                            />
+                            {image && (
+                              <button type="button" onClick={() => setImage("")} style={{ fontSize: "12px", color: "#ef4444", background: "none", border: "none", cursor: "pointer" }}>
+                                Remove
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>

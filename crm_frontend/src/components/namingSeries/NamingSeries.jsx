@@ -28,7 +28,8 @@ function NamingSeries() {
     "GL Entry",
     "Stock Entry",
     "Material Request",
-    "Stock Reconciliation"
+    "Stock Reconciliation",
+    "Project"
   ];
 
   // Side-effect hook to pull data from backend whenever the selected DocType changes
@@ -182,6 +183,5 @@ function NamingSeries() {
 }
 
 export default NamingSeries;
-
 
 

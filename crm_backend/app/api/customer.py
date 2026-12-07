@@ -674,6 +674,7 @@ def get_customer_groups(
     if not has_permission(db, current_user["role"], "CustomerGroup", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customer groups")
 
+    ensure_default_customer_groups(db)
     groups = db.query(CustomerGroup).order_by(CustomerGroup.group_name).all()
 
     # Build a lookup dict to avoid N+1 queries for parent names
@@ -857,52 +858,63 @@ def delete_customer_group(
 # ==================== INITIALIZATION ====================
 def init_customer_group_data():
     """Initialize default customer group hierarchy if not exists."""
+DEFAULT_CUSTOMER_GROUPS = [
+    "B2B",
+    "B2C",
+    "Government & Institutional",
+    "International / Export",
+    "Inter-company / Related Parties",
+    "Distributors & Wholesalers",
+    "Dealers & Resellers",
+    "Corporate & Enterprise End-Users",
+    "Contractors & System Integrators",
+    "Walk-In / POS Customers",
+    "E-Commerce / Online Buyers",
+    "VIP / Loyalty Members",
+    "Government Entities",
+    "Educational & Healthcare Institutions",
+    "Regional Export",
+    "Global Export",
+]
+
+
+def ensure_default_customer_groups(db: Session):
+    root_group = db.query(CustomerGroup).filter(
+        CustomerGroup.group_name == "All Customer Groups"
+    ).first()
+    if not root_group:
+        root_group = CustomerGroup(
+            group_name="All Customer Groups",
+            is_group=True,
+            created_by="System"
+        )
+        db.add(root_group)
+        db.flush()
+
+    existing_names = {
+        row[0] for row in db.query(CustomerGroup.group_name).filter(
+            CustomerGroup.group_name.in_(DEFAULT_CUSTOMER_GROUPS)
+        ).all()
+    }
+    added = False
+    for name in DEFAULT_CUSTOMER_GROUPS:
+        if name not in existing_names:
+            db.add(CustomerGroup(
+                group_name=name,
+                parent_group_id=root_group.id,
+                is_group=False,
+                created_by="System"
+            ))
+            added = True
+    if added:
+        db.commit()
+
+
     from app.database import SessionLocal
     db = SessionLocal()
     try:
-        root_group = db.query(CustomerGroup).filter(
-            CustomerGroup.group_name == "All Customer Groups"
-        ).first()
-
-        if not root_group:
-            # Create root group (acts as folder)
-            root = CustomerGroup(
-                group_name="All Customer Groups",
-                is_group=True,
-                created_by="System"
-            )
-            db.add(root)
-            db.flush()
-
-            # Create leaf groups under root
-            for name in ["Government", "Non Profit", "Commercial", "Individual"]:
-                leaf = CustomerGroup(
-                    group_name=name,
-                    parent_group_id=root.id,
-                    is_group=False,
-                    created_by="System"
-                )
-                db.add(leaf)
-
-            db.commit()
-            print("✅ Customer Group hierarchy initialized successfully")
-
-        else:
-            # Verify all leaf groups exist, create any missing ones
-            for name in ["Government", "Non Profit", "Commercial", "Individual"]:
-                exists = db.query(CustomerGroup).filter(
-                    CustomerGroup.group_name == name
-                ).first()
-                if not exists:
-                    leaf = CustomerGroup(
-                        group_name=name,
-                        parent_group_id=root_group.id,
-                        is_group=False,
-                        created_by="System"
-                    )
-                    db.add(leaf)
-            db.commit()
-            print("✅ Customer Group data verified/updated")
+        ensure_default_customer_groups(db)
+        print("✅ Customer Group data verified/updated")
 
     except Exception as e:
         print(f"❌ Error initializing customer group data: {e}")

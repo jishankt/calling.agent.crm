@@ -168,6 +168,8 @@ class LeadBase(BaseModel):
     unsubscribed: Optional[bool] = False
     blog_subscriber: Optional[bool] = False
     custom_fields: Optional[dict] = {}
+    sales_stage: Optional[str] = None
+    probability: Optional[int] = 0
 
 class LeadCreate(LeadBase):
     pass
@@ -404,12 +406,14 @@ class SourceCreate(BaseModel):
     description: Optional[str] = None  
     is_active: Optional[bool] = True
     sort_order: Optional[int] = 0
+    image: Optional[str] = None
 
 class SourceUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None  
     is_active: Optional[bool] = None
     sort_order: Optional[int] = None
+    image: Optional[str] = None
 
 class SourceResponse(BaseModel):
     id: int
@@ -419,6 +423,7 @@ class SourceResponse(BaseModel):
     sort_order: int
     created_at: datetime
     updated_at: Optional[datetime] = None
+    image: Optional[str] = None
     
     class Config:
         from_attributes = True
@@ -1010,6 +1015,8 @@ class SalesStageBase(BaseModel):
     description: Optional[str] = None
     is_active: Optional[bool] = True
     sort_order: Optional[int] = 0
+    points: Optional[int] = 0      # SalesStageBase
+    points: Optional[int] = None   # SalesStageUpdate
 
 class SalesStageCreate(SalesStageBase):
     pass
@@ -1019,6 +1026,8 @@ class SalesStageUpdate(BaseModel):
     description: Optional[str] = None
     is_active: Optional[bool] = None
     sort_order: Optional[int] = None
+    points: Optional[int] = 0      # SalesStageBase
+    points: Optional[int] = None   # SalesStageUpdate
 
 class SalesStageResponse(SalesStageBase):
     id: int

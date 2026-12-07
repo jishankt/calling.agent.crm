@@ -164,6 +164,7 @@ class Lead(Base):
     primary_contact_number = Column(String(20), nullable=True)
     primary_contact = Column(String(255), nullable=True)
     image = Column(String, nullable=True)
+    
 
     # Organization
     organization_name = Column(String(255), nullable=True)
@@ -202,6 +203,8 @@ class Lead(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), nullable=True)
     custom_fields = Column(JSON, nullable=True, default={})
+    sales_stage = Column(String(100), nullable=True)
+    probability = Column(Integer, default=0)
 
 
 class LeadCreate(BaseModel):
@@ -343,6 +346,7 @@ class SourceMaster(Base):
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    image = Column(Text, nullable=True)
     
 class Company(Base):
     __tablename__ = "companies"
@@ -691,6 +695,7 @@ class SalesStage(Base):
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    points = Column(Integer, default=0)
 
 
 class Customer(Base):

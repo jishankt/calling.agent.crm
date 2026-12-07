@@ -547,6 +547,37 @@ def delete_opportunity_type(
 from app.models import SalesStage
 from app.schemas import SalesStageCreate, SalesStageUpdate, SalesStageResponse
 
+DEFAULT_SALES_STAGES = [
+    {"name": "New Inquiry", "sort_order": 1},
+    {"name": "Qualification", "sort_order": 2},
+    {"name": "Demo / Sample / Site Survey", "sort_order": 3},
+    {"name": "Quotation / Proposal Sent", "sort_order": 4},
+    {"name": "Negotiation / Commercial Review", "sort_order": 5},
+    {"name": "Closed Won", "sort_order": 6},
+    {"name": "Closed Lost", "sort_order": 7},
+]
+
+
+def ensure_default_sales_stages(db: Session):
+    names = [s["name"] for s in DEFAULT_SALES_STAGES]
+    existing = {
+        row[0] for row in db.query(SalesStage.name).filter(
+            SalesStage.name.in_(names)
+        ).all()
+    }
+    added = False
+    for item in DEFAULT_SALES_STAGES:
+        if item["name"] not in existing:
+            db.add(SalesStage(
+                name=item["name"],
+                sort_order=item["sort_order"],
+                is_active=True,
+            ))
+            added = True
+    if added:
+        db.commit()
+
+
 @router.get("/api/sales-stages", response_model=list[schemas.SalesStageResponse])
 def get_sales_stages(
     is_active: Optional[bool] = None,
@@ -555,6 +586,7 @@ def get_sales_stages(
 ):
     """Get all sales stages"""
     check_doc_permission(db, current_user, "SalesStage", "read")
+    ensure_default_sales_stages(db)
     
     query = db.query(SalesStage)
     if is_active is not None:

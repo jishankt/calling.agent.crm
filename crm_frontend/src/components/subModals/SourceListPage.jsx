@@ -1359,6 +1359,7 @@ export default function SourceListPage() {
         id: s.id ?? (idx + 1),
         name: s.name || s.source_name || String(s),
         description: s.description || "",
+        image: s.image || null,
         is_active: s.is_active !== false && !s.disabled,
         created_at: s.created_at || null,
         raw: s
@@ -1765,7 +1766,13 @@ export default function SourceListPage() {
                               </td>
                               <td>
                                 <div className="sal-name-cell">
-                                  <div className="sal-avatar">{getInitials(source.name)}</div>
+                                  <div className="sal-avatar">
+                                    {source.image ? (
+                                      <img src={source.image} alt={source.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                                    ) : (
+                                      getInitials(source.name)
+                                    )}
+                                  </div>
                                   <div className="sal-info-text">
                                     <span className="sal-name" title={source.name}>
                                       {source.name}
@@ -1817,7 +1824,7 @@ export default function SourceListPage() {
                 {/* Table Pagination */}
                 <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                    {totalPages > 1 && (<>
+                  {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1841,9 +1848,9 @@ export default function SourceListPage() {
                     >
                       Next
                     </button>
-                  
-                    </>)}
-                  </div>
+
+                  </>)}
+                </div>
               </div>
             </div>
           )}
@@ -1867,7 +1874,13 @@ export default function SourceListPage() {
                       >
                         <div className="sal-card-header">
                           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                            <div className="sal-avatar">{getInitials(source.name)}</div>
+                            <div className="sal-avatar">
+                              {source.image ? (
+                                <img src={source.image} alt={source.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                              ) : (
+                                getInitials(source.name)
+                              )}
+                            </div>
                             <div className="sal-card-title">
                               <h3>{source.name}</h3>
                               <p>ID: {source.id}</p>
@@ -1920,8 +1933,8 @@ export default function SourceListPage() {
               </div>
 
               <div className="pagination" style={{ borderRadius: '12px', marginTop: 'auto' }}>
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                  {totalPages > 1 && (<>
+                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -1945,9 +1958,9 @@ export default function SourceListPage() {
                   >
                     Next
                   </button>
-                
-                  </>)}
-                </div>
+
+                </>)}
+              </div>
             </div>
           )}
 

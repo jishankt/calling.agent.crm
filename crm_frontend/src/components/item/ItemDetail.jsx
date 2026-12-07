@@ -1,6 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getBOMs } from "../../services/bomService";
@@ -2066,6 +2066,7 @@ const timeAgo = (dateString) => {
 export default function ItemDetail() {
     const { item_code } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeSubModal = searchParams.get('modal');
     const companyCurrency = useCompanyCurrency();
@@ -2308,13 +2309,13 @@ export default function ItemDetail() {
     };
     const getTaxCategoryId = (name) => {
         if (!name) return "";
-        const found = taxCategoriesData.find(t => t.name === name);
+        const found = taxCategoriesData.find(t => (t.title || t.name) === name);
         return found?.id || name;
     };
     const getTaxCategoryName = (id) => {
         if (!id) return "";
-        const found = taxCategoriesData.find(t => t.id === id);
-        return found?.name || id;
+        const found = taxCategoriesData.find(t => t.id === id || (t.title || t.name) === id);
+        return found?.title || found?.name || id;
     };
     const getSupplierId = (name) => {
         if (!name) return "";
@@ -2336,6 +2337,11 @@ export default function ItemDetail() {
         const found = priceListsData.find(pl => pl.id === id);
         return found?.price_list_name || id;
     };
+    const getAccountName = (idOrName, fallbackName = "") => {
+        if (!idOrName) return fallbackName || "";
+        const found = accountsData.find(a => a.id === idOrName || a.account_name === idOrName);
+        return found?.account_name || fallbackName || idOrName;
+    };
 
     // Fetch functions
     const fetchReferenceData = async () => {
@@ -2348,7 +2354,7 @@ export default function ItemDetail() {
                 { url: `${API_BASE_URL}/suppliers?limit=500`, setter: (data) => { setSuppliersData(data); setSuppliers(data.map(s => s.supplier_name)); } },
                 { url: `${API_BASE_URL}/companies?limit=500`, setter: (data) => { setCompaniesData(data); setCompanies(data.map(c => c.company_name)); } },
                 { url: `${API_BASE_URL}/price-lists?limit=500`, setter: (data) => { setPriceListsData(data); setPriceLists(data.map(pl => pl.price_list_name)); } },
-                { url: `${API_BASE_URL}/tax-categories?limit=500`, setter: (data) => { setTaxCategoriesData(data); setTaxCategories(data.map(t => t.name)); } },
+                { url: `${API_BASE_URL}/tax-categories?limit=500`, setter: (data) => { setTaxCategoriesData(data); setTaxCategories(data.map(t => t.title || t.name).filter(Boolean)); } },
                 { url: `${API_BASE_URL}/item-attributes?limit=500`, setter: (data) => { setItemAttributesData(data); setItemAttributes(data.map(a => a.attribute_name || a.name)); } },
                 { url: `${API_BASE_URL}/customers?limit=500`, setter: (data) => { setCustomerNamesData(data); setCustomerNames(data.map(c => c.customer_name)); } },
                 { url: `${API_BASE_URL}/customer-groups?limit=500`, setter: (data) => { setCustomerItemGroupsData(data); setCustomerItemGroups(data.map(g => g.group_name)); } },
@@ -2382,25 +2388,248 @@ export default function ItemDetail() {
         }
     };
 
-    const fetchItem = async () => {
+    const fetchItem = async (isCancelled = () => false) => {
         try {
             const res = await fetch(`${API_BASE_URL}/items/${item_code}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
+            if (isCancelled()) return;
             if (res.ok) {
                 const data = await res.json();
+                if (isCancelled()) return;
                 setOriginalItem(data);
                 const enrichedBarcodes = (data.barcodes || []).map(b => ({
                     ...b,
                     uom: b.uom || b.uom_name || ""
                 }));
-                setForm({ ...INITIAL_FORM, ...data, barcodes: enrichedBarcodes });
+                const navigatingBack = sessionStorage.getItem('navigatingFromItemDetail') === 'true';
+                const savedDetail = sessionStorage.getItem('itemDetailFormData');
+                if (!(navigatingBack && savedDetail)) {
+                    setForm({ ...INITIAL_FORM, ...data, barcodes: enrichedBarcodes });
+                }
                 if (data?.assigned_to) setAssignedTo(data.assigned_to);
                 if (data?.tags) {
                     setTags(Array.isArray(data.tags) ? data.tags : data.tags.split(',').map(t => t.trim()).filter(Boolean));
                 }
                 setImagePreview(data.image);
                 await fetchReferenceData();
+                if (isCancelled()) return;
+
+                if (navigatingBack && savedDetail) {
+                    try {
+                        const parsedData = JSON.parse(savedDetail);
+                        const pendingField = sessionStorage.getItem('itemDetailPendingField');
+                        const pendingIndexStr = sessionStorage.getItem('itemDetailPendingIndex');
+                        const pendingIndex = (pendingIndexStr !== null && pendingIndexStr !== undefined && pendingIndexStr !== '') ? parseInt(pendingIndexStr, 10) : null;
+                        const savedTab = sessionStorage.getItem('itemDetailActiveTab');
+
+                        const lastCC = sessionStorage.getItem('newlyCreatedCostCenter') || sessionStorage.getItem('lastCreatedCostCenter') || location.state?.newCostCenter || location.state?.newCostCenterValue;
+                        if (lastCC) {
+                            parsedData.cost_center = lastCC;
+                            sessionStorage.removeItem('lastCreatedCostCenter');
+                            sessionStorage.removeItem('newlyCreatedCostCenter');
+                        }
+
+                        const lastIG = sessionStorage.getItem('newlyCreatedItemGroup');
+                        if (lastIG) {
+                            try {
+                                const ig = JSON.parse(lastIG);
+                                if (ig?.id || ig?.name) parsedData.item_group_id = ig.id || ig.name;
+                            } catch (_) {
+                                parsedData.item_group_id = lastIG;
+                            }
+                            sessionStorage.removeItem('newlyCreatedItemGroup');
+                        }
+
+                        const lastTC = sessionStorage.getItem('newlyCreatedTaxCategory');
+                        if (lastTC) {
+                            if (pendingField === 'tax_mappings' && pendingIndex !== null) {
+                                if (!parsedData.tax_mappings) parsedData.tax_mappings = [];
+                                if (parsedData.tax_mappings[pendingIndex]) parsedData.tax_mappings[pendingIndex].tax_category = lastTC;
+                                else parsedData.tax_mappings.push({ tax_category: lastTC, valid_from: "", valid_to: "", min_net_rate: 0, max_net_rate: 0 });
+                            } else {
+                                parsedData.tax_category = lastTC;
+                            }
+                            sessionStorage.removeItem('newlyCreatedTaxCategory');
+                        }
+
+                        const lastUOM = sessionStorage.getItem('newlyCreatedUOM') || sessionStorage.getItem('newlyCreatedUom');
+                        if (lastUOM) {
+                            let uomId = null;
+                            let uomName = null;
+                            try {
+                                const uomObj = JSON.parse(lastUOM);
+                                uomId = uomObj.id || uomObj.uom_name || uomObj.name;
+                                uomName = uomObj.uom_name || uomObj.name || uomObj.id;
+                            } catch (_) {
+                                uomId = lastUOM;
+                                uomName = lastUOM;
+                            }
+                            if (pendingField === 'stock_uom' || pendingField === 'stock_uom_id') {
+                                parsedData.stock_uom_id = uomId;
+                            } else if (pendingField === 'purchase_uom' || pendingField === 'purchase_uom_id') {
+                                parsedData.purchase_uom_id = uomId;
+                            } else if (pendingField === 'sales_uom' || pendingField === 'sales_uom_id') {
+                                parsedData.sales_uom_id = uomId;
+                            } else if (pendingField === 'production_uom' || pendingField === 'production_uom_id') {
+                                parsedData.production_uom_id = uomId;
+                            } else if (pendingField === 'uom_conversions' || pendingField === 'uom_conv') {
+                                if (!parsedData.uom_conversions) parsedData.uom_conversions = [];
+                                if (pendingIndex !== null && parsedData.uom_conversions[pendingIndex]) parsedData.uom_conversions[pendingIndex].uom_id = uomId;
+                                else parsedData.uom_conversions.push({ uom_id: uomId, conversion_factor: 1, is_default_purchase: false, is_default_sales: false });
+                            } else if (pendingField === 'supplier_items_uom' && pendingIndex !== null) {
+                                if (!parsedData.supplier_items) parsedData.supplier_items = [];
+                                if (parsedData.supplier_items[pendingIndex]) parsedData.supplier_items[pendingIndex].purchase_uom = uomName;
+                            }
+                            sessionStorage.removeItem('newlyCreatedUOM');
+                            sessionStorage.removeItem('newlyCreatedUom');
+                        }
+
+                        const lastWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+                        if (lastWarehouse) {
+                            if (pendingField === 'default_warehouse') parsedData.default_warehouse = lastWarehouse;
+                            else if (pendingField === 'default_purchase_warehouse' || pendingField === 'purchase_warehouse') parsedData.default_purchase_warehouse = lastWarehouse;
+                            else if (pendingField === 'default_sales_warehouse' || pendingField === 'sales_warehouse') parsedData.default_sales_warehouse = lastWarehouse;
+                            else if (pendingField === 'transit_warehouse') parsedData.transit_warehouse = lastWarehouse;
+                            else if ((pendingField === 'auto_reorder_warehouse' || pendingField === 'auto_reorder') && pendingIndex !== null) {
+                                if (!parsedData.auto_reorder) parsedData.auto_reorder = [];
+                                if (parsedData.auto_reorder[pendingIndex]) parsedData.auto_reorder[pendingIndex].warehouse = lastWarehouse;
+                                else parsedData.auto_reorder.push({ warehouse: lastWarehouse, request_for: "", reorder_level: 0, reorder_qty: 0, material_request_type: "Purchase" });
+                            } else if (pendingField === 'auto_reorder_request_for' && pendingIndex !== null) {
+                                if (!parsedData.auto_reorder) parsedData.auto_reorder = [];
+                                if (parsedData.auto_reorder[pendingIndex]) parsedData.auto_reorder[pendingIndex].request_for = lastWarehouse;
+                            } else if (pendingField === 'company_defaults_warehouse' && pendingIndex !== null) {
+                                if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                                if (parsedData.company_defaults[pendingIndex]) parsedData.company_defaults[pendingIndex].default_warehouse = lastWarehouse;
+                                else parsedData.company_defaults.push({ company: "", default_warehouse: lastWarehouse, default_price_list: "", income_account: "", expense_account: "" });
+                            }
+                            sessionStorage.removeItem('newlyCreatedWarehouse');
+                        }
+
+                        const lastAccount = sessionStorage.getItem('newlyCreatedAccount') || location.state?.newAccount;
+                        if (lastAccount) {
+                            if (pendingField === 'income_account') parsedData.income_account = lastAccount;
+                            else if (pendingField === 'expense_account') parsedData.expense_account = lastAccount;
+                            else if (pendingField === 'inventory_account') parsedData.inventory_account = lastAccount;
+                            else if (pendingField === 'company_defaults_income_account' && pendingIndex !== null) {
+                                if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                                if (parsedData.company_defaults[pendingIndex]) parsedData.company_defaults[pendingIndex].income_account = lastAccount;
+                                else parsedData.company_defaults.push({ company: "", default_warehouse: "", default_price_list: "", income_account: lastAccount, expense_account: "" });
+                            } else if (pendingField === 'company_defaults_expense_account' && pendingIndex !== null) {
+                                if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                                if (parsedData.company_defaults[pendingIndex]) parsedData.company_defaults[pendingIndex].expense_account = lastAccount;
+                                else parsedData.company_defaults.push({ company: "", default_warehouse: "", default_price_list: "", income_account: "", expense_account: lastAccount });
+                            }
+                            sessionStorage.removeItem('newlyCreatedAccount');
+                        }
+
+                        const lastPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+                        if (lastPriceList) {
+                            if (pendingField === 'price_list_items' && pendingIndex !== null) {
+                                if (!parsedData.price_list_items) parsedData.price_list_items = [];
+                                if (parsedData.price_list_items[pendingIndex]) parsedData.price_list_items[pendingIndex].price_list = lastPriceList;
+                                else parsedData.price_list_items.push({ price_list: lastPriceList, currency: parsedData.currency || companyCurrency || "INR", rate: 0, valid_from: "", valid_to: "" });
+                            } else if (pendingField === 'company_defaults_price_list' && pendingIndex !== null) {
+                                if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                                if (parsedData.company_defaults[pendingIndex]) parsedData.company_defaults[pendingIndex].default_price_list = lastPriceList;
+                                else parsedData.company_defaults.push({ company: "", default_warehouse: "", default_price_list: lastPriceList, income_account: "", expense_account: "" });
+                            }
+                            sessionStorage.removeItem('newlyCreatedPriceList');
+                        }
+
+                        const lastCompany = sessionStorage.getItem('newlyCreatedCompany');
+                        if (lastCompany) {
+                            if (pendingField === 'company_defaults_company' && pendingIndex !== null) {
+                                if (!parsedData.company_defaults) parsedData.company_defaults = [];
+                                if (parsedData.company_defaults[pendingIndex]) parsedData.company_defaults[pendingIndex].company = lastCompany;
+                                else parsedData.company_defaults.push({ company: lastCompany, default_warehouse: "", default_price_list: "", income_account: "", expense_account: "" });
+                            }
+                            sessionStorage.removeItem('newlyCreatedCompany');
+                        }
+
+                        const createdSupplierStr = sessionStorage.getItem('itemCreatedSupplier') || sessionStorage.getItem('newlyCreatedSupplier') || location.state?.newSupplierValue;
+                        const supplierRowIndexStr = sessionStorage.getItem('itemCreatingSupplierRowIndex');
+                        if (createdSupplierStr) {
+                            let supName = "";
+                            try {
+                                const supObj = JSON.parse(createdSupplierStr);
+                                supName = supObj.supplier_name || supObj.name;
+                            } catch (_) {
+                                supName = createdSupplierStr;
+                            }
+                            if (supName) {
+                                if (pendingField === 'preferred_supplier') {
+                                    parsedData.preferred_supplier = supName;
+                                } else if (supplierRowIndexStr !== null || (pendingField === 'supplier_items_supplier' && pendingIndex !== null)) {
+                                    const idx = Number(supplierRowIndexStr ?? pendingIndex) || 0;
+                                    if (!parsedData.supplier_items) parsedData.supplier_items = [];
+                                    if (parsedData.supplier_items[idx]) parsedData.supplier_items[idx].supplier = supName;
+                                    else parsedData.supplier_items.push({ supplier: supName, supplier_item_code: "", lead_time: 0, purchase_uom: "", rate: 0 });
+                                } else {
+                                    parsedData.preferred_supplier = supName;
+                                }
+                            }
+                            sessionStorage.removeItem('itemCreatedSupplier');
+                            sessionStorage.removeItem('newlyCreatedSupplier');
+                            sessionStorage.removeItem('itemCreatingSupplierRowIndex');
+                        }
+
+                        const lastCustomer = sessionStorage.getItem('newlyCreatedCustomer') || location.state?.newCustomer;
+                        if (lastCustomer) {
+                            if (pendingField === 'customer_items_customer' && pendingIndex !== null) {
+                                if (!parsedData.customer_items) parsedData.customer_items = [];
+                                if (parsedData.customer_items[pendingIndex]) parsedData.customer_items[pendingIndex].customer = lastCustomer;
+                                else parsedData.customer_items.push({ customer: lastCustomer, customer_group: "", ref_code: "" });
+                            }
+                            sessionStorage.removeItem('newlyCreatedCustomer');
+                        }
+
+                        const lastCustGroup = sessionStorage.getItem('newlyCreatedCustomerGroup');
+                        if (lastCustGroup) {
+                            if (pendingField === 'customer_items_customer_group' && pendingIndex !== null) {
+                                if (!parsedData.customer_items) parsedData.customer_items = [];
+                                if (parsedData.customer_items[pendingIndex]) parsedData.customer_items[pendingIndex].customer_group = lastCustGroup;
+                                else parsedData.customer_items.push({ customer: "", customer_group: lastCustGroup, ref_code: "" });
+                            }
+                            sessionStorage.removeItem('newlyCreatedCustomerGroup');
+                        }
+
+                        const lastAttr = sessionStorage.getItem('newlyCreatedItemAttribute') || location.state?.newItemAttribute;
+                        if (lastAttr) {
+                            if (pendingField === 'variant_attributes') {
+                                if (!parsedData.variant_attributes) parsedData.variant_attributes = [];
+                                if (pendingIndex !== null && parsedData.variant_attributes[pendingIndex]) {
+                                    parsedData.variant_attributes[pendingIndex].attribute = lastAttr;
+                                } else if (parsedData.variant_attributes.length > 0 && !parsedData.variant_attributes[parsedData.variant_attributes.length - 1].attribute) {
+                                    parsedData.variant_attributes[parsedData.variant_attributes.length - 1].attribute = lastAttr;
+                                } else {
+                                    parsedData.variant_attributes.push({ attribute: lastAttr, value: "" });
+                                }
+                            }
+                            sessionStorage.removeItem('newlyCreatedItemAttribute');
+                        }
+
+                        const lastBOM = sessionStorage.getItem('newlyCreatedBOM');
+                        if (lastBOM && pendingField === 'default_bom') {
+                            parsedData.default_bom = lastBOM;
+                            sessionStorage.removeItem('newlyCreatedBOM');
+                        }
+
+                        setForm(parsedData);
+                        setIsDirty(true);
+                        if (savedTab) setActiveTab(savedTab);
+                    } catch (err) {
+                        console.error("Error restoring detail form data:", err);
+                    } finally {
+                        sessionStorage.removeItem('navigatingFromItemDetail');
+                        sessionStorage.removeItem('itemDetailFormData');
+                        sessionStorage.removeItem('itemDetailActiveTab');
+                        sessionStorage.removeItem('itemDetailPendingField');
+                        sessionStorage.removeItem('itemDetailPendingIndex');
+                        sessionStorage.removeItem('itemModalReturnPath');
+                        sessionStorage.removeItem('itemReturnUrl');
+                    }
+                }
             } else if (res.status === 404) {
                 navigate('/items');
             }
@@ -2590,9 +2819,11 @@ export default function ItemDetail() {
     };
 
     useEffect(() => {
-        fetchItem();
+        let isCancelled = false;
+        fetchItem(() => isCancelled);
         fetchActivities();
         fetchCurrentUser();
+        return () => { isCancelled = true; };
     }, [item_code]);
 
     useEffect(() => {
@@ -2658,9 +2889,14 @@ export default function ItemDetail() {
         }
     };
 
-    const handleNavigateToCreateSupplier = () => {
-        saveModalState();
-        navigate('/create-supplier');
+    const handleNavigateToCreateSupplier = (rowIndex = null) => {
+        if (rowIndex !== null && rowIndex !== undefined) {
+            sessionStorage.setItem('itemCreatingSupplierRowIndex', String(rowIndex));
+            navigateAway('/create-supplier', 'supplier_items_supplier', rowIndex);
+        } else {
+            sessionStorage.removeItem('itemCreatingSupplierRowIndex');
+            navigateAway('/create-supplier', 'preferred_supplier');
+        }
     };
 
     const handleCheckboxChange = (field) => {
@@ -3114,9 +3350,11 @@ export default function ItemDetail() {
     };
 
     const handleCompanyDefaultChange = (index, field, value) => {
-        const updated = [...(form.company_defaults || [])];
-        updated[index] = { ...updated[index], [field]: value };
-        setForm(prev => ({ ...prev, company_defaults: updated }));
+        setForm(prev => {
+            const updated = [...(prev.company_defaults || [])];
+            updated[index] = { ...updated[index], [field]: value };
+            return { ...prev, company_defaults: updated };
+        });
         setIsDirty(true);
     };
     const addCompanyDefaultRow = () => {
@@ -3252,7 +3490,7 @@ export default function ItemDetail() {
     const refreshTaxCategories = async () => {
         try {
             const res = await fetch(`${API_BASE_URL}/tax-categories?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
-            if (res.ok) { const data = await res.json(); const dataArray = extractDataArray(data); setTaxCategoriesData(dataArray); setTaxCategories(dataArray.map(t => t.name)); }
+            if (res.ok) { const data = await res.json(); const dataArray = extractDataArray(data); setTaxCategoriesData(dataArray); setTaxCategories(dataArray.map(t => t.title || t.name).filter(Boolean)); }
         } catch (e) { console.error("Error refreshing tax categories:", e); }
     };
     const refreshItemAttributes = async () => {
@@ -3290,13 +3528,31 @@ export default function ItemDetail() {
         newParams.delete('modal');
         setSearchParams(newParams, { replace: true });
     };
-    const saveModalState = () => {
+    const saveModalState = (pendingField = null, pendingIndex = null) => {
         sessionStorage.setItem('itemDetailFormData', JSON.stringify(form));
         sessionStorage.setItem('navigatingFromItemDetail', 'true');
+        sessionStorage.setItem('itemDetailActiveTab', activeTab);
+        const currentUrl = window.location.pathname + window.location.search;
+        sessionStorage.setItem('itemModalReturnPath', currentUrl);
+        sessionStorage.setItem('itemReturnUrl', currentUrl);
+        if (pendingField) {
+            sessionStorage.setItem('itemDetailPendingField', pendingField);
+        }
+        if (pendingIndex !== null && pendingIndex !== undefined) {
+            sessionStorage.setItem('itemDetailPendingIndex', String(pendingIndex));
+        }
     };
-    const navigateAway = (path) => {
-        saveModalState();
-        navigate(path, { replace: false });
+    const navigateAway = (path, pendingField = null, pendingIndex = null) => {
+        saveModalState(pendingField, pendingIndex);
+        const returnPath = window.location.pathname + window.location.search;
+        navigate(path, {
+            state: {
+                returnUrl: returnPath,
+                returnTo: returnPath,
+                itemReturnUrl: returnPath
+            },
+            replace: false
+        });
     };
 
     // Tabs configuration (dynamically ordered/filtered by DocType customization)
@@ -3614,7 +3870,7 @@ export default function ItemDetail() {
                                                             onChange={(val) => handleChange("item_group_id", getGroupId(val))}
                                                             placeholder={getFieldProperty("item_group_id").placeholder || getFieldProperty("item_group").placeholder || "Select item group..."}
                                                             entityName="Item Group"
-                                                            onCreateNew={() => openSubModal('new-item-group')}
+                                                            onCreateNew={() => navigateAway('/items/groups/new', 'item_group_id')}
                                                             canNavigate={true}
                                                             onNavigateToDetail={() => { if (form.item_group_id) { saveModalState(); navigate(`/items/groups/${form.item_group_id}`); } }}
                                                             required={true}
@@ -3923,7 +4179,7 @@ export default function ItemDetail() {
                                                             onChange={(val) => handleChange("stock_uom_id", getUomId(val))}
                                                             placeholder={getFieldProperty("stock_uom_id").placeholder || "Select stock UOM..."}
                                                             entityName="UOM"
-                                                            onCreateNew={() => { setPendingUomField('stock_uom'); openSubModal('new-uom'); }}
+                                                            onCreateNew={() => navigateAway('/uom/new', 'stock_uom')}
                                                             canNavigate={true}
                                                             onNavigateToDetail={() => { if (form.stock_uom_id) { saveModalState(); navigate(`/uom/${form.stock_uom_id}`); } }}
                                                             required={true}
@@ -4038,7 +4294,7 @@ export default function ItemDetail() {
                                                         entityName: "UOM",
                                                         getDisplayName: getUomName,
                                                         getValueFromDisplay: getUomId,
-                                                        onCreateNew: () => { setPendingUomField('uom_conv'); openSubModal('new-uom'); },
+                                                        onCreateNew: (index) => navigateAway('/uom/new', 'uom_conversions', index),
                                                         canNavigate: true,
                                                         onNavigateToDetail: (row) => { if (row.uom_id) { saveModalState(); navigate(`/uom/${row.uom_id}`); } }
                                                     },
@@ -4063,16 +4319,16 @@ export default function ItemDetail() {
                                                 </div>
                                                 <div className="two-col-grid">
                                                     <CustomFormField fieldname="default_warehouse" section="inventory" customization={itemCustom} label="Default Warehouse" showLabel={false} defaultOrder={12}>
-                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_warehouse)} onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))} placeholder="Select default warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('default_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_warehouse}`); } }} label="Default Warehouse" />
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_warehouse)} onChange={(val) => handleChange("default_warehouse", getWarehouseId(val))} placeholder="Select default warehouse..." entityName="Warehouse" onCreateNew={() => navigateAway('/warehouses/new', 'default_warehouse')} canNavigate={true} onNavigateToDetail={() => { if (form.default_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_warehouse}`); } }} label="Default Warehouse" />
                                                     </CustomFormField>
                                                     <CustomFormField fieldname="default_purchase_warehouse" section="inventory" customization={itemCustom} label="Default Purchase Warehouse" showLabel={false} defaultOrder={13}>
-                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_purchase_warehouse)} onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))} placeholder="Select purchase warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('purchase_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_purchase_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_purchase_warehouse}`); } }} label="Default Purchase Warehouse" />
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_purchase_warehouse)} onChange={(val) => handleChange("default_purchase_warehouse", getWarehouseId(val))} placeholder="Select purchase warehouse..." entityName="Warehouse" onCreateNew={() => navigateAway('/warehouses/new', 'default_purchase_warehouse')} canNavigate={true} onNavigateToDetail={() => { if (form.default_purchase_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_purchase_warehouse}`); } }} label="Default Purchase Warehouse" />
                                                     </CustomFormField>
                                                     <CustomFormField fieldname="default_sales_warehouse" section="inventory" customization={itemCustom} label="Default Sales Warehouse" showLabel={false} defaultOrder={14}>
-                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_sales_warehouse)} onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))} placeholder="Select sales warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('sales_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_sales_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_sales_warehouse}`); } }} label="Default Sales Warehouse" />
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.default_sales_warehouse)} onChange={(val) => handleChange("default_sales_warehouse", getWarehouseId(val))} placeholder="Select sales warehouse..." entityName="Warehouse" onCreateNew={() => navigateAway('/warehouses/new', 'default_sales_warehouse')} canNavigate={true} onNavigateToDetail={() => { if (form.default_sales_warehouse) { saveModalState(); navigate(`/warehouses/${form.default_sales_warehouse}`); } }} label="Default Sales Warehouse" />
                                                     </CustomFormField>
                                                     <CustomFormField fieldname="transit_warehouse" section="inventory" customization={itemCustom} label="Transit Warehouse" showLabel={false} defaultOrder={15}>
-                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.transit_warehouse)} onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))} placeholder="Select transit warehouse..." entityName="Warehouse" onCreateNew={() => { setPendingWarehouseField('transit_warehouse'); openSubModal('new-warehouse'); }} canNavigate={true} onNavigateToDetail={() => { if (form.transit_warehouse) { saveModalState(); navigate(`/warehouses/${form.transit_warehouse}`); } }} label="Transit Warehouse" />
+                                                        <SearchableSelect options={warehouses} value={getWarehouseName(form.transit_warehouse)} onChange={(val) => handleChange("transit_warehouse", getWarehouseId(val))} placeholder="Select transit warehouse..." entityName="Warehouse" onCreateNew={() => navigateAway('/warehouses/new', 'transit_warehouse')} canNavigate={true} onNavigateToDetail={() => { if (form.transit_warehouse) { saveModalState(); navigate(`/warehouses/${form.transit_warehouse}`); } }} label="Transit Warehouse" />
                                                     </CustomFormField>
                                                 </div>
                                             </div>
@@ -4097,8 +4353,8 @@ export default function ItemDetail() {
                                                     <h3>Auto Reorder</h3>
                                                 </div>
                                                 <DataTable columns={[
-                                                    { label: "Warehouse", field: "warehouse", type: "select", width: "20%", required: true, options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.warehouse) { saveModalState(); navigate(`/warehouses/${row.warehouse}`); } } },
-                                                    { label: "Request For", field: "request_for", type: "select", width: "20%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('auto_reorder'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.request_for) { saveModalState(); navigate(`/warehouses/${row.request_for}`); } } },
+                                                    { label: "Warehouse", field: "warehouse", type: "select", width: "20%", required: true, options: warehouses, entityName: "Warehouse", onCreateNew: (index) => navigateAway('/warehouses/new', 'auto_reorder_warehouse', index), canNavigate: true, onNavigateToDetail: (row) => { if (row.warehouse) { saveModalState(); navigate(`/warehouses/${row.warehouse}`); } } },
+                                                    { label: "Request For", field: "request_for", type: "select", width: "20%", options: warehouses, entityName: "Warehouse", onCreateNew: (index) => navigateAway('/warehouses/new', 'auto_reorder_request_for', index), canNavigate: true, onNavigateToDetail: (row) => { if (row.request_for) { saveModalState(); navigate(`/warehouses/${row.request_for}`); } } },
                                                     { label: "Reorder Level", field: "reorder_level", type: "number", width: "15%", placeholder: "0" },
                                                     { label: "Reorder Qty", field: "reorder_qty", type: "number", width: "15%", placeholder: "0" },
                                                     { label: "Material Request Type", field: "material_request_type", type: "select", width: "20%", options: ["Purchase", "Transfer", "Manufacture"], placeholder: "Select type..." },
@@ -4145,7 +4401,7 @@ export default function ItemDetail() {
                                                 </div>
                                                 <DataTable columns={[
                                                     { label: "No.", field: "no", width: "8%", type: "text", placeholder: "1" },
-                                                    { label: "Attribute", field: "attribute", type: "select", width: "40%", required: true, options: itemAttributes, entityName: "Item Attribute", onCreateNew: (index) => { setEditingVariantAttributeIndex(index); openSubModal('new-item-attribute'); } },
+                                                    { label: "Attribute", field: "attribute", type: "select", width: "40%", required: true, options: itemAttributes, entityName: "Item Attribute", onCreateNew: (index) => navigateAway('/item-attributes/new', 'variant_attributes', index) },
                                                     { label: "Attribute Value", field: "value", width: "40%", placeholder: "Value" },
                                                 ]} rows={form.variant_attributes} onAdd={addVariantAttributeRow} onDelete={removeVariantAttributeRow} onRowChange={handleVariantAttributeChange} emptyMessage="No variant attributes added yet. Add attributes to generate variants." />
                                                 <div className="helper-text" style={{ marginTop: '12px' }}>Select an attribute (e.g. Color, Size) to automatically generate variants.</div>
@@ -4166,14 +4422,14 @@ export default function ItemDetail() {
                                                 <CustomFormField fieldname="purchase_uom_id" section="purchasing" customization={itemCustom} label="Purchase UOM" showLabel={false} defaultOrder={1}>
                                                     <div className="form-group" data-fieldname="purchase_uom_id" data-original-label="Purchase UOM">
                                                         <label>Purchase UOM</label>
-                                                        <SearchableSelect options={uoms} value={getUomName(form.purchase_uom_id)} onChange={(val) => handleChange("purchase_uom_id", getUomId(val))} placeholder="Select purchase UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('purchase_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.purchase_uom_id) { saveModalState(); navigate(`/uom/${form.purchase_uom_id}`); } }} />
+                                                        <SearchableSelect options={uoms} value={getUomName(form.purchase_uom_id)} onChange={(val) => handleChange("purchase_uom_id", getUomId(val))} placeholder="Select purchase UOM..." entityName="UOM" onCreateNew={() => navigateAway('/uom/new', 'purchase_uom')} canNavigate={true} onNavigateToDetail={() => { if (form.purchase_uom_id) { saveModalState(); navigate(`/uom/${form.purchase_uom_id}`); } }} />
                                                         <div className="helper-text">Default UOM for purchasing this item</div>
                                                     </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="preferred_supplier" section="purchasing" customization={itemCustom} label="Preferred Supplier" showLabel={false} defaultOrder={2}>
                                                     <div className="form-group" data-fieldname="preferred_supplier" data-original-label="Preferred Supplier">
                                                         <label>Preferred Supplier</label>
-                                                        <SearchableSelect options={suppliers} value={form.preferred_supplier || ""} onChange={(val) => handleChange("preferred_supplier", val)} placeholder="Select preferred supplier..." entityName="Supplier" onCreateNew={handleNavigateToCreateSupplier} canNavigate={true} onNavigateToDetail={() => { const found = suppliersData.find(s => s.supplier_name === form.preferred_supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); }} />
+                                                        <SearchableSelect options={suppliers} value={form.preferred_supplier || ""} onChange={(val) => handleChange("preferred_supplier", val)} placeholder="Select preferred supplier..." entityName="Supplier" onCreateNew={() => handleNavigateToCreateSupplier()} canNavigate={true} onNavigateToDetail={() => { const found = suppliersData.find(s => s.supplier_name === form.preferred_supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); }} />
                                                     </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="min_order_qty" section="purchasing" customization={itemCustom} label="Minimum Order Qty" showLabel={false} defaultOrder={3}>
@@ -4220,10 +4476,10 @@ export default function ItemDetail() {
                                                 <h3> {getDoctypeAlias('Supplier')} Details </h3>
                                             </div>
                                             <DataTable columns={[
-                                                { label: "Supplier", field: "supplier", type: "select", width: "25%", required: true, options: suppliers, entityName: "Supplier", onCreateNew: handleNavigateToCreateSupplier, canNavigate: true, onNavigateToDetail: (row) => { const found = suppliersData.find(s => s.supplier_name === row.supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); } },
+                                                { label: "Supplier", field: "supplier", type: "select", width: "25%", required: true, options: suppliers, entityName: "Supplier", onCreateNew: (index) => handleNavigateToCreateSupplier(index), canNavigate: true, onNavigateToDetail: (row) => { const found = suppliersData.find(s => s.supplier_name === row.supplier); if (found?.id) navigateAway(`/suppliers/${found.id}`); } },
                                                 { label: "Supplier Item Code", field: "supplier_item_code", width: "20%", placeholder: "Part #" },
                                                 { label: "Lead Time", field: "lead_time", type: "number", width: "15%", placeholder: "Days" },
-                                                { label: "Purchase UOM", field: "purchase_uom", type: "select", width: "20%", options: uoms, entityName: "UOM" },
+                                                { label: "Purchase UOM", field: "purchase_uom", type: "select", width: "20%", options: uoms, entityName: "UOM", onCreateNew: (index) => navigateAway('/uom/new', 'supplier_items_uom', index) },
                                                 { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any", inputAlign: "right" },
                                             ]} rows={form.supplier_items} onAdd={addSupplierItemRow} onDelete={removeSupplierItemRow} onRowChange={handleSupplierItemChange} emptyMessage="No supplier details added yet." />
                                         </div>
@@ -4258,7 +4514,7 @@ export default function ItemDetail() {
                                                 <CustomFormField fieldname="sales_uom_id" section="sales" customization={itemCustom} label="Sales UOM" showLabel={false} defaultOrder={1}>
                                                     <div className="form-group" data-fieldname="sales_uom_id" data-original-label="Sales UOM">
                                                         <label>Sales UOM</label>
-                                                        <SearchableSelect options={uoms} value={getUomName(form.sales_uom_id)} onChange={(val) => handleChange("sales_uom_id", getUomId(val))} placeholder="Select sales UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('sales_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.sales_uom_id) { saveModalState(); navigate(`/uom/${form.sales_uom_id}`); } }} />
+                                                        <SearchableSelect options={uoms} value={getUomName(form.sales_uom_id)} onChange={(val) => handleChange("sales_uom_id", getUomId(val))} placeholder="Select sales UOM..." entityName="UOM" onCreateNew={() => navigateAway('/uom/new', 'sales_uom')} canNavigate={true} onNavigateToDetail={() => { if (form.sales_uom_id) { saveModalState(); navigate(`/uom/${form.sales_uom_id}`); } }} />
                                                         <div className="helper-text">Default UOM for selling this item</div>
                                                     </div>
                                                 </CustomFormField>
@@ -4298,8 +4554,8 @@ export default function ItemDetail() {
                                                 <h3>Customer Items</h3>
                                             </div>
                                             <DataTable columns={[
-                                                { label: "Customer", field: "customer", type: "select", width: "30%", options: customerNames, entityName: "Customer", onCreateNew: () => setShowCreateCustomerModal(true), canNavigate: true, onNavigateToDetail: (row) => { const found = customerNamesData.find(c => c.customer_name === row.customer); if (found?.id) navigateAway(`/customers/${found.id}`); } },
-                                                { label: "Customer Group", field: "customer_group", type: "select", width: "25%", options: customerItemGroups, entityName: "Customer Group", onCreateNew: () => setShowCreateCustomerGroupModal(true), canNavigate: true, onNavigateToDetail: (row) => { const found = customerItemGroupsData.find(g => g.group_name === row.customer_group); if (found?.id) navigateAway(`/customer-groups/${found.id}`); } },
+                                                { label: "Customer", field: "customer", type: "select", width: "30%", options: customerNames, entityName: "Customer", onCreateNew: (index) => navigateAway('/customers/new', 'customer_items_customer', index), canNavigate: true, onNavigateToDetail: (row) => { const found = customerNamesData.find(c => c.customer_name === row.customer); if (found?.id) navigateAway(`/customers/${found.id}`); } },
+                                                { label: "Customer Group", field: "customer_group", type: "select", width: "25%", options: customerItemGroups, entityName: "Customer Group", onCreateNew: (index) => navigateAway('/customer-groups/new', 'customer_items_customer_group', index), canNavigate: true, onNavigateToDetail: (row) => { const found = customerItemGroupsData.find(g => g.group_name === row.customer_group); if (found?.id) navigateAway(`/customer-groups/${found.id}`); } },
                                                 { label: "Reference Code", field: "ref_code", width: "25%", required: true, placeholder: "Ref code" },
                                             ]} rows={form.customer_items} onAdd={addCustomerItemRow} onDelete={removeCustomerItemRow} onRowChange={handleCustomerItemChange} emptyMessage="No customer items added yet." />
                                         </div>
@@ -4359,7 +4615,7 @@ export default function ItemDetail() {
                                                 <h3>Price Lists</h3>
                                             </div>
                                             <DataTable columns={[
-                                                { label: "Price List", field: "price_list", type: "select", width: "25%", required: true, options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
+                                                { label: "Price List", field: "price_list", type: "select", width: "25%", required: true, options: priceLists, entityName: "Price List", onCreateNew: (index) => navigateAway('/price-lists/new', 'price_list_items', index) },
                                                 { label: "Currency", field: "currency", type: "select", width: "15%", options: masterCurrencies, entityName: "Currency" },
                                                 { label: "Rate", field: "rate", type: "number", width: "20%", placeholder: "0.00", step: "any", inputAlign: "right" },
                                                 { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
@@ -4379,7 +4635,7 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-tax" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="tax_category" section="tax" customization={itemCustom} label="Tax Category" showLabel={false} defaultOrder={1}>
-                                                    <SearchableSelect options={taxCategories} value={getTaxCategoryName(form.tax_category)} onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => { setPendingTaxCategoryField('tax_category'); openSubModal('new-tax-category'); }} canNavigate={true} onNavigateToDetail={() => { if (form.tax_category) { saveModalState(); navigate(`/tax-categories/${form.tax_category}`); } }} label="Tax Category" />
+                                                    <SearchableSelect options={taxCategories} value={getTaxCategoryName(form.tax_category)} onChange={(val) => handleChange("tax_category", getTaxCategoryId(val))} placeholder="Select tax category..." entityName="Tax Category" onCreateNew={() => navigateAway('/create-tax-category', 'tax_category')} canNavigate={true} onNavigateToDetail={() => { if (form.tax_category) { saveModalState(); navigate(`/tax-categories/${form.tax_category}`); } }} label="Tax Category" />
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="gst_rate" section="tax" customization={itemCustom} label="GST Rate (%)" showLabel={false} defaultOrder={2}><div className="form-group" data-fieldname="gst_rate" data-original-label="GST Rate (%)"><label>GST Rate (%)</label><input type="number" className="searchable-input" value={form.gst_rate === 0 ? "" : form.gst_rate} onChange={e => handleChange("gst_rate", e.target.value)} onBlur={() => handleNumberBlur("gst_rate")} placeholder="0" step="any" /></div></CustomFormField>
                                                 <CustomFormField fieldname="cgst" section="tax" customization={itemCustom} label="CGST (%)" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="cgst" data-original-label="CGST (%)"><label>CGST (%)</label><input type="number" className="searchable-input" value={form.cgst === 0 ? "" : form.cgst} onChange={e => handleChange("cgst", e.target.value)} onBlur={() => handleNumberBlur("cgst")} placeholder="0" step="any" /></div></CustomFormField>
@@ -4394,7 +4650,7 @@ export default function ItemDetail() {
                                                 <h3>Tax Mappings</h3>
                                             </div>
                                             <DataTable columns={[
-                                                { label: "Tax Category", field: "tax_category", type: "select", width: "18%", options: taxCategories, entityName: "Tax Category", onCreateNew: () => openSubModal('new-tax-category'), canNavigate: true, onNavigateToDetail: (row) => { if (row.tax_category) { saveModalState(); navigate(`/tax-categories/${row.tax_category}`); } } },
+                                                { label: "Tax Category", field: "tax_category", type: "select", width: "18%", options: taxCategories, entityName: "Tax Category", onCreateNew: (index) => navigateAway('/create-tax-category', 'tax_mappings', index), canNavigate: true, onNavigateToDetail: (row) => { if (row.tax_category) { saveModalState(); navigate(`/tax-categories/${row.tax_category}`); } } },
                                                 { label: "Valid From", field: "valid_from", type: "date", width: "15%", placeholder: "From" },
                                                 { label: "Valid To", field: "valid_to", type: "date", width: "15%", placeholder: "To" },
                                                 { label: "Min Net Rate", field: "min_net_rate", type: "number", width: "12%", placeholder: "0", step: "any", inputAlign: "right" },
@@ -4413,9 +4669,9 @@ export default function ItemDetail() {
                                             </div>
                                             <div className="two-col-grid">
                                                 <div id="slot-section-manufacturing" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                                <CustomFormField fieldname="default_bom" section="manufacturing" customization={itemCustom} label="Default BOM" showLabel={false} defaultOrder={1}><div className="form-group" data-fieldname="default_bom" data-original-label="Default BOM"><label>Default BOM</label><SearchableSelect options={boms} value={form.default_bom || ''} onChange={(val) => handleChange("default_bom", val)} placeholder="Select Bill of Materials" entityName="BOM" onDropdownOpen={refreshBOMs} onCreateNew={() => { saveModalState(); navigate('/bom/new', { state: { returnUrl: window.location.pathname + window.location.search, returnTo: window.location.pathname + window.location.search } }); }} canNavigate={true} onNavigateToDetail={() => { if (form.default_bom) { saveModalState(); navigate(`/bom/${encodeURIComponent(form.default_bom)}`); } }} /><div className="helper-text">Default Bill of Materials for manufacturing</div></div></CustomFormField>
+                                                <CustomFormField fieldname="default_bom" section="manufacturing" customization={itemCustom} label="Default BOM" showLabel={false} defaultOrder={1}><div className="form-group" data-fieldname="default_bom" data-original-label="Default BOM"><label>Default BOM</label><SearchableSelect options={boms} value={form.default_bom || ''} onChange={(val) => handleChange("default_bom", val)} placeholder="Select Bill of Materials" entityName="BOM" onDropdownOpen={refreshBOMs} onCreateNew={() => navigateAway('/bom/new', 'default_bom')} canNavigate={true} onNavigateToDetail={() => { if (form.default_bom) { saveModalState(); navigate(`/bom/${encodeURIComponent(form.default_bom)}`); } }} /><div className="helper-text">Default Bill of Materials for manufacturing</div></div></CustomFormField>
                                                 <CustomFormField fieldname="routing" section="manufacturing" customization={itemCustom} label="Routing" showLabel={false} defaultOrder={2}><div className="form-group" data-fieldname="routing" data-original-label="Routing"><label>Routing</label><input type="text" className="searchable-input" value={form.routing || ''} onChange={e => handleChange("routing", e.target.value)} placeholder="Production Routing" /><div className="helper-text">Production routing/process flow</div></div></CustomFormField>
-                                                <CustomFormField fieldname="production_uom_id" section="manufacturing" customization={itemCustom} label="Production UOM" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="production_uom_id" data-original-label="Production UOM"><label>Production UOM</label><SearchableSelect options={uoms} value={getUomName(form.production_uom_id)} onChange={(val) => handleChange("production_uom_id", getUomId(val))} placeholder="Select production UOM..." entityName="UOM" onCreateNew={() => { setPendingUomField('production_uom'); openSubModal('new-uom'); }} canNavigate={true} onNavigateToDetail={() => { if (form.production_uom_id) { saveModalState(); navigate(`/uom/${form.production_uom_id}`); } }} /><div className="helper-text">UOM used in manufacturing processes</div></div></CustomFormField>
+                                                <CustomFormField fieldname="production_uom_id" section="manufacturing" customization={itemCustom} label="Production UOM" showLabel={false} defaultOrder={3}><div className="form-group" data-fieldname="production_uom_id" data-original-label="Production UOM"><label>Production UOM</label><SearchableSelect options={uoms} value={getUomName(form.production_uom_id)} onChange={(val) => handleChange("production_uom_id", getUomId(val))} placeholder="Select production UOM..." entityName="UOM" onCreateNew={() => navigateAway('/uom/new', 'production_uom')} canNavigate={true} onNavigateToDetail={() => { if (form.production_uom_id) { saveModalState(); navigate(`/uom/${form.production_uom_id}`); } }} /><div className="helper-text">UOM used in manufacturing processes</div></div></CustomFormField>
                                                 <CustomFormField fieldname="scrap_percentage" section="manufacturing" customization={itemCustom} label="Scrap Percentage (%)" showLabel={false} defaultOrder={4}><div className="form-group" data-fieldname="scrap_percentage" data-original-label="Scrap Percentage (%)"><label>Scrap Percentage (%)</label><input type="number" className="searchable-input" value={form.scrap_percentage === 0 ? "" : form.scrap_percentage} onChange={e => handleChange("scrap_percentage", e.target.value)} onBlur={() => handleNumberBlur("scrap_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected scrap/waste during manufacturing</div></div></CustomFormField>
                                                 <CustomFormField fieldname="yield_percentage" section="manufacturing" customization={itemCustom} label="Yield Percentage (%)" showLabel={false} defaultOrder={5}><div className="form-group" data-fieldname="yield_percentage" data-original-label="Yield Percentage (%)"><label>Yield Percentage (%)</label><input type="number" className="searchable-input" value={form.yield_percentage === 0 ? "" : form.yield_percentage} onChange={e => handleChange("yield_percentage", e.target.value)} onBlur={() => handleNumberBlur("yield_percentage")} placeholder="0" step="any" /><div className="helper-text">Expected yield from manufacturing process</div></div></CustomFormField>
                                                 <div className="form-group" style={{ gridColumn: 'span 2', ...(itemCustom?.hasSavedLayout ? { order: 99 } : {}) }}>
@@ -4469,16 +4725,16 @@ export default function ItemDetail() {
                                             <div className="two-col-grid">
                                                 <div id="slot-section-accounting" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                                                 <CustomFormField fieldname="income_account" section="accounting" customization={itemCustom} label="Income Account" showLabel={false} defaultOrder={1}>
-                                                    <SearchableSelect options={accounts} value={form.income_account || ""} onChange={(val) => handleChange("income_account", val)} placeholder="Select income account..." entityName="Account" onCreateNew={() => { setPendingAccountField('income_account'); openSubModal('new-account'); }} label="Income Account" />
+                                                    <SearchableSelect options={accounts} value={getAccountName(form.income_account, form.income_account_name)} onChange={(val) => { handleChange("income_account", val); handleChange("income_account_name", val); }} placeholder="Select income account..." entityName="Account" onCreateNew={() => navigateAway('/accounts/new', 'income_account')} label="Income Account" />
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="expense_account" section="accounting" customization={itemCustom} label="Expense Account" showLabel={false} defaultOrder={2}>
-                                                    <SearchableSelect options={accounts} value={form.expense_account || ""} onChange={(val) => handleChange("expense_account", val)} placeholder="Select expense account..." entityName="Account" onCreateNew={() => { setPendingAccountField('expense_account'); openSubModal('new-account'); }} label="Expense Account" />
+                                                    <SearchableSelect options={accounts} value={getAccountName(form.expense_account, form.expense_account_name)} onChange={(val) => { handleChange("expense_account", val); handleChange("expense_account_name", val); }} placeholder="Select expense account..." entityName="Account" onCreateNew={() => navigateAway('/accounts/new', 'expense_account')} label="Expense Account" />
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="inventory_account" section="accounting" customization={itemCustom} label="Inventory Account" showLabel={false} defaultOrder={3}>
-                                                    <SearchableSelect options={accounts} value={form.inventory_account || ""} onChange={(val) => handleChange("inventory_account", val)} placeholder="Select inventory account..." entityName="Account" onCreateNew={() => { setPendingAccountField('inventory_account'); openSubModal('new-account'); }} label="Inventory Account" />
+                                                    <SearchableSelect options={accounts} value={getAccountName(form.inventory_account, form.inventory_account_name)} onChange={(val) => { handleChange("inventory_account", val); handleChange("inventory_account_name", val); }} placeholder="Select inventory account..." entityName="Account" onCreateNew={() => navigateAway('/accounts/new', 'inventory_account')} label="Inventory Account" />
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="cost_center" section="accounting" customization={itemCustom} label="Cost Center" showLabel={false} defaultOrder={4}>
-                                                    <SearchableSelect options={costCenters} value={form.cost_center || ''} onChange={(val) => handleChange("cost_center", val)} placeholder="Select cost center..." entityName="Cost Center" onCreateNew={() => { saveModalState(); navigate('/cost-centers/new'); }} label="Cost Center" />
+                                                    <SearchableSelect options={costCenters} value={form.cost_center || ''} onChange={(val) => handleChange("cost_center", val)} placeholder="Select cost center..." entityName="Cost Center" onCreateNew={() => navigateAway('/cost-centers/new', 'cost_center')} label="Cost Center" />
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="standard_cost" section="accounting" customization={itemCustom} label="Standard Cost" showLabel={false} defaultOrder={5}>
                                                     <div className="form-group" data-fieldname="standard_cost" data-original-label="Standard Cost"><label>Standard Cost</label><input type="number" className="searchable-input" value={form.standard_cost === 0 ? "" : form.standard_cost} onChange={e => handleChange("standard_cost", e.target.value)} onBlur={() => handleNumberBlur("standard_cost")} placeholder="0.00" step="any" /><div className="helper-text">Standard cost for inventory valuation</div></div>
@@ -4492,11 +4748,11 @@ export default function ItemDetail() {
                                                 <h3>Company Defaults</h3>
                                             </div>
                                             <DataTable columns={[
-                                                { label: "Company", field: "company", type: "select", width: "18%", required: true, options: companies, entityName: "Company", onCreateNew: () => openSubModal('new-company'), canNavigate: true, onNavigateToDetail: (row) => { if (row.company) { const found = companiesData.find(c => c.company_name === row.company); if (found?.id) navigateAway(`/companies/${found.id}`); } } },
-                                                { label: "Default Warehouse", field: "default_warehouse", type: "select", width: "18%", options: warehouses, entityName: "Warehouse", onCreateNew: () => { setPendingWarehouseField('company_default'); openSubModal('new-warehouse'); }, canNavigate: true, onNavigateToDetail: (row) => { if (row.default_warehouse) { saveModalState(); navigate(`/warehouses/${row.default_warehouse}`); } } },
-                                                { label: "Default Price List", field: "default_price_list", type: "select", width: "18%", options: priceLists, entityName: "Price List", onCreateNew: () => setShowPriceListModal(true) },
-                                                { label: "Income Account", field: "income_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
-                                                { label: "Expense Account", field: "expense_account", type: "select", width: "18%", options: accounts, entityName: "Account", onCreateNew: () => openSubModal('new-account') },
+                                                { label: "Company", field: "company", type: "select", width: "18%", required: true, options: companies, entityName: "Company", onCreateNew: (index) => navigateAway('/companies/new', 'company_defaults_company', index), canNavigate: true, onNavigateToDetail: (row) => { if (row.company) { const found = companiesData.find(c => c.company_name === row.company); if (found?.id) navigateAway(`/companies/${found.id}`); } } },
+                                                { label: "Default Warehouse", field: "default_warehouse", type: "select", width: "18%", options: warehouses, entityName: "Warehouse", onCreateNew: (index) => navigateAway('/warehouses/new', 'company_defaults_warehouse', index), canNavigate: true, onNavigateToDetail: (row) => { if (row.default_warehouse) { saveModalState(); navigate(`/warehouses/${row.default_warehouse}`); } } },
+                                                { label: "Default Price List", field: "default_price_list", type: "select", width: "18%", options: priceLists, entityName: "Price List", onCreateNew: (index) => navigateAway('/price-lists/new', 'company_defaults_price_list', index) },
+                                                { label: "Income Account", field: "income_account", type: "select", width: "18%", options: accounts, entityName: "Account", getDisplayName: getAccountName, onCreateNew: (index) => navigateAway('/accounts/new', 'company_defaults_income_account', index) },
+                                                { label: "Expense Account", field: "expense_account", type: "select", width: "18%", options: accounts, entityName: "Account", getDisplayName: getAccountName, onCreateNew: (index) => navigateAway('/accounts/new', 'company_defaults_expense_account', index) },
                                             ]} rows={form.company_defaults} onAdd={addCompanyDefaultRow} onDelete={removeCompanyDefaultRow} onRowChange={handleCompanyDefaultChange} emptyMessage="No company defaults added yet." />
                                         </div>
                                         {renderCustomFieldsForSection("accounting")}
@@ -4823,7 +5079,23 @@ export default function ItemDetail() {
                 {activeSubModal === 'new-tax-category' && (
                     <div className="sub-modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeSubModal(); }}>
                         <div data-no-close="true" onClick={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
-                            <TaxCategoryModal isOpen={true} onClose={closeSubModal} onSuccess={async (newTaxCategory) => { await refreshTaxCategories(); if (newTaxCategory?.name && pendingTaxCategoryField === 'tax_category') { handleChange("tax_category", newTaxCategory.id); setPendingTaxCategoryField(null); } closeSubModal(); }} />
+                            <TaxCategoryModal
+                                isOpen={true}
+                                onClose={closeSubModal}
+                                onSubmit={async (newTaxCategory) => {
+                                    await refreshTaxCategories();
+                                    const title = newTaxCategory?.title || newTaxCategory?.name;
+                                    if (title) {
+                                        if (pendingTaxCategoryField === 'tax_category') {
+                                            handleChange("tax_category", newTaxCategory.id || title);
+                                        } else if (pendingTaxCategoryField?.field === 'tax_mappings' && pendingTaxCategoryField.index !== undefined) {
+                                            handleTaxMappingChange(pendingTaxCategoryField.index, "tax_category", title);
+                                        }
+                                    }
+                                    setPendingTaxCategoryField(null);
+                                    closeSubModal();
+                                }}
+                            />
                         </div>
                     </div>
                 )}
@@ -5093,6 +5365,5 @@ export default function ItemDetail() {
         </>
     );
 }
-
 
 

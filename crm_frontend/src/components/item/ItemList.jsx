@@ -2,12 +2,13 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import {
-    Plus, Search, Trash2, RefreshCw, CheckCircle2, XCircle,
-    Package, Building2, Edit3, Eye, Trash, CheckSquare, LayoutList, LayoutGrid,
-    MessageCircle, Heart
+  Plus, Search, Trash2, RefreshCw, CheckCircle2, XCircle,
+  Package, Building2, Edit3, Eye, Trash, CheckSquare, LayoutList, LayoutGrid,
+  MessageCircle, Heart, MoreVertical
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ItemModal from "./ItemModal";
+import CustomizeFormModal from "../CustomizeFormModal";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../common/PageSizeSelector";
@@ -1390,635 +1391,702 @@ const css = `
 `;
 
 export default function ItemList({ currentModule, onModuleChange }) {
-    const navigate = useNavigate();
-    const location = useLocation();
-    const [searchParams] = useSearchParams();
-    const [items, setItems] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [itemCodeFilter, setItemCodeFilter] = useState("");
-    const [itemNameFilter, setItemNameFilter] = useState("");
-    const [viewMode, setViewMode] = useState('table');
-    const [showCreateModal, setShowCreateModal] = useState(() => {
-        return sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [itemCodeFilter, setItemCodeFilter] = useState("");
+  const [itemNameFilter, setItemNameFilter] = useState("");
+  const [viewMode, setViewMode] = useState('table');
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(() => {
+    return sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true';
+  });
+
+  useEffect(() => {
+    if (sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true') {
+      setShowCreateModal(true);
+    }
+  }, [location]);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState(null);
+  const [selectedItems, setSelectedItems] = useState([]);
+  const [showBulkActions, setShowBulkActions] = useState(false);
+  const [itemGroups, setItemGroups] = useState([]);
+  const [groupFilter, setGroupFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useGlobalPageSize();
+  const [totalItems, setTotalItems] = useState(0);
+
+  // Sorting
+  const [sortBy, setSortBy] = useState('date');
+  const [sortDir, setSortDir] = useState('desc');
+
+  // Has Variants filter — when checked, only items with has_variants are shown
+  const [hasVariantsFilter, setHasVariantsFilter] = useState(false);
+
+  const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+
+  useEffect(() => {
+    fetchItems();
+    fetchItemGroups();
+  }, []);
+
+  const fetchItemGroups = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) setItemGroups(await res.json());
+    } catch (err) { console.error(err); }
+  };
+
+  const fetchItems = async (page = 1, pSize = 50) => {
+    setLoading(true);
+    try {
+      const skip = (page - 1) * pSize;
+      let url = `${API_BASE_URL}/items/?limit=${pSize}&skip=${skip}&paginate=true`;
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (response.ok) {
+        const data = await response.json();
+        const itemsArray = Array.isArray(data) ? data : data.items || [];
+        setItems(itemsArray);
+        if (!Array.isArray(data) && data.total) {
+          setTotalItems(data.total);
+        }
+      }
+    } catch (err) { console.error(err); }
+    finally { setLoading(false); }
+  };
+
+  const handleDelete = async (itemCode, e) => {
+    if (e) e.stopPropagation();
+    if (!window.confirm(`Delete "${itemCode}"?`)) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/items/${itemCode}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) {
+        const errData = await response.json();
+        alert(errData.detail || `Failed to delete item "${itemCode}".`);
+        return;
+      }
+      fetchItems(currentPage, pageSize);
+    } catch (err) {
+      console.error(err);
+      alert(`An error occurred while deleting the item "${itemCode}".`);
+    }
+  };
+
+  // Filter items based on active criteria: Item Code, Item Name, Item Group, Status/Type, Has Variants
+  const filteredItems = items.filter(item => {
+    const matchesItemCode = !itemCodeFilter ||
+      item.item_code?.toLowerCase().includes(itemCodeFilter.toLowerCase());
+    const matchesItemName = !itemNameFilter ||
+      item.item_name?.toLowerCase().includes(itemNameFilter.toLowerCase());
+    const matchesGroup = !groupFilter || item.item_group_id === groupFilter;
+    const matchesType = typeFilter === 'all' ||
+      (typeFilter === 'stock' && item.is_stock_item) ||
+      (typeFilter === 'service' && !item.is_stock_item) ||
+      (typeFilter === 'active' && !item.disabled) ||
+      (typeFilter === 'disabled' && item.disabled);
+    const matchesVariantFilter = !hasVariantsFilter || item.has_variants;
+    const variantOfParam = searchParams.get('variant_of');
+    const matchesVariantOfParam = !variantOfParam || item.variant_of === variantOfParam;
+    return matchesItemCode && matchesItemName && matchesGroup && matchesType && matchesVariantFilter && matchesVariantOfParam;
+  });
+
+  // Default sort items by created_at or item_name
+  const sortedItems = useMemo(() => {
+    return [...filteredItems].sort((a, b) => {
+      if (a.created_at && b.created_at) {
+        return new Date(b.created_at) - new Date(a.created_at);
+      }
+      return (a.item_name || '').localeCompare(b.item_name || '');
     });
+  }, [filteredItems]);
 
-    useEffect(() => {
-        if (sessionStorage.getItem('navigatingFromItemModal') === 'true' || sessionStorage.getItem('itemModalOpen') === 'true') {
-            setShowCreateModal(true);
-        }
-    }, [location]);
-
-    const [isEditing, setIsEditing] = useState(false);
-    const [editData, setEditData] = useState(null);
-    const [selectedItems, setSelectedItems] = useState([]);
-    const [showBulkActions, setShowBulkActions] = useState(false);
-    const [itemGroups, setItemGroups] = useState([]);
-    const [groupFilter, setGroupFilter] = useState("");
-    const [typeFilter, setTypeFilter] = useState("all");
-    const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useGlobalPageSize();
-    const [totalItems, setTotalItems] = useState(0);
-
-    // Sorting
-    const [sortBy, setSortBy] = useState('date');
-    const [sortDir, setSortDir] = useState('desc');
-
-    // Has Variants filter — when checked, only items with has_variants are shown
-    const [hasVariantsFilter, setHasVariantsFilter] = useState(false);
-
-    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-
-    useEffect(() => {
-        fetchItems();
-        fetchItemGroups();
-    }, []);
-
-    const fetchItemGroups = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) setItemGroups(await res.json());
-        } catch (err) { console.error(err); }
+  // Kanban columns grouping
+  const kanbanColumns = useMemo(() => {
+    const columns = {
+      "Active": [],
+      "Disabled": [],
+      "Template": []
     };
-
-    const fetchItems = async (page = 1, pSize = 50) => {
-        setLoading(true);
-        try {
-            const skip = (page - 1) * pSize;
-            let url = `${API_BASE_URL}/items/?limit=${pSize}&skip=${skip}&paginate=true`;
-            const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-            if (response.ok) {
-                const data = await response.json();
-                const itemsArray = Array.isArray(data) ? data : data.items || [];
-                setItems(itemsArray);
-                if (!Array.isArray(data) && data.total) {
-                    setTotalItems(data.total);
-                }
-            }
-        } catch (err) { console.error(err); }
-        finally { setLoading(false); }
-    };
-
-    const handleDelete = async (itemCode, e) => {
-        if (e) e.stopPropagation();
-        if (!window.confirm(`Delete "${itemCode}"?`)) return;
-        try {
-            const response = await fetch(`${API_BASE_URL}/items/${itemCode}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-            if (!response.ok) {
-                const errData = await response.json();
-                alert(errData.detail || `Failed to delete item "${itemCode}".`);
-                return;
-            }
-            fetchItems(currentPage, pageSize);
-        } catch (err) {
-            console.error(err);
-            alert(`An error occurred while deleting the item "${itemCode}".`);
-        }
-    };
-
-    // Filter items based on active criteria: Item Code, Item Name, Item Group, Status/Type, Has Variants
-    const filteredItems = items.filter(item => {
-        const matchesItemCode = !itemCodeFilter ||
-            item.item_code?.toLowerCase().includes(itemCodeFilter.toLowerCase());
-        const matchesItemName = !itemNameFilter ||
-            item.item_name?.toLowerCase().includes(itemNameFilter.toLowerCase());
-        const matchesGroup = !groupFilter || item.item_group_id === groupFilter;
-        const matchesType = typeFilter === 'all' ||
-            (typeFilter === 'stock' && item.is_stock_item) ||
-            (typeFilter === 'service' && !item.is_stock_item) ||
-            (typeFilter === 'active' && !item.disabled) ||
-            (typeFilter === 'disabled' && item.disabled);
-        const matchesVariantFilter = !hasVariantsFilter || item.has_variants;
-        const variantOfParam = searchParams.get('variant_of');
-        const matchesVariantOfParam = !variantOfParam || item.variant_of === variantOfParam;
-        return matchesItemCode && matchesItemName && matchesGroup && matchesType && matchesVariantFilter && matchesVariantOfParam;
+    sortedItems.forEach(item => {
+      if (item.has_variants) {
+        columns["Template"].push(item);
+      } else if (item.disabled) {
+        columns["Disabled"].push(item);
+      } else {
+        columns["Active"].push(item);
+      }
     });
+    return columns;
+  }, [sortedItems]);
 
-    // Default sort items by created_at or item_name
-    const sortedItems = useMemo(() => {
-        return [...filteredItems].sort((a, b) => {
-            if (a.created_at && b.created_at) {
-                return new Date(b.created_at) - new Date(a.created_at);
-            }
-            return (a.item_name || '').localeCompare(b.item_name || '');
-        });
-    }, [filteredItems]);
+  const handleSort = (type) => {
+    if (sortBy === type) {
+      setSortDir(prev => prev === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(type);
+      setSortDir(type === 'date' ? 'desc' : 'asc');
+    }
+  };
 
-    // Kanban columns grouping
-    const kanbanColumns = useMemo(() => {
-        const columns = {
-            "Active": [],
-            "Disabled": [],
-            "Template": []
-        };
-        sortedItems.forEach(item => {
-            if (item.has_variants) {
-                columns["Template"].push(item);
-            } else if (item.disabled) {
-                columns["Disabled"].push(item);
-            } else {
-                columns["Active"].push(item);
-            }
-        });
-        return columns;
-    }, [sortedItems]);
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedItems(sortedItems.map(i => i.item_code));
+      setShowBulkActions(true);
+    } else {
+      setSelectedItems([]);
+      setShowBulkActions(false);
+    }
+  };
 
-    const handleSort = (type) => {
-        if (sortBy === type) {
-            setSortDir(prev => prev === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortBy(type);
-            setSortDir(type === 'date' ? 'desc' : 'asc');
+  const handleSelectItem = (itemCode, e) => {
+    e.stopPropagation();
+    setSelectedItems(prev => {
+      const newSelection = prev.includes(itemCode) ? prev.filter(id => id !== itemCode) : [...prev, itemCode];
+      setShowBulkActions(newSelection.length > 0);
+      return newSelection;
+    });
+  };
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Delete ${selectedItems.length} item(s)?`)) return;
+    const failedItems = [];
+    for (const code of selectedItems) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/items/${code}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok) {
+          const errData = await response.json();
+          failedItems.push({ code, reason: errData.detail || "Failed to delete" });
         }
-    };
+      } catch (err) {
+        failedItems.push({ code, reason: "Network error" });
+      }
+    }
+    fetchItems(currentPage, pageSize);
+    setSelectedItems([]);
+    setShowBulkActions(false);
 
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            setSelectedItems(sortedItems.map(i => i.item_code));
-            setShowBulkActions(true);
-        } else {
-            setSelectedItems([]);
-            setShowBulkActions(false);
-        }
-    };
+    if (failedItems.length > 0) {
+      const reasons = failedItems.map(item => `• ${item.code}: ${item.reason}`).join("\n");
+      alert(`Some items could not be deleted:\n${reasons}`);
+    }
+  };
 
-    const handleSelectItem = (itemCode, e) => {
-        e.stopPropagation();
-        setSelectedItems(prev => {
-            const newSelection = prev.includes(itemCode) ? prev.filter(id => id !== itemCode) : [...prev, itemCode];
-            setShowBulkActions(newSelection.length > 0);
-            return newSelection;
-        });
-    };
+  const getGroupName = (groupId) => {
+    const group = itemGroups.find(g => g.id === groupId);
+    return group?.name || groupId || '—';
+  };
 
-    const handleBulkDelete = async () => {
-        if (!window.confirm(`Delete ${selectedItems.length} item(s)?`)) return;
-        const failedItems = [];
-        for (const code of selectedItems) {
-            try {
-                const response = await fetch(`${API_BASE_URL}/items/${code}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-                if (!response.ok) {
-                    const errData = await response.json();
-                    failedItems.push({ code, reason: errData.detail || "Failed to delete" });
-                }
-            } catch (err) {
-                failedItems.push({ code, reason: "Network error" });
-            }
-        }
-        fetchItems(currentPage, pageSize);
-        setSelectedItems([]);
-        setShowBulkActions(false);
+  return (
+    <div className="app-container">
+      <style>{css}</style>
+      <div className="main-content">
+        {/* Header Action Bar */}
+        <div className="page-action-bar">
+          <div className="header-titles">
+            <h1 className="page-title">{pluralize(getDoctypeAlias('Item'))}</h1>
+            <span className="page-subtitle">Manage inventory items, product catalogs, service units and variant templates</span>
+          </div>
 
-        if (failedItems.length > 0) {
-            const reasons = failedItems.map(item => `• ${item.code}: ${item.reason}`).join("\n");
-            alert(`Some items could not be deleted:\n${reasons}`);
-        }
-    };
+          <div className="action-group">
+            <button className="icon-btn" onClick={() => fetchItems(currentPage, pageSize)} title="Refresh">
+              <RefreshCw size={14} />
+            </button>
 
-    const getGroupName = (groupId) => {
-        const group = itemGroups.find(g => g.id === groupId);
-        return group?.name || groupId || '—';
-    };
+            <select
+              className="view-dropdown"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+            >
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
 
-    return (
-        <div className="app-container">
-            <style>{css}</style>
-            <div className="main-content">
-                {/* Header Action Bar */}
-                <div className="page-action-bar">
-                    <div className="header-titles">
-                        <h1 className="page-title">{pluralize(getDoctypeAlias('Item'))}</h1>
-                        <span className="page-subtitle">Manage inventory items, product catalogs, service units and variant templates</span>
-                    </div>
-
-                    <div className="action-group">
-                        <button className="icon-btn" onClick={() => fetchItems(currentPage, pageSize)} title="Refresh">
-                            <RefreshCw size={14} />
-                        </button>
-
-                        <select
-                            className="view-dropdown"
-                            value={viewMode}
-                            onChange={(e) => setViewMode(e.target.value)}
-                        >
-                            <option value="table">List View</option>
-                            <option value="card">Card View</option>
-                            <option value="kanban">Kanban View</option>
-                            <option value="report">Report View</option>
-                        </select>
-
-                        {selectedItems.length > 0 && (
-                            <PermissionGuard doctype="Item" action="delete">
-                                <button className="bulk-delete-btn" onClick={handleBulkDelete}>
-                                    <Trash2 size={13} /> Delete ({selectedItems.length})
-                                </button>
-                            </PermissionGuard>
-                        )}
-
-                        <PermissionGuard doctype="Item" action="create">
-                            <button className="primary-btn-3d" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Plus size={13} strokeWidth={3} />
-                                            Add Item
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        </PermissionGuard>
-                    </div>
-                </div>
-
-                {/* Filter Bar: Item Code, Item Name, Item Group, Has Variants on Left; All Status on Right */}
-                <div className="filter-bar">
-                    <div className="filter-group-left">
-                        <input
-                            type="text"
-                            className="filter-input id"
-                            placeholder="Item Code"
-                            value={itemCodeFilter}
-                            onChange={(e) => setItemCodeFilter(e.target.value)}
-                        />
-
-                        <input
-                            type="text"
-                            className="filter-input name"
-                            placeholder="Item Name"
-                            value={itemNameFilter}
-                            onChange={(e) => setItemNameFilter(e.target.value)}
-                        />
-
-                        <select
-                            className="filter-dropdown-select"
-                            value={groupFilter}
-                            onChange={(e) => setGroupFilter(e.target.value)}
-                        >
-                            <option value="">Item Group</option>
-                            {itemGroups.map(g => (
-                                <option key={g.id} value={g.id}>{g.name}</option>
-                            ))}
-                        </select>
-
-                        <label className={`has-variants-checkbox-wrapper ${hasVariantsFilter ? 'checked' : ''}`}>
-                            <input
-                                type="checkbox"
-                                className="row-checkbox"
-                                checked={hasVariantsFilter}
-                                onChange={(e) => setHasVariantsFilter(e.target.checked)}
-                            />
-                            <span>Has Variants</span>
-                        </label>
-                    </div>
-
-                    <div className="filter-group-right">
-                        <select
-                            className="filter-dropdown-select"
-                            value={typeFilter}
-                            onChange={(e) => setTypeFilter(e.target.value)}
-                        >
-                            <option value="all">All Status</option>
-                            <option value="active">Active</option>
-                            <option value="disabled">Disabled</option>
-                            <option value="stock">Stock Items</option>
-                            <option value="service">Service Items</option>
-                        </select>
-                    </div>
-                </div>
-
-
-                {/* Main View Area */}
-                {loading ? (
-                    <div className="table-wrapper">
-                        <div className="table-card">
-                            <div className="loading-container">
-                                <div className="spinner" />
-                            </div>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        {/* 1. TABLE VIEW */}
-                        {viewMode === 'table' && (
-                            <div className="table-wrapper">
-                                <div className="table-card">
-                                    <div className="table-scroll-container">
-                                        <table className="data-table">
-                                            <thead>
-                                                <tr>
-                                                    <th className="col-checkbox">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="row-checkbox"
-                                                            onChange={handleSelectAll}
-                                                            checked={sortedItems.length > 0 && selectedItems.length === sortedItems.length}
-                                                        />
-                                                    </th>
-                                                    <th>ID</th>
-                                                    <th>Item Name</th>
-                                                    <th>Item Group</th>
-                                                    <th>Stock UOM</th>
-                                                    <th>Status</th>
-                                                    <th className="col-actions">Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {sortedItems.map(item => (
-                                                    <tr
-                                                        key={item.item_code}
-                                                        className={selectedItems.includes(item.item_code) ? 'selected-row' : ''}
-                                                        onClick={() => navigate(`/items/${item.item_code}`)}
-                                                    >
-                                                        <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
-                                                            <input
-                                                                type="checkbox"
-                                                                className="row-checkbox"
-                                                                checked={selectedItems.includes(item.item_code)}
-                                                                onChange={(e) => handleSelectItem(item.item_code, e)}
-                                                            />
-                                                        </td>
-                                                        <td>{item.item_code}</td>
-                                                        <td>
-                                                            <span className="item-name-cell">{item.item_name}</span>
-                                                        </td>
-                                                        <td>{getGroupName(item.item_group_id)}</td>
-                                                        <td>{item.stock_uom_name || item.stock_uom_id || '—'}</td>
-                                                        <td>
-                                                            {item.has_variants ? (
-                                                                <span className="status-badge status-template">Template</span>
-                                                            ) : (
-                                                                <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>
-                                                                    {!item.disabled ? 'Active' : 'Disabled'}
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                        <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-                                                            <PermissionGuard doctype="Item" action="delete">
-                                                                <button
-                                                                    className="action-btn action-btn-delete"
-                                                                    title="Delete Item"
-                                                                    onClick={(e) => handleDelete(item.item_code, e)}
-                                                                >
-                                                                    <Trash2 size={14} />
-                                                                </button>
-                                                            </PermissionGuard>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                        {sortedItems.length === 0 && (
-                                            <div className="empty-state">
-                                                <Package className="empty-icon" />
-                                                <div className="empty-title">No items found</div>
-                                                <div className="empty-subtitle">Try adjusting your filters or search keywords</div>
-                                            </div>
-                                        )}
-                                    </div>
-                                    {totalItems > 0 && (
-                                        <div className="pagination">
-                                            <PageSizeSelector
-                                                value={pageSize}
-                                                onChange={(next) => {
-                                                    setPageSize(next);
-                                                    setCurrentPage(1);
-                                                    fetchItems(1, next);
-                                                }}
-                                            />
-                                            <span>
-                                                Showing {Math.min((currentPage - 1) * pageSize + 1, totalItems)} - {Math.min(currentPage * pageSize, totalItems)} of {totalItems} items
-                                            </span>
-                                            {totalItems > pageSize && (
-                                            <div style={{ display: 'flex', gap: '6px' }}>
-                                                <button
-                                                    className="page-btn"
-                                                    disabled={currentPage === 1}
-                                                    onClick={() => { setCurrentPage(prev => prev - 1); fetchItems(currentPage - 1, pageSize); }}
-                                                >
-                                                    Previous
-                                                </button>
-                                                <button
-                                                    className="page-btn"
-                                                    disabled={currentPage * pageSize >= totalItems}
-                                                    onClick={() => { setCurrentPage(prev => prev + 1); fetchItems(currentPage + 1, pageSize); }}
-                                                >
-                                                    Next
-                                                </button>
-                                            </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* 2. CARD VIEW */}
-                        {viewMode === 'card' && (
-                            <div className="card-grid">
-                                {sortedItems.map(item => (
-                                    <div
-                                        key={item.item_code}
-                                        className="item-card"
-                                        onClick={() => navigate(`/items/${item.item_code}`)}
-                                    >
-                                        <div className="card-header">
-                                            <div className="card-icon">
-                                                <Package size={22} />
-                                            </div>
-                                            <div className="card-title">
-                                                <h3>{item.item_name}</h3>
-                                                <p className="card-item-code">{item.item_code}</p>
-                                            </div>
-                                        </div>
-                                        <div className="card-details">
-                                            <div className="card-detail">
-                                                <div className="card-detail-label">Group</div>
-                                                <div className="card-detail-value">{getGroupName(item.item_group_id)}</div>
-                                            </div>
-                                            <div className="card-detail">
-                                                <div className="card-detail-label">Stock UOM</div>
-                                                <div className="card-detail-value">{item.stock_uom_name || item.stock_uom_id || '—'}</div>
-                                            </div>
-                                            <div className="card-detail">
-                                                <div className="card-detail-label">Type</div>
-                                                <div className="card-detail-value">{item.is_stock_item ? 'Stock Item' : 'Service'}</div>
-                                            </div>
-                                            <div className="card-detail">
-                                                <div className="card-detail-label">Status</div>
-                                                <div className="card-detail-value">
-                                                    {item.has_variants ? (
-                                                        <span className="status-badge status-template">Template</span>
-                                                    ) : (
-                                                        <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>
-                                                            {!item.disabled ? 'Active' : 'Disabled'}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="card-footer" onClick={(e) => e.stopPropagation()}>
-                                            <PermissionGuard doctype="Item" action="delete">
-                                                <button
-                                                    className="action-btn action-btn-delete"
-                                                    title="Delete Item"
-                                                    onClick={(e) => handleDelete(item.item_code, e)}
-                                                >
-                                                    <Trash2 size={14} />
-                                                </button>
-                                            </PermissionGuard>
-                                        </div>
-                                    </div>
-                                ))}
-                                {sortedItems.length === 0 && (
-                                    <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
-                                        <Package className="empty-icon" />
-                                        <div className="empty-title">No items found</div>
-                                        <div className="empty-subtitle">Try adjusting your filters or search keywords</div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* 3. KANBAN VIEW */}
-                        {viewMode === 'kanban' && (
-                            sortedItems.length === 0 ? (
-                                <div className="empty-state">
-                                    <Package className="empty-icon" />
-                                    <div className="empty-title">No items found</div>
-                                    <div className="empty-subtitle">Try adjusting your filters</div>
-                                </div>
-                            ) : (
-                                <div className="kanban-board">
-                                    {Object.entries(kanbanColumns).map(([statusName, statusItems]) => (
-                                        <div key={statusName} className="kanban-column">
-                                            <div className="column-header">
-                                                <span>{statusName}</span>
-                                                <span className="column-count">{statusItems.length}</span>
-                                            </div>
-                                            <div className="column-cards">
-                                                {statusItems.length === 0 ? (
-                                                    <div style={{ padding: "24px 12px", textAlign: "center", color: "#64748b", fontSize: "12px" }}>
-                                                        No {statusName.toLowerCase()} items
-                                                    </div>
-                                                ) : (
-                                                    statusItems.map(item => (
-                                                        <div
-                                                            key={item.item_code}
-                                                            className="kanban-card"
-                                                            onClick={() => navigate(`/items/${item.item_code}`)}
-                                                        >
-                                                            <div className="kanban-card-header">
-                                                                <div className="kanban-card-content">
-                                                                    <div style={{ fontSize: "12px", fontWeight: "700", color: "#38bdf8", marginBottom: "4px" }}>
-                                                                        {item.item_code}
-                                                                    </div>
-                                                                    <div className="kanban-card-title">{item.item_name}</div>
-                                                                    <div className="kanban-card-subtitle">{getGroupName(item.item_group_id)}</div>
-                                                                    <div className="kanban-card-value">
-                                                                        {item.stock_uom_name || item.stock_uom_id || "—"} • {item.is_stock_item ? "Stock Item" : "Service"}
-                                                                    </div>
-                                                                </div>
-                                                                <PermissionGuard doctype="Item" action="delete">
-                                                                    <button
-                                                                        className="delete-btn-small"
-                                                                        title="Delete Item"
-                                                                        onClick={(e) => { e.stopPropagation(); handleDelete(item.item_code, e); }}
-                                                                    >
-                                                                        <Trash2 size={13} />
-                                                                    </button>
-                                                                </PermissionGuard>
-                                                            </div>
-                                                        </div>
-                                                    ))
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )
-                        )}
-
-                        {/* 4. REPORT VIEW */}
-                        {viewMode === 'report' && (
-                            sortedItems.length === 0 ? (
-                                <div className="empty-state">
-                                    <Package className="empty-icon" />
-                                    <div className="empty-title">No items found</div>
-                                    <div className="empty-subtitle">Try adjusting your filters</div>
-                                </div>
-                            ) : (
-                                <div className="report-view-container">
-                                    <table className="report-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Item Code</th>
-                                                <th>Item Name</th>
-                                                <th>Item Group</th>
-                                                <th>Stock UOM</th>
-                                                <th>Item Type</th>
-                                                <th>Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {sortedItems.map(item => (
-                                                <tr
-                                                    key={item.item_code}
-                                                    onClick={() => navigate(`/items/${item.item_code}`)}
-                                                    style={{ cursor: "pointer" }}
-                                                >
-                                                    <td style={{ fontWeight: 600, color: "#f8fafc" }}>{item.item_code}</td>
-                                                    <td>{item.item_name}</td>
-                                                    <td>{getGroupName(item.item_group_id)}</td>
-                                                    <td>{item.stock_uom_name || item.stock_uom_id || "—"}</td>
-                                                    <td>{item.is_stock_item ? "Stock Item" : "Service"}</td>
-                                                    <td>
-                                                        {item.has_variants ? (
-                                                            <span className="status-badge status-template">Template</span>
-                                                        ) : (
-                                                            <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>
-                                                                {!item.disabled ? 'Active' : 'Disabled'}
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )
-                        )}
-                    </>
-                )}
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                title="More Actions"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {isMoreMenuOpen && (
+                <>
+                  <div
+                    onClick={() => setIsMoreMenuOpen(false)}
+                    style={{ position: 'fixed', inset: 0, zIndex: 99998 }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      right: 0,
+                      marginTop: 6,
+                      background: 'var(--pl-card-bg, #ffffff)',
+                      border: '1px solid var(--pl-card-border, #e2e8f0)',
+                      borderRadius: 12,
+                      boxShadow: '0 10px 25px -5px rgba(15,23,42,0.12)',
+                      zIndex: 99999,
+                      minWidth: 160,
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        setShowCustomizeModal(true);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        width: '100%',
+                        padding: '10px 16px',
+                        background: 'none',
+                        border: 'none',
+                        textAlign: 'left',
+                        fontSize: 13,
+                        cursor: 'pointer',
+                        color: 'var(--pl-text-primary, #0f172a)',
+                        fontWeight: 600
+                      }}
+                    >
+                      <span>⚙</span> Customize
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
-            {/* Create / Edit Item Modal */}
-            {showCreateModal && (
-                <ItemModal
-                    isOpen={showCreateModal}
-                    onClose={() => {
-                        setShowCreateModal(false);
-                        sessionStorage.removeItem('navigatingFromItemModal');
-                        sessionStorage.removeItem('itemModalOpen');
-                        sessionStorage.removeItem('itemModalFormData');
-                        sessionStorage.removeItem('itemModalActiveTab');
-                        sessionStorage.removeItem('itemModalReturnPath');
-                        sessionStorage.removeItem('itemReturnUrl');
-                    }}
-                    onSubmit={() => {
-                        setShowCreateModal(false);
-                        sessionStorage.removeItem('navigatingFromItemModal');
-                        sessionStorage.removeItem('itemModalOpen');
-                        sessionStorage.removeItem('itemModalFormData');
-                        sessionStorage.removeItem('itemModalActiveTab');
-                        sessionStorage.removeItem('itemModalReturnPath');
-                        sessionStorage.removeItem('itemReturnUrl');
-                        fetchItems(currentPage, pageSize);
-                    }}
-                    initialData={editData}
-                    isEditing={isEditing}
-                />
+            {selectedItems.length > 0 && (
+              <PermissionGuard doctype="Item" action="delete">
+                <button className="bulk-delete-btn" onClick={handleBulkDelete}>
+                  <Trash2 size={13} /> Delete ({selectedItems.length})
+                </button>
+              </PermissionGuard>
             )}
+
+            <PermissionGuard doctype="Item" action="create">
+              <button className="primary-btn-3d" onClick={() => { setIsEditing(false); setEditData(null); setShowCreateModal(true); }}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <Plus size={13} strokeWidth={3} />
+                      Add Item
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </PermissionGuard>
+          </div>
         </div>
-    );
+
+        {/* Filter Bar: Item Code, Item Name, Item Group, Has Variants on Left; All Status on Right */}
+        <div className="filter-bar">
+          <div className="filter-group-left">
+            <input
+              type="text"
+              className="filter-input id"
+              placeholder="Item Code"
+              value={itemCodeFilter}
+              onChange={(e) => setItemCodeFilter(e.target.value)}
+            />
+
+            <input
+              type="text"
+              className="filter-input name"
+              placeholder="Item Name"
+              value={itemNameFilter}
+              onChange={(e) => setItemNameFilter(e.target.value)}
+            />
+
+            <select
+              className="filter-dropdown-select"
+              value={groupFilter}
+              onChange={(e) => setGroupFilter(e.target.value)}
+            >
+              <option value="">Item Group</option>
+              {itemGroups.map(g => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </select>
+
+            <label className={`has-variants-checkbox-wrapper ${hasVariantsFilter ? 'checked' : ''}`}>
+              <input
+                type="checkbox"
+                className="row-checkbox"
+                checked={hasVariantsFilter}
+                onChange={(e) => setHasVariantsFilter(e.target.checked)}
+              />
+              <span>Has Variants</span>
+            </label>
+          </div>
+
+          <div className="filter-group-right">
+            <select
+              className="filter-dropdown-select"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active</option>
+              <option value="disabled">Disabled</option>
+              <option value="stock">Stock Items</option>
+              <option value="service">Service Items</option>
+            </select>
+          </div>
+        </div>
+
+
+        {/* Main View Area */}
+        {loading ? (
+          <div className="table-wrapper">
+            <div className="table-card">
+              <div className="loading-container">
+                <div className="spinner" />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* 1. TABLE VIEW */}
+            {viewMode === 'table' && (
+              <div className="table-wrapper">
+                <div className="table-card">
+                  <div className="table-scroll-container">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th className="col-checkbox">
+                            <input
+                              type="checkbox"
+                              className="row-checkbox"
+                              onChange={handleSelectAll}
+                              checked={sortedItems.length > 0 && selectedItems.length === sortedItems.length}
+                            />
+                          </th>
+                          <th>ID</th>
+                          <th>Item Name</th>
+                          <th>Item Group</th>
+                          <th>Stock UOM</th>
+                          <th>Status</th>
+                          <th className="col-actions">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sortedItems.map(item => (
+                          <tr
+                            key={item.item_code}
+                            className={selectedItems.includes(item.item_code) ? 'selected-row' : ''}
+                            onClick={() => navigate(`/items/${item.item_code}`)}
+                          >
+                            <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                checked={selectedItems.includes(item.item_code)}
+                                onChange={(e) => handleSelectItem(item.item_code, e)}
+                              />
+                            </td>
+                            <td>{item.item_code}</td>
+                            <td>
+                              <span className="item-name-cell">{item.item_name}</span>
+                            </td>
+                            <td>{getGroupName(item.item_group_id)}</td>
+                            <td>{item.stock_uom_name || item.stock_uom_id || '—'}</td>
+                            <td>
+                              {item.has_variants ? (
+                                <span className="status-badge status-template">Template</span>
+                              ) : (
+                                <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>
+                                  {!item.disabled ? 'Active' : 'Disabled'}
+                                </span>
+                              )}
+                            </td>
+                            <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+                              <PermissionGuard doctype="Item" action="delete">
+                                <button
+                                  className="action-btn action-btn-delete"
+                                  title="Delete Item"
+                                  onClick={(e) => handleDelete(item.item_code, e)}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </PermissionGuard>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {sortedItems.length === 0 && (
+                      <div className="empty-state">
+                        <Package className="empty-icon" />
+                        <div className="empty-title">No items found</div>
+                        <div className="empty-subtitle">Try adjusting your filters or search keywords</div>
+                      </div>
+                    )}
+                  </div>
+                  {totalItems > 0 && (
+                    <div className="pagination">
+                      <PageSizeSelector
+                        value={pageSize}
+                        onChange={(next) => {
+                          setPageSize(next);
+                          setCurrentPage(1);
+                          fetchItems(1, next);
+                        }}
+                      />
+                      <span>
+                        Showing {Math.min((currentPage - 1) * pageSize + 1, totalItems)} - {Math.min(currentPage * pageSize, totalItems)} of {totalItems} items
+                      </span>
+                      {totalItems > pageSize && (
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <button
+                            className="page-btn"
+                            disabled={currentPage === 1}
+                            onClick={() => { setCurrentPage(prev => prev - 1); fetchItems(currentPage - 1, pageSize); }}
+                          >
+                            Previous
+                          </button>
+                          <button
+                            className="page-btn"
+                            disabled={currentPage * pageSize >= totalItems}
+                            onClick={() => { setCurrentPage(prev => prev + 1); fetchItems(currentPage + 1, pageSize); }}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 2. CARD VIEW */}
+            {viewMode === 'card' && (
+              <div className="card-grid">
+                {sortedItems.map(item => (
+                  <div
+                    key={item.item_code}
+                    className="item-card"
+                    onClick={() => navigate(`/items/${item.item_code}`)}
+                  >
+                    <div className="card-header">
+                      <div className="card-icon">
+                        <Package size={22} />
+                      </div>
+                      <div className="card-title">
+                        <h3>{item.item_name}</h3>
+                        <p className="card-item-code">{item.item_code}</p>
+                      </div>
+                    </div>
+                    <div className="card-details">
+                      <div className="card-detail">
+                        <div className="card-detail-label">Group</div>
+                        <div className="card-detail-value">{getGroupName(item.item_group_id)}</div>
+                      </div>
+                      <div className="card-detail">
+                        <div className="card-detail-label">Stock UOM</div>
+                        <div className="card-detail-value">{item.stock_uom_name || item.stock_uom_id || '—'}</div>
+                      </div>
+                      <div className="card-detail">
+                        <div className="card-detail-label">Type</div>
+                        <div className="card-detail-value">{item.is_stock_item ? 'Stock Item' : 'Service'}</div>
+                      </div>
+                      <div className="card-detail">
+                        <div className="card-detail-label">Status</div>
+                        <div className="card-detail-value">
+                          {item.has_variants ? (
+                            <span className="status-badge status-template">Template</span>
+                          ) : (
+                            <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>
+                              {!item.disabled ? 'Active' : 'Disabled'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="card-footer" onClick={(e) => e.stopPropagation()}>
+                      <PermissionGuard doctype="Item" action="delete">
+                        <button
+                          className="action-btn action-btn-delete"
+                          title="Delete Item"
+                          onClick={(e) => handleDelete(item.item_code, e)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </PermissionGuard>
+                    </div>
+                  </div>
+                ))}
+                {sortedItems.length === 0 && (
+                  <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
+                    <Package className="empty-icon" />
+                    <div className="empty-title">No items found</div>
+                    <div className="empty-subtitle">Try adjusting your filters or search keywords</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 3. KANBAN VIEW */}
+            {viewMode === 'kanban' && (
+              sortedItems.length === 0 ? (
+                <div className="empty-state">
+                  <Package className="empty-icon" />
+                  <div className="empty-title">No items found</div>
+                  <div className="empty-subtitle">Try adjusting your filters</div>
+                </div>
+              ) : (
+                <div className="kanban-board">
+                  {Object.entries(kanbanColumns).map(([statusName, statusItems]) => (
+                    <div key={statusName} className="kanban-column">
+                      <div className="column-header">
+                        <span>{statusName}</span>
+                        <span className="column-count">{statusItems.length}</span>
+                      </div>
+                      <div className="column-cards">
+                        {statusItems.length === 0 ? (
+                          <div style={{ padding: "24px 12px", textAlign: "center", color: "#64748b", fontSize: "12px" }}>
+                            No {statusName.toLowerCase()} items
+                          </div>
+                        ) : (
+                          statusItems.map(item => (
+                            <div
+                              key={item.item_code}
+                              className="kanban-card"
+                              onClick={() => navigate(`/items/${item.item_code}`)}
+                            >
+                              <div className="kanban-card-header">
+                                <div className="kanban-card-content">
+                                  <div style={{ fontSize: "12px", fontWeight: "700", color: "#38bdf8", marginBottom: "4px" }}>
+                                    {item.item_code}
+                                  </div>
+                                  <div className="kanban-card-title">{item.item_name}</div>
+                                  <div className="kanban-card-subtitle">{getGroupName(item.item_group_id)}</div>
+                                  <div className="kanban-card-value">
+                                    {item.stock_uom_name || item.stock_uom_id || "—"} • {item.is_stock_item ? "Stock Item" : "Service"}
+                                  </div>
+                                </div>
+                                <PermissionGuard doctype="Item" action="delete">
+                                  <button
+                                    className="delete-btn-small"
+                                    title="Delete Item"
+                                    onClick={(e) => { e.stopPropagation(); handleDelete(item.item_code, e); }}
+                                  >
+                                    <Trash2 size={13} />
+                                  </button>
+                                </PermissionGuard>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            )}
+
+            {/* 4. REPORT VIEW */}
+            {viewMode === 'report' && (
+              sortedItems.length === 0 ? (
+                <div className="empty-state">
+                  <Package className="empty-icon" />
+                  <div className="empty-title">No items found</div>
+                  <div className="empty-subtitle">Try adjusting your filters</div>
+                </div>
+              ) : (
+                <div className="report-view-container">
+                  <table className="report-table">
+                    <thead>
+                      <tr>
+                        <th>Item Code</th>
+                        <th>Item Name</th>
+                        <th>Item Group</th>
+                        <th>Stock UOM</th>
+                        <th>Item Type</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sortedItems.map(item => (
+                        <tr
+                          key={item.item_code}
+                          onClick={() => navigate(`/items/${item.item_code}`)}
+                          style={{ cursor: "pointer" }}
+                        >
+                          <td style={{ fontWeight: 600, color: "#f8fafc" }}>{item.item_code}</td>
+                          <td>{item.item_name}</td>
+                          <td>{getGroupName(item.item_group_id)}</td>
+                          <td>{item.stock_uom_name || item.stock_uom_id || "—"}</td>
+                          <td>{item.is_stock_item ? "Stock Item" : "Service"}</td>
+                          <td>
+                            {item.has_variants ? (
+                              <span className="status-badge status-template">Template</span>
+                            ) : (
+                              <span className={`status-badge ${!item.disabled ? 'status-active' : 'status-inactive'}`}>
+                                {!item.disabled ? 'Active' : 'Disabled'}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Create / Edit Item Modal */}
+      {showCreateModal && (
+        <ItemModal
+          isOpen={showCreateModal}
+          onClose={() => {
+            setShowCreateModal(false);
+            sessionStorage.removeItem('navigatingFromItemModal');
+            sessionStorage.removeItem('itemModalOpen');
+            sessionStorage.removeItem('itemModalFormData');
+            sessionStorage.removeItem('itemModalActiveTab');
+            sessionStorage.removeItem('itemModalReturnPath');
+            sessionStorage.removeItem('itemReturnUrl');
+          }}
+          onSubmit={() => {
+            setShowCreateModal(false);
+            sessionStorage.removeItem('navigatingFromItemModal');
+            sessionStorage.removeItem('itemModalOpen');
+            sessionStorage.removeItem('itemModalFormData');
+            sessionStorage.removeItem('itemModalActiveTab');
+            sessionStorage.removeItem('itemModalReturnPath');
+            sessionStorage.removeItem('itemReturnUrl');
+            fetchItems(currentPage, pageSize);
+          }}
+          initialData={editData}
+          isEditing={isEditing}
+        />
+      )}
+
+      {/* Customize Form Modal */}
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="ItemMaster"
+      />
+    </div>
+  );
 }

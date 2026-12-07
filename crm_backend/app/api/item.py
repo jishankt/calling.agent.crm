@@ -65,7 +65,8 @@ def _uom_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
 
 def _warehouse_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
     if not name: return None
-    row = db.query(Warehouse).filter(Warehouse.warehouse_name == name).first()
+    clean = name.strip() if isinstance(name, str) else name
+    row = db.query(Warehouse).filter((Warehouse.warehouse_name == clean) | (Warehouse.id == clean)).first()
     return row.id if row else None
 
 
@@ -86,12 +87,17 @@ def _customer_group_by_name(name: Optional[str], db: Session):
 
 def _company_by_name(name: Optional[str], db: Session):
     if not name: return None
-    return db.query(Company).filter(Company.company_name == name).first()
+    clean = name.strip() if isinstance(name, str) else name
+    return db.query(Company).filter((Company.company_name == clean) | (Company.id == clean)).first()
 
 
 def _price_list_by_name(name: Optional[str], db: Session):
     if not name: return None
-    return db.query(PriceList).filter(PriceList.price_list_name == name).first()
+    clean = name.strip() if isinstance(name, str) else name
+    row = db.query(PriceList).filter(PriceList.price_list_name == clean).first()
+    if not row and str(clean).isdigit():
+        row = db.query(PriceList).filter(PriceList.id == int(clean)).first()
+    return row
 
 
 def _tax_category_by_name(name: Optional[str], db: Session):
@@ -101,7 +107,8 @@ def _tax_category_by_name(name: Optional[str], db: Session):
 
 def _account_id_by_name(name: Optional[str], db: Session) -> Optional[str]:
     if not name: return None
-    row = db.query(Account).filter(Account.account_name == name).first()
+    clean = name.strip() if isinstance(name, str) else name
+    row = db.query(Account).filter((Account.account_name == clean) | (Account.id == clean)).first()
     return row.id if row else None
 
 
@@ -257,11 +264,40 @@ def _enrich_item(item: ItemMaster) -> dict:
         for t in (item.tax_mappings or [])
     ]
 
+    from sqlalchemy.orm import object_session
+    _sess = object_session(item)
+
+    def _cd_wh_name(wh_id):
+        if not wh_id:
+            return None
+        if not _sess:
+            return wh_id
+        w = _sess.query(Warehouse).filter(Warehouse.id == wh_id).first()
+        return w.warehouse_name if w else wh_id
+
+    def _cd_pl_name(pl_id):
+        if not pl_id:
+            return None
+        if not _sess:
+            return None
+        p = _sess.query(PriceList).filter(PriceList.id == pl_id).first()
+        return p.price_list_name if p else None
+
+    def _cd_acc_name(acc_id):
+        if not acc_id:
+            return None
+        if not _sess:
+            return acc_id
+        a = _sess.query(Account).filter(Account.id == acc_id).first()
+        return a.account_name if a else acc_id
+
     d["company_defaults"] = [
         {
             "id": cd.id, "company": cd.company_name,
-            "default_warehouse": None, "default_price_list": None,
-            "income_account": None, "expense_account": None,
+            "default_warehouse": _cd_wh_name(cd.default_warehouse_id),
+            "default_price_list": _cd_pl_name(cd.default_price_list_id),
+            "income_account": _cd_acc_name(cd.income_account_id),
+            "expense_account": _cd_acc_name(cd.expense_account_id),
         }
         for cd in (item.company_defaults or [])
     ]
@@ -504,21 +540,23 @@ def _sync_tax_mappings(item_code: str, rows, db: Session):
 
 
 def _sync_company_defaults(item_code: str, rows, db: Session):
-    db.query(ItemCompanyDefault).filter(ItemCompanyDefault.item_code == item_code).delete()
+    db.query(ItemCompanyDefault).filter(ItemCompanyDefault.item_code == item_code).delete(synchronize_session=False)
+    db.flush()
     for r in (rows or []):
         if not r.company: continue
         company = _company_by_name(r.company, db)
         if company is None: continue  # 🛡️ Skip invalid companies
+        pl = _price_list_by_name(r.default_price_list, db)
         db.add(ItemCompanyDefault(
             item_code=item_code,
             company_id=company.id,
-            company_name=r.company,
+            company_name=company.company_name or r.company,
             default_warehouse_id=_warehouse_id_by_name(r.default_warehouse, db),
-            default_price_list_id=(_price_list_by_name(r.default_price_list, db).id
-                                    if _price_list_by_name(r.default_price_list, db) else None),
+            default_price_list_id=pl.id if pl else None,
             income_account_id=_account_id_by_name(r.income_account, db),
             expense_account_id=_account_id_by_name(r.expense_account, db),
         ))
+    db.flush()
 
 
 def _sync_variant_attributes(item_code: str, rows, db: Session):
@@ -986,7 +1024,8 @@ def update_item(
         for field, value in flat_updates.items(): setattr(item, field, value)
         _sync_all_children(item_code, item.stock_uom_id, payload, db)
         db.commit()
-        db.refresh(item)
+        db.expire_all()
+        item = get_item_or_404(item_code, db)
         return _enrich_item(item)
 
     except HTTPException:

@@ -3238,7 +3238,13 @@ export default function CreateBOM() {
         setError(null);
         try {
             await submitBOM(targetId);
-            navigate(`/bom/${encodeURIComponent(targetId)}`);
+            const returnPath = location.state?.returnUrl || location.state?.returnTo;
+            if (returnPath) {
+                sessionStorage.setItem('newlyCreatedBOM', targetId);
+                navigate(returnPath, { replace: true });
+            } else {
+                navigate(`/bom/${encodeURIComponent(targetId)}`);
+            }
         } catch (err) {
             const errorMsg = err.response?.data?.detail
                 ? (typeof err.response.data.detail === "string" ? err.response.data.detail : JSON.stringify(err.response.data.detail))
@@ -3272,7 +3278,7 @@ export default function CreateBOM() {
                             <button
                                 type="button"
                                 className="uiverse-back-btn"
-                                onClick={() => navigate("/bom")}
+                                onClick={() => navigate(location.state?.returnUrl || location.state?.returnTo || "/bom")}
                                 title="Go Back"
                             >
                                 <div className="green-box">

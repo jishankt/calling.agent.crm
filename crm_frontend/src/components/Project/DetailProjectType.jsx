@@ -1,488 +1,1046 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import SearchableSelect from "../common/SearchableSelect";
+import { MoreVertical, Settings } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import { Pencil } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import DynamicCustomField from "../common/DynamicCustomField";
+import ToggleSwitch from "../common/ToggleSwitch";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import "../../styles/clp-theme.css";
 
-const DetailProjectType = () => {
+const DetailProject = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [projectType, setProjectType] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
-    project_type: "",
-    description: ""
-  });
-  const [activeSection, setActiveSection] = useState("details");
-  const [expandedSidebarItems, setExpandedSidebarItems] = useState({ 
-    assignedTo: false, 
-    attachments: false, 
-    tags: false, 
-    share: false 
-  });
-  const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
+  const location = useLocation();
+  const editorRef = useRef(null);
+  const [customers, setCustomers] = useState([]);
+  const [salesOrders, setSalesOrders] = useState([]);
+  const [usersList, setUsersList] = useState([]);
+  const [costCenters, setCostCenters] = useState([]);
+  const [companies, setCompanies] = useState([]);
+  const [departments, setDepartments] = useState([]);
 
   useEffect(() => {
-    const fetchDetail = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/project-types/${id}`);
-        if (!response.ok) {
-          if (response.status === 404) throw new Error("Project Type not found.");
-          throw new Error("Failed to fetch detail");
-        }
-        const data = await response.json();
-        setProjectType(data);
-        setFormData({
-          project_type: data.project_type || "",
-          description: data.description || ""
-        });
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    fetch(`${API_BASE_URL}/customers?limit=200`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.customers || d.data || d.items || []); if (Array.isArray(arr)) setCustomers(arr); })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/sales-orders?limit=200`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.sales_orders || d.data || d.items || []); if (Array.isArray(arr)) setSalesOrders(arr); })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/users?limit=200`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.users || d.data || d.items || []); if (Array.isArray(arr)) setUsersList(arr); })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/cost-centers?limit=200`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.cost_centers || d.data || d.items || []); if (Array.isArray(arr)) setCostCenters(arr); })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/companies?limit=500`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.companies || d.data || d.items || []); if (Array.isArray(arr)) setCompanies(arr); })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/departments/`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.departments || d.data || d.items || []); if (Array.isArray(arr)) setDepartments(arr); })
+      .catch(() => { });
+
+    const newDept = location.state?.newDepartment || sessionStorage.getItem("newlyCreatedDepartment");
+    if (newDept) {
+      setFormData(prev => ({ ...prev, department: newDept }));
+      sessionStorage.removeItem("newlyCreatedDepartment");
+    }
+
+    const newComp = sessionStorage.getItem("newlyCreatedCompany");
+    if (newComp) {
+      setFormData(prev => ({ ...prev, company: newComp }));
+      sessionStorage.removeItem("newlyCreatedCompany");
+    }
+
+    const newCust = location.state?.newCustomer || sessionStorage.getItem("newlyCreatedCustomer");
+    if (newCust) {
+      setFormData(prev => ({ ...prev, customer: newCust }));
+      sessionStorage.removeItem("newlyCreatedCustomer");
+    }
+    const newSO = location.state?.newSalesOrder || sessionStorage.getItem("newlyCreatedSalesOrder");
+    if (newSO) {
+      setFormData(prev => ({ ...prev, salesOrder: newSO }));
+      sessionStorage.removeItem("newlyCreatedSalesOrder");
+    }
+    const newCC = location.state?.newCostCenter || location.state?.newCostCenterValue || sessionStorage.getItem("lastCreatedCostCenter");
+    if (newCC) {
+      setFormData(prev => ({ ...prev, defaultCostCenter: newCC }));
+      sessionStorage.removeItem("lastCreatedCostCenter");
+    }
+  }, []);
+
+  // Form State
+  const [formData, setFormData] = useState({
+    series: "PROJ-.####",
+    fromTemplate: "",
+    projectName: "",
+    expectedStartDate: "",
+    status: "Open",
+    expectedEndDate: "",
+    projectType: "",
+    priority: "Medium",
+    isActive: "Yes",
+    department: "",
+    percentCompleteMethod: "Task Completion",
+    customer: "",
+    salesOrder: "",
+    estimatedCost: "",
+    defaultCostCenter: "",
+    company: "",
+    collectProgress: false,
+    holidayList: "",
+    frequencyToCollectProgress: "Hourly",
+    fromTime: "",
+    toTime: "",
+    subject: "",
+    message: "",
+    custom_fields: {},
+  });
+
+  const [sections, setSections] = useState({
+    customerDetails: true,
+    users: true,
+    notes: true,
+    costing: true,
+    monitor: true,
+  });
+
+  const [users, setUsers] = useState([]);
+  const [notesContent, setNotesContent] = useState("");
+
+  // Loading & Submitting States
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const actionMenuRef = useRef(null);
+
+  const projectCustom = useDocTypeCustomization("Project", {
+    entityType: "Project",
+    entityId: id,
+    form: formData,
+    setForm: setFormData,
+    custom_fields: formData.custom_fields,
+    onCustomFieldsChange: (nextCustom) => {
+      setFormData(prev => ({
+        ...prev,
+        custom_fields: typeof nextCustom === 'function' ? nextCustom(prev.custom_fields || {}) : nextCustom
+      }));
+    }
+  });
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
       }
     };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
 
-    fetchDetail();
-  }, [id]);
+  const handleOpenCustomize = () => {
+    try {
+      const formEl = document.querySelector(".prj-container") || document.querySelector(".prj-form-area") || document.querySelector("main");
+      if (formEl) {
+        const layout = discoverFormLayoutFromDOM(formEl, "Project");
+        if (layout?.sections?.length) {
+          setDiscoveredSections(layout.sections);
+        }
+      }
+    } catch (e) {
+      console.warn("DOM layout discovery failed:", e);
+    }
+    setActionMenuOpen(false);
+    setShowCustomizeModal(true);
+  };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
+  const handleCustomFieldChange = (fieldname, value) => {
+    setFormData(prev => ({
       ...prev,
-      [name]: value
+      custom_fields: {
+        ...(prev.custom_fields || {}),
+        [fieldname]: value
+      }
     }));
   };
 
-  const handleUpdate = async () => {
-    if (!formData.project_type.trim()) {
-      setError("Project Type is required.");
+  const renderCustomSection = (sec) => {
+    if (!sec || sec.hidden || sec.is_visible === false) return null;
+    const customFields = (sec.fields || []).filter(f => f.is_custom || f.isCustom);
+    if (customFields.length === 0) return null;
+
+    return (
+      <div className="prj-section" key={sec.key || sec._uid || sec.name} data-section={sec.name || sec.key}>
+        <div className="prj-section-header">
+          <span>{sec.label || 'Custom Section'}</span>
+        </div>
+        <div className="prj-grid">
+          {customFields.map((cf) => (
+            <div key={cf.fieldname} className="prj-fg">
+              <DynamicCustomField
+                field={cf}
+                value={formData.custom_fields?.[cf.fieldname]}
+                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                labelClassName="prj-label"
+                inputClassName="prj-input"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  useEffect(() => {
+    const fetchProjectDetails = async () => {
+      try {
+        const token = localStorage.getItem("access_token");
+        const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!response.ok) throw new Error("Failed to fetch project details");
+
+        const data = await response.json();
+
+
+        let restored = {};
+        try {
+          const draft = sessionStorage.getItem(`projectDetailDraft_${id}`);
+          if (draft) {
+            restored = JSON.parse(draft);
+            sessionStorage.removeItem(`projectDetailDraft_${id}`);
+          }
+        } catch (e) { }
+
+        setFormData((prev) => ({
+          ...prev,
+          series: data.series || "PROJ-.####",
+          fromTemplate: data.fromTemplate || data.from_template || "",
+          projectName: data.projectName || data.project_name || "",
+          expectedStartDate: data.expectedStartDate || data.expected_start_date || "",
+          status: data.status || "Open",
+          expectedEndDate: data.expectedEndDate || data.expected_end_date || "",
+          projectType: data.projectType || data.project_type || "",
+          priority: data.priority || "Medium",
+          isActive: data.isActive || data.is_active || "Yes",
+          department: location.state?.newDepartment || restored.department || data.department || "",
+          percentCompleteMethod: data.percentCompleteMethod || data.percent_complete_method || "Task Completion",
+          customer: data.customer || "",
+          salesOrder: data.salesOrder || data.sales_order || "",
+          estimatedCost: (data.estimatedCost ?? data.estimated_cost) != null && (data.estimatedCost ?? data.estimated_cost) !== "" ? Number(data.estimatedCost ?? data.estimated_cost).toFixed(2) : "0.00",
+          defaultCostCenter: data.defaultCostCenter || data.default_cost_center || "",
+          company: data.company || "",
+          collectProgress: data.collectProgress || data.collect_progress || false,
+          holidayList: data.holidayList || data.holiday_list || "",
+          frequencyToCollectProgress: data.frequencyToCollectProgress || data.frequency_to_collect_progress || "Hourly",
+          fromTime: data.fromTime || data.from_time || "",
+          toTime: data.toTime || data.to_time || "",
+          subject: data.subject || "",
+          message: data.message || "",
+          custom_fields: data.custom_fields || data.customFields || {},
+          ...restored,
+        }));
+
+        const fetchedNotes = data.notes || "";
+        setNotesContent(fetchedNotes);
+        if (editorRef.current) {
+          editorRef.current.innerHTML = fetchedNotes;
+        }
+
+        if (data.users && Array.isArray(data.users)) {
+          const mappedUsers = data.users.map((u, index) => ({
+            id: u.id || Date.now() + index,
+            user: u.user || "",
+            fullName: u.fullName || u.full_name || "",
+            viewAttachments: u.viewAttachments || u.view_attachments || false
+          }));
+          setUsers(mappedUsers);
+        }
+
+        setIsLoading(false);
+      } catch (error) {
+        console.error("Error fetching project:", error);
+        alert("Failed to load project details.");
+        setIsLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchProjectDetails();
+    }
+  }, [id]);
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const toggleSection = (section) => {
+    setSections((prev) => ({ ...prev, [section]: !prev[section] }));
+  };
+
+  const handleAddUserRow = () => {
+    setUsers([...users, { id: Date.now(), user: "", fullName: "", viewAttachments: false }]);
+  };
+
+  const handleUserChange = (id, field, value) => {
+    setUsers(users.map((u) => (u.id === id ? { ...u, [field]: value } : u)));
+  };
+
+  const handleRemoveUserRow = (id) => {
+    setUsers(users.filter((u) => u.id !== id));
+  };
+
+  const execCommand = (cmd) => {
+    document.execCommand(cmd, false, null);
+    editorRef.current?.focus();
+  };
+
+  const handleUpdate = async (e) => {
+    if (e) e.preventDefault();
+
+    if (!formData.projectName || !formData.projectName.trim()) {
+      alert("Please enter a Project Name");
+      return;
+    }
+
+    const customValErrors = projectCustom?.validateRequiredFields ? projectCustom.validateRequiredFields(formData) : [];
+    if (Array.isArray(customValErrors) && customValErrors.length > 0) {
+      alert(customValErrors[0]);
+      return;
+    } else if (typeof customValErrors === 'string' && customValErrors) {
+      alert(customValErrors);
       return;
     }
 
     setIsSubmitting(true);
-    setError(null);
+
+    const cleanedUsers = users.map(({ user, fullName, viewAttachments }) => ({
+      user: user || "",
+      fullName: fullName || "",
+      viewAttachments: !!viewAttachments
+    }));
+
+    const payload = {
+      series: formData.series,
+      fromTemplate: formData.fromTemplate || null,
+      projectName: formData.projectName,
+      expectedStartDate: formData.expectedStartDate || null,
+      expectedEndDate: formData.expectedEndDate || null,
+      status: formData.status,
+      projectType: formData.projectType || null,
+      priority: formData.priority,
+      isActive: formData.isActive,
+      department: formData.department || null,
+      percentCompleteMethod: formData.percentCompleteMethod,
+      customer: formData.customer || null,
+      salesOrder: formData.salesOrder || null,
+      notes: notesContent || null,
+      estimatedCost: formData.estimatedCost ? parseFloat(formData.estimatedCost) : 0.0,
+      defaultCostCenter: formData.defaultCostCenter || null,
+      company: formData.company,
+      collectProgress: formData.collectProgress,
+      holidayList: formData.collectProgress && formData.holidayList ? formData.holidayList : null,
+      frequencyToCollectProgress: formData.collectProgress ? formData.frequencyToCollectProgress : "Hourly",
+      fromTime: formData.collectProgress && formData.fromTime ? formData.fromTime : null,
+      toTime: formData.collectProgress && formData.toTime ? formData.toTime : null,
+      subject: formData.collectProgress && formData.subject ? formData.subject : null,
+      message: formData.collectProgress && formData.message ? formData.message : null,
+      users: cleanedUsers,
+      custom_fields: formData.custom_fields || {}
+    };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/project-types/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        throw new Error(`Error: ${response.status} - Failed to update project type`);
-      }
+      const data = await response.json();
 
-      const updatedData = await response.json();
-      setProjectType(updatedData);
-      setIsEditing(false);
-      alert("Project Type updated successfully!");
-    } catch (err) {
-      setError(err.message);
+      if (response.ok) {
+        alert("Project updated successfully!");
+        navigate("/projects");
+      } else {
+        console.error("Update Error Details:", data);
+        alert(`Failed to update project: ${JSON.stringify(data.detail)}`);
+      }
+    } catch (error) {
+      console.error("Network Error:", error);
+      alert("Could not connect to backend server.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Get initials for avatar
-  const getInitials = (name) => {
-    if (!name) return "PT";
-    return name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2);
-  };
-
-  const navLinks = [
-    { key: "details", label: "Details" }
-  ];
-
-  const metaItems = [
-    { key: "assignedTo", label: "Assigned To" },
-    { key: "attachments", label: "Attachments" },
-    { key: "tags", label: "Tags" },
-    { key: "share", label: "Share" },
-  ];
-
-  if (loading) {
-    return (
-      <div className="dpt-shell">
-        <div className="dpt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-          <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>Loading project type details...</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="dpt-shell">
-        <div className="dpt-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-          <div style={{ textAlign: "center", color: "#ef4444" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>{error}</div>
-            <button 
-              className="dpt-btn dpt-btn-primary" 
-              onClick={() => navigate("/project-types")}
-              style={{ marginTop: 16 }}
-            >
-              Back to List
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!projectType) return null;
-
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .dpt-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    .dpt-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .dpt-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .dpt-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dpt-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .dpt-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .dpt-topbar-right { display: flex; align-items: center; gap: 10px; }
-    .dpt-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .dpt-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .dpt-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .dpt-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
-    .dpt-btn-primary:hover { background: #087f5b; }
-    .dpt-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .dpt-btn-warning { background: #f59e0b; color: #ffffff; border: 1px solid transparent; }
-    .dpt-btn-warning:hover { background: #d97706; }
-    .dpt-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-    .dpt-btn-icon:hover { background: #f8fafc; color: #1e293b; }
-    .dpt-body { flex: 1; display: flex; overflow: hidden; }
-    .dpt-sidebar { width: 220px; flex-shrink: 0; background: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .dpt-sidebar::-webkit-scrollbar { width: 4px; }
-    .dpt-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    .dpt-avatar-block { padding: 28px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; }
-    .dpt-avatar { width: 80px; height: 80px; border-radius: 16px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #64748b; letter-spacing: 1px; flex-shrink: 0; }
-    .dpt-avatar-name { font-size: 12.5px; font-weight: 600; color: #475569; text-align: center; word-break: break-all; }
-    .dpt-nav { padding: 14px 10px 0; }
-    .dpt-nav-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s; border: none; background: transparent; width: 100%; text-align: left; position: relative; }
-    .dpt-nav-link:hover { background: #f8fafc; color: #1e293b; }
-    .dpt-nav-link.active { background: #f0fdf9; color: #099268; font-weight: 600; }
-    .dpt-nav-link.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: #099268; border-radius: 0 3px 3px 0; }
-    .dpt-nav-link-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.5; }
-    .dpt-nav-link.active .dpt-nav-link-dot { opacity: 1; }
-    .dpt-meta-divider { height: 1px; background: #f1f5f9; margin: 14px 10px; }
-    .dpt-meta-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; cursor: pointer; transition: background 0.15s; border-radius: 8px; margin: 1px 6px; }
-    .dpt-meta-item:hover { background: #f8fafc; }
-    .dpt-meta-item-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #475569; }
-    .dpt-meta-add { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; font-weight: 700; transition: all 0.15s; flex-shrink: 0; border: none; cursor: pointer; }
-    .dpt-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .dpt-meta-expand { padding: 6px 20px 10px; font-size: 12px; color: #94a3b8; font-style: italic; }
-    .dpt-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .dpt-main::-webkit-scrollbar { width: 6px; }
-    .dpt-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .dpt-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .dpt-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .dpt-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dpt-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    .dpt-fg { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-    .dpt-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .dpt-star { color: #ef4444; }
-    .dpt-input { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .dpt-input:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .dpt-input:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
-    .dpt-textarea { min-height: 120px; padding: 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; resize: vertical; transition: border-color 0.15s, box-shadow 0.15s; }
-    .dpt-textarea:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    .dpt-textarea:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
-    .dpt-error { padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; margin-bottom: 20px; }
-    .dpt-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
-    .dpt-status-badge.view { background: #e0f2fe; color: #0284c7; }
-    .dpt-status-badge.edit { background: #fef3c7; color: #d97706; }
-    .dpt-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ffffff; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .dpt-footer { height: 62px; padding: 0 32px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .dpt-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
-    .dpt-view-desc { background: #f8fafc; border-radius: 7px; padding: 16px; border: 1px solid #e2e8f0; color: #475569; font-size: 14px; line-height: 1.7; white-space: pre-wrap; min-height: 100px; }
-    .dpt-view-desc-empty { color: #94a3b8; font-style: italic; }
-    @media (max-width: 768px) { 
-      .dpt-sidebar { display: none; } 
-      .dpt-main { padding: 16px; }
-      .dpt-topbar-title { font-size: 13px; }
-      .dpt-topbar-sub { display: none; }
-    }
+    Body { background-color: #f3f7fa; font-family: 'Inter', sans-serif; }
+    .prj-container { width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; min-height: calc(100vh - 56px); background: #f3f7fa; }
+    .prj-topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e2e8f0; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+    .prj-title-area { display: flex; align-items: center; gap: 12px; }
+    .prj-menu-icon { font-size: 20px; color: #64748b; cursor: pointer; }
+    .prj-title { font-size: 18px; font-weight: 600; color: #1e293b; }
+    .prj-badge-edit { background: #dbeafe; color: #1e40af; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; border: 1px solid #bfdbfe; }
+    .prj-btn-save { background: #2563eb; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .prj-btn-save:hover { background: #1d4ed8; }
+    .uiverse-back-btn { position: relative; height: 36px; width: 108px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
+    .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.15); }
+    .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 28px; width: 28px; background: #2563eb; border-radius: 7px; display: flex; align-items: center; justify-content: flex-start; padding-left: 7px; box-sizing: border-box; color: #fff; font-size: 14px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); z-index: 1; }
+    .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); }
+    .uiverse-back-btn .btn-label { position: relative; font-size: 13px; font-weight: 600; color: #0f172a; transition: color 0.25s ease; z-index: 2; }
+    .uiverse-back-btn:hover .btn-label { color: #fff; }
+    .prj-btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+    .prj-form-area { flex: 1; overflow-y: auto; background: #fff; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .prj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-bottom: 24px; }
+    .prj-inner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; }
+    .prj-fg { display: flex; flex-direction: column; gap: 6px; }
+    .prj-label { font-size: 12px; font-weight: 500; color: #64748b; }
+    .prj-star { color: #ef4444; }
+    .prj-input, .prj-select, .prj-textarea { width: 100%; height: 36px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; color: #1e293b; background: #fff; outline: none; transition: border-color 0.2s; }
+    .prj-textarea { height: 80px; padding: 8px 12px; resize: vertical; }
+    .prj-section { margin-bottom: 24px; border-top: 1px solid #f1f5f9; padding-top: 24px; }
+    .prj-section-header { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 16px; cursor: pointer; user-select: none; }
+    .prj-chevron { font-size: 12px; color: #94a3b8; transition: transform 0.2s; }
+    .prj-chevron.collapsed { transform: rotate(-90deg); }
+    .prj-section-desc { font-size: 12px; color: #64748b; margin-top: -10px; margin-bottom: 12px; }
+    .prj-table-wrap { border: 1px solid #cbd5e1; border-radius: 6px; overflow: visible; margin-bottom: 12px; }
+    .prj-table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    .prj-table th { background: #f8fafc; padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 500; color: #64748b; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; white-space: nowrap; }
+    .prj-table td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; font-size: 13px; }
+    .prj-table-input { width: 100%; border: none; outline: none; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; }
+    .prj-nodata { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
+    .prj-btn-ghost { background: #fff; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; color: #475569; }
+    .prj-editor-wrap { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff; }
+    .prj-toolbar { background: #f8fafc; padding: 8px; border-bottom: 1px solid #cbd5e1; display: flex; gap: 4px; flex-wrap: wrap; }
+    .prj-tool-btn { background: transparent; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; color: #475569; }
+    .prj-editor-content { min-height: 150px; padding: 12px; outline: none; font-size: 13px; color: #1e293b; }
+    .prj-checkbox-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1e293b; }
+    .prj-hint { font-size: 11px; color: #64748b; }
+    .prj-loading { display: flex; justify-content: center; align-items: center; height: 100%; font-size: 16px; color: #64748b; }
   `;
+
+  if (isLoading) {
+    return (
+      <div className="prj-container">
+        <style>{css}</style>
+        <div className="prj-loading">Fetching {getDoctypeAlias('Project')} Details...</div>
+      </div>
+    );
+  }
 
   return (
     <>
       <style>{css}</style>
-      <div className="dpt-shell">
+      <div className="prj-container">
 
-        {/* TOP BAR */}
-        <div className="dpt-topbar">
-          <div className="dpt-topbar-left">
-            <div className="dpt-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <span className="dpt-topbar-title">
-              {isEditing ? "Edit {getDoctypeAlias('Project')} Type" : "Project Type Details"}
-              <span className="dpt-topbar-sub">
-                {isEditing ? "— Update fields" : `— #${projectType.id}`}
-              </span>
-            </span>
+        {/* Top Navigation */}
+        <div className="prj-topbar">
+          <div className="prj-title-area">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate("/projects")}
+              title="Go Back"
+            >
+              <div className="green-box">←</div>
+              <span className="btn-label">Go Back</span>
+            </button>
+            <span className="prj-title">{formData.projectName}</span>
+            <span className="prj-badge-edit">Editing</span>
           </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              className="prj-btn-save"
+              onClick={handleUpdate}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Updating..." : "Update Details"}
+            </button>
 
-          <div className="dpt-topbar-right">
-            {!isEditing ? (
-              <>
-                <span className="dpt-status-badge view">??? View Mode</span>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-warning" 
-                  onClick={() => setIsEditing(true)}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                  </svg>
-                  Edit
-                </button>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-secondary" 
-                  onClick={() => navigate("/project-types")}
-                >
-                  Back
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="dpt-status-badge edit" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Pencil size={12} /> Editing</span>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-secondary" 
-                  onClick={() => {
-                    setIsEditing(false);
-                    setFormData({
-                      project_type: projectType.project_type || "",
-                      description: projectType.description || ""
-                    });
-                  }}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-primary" 
-                  onClick={handleUpdate}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="dpt-spinner"></span>
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      Update
-                    </>
-                  )}
-                </button>
-              </>
-            )}
-            <button type="button" className="dpt-btn-icon">✕</button>
-            <button type="button" className="dpt-btn-icon" onClick={() => navigate("/project-types")}>✕</button>
+
           </div>
         </div>
 
-        {/* body */}
-        <div className="dpt-body">
+        {/* Form Body */}
+        <div className="prj-form-area">
+          <form onSubmit={handleUpdate}>
+            {/* General Fields / Project Information */}
+            {projectCustom?.isSectionVisible('project_information', true) && (
+              <div data-section="project_information" style={{ marginBottom: '24px' }}>
+                <div className="prj-grid">
+                  {!projectCustom?.isFieldHidden('series') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('series', 'Series')}
+                        {projectCustom?.isFieldRequired('series', true) && <span className="prj-star"> *</span>}
+                      </label>
+                      <input
+                        type="text"
+                        className="prj-input"
+                        name="series"
+                        value={formData.series}
+                        readOnly
+                        style={{ background: "#f8fafc", color: "#64748b" }}
+                      />
+                    </div>
+                  )}
 
-          {/* SIDEBAR */}
-          <aside className="dpt-sidebar">
-            <div className="dpt-avatar-block">
-              <div className="dpt-avatar">{getInitials(formData.project_type || projectType.project_type)}</div>
-              <div className="dpt-avatar-name">{formData.project_type || projectType.project_type}</div>
-            </div>
-            <div className="dpt-nav">
-              {navLinks.map(link => (
-                <button
-                  key={link.key}
-                  className={`dpt-nav-link${activeSection === link.key ? " active" : ""}`}
-                  onClick={() => setActiveSection(link.key)}
-                >
-                  <span className="dpt-nav-link-dot" />
-                  {link.label}
-                </button>
-              ))}
-            </div>
-            <div className="dpt-meta-divider" />
-            {metaItems.map(item => (
-              <div key={item.key}>
-                <div className="dpt-meta-item" onClick={() => toggleSidebarItem(item.key)}>
-                  <div className="dpt-meta-item-left">{item.label}</div>
-                  <button className="dpt-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "-" : "+"}
-                  </button>
+                  {!projectCustom?.isFieldHidden('from_template') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('from_template', 'From Template')}
+                        {projectCustom?.isFieldRequired('from_template', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <input type="text" className="prj-input" name="fromTemplate" value={formData.fromTemplate} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('from_template')} />
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('project_name') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('project_name', 'Project Name')}
+                        {projectCustom?.isFieldRequired('project_name', true) && <span className="prj-star"> *</span>}
+                      </label>
+                      <input type="text" className="prj-input" name="projectName" value={formData.projectName} onChange={handleChange} required disabled={projectCustom?.isFieldReadOnly?.('project_name')} />
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('expected_start_date') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('expected_start_date', 'Expected Start Date')}
+                        {projectCustom?.isFieldRequired('expected_start_date', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <input type="date" className="prj-input" name="expectedStartDate" value={formData.expectedStartDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} disabled={projectCustom?.isFieldReadOnly?.('expected_start_date')} />
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('status') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('status', 'Status')}
+                        {projectCustom?.isFieldRequired('status', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <select className="prj-select" name="status" value={formData.status} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('status')}>
+                        <option value="Open">Open</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Cancelled">Cancelled</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('expected_end_date') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('expected_end_date', 'Expected End Date')}
+                        {projectCustom?.isFieldRequired('expected_end_date', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <input type="date" className="prj-input" name="expectedEndDate" value={formData.expectedEndDate} onChange={handleChange} min={new Date().toISOString().split('T')[0]} disabled={projectCustom?.isFieldReadOnly?.('expected_end_date')} />
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('project_type') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('project_type', 'Project Type')}
+                        {projectCustom?.isFieldRequired('project_type', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <input type="text" className="prj-input" name="projectType" value={formData.projectType} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('project_type')} />
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('priority') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('priority', 'Priority')}
+                        {projectCustom?.isFieldRequired('priority', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <select className="prj-select" name="priority" value={formData.priority} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('priority')}>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('is_active') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('is_active', 'Is Active')}
+                        {projectCustom?.isFieldRequired('is_active', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <select className="prj-select" name="isActive" value={formData.isActive} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('is_active')}>
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('department') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('department', 'Department')}
+                        {projectCustom?.isFieldRequired('department', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <SearchableSelect
+                        value={formData.department}
+                        onChange={(val) => setFormData(prev => ({ ...prev, department: val }))}
+                        options={departments.map(d => ({ value: d.department_name || d.name || d.id, label: d.department_name || d.name || d.id }))}
+                        placeholder="Select Department..."
+                        isReadOnly={projectCustom?.isFieldReadOnly?.('department')}
+                        onCreateNew={() => {
+                          try { sessionStorage.setItem(`projectDetailDraft_${id}`, JSON.stringify(formData)); } catch (e) { }
+                          sessionStorage.setItem("departmentReturnUrl", location.pathname);
+                          navigate("/departments/new", { state: { returnUrl: location.pathname } });
+                        }}
+                        createNewText="+ Create a new Department"
+                      />
+                    </div>
+                  )}
+
+                  {!projectCustom?.isFieldHidden('percent_complete_method') && (
+                    <div className="prj-fg">
+                      <label className="prj-label">
+                        {projectCustom?.getFieldLabel('percent_complete_method', '% Complete Method')}
+                        {projectCustom?.isFieldRequired('percent_complete_method', false) && <span className="prj-star"> *</span>}
+                      </label>
+                      <select className="prj-select" name="percentCompleteMethod" value={formData.percentCompleteMethod} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('percent_complete_method')}>
+                        <option value="Task Completion">Task Completion</option>
+                        <option value="Task Progress">Task Progress</option>
+                        <option value="Manual">Manual</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Custom Fields in project_information */}
+                  {projectCustom?.getCustomFieldsForSection?.('project_information')?.map(cf => (
+                    <div key={cf.fieldname} className="prj-fg">
+                      <DynamicCustomField
+                        field={cf}
+                        value={formData.custom_fields?.[cf.fieldname]}
+                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                        disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                        labelClassName="prj-label"
+                        inputClassName="prj-input"
+                      />
+                    </div>
+                  ))}
                 </div>
-                {expandedSidebarItems[item.key] && (
-                  <div className="dpt-meta-expand">No {item.label.toLowerCase()} yet.</div>
+              </div>
+            )}
+
+            {/* Customer Details */}
+            {projectCustom?.isSectionVisible('customer_details', true) && (
+              <div className="prj-section" data-section="customer_details">
+                <div className="prj-section-header" onClick={() => toggleSection("customerDetails")}>
+                  <span> {projectCustom?.getSectionLabel('customer_details', `${getDoctypeAlias('Customer')} Details`)} </span>
+                  <span className={`prj-chevron ${!sections.customerDetails ? "collapsed" : ""}`}>^</span>
+                </div>
+                {sections.customerDetails && (
+                  <div className="prj-grid">
+                    {!projectCustom?.isFieldHidden('customer') && (
+                      <div className="prj-fg">
+                        <label className="prj-label">
+                          {projectCustom?.getFieldLabel('customer', 'Customer')}
+                          {projectCustom?.isFieldRequired('customer', false) && <span className="prj-star"> *</span>}
+                        </label>
+                        <SearchableSelect
+                          value={formData.customer}
+                          onChange={(val) => setFormData(prev => ({ ...prev, customer: val }))}
+                          options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name || c.id }))}
+                          placeholder="Select customer..."
+                          isReadOnly={projectCustom?.isFieldReadOnly?.('customer')}
+                          onCreateNew={() => {
+                            sessionStorage.setItem("customerReturnUrl", location.pathname);
+                            navigate("/create-customer", { state: { returnUrl: location.pathname } });
+                          }}
+                          createNewText={`+ Create a new ${getDoctypeAlias("Customer")}`}
+                        />
+                      </div>
+                    )}
+
+                    {!projectCustom?.isFieldHidden('sales_order') && (
+                      <div className="prj-fg">
+                        <label className="prj-label">
+                          {projectCustom?.getFieldLabel('sales_order', 'Sales Order')}
+                          {projectCustom?.isFieldRequired('sales_order', false) && <span className="prj-star"> *</span>}
+                        </label>
+                        <SearchableSelect
+                          value={formData.salesOrder}
+                          onChange={(val) => setFormData(prev => ({ ...prev, salesOrder: val }))}
+                          options={salesOrders.map(so => ({ value: so.series || so.name || String(so.id), label: so.series || so.name || String(so.id) }))}
+                          placeholder="Select Sales Order..."
+                          isReadOnly={projectCustom?.isFieldReadOnly?.('sales_order')}
+                          onCreateNew={() => {
+                            sessionStorage.setItem("salesOrderReturnUrl", location.pathname);
+                            navigate("/sales-orders/new", { state: { returnUrl: location.pathname } });
+                          }}
+                          createNewText="+ Create a new Sales Order"
+                        />
+                      </div>
+                    )}
+
+                    {/* Custom Fields in customer_details */}
+                    {projectCustom?.getCustomFieldsForSection?.('customer_details')?.map(cf => (
+                      <div key={cf.fieldname} className="prj-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="prj-label"
+                          inputClassName="prj-input"
+                        />
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
-            ))}
-          </aside>
+            )}
 
-          {/* MAIN */}
-          <main className="dpt-main">
-            {error && (
-              <div className="dpt-error">
-                {error}
+            {/* Users Section */}
+            {projectCustom?.isSectionVisible('users', true) && (
+              <div className="prj-section" data-section="users">
+                <div className="prj-section-header" onClick={() => toggleSection("users")}>
+                  <span>{projectCustom?.getSectionLabel('users', 'Users')}</span>
+                  <span className={`prj-chevron ${!sections.users ? "collapsed" : ""}`}>^</span>
+                </div>
+                {sections.users && (
+                  <>
+                    <div className="prj-table-wrap">
+                      <table className="prj-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 40 }}>No.</th>
+                            <th>User <span className="prj-star">*</span></th>
+                            <th>Full Name</th>
+                            <th style={{ width: 120 }}>View attachments</th>
+                            <th style={{ width: 40, textAlign: 'center' }}>✕</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {users.length === 0 ? (
+                            <tr><td colSpan="5" className="prj-nodata">No Data</td></tr>
+                          ) : (
+                            users.map((u, idx) => (
+                              <tr key={u.id}>
+                                <td style={{ color: "#64748b" }}>{idx + 1}</td>
+                                <td>
+                                  <SearchableSelect
+                                    value={u.user}
+                                    options={usersList.map(usr => ({
+                                      value: usr.email || usr.username || String(usr.id),
+                                      label: usr.email ? `${usr.first_name || usr.full_name || ''} (${usr.email})`.trim() : (usr.username || String(usr.id))
+                                    }))}
+                                    placeholder="Select user..."
+                                    onChange={(val) => {
+                                      setUsers(prev => prev.map(row => {
+                                        if (row.id !== u.id) return row;
+                                        const matched = usersList.find(usr => (usr.email || usr.username || String(usr.id)) === val);
+                                        const fullName = matched ? (matched.full_name || [matched.first_name, matched.last_name].filter(Boolean).join(" ") || matched.username || "") : row.fullName;
+                                        return { ...row, user: val, fullName: fullName || row.fullName };
+                                      }));
+                                    }}
+                                    onCreateNew={() => navigate("/users/create", { state: { returnUrl: location.pathname } })}
+                                    createNewText="+ Create a new User"
+                                  />
+                                </td>
+                                <td><input type="text" className="prj-table-input" value={u.fullName} onChange={(e) => handleUserChange(u.id, "fullName", e.target.value)} /></td>
+                                <td style={{ textAlign: 'center' }}><div style={{ display: 'inline-flex', justifyContent: 'center' }}><ToggleSwitch id={`prj-detail-attach-${u.id}`} checked={u.viewAttachments} onChange={(e) => handleUserChange(u.id, "viewAttachments", e.target.checked)} /></div></td>
+                                <td style={{ textAlign: 'center' }}><button type="button" onClick={() => handleRemoveUserRow(u.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444' }}>✕</button></td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <button type="button" className="prj-btn-ghost" onClick={handleAddUserRow}>Add Row</button>
+
+                    {/* Custom Fields in users section */}
+                    {projectCustom?.getCustomFieldsForSection?.('users')?.length > 0 && (
+                      <div className="prj-grid" style={{ marginTop: '16px' }}>
+                        {projectCustom.getCustomFieldsForSection('users').map(cf => (
+                          <div key={cf.fieldname} className="prj-fg">
+                            <DynamicCustomField
+                              field={cf}
+                              value={formData.custom_fields?.[cf.fieldname]}
+                              onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                              disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                              labelClassName="prj-label"
+                              inputClassName="prj-input"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
 
-            <form onSubmit={(e) => { e.preventDefault(); handleUpdate(); }}>
-              {/* 1. General Details */}
-              <div className="dpt-card">
-                <div className="dpt-card-header">
-                  <div className="dpt-section-badge">1</div>
-                  <span className="dpt-card-title"> {getDoctypeAlias('General')} Details </span>
-                  <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
-                    Type #{projectType.id}
-                  </span>
+            {/* Notes Section */}
+            {projectCustom?.isSectionVisible('notes', true) && (
+              <div className="prj-section" data-section="notes">
+                <div className="prj-section-header" onClick={() => toggleSection("notes")}>
+                  <span>{projectCustom?.getSectionLabel('notes', 'Notes')}</span>
+                  <span className={`prj-chevron ${!sections.notes ? "collapsed" : ""}`}>^</span>
                 </div>
+                {sections.notes && (
+                  <>
+                    {!projectCustom?.isFieldHidden('notes') && (
+                      <div className="prj-editor-wrap">
+                        <div className="prj-toolbar">
+                          <button type="button" className="prj-tool-btn" onClick={() => execCommand("bold")}><b>B</b></button>
+                          <button type="button" className="prj-tool-btn" onClick={() => execCommand("italic")}><i>I</i></button>
+                          <button type="button" className="prj-tool-btn" onClick={() => execCommand("underline")}><u>U</u></button>
+                        </div>
+                        <div
+                          className="prj-editor-content"
+                          contentEditable
+                          ref={editorRef}
+                          onInput={(e) => setNotesContent(e.currentTarget.innerHTML)}
+                        ></div>
+                      </div>
+                    )}
 
-                {/* Project Type Field */}
-                <div className="dpt-fg">
-                  <label htmlFor="project_type" className="dpt-label">
-                    Project Type <span className="dpt-star">*</span>
-                  </label>
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      id="project_type"
-                      name="project_type"
-                      value={formData.project_type}
-                      onChange={handleChange}
-                      placeholder="e.g., Internal Setup, Client Onboarding"
-                      className="dpt-input"
-                      required
-                    />
-                  ) : (
-                    <div style={{ padding: "8px 0", fontSize: "15px", fontWeight: 500, color: "#0f172a" }}>
-                      {projectType.project_type}
-                    </div>
-                  )}
-                </div>
-
-                {/* Description Field */}
-                <div className="dpt-fg" style={{ marginTop: 16 }}>
-                  <label htmlFor="description" className="dpt-label">
-                    Description
-                  </label>
-                  {isEditing ? (
-                    <textarea
-                      id="description"
-                      name="description"
-                      value={formData.description}
-                      onChange={handleChange}
-                      rows={6}
-                      placeholder="Briefly describe this project type..."
-                      className="dpt-textarea"
-                    />
-                  ) : (
-                    <div className="dpt-view-desc">
-                      {projectType.description ? (
-                        projectType.description
-                      ) : (
-                        <span className="dpt-view-desc-empty">No description provided.</span>
-                      )}
-                    </div>
-                  )}
-                </div>
+                    {/* Custom Fields in notes section */}
+                    {projectCustom?.getCustomFieldsForSection?.('notes')?.map(cf => (
+                      <div key={cf.fieldname} className="prj-fg" style={{ marginTop: '16px' }}>
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="prj-label"
+                          inputClassName="prj-input"
+                        />
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
-            </form>
-          </main>
-        </div>
-
-        {/* FOOTER */}
-        <div className="dpt-footer">
-          <span className="dpt-footer-hint">
-            {isEditing ? "Make changes and click Update" : "Click Edit to modify this type"}
-          </span>
-          <div style={{ display: "flex", gap: "10px" }}>
-            {!isEditing ? (
-              <>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-secondary" 
-                  onClick={() => navigate("/project-types")}
-                >
-                  ? Back to List
-                </button>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-warning" 
-                  onClick={() => setIsEditing(true)}
-                >
-                  ?? Edit Type
-                </button>
-              </>
-            ) : (
-              <>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-secondary" 
-                  onClick={() => {
-                    setIsEditing(false);
-                    setFormData({
-                      project_type: projectType.project_type || "",
-                      description: projectType.description || ""
-                    });
-                  }}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="button" 
-                  className="dpt-btn dpt-btn-primary" 
-                  onClick={handleUpdate}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="dpt-spinner"></span>
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      Update Type
-                    </>
-                  )}
-                </button>
-              </>
             )}
-          </div>
-        </div>
 
+            {/* Costing and Billing Section */}
+            {projectCustom?.isSectionVisible('costing', true) && (
+              <div className="prj-section" data-section="costing">
+                <div className="prj-section-header" onClick={() => toggleSection("costing")}>
+                  <span>{projectCustom?.getSectionLabel('costing', 'Costing and Billing')}</span>
+                  <span className={`prj-chevron ${!sections.costing ? "collapsed" : ""}`}>^</span>
+                </div>
+                {sections.costing && (
+                  <div className="prj-grid">
+                    {!projectCustom?.isFieldHidden('estimated_cost') && (
+                      <div className="prj-fg">
+                        <label className="prj-label">
+                          {projectCustom?.getFieldLabel('estimated_cost', 'Estimated Cost')}
+                          {projectCustom?.isFieldRequired('estimated_cost', false) && <span className="prj-star"> *</span>}
+                        </label>
+                        <input type="number" step="0.01" style={{ textAlign: "right" }} className="prj-input" name="estimatedCost" value={formData.estimatedCost} onChange={handleChange} onBlur={(e) => { const v = parseFloat(e.target.value); setFormData(prev => ({ ...prev, estimatedCost: isNaN(v) ? "0.00" : v.toFixed(2) })); }} disabled={projectCustom?.isFieldReadOnly?.('estimated_cost')} />
+                      </div>
+                    )}
+
+                    {!projectCustom?.isFieldHidden('default_cost_center') && (
+                      <div className="prj-fg">
+                        <label className="prj-label">
+                          {projectCustom?.getFieldLabel('default_cost_center', 'Default Cost Center')}
+                          {projectCustom?.isFieldRequired('default_cost_center', false) && <span className="prj-star"> *</span>}
+                        </label>
+                        <SearchableSelect
+                          value={formData.defaultCostCenter}
+                          onChange={(val) => setFormData(prev => ({ ...prev, defaultCostCenter: val }))}
+                          options={costCenters.map(cc => ({ value: cc.cost_center_name || cc.name || cc.id, label: cc.cost_center_name || cc.name || cc.id }))}
+                          placeholder="Select Cost Center..."
+                          isReadOnly={projectCustom?.isFieldReadOnly?.('default_cost_center')}
+                          onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
+                          createNewText="+ Create a new Cost Center"
+                        />
+                      </div>
+                    )}
+
+                    {!projectCustom?.isFieldHidden('company') && (
+                      <div className="prj-fg" style={{ gridColumn: "1 / -1" }}>
+                        <label className="prj-label">
+                          {projectCustom?.getFieldLabel('company', 'Company')}
+                          {projectCustom?.isFieldRequired('company', true) && <span className="prj-star"> *</span>}
+                        </label>
+                        <SearchableSelect
+                          value={formData.company}
+                          onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
+                          options={companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name || c.id }))}
+                          placeholder="Select Company..."
+                          isReadOnly={projectCustom?.isFieldReadOnly?.('company')}
+                          onCreateNew={() => navigate("/companies/new", { state: { returnUrl: location.pathname } })}
+                          createNewText="+ Create a new Company"
+                        />
+                      </div>
+                    )}
+
+                    {/* Custom Fields in costing section */}
+                    {projectCustom?.getCustomFieldsForSection?.('costing')?.map(cf => (
+                      <div key={cf.fieldname} className="prj-fg">
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="prj-label"
+                          inputClassName="prj-input"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Monitor Progress Section */}
+            {projectCustom?.isSectionVisible('monitor', true) && (
+              <div className="prj-section" data-section="monitor" style={{ borderBottom: 'none' }}>
+                <div className="prj-section-header" onClick={() => toggleSection("monitor")}>
+                  <span>{projectCustom?.getSectionLabel('monitor', 'Monitor Progress')}</span>
+                  <span className={`prj-chevron ${!sections.monitor ? "collapsed" : ""}`}>^</span>
+                </div>
+
+                {sections.monitor && (
+                  <div>
+                    {!projectCustom?.isFieldHidden('collect_progress') && (
+                      <div className="prj-checkbox-wrap">
+                        <ToggleSwitch
+                          id="prj-detail-collect-progress"
+                          name="collectProgress"
+                          checked={formData.collectProgress}
+                          onChange={handleChange}
+                          disabled={projectCustom?.isFieldReadOnly?.('collect_progress')}
+                          label={projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}
+                        />
+                      </div>
+                    )}
+
+                    {formData.collectProgress && (
+                      <div className="prj-inner-grid" style={{ marginTop: '20px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {!projectCustom?.isFieldHidden('holiday_list') && (
+                            <div className="prj-fg">
+                              <label className="prj-label">
+                                {projectCustom?.getFieldLabel('holiday_list', 'Holiday List')}
+                                {projectCustom?.isFieldRequired('holiday_list', false) && <span className="prj-star"> *</span>}
+                              </label>
+                              <input type="text" className="prj-input" name="holidayList" value={formData.holidayList} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('holiday_list')} />
+                            </div>
+                          )}
+
+                          {!projectCustom?.isFieldHidden('frequency_to_collect_progress') && (
+                            <div className="prj-fg">
+                              <label className="prj-label">
+                                {projectCustom?.getFieldLabel('frequency_to_collect_progress', 'Frequency To Collect Progress')}
+                                {projectCustom?.isFieldRequired('frequency_to_collect_progress', false) && <span className="prj-star"> *</span>}
+                              </label>
+                              <select className="prj-select" name="frequencyToCollectProgress" value={formData.frequencyToCollectProgress} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('frequency_to_collect_progress')}>
+                                <option value="Hourly">Hourly</option>
+                                <option value="Daily">Daily</option>
+                                <option value="Weekly">Weekly</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {!projectCustom?.isFieldHidden('from_time') && (
+                            <div className="prj-fg">
+                              <label className="prj-label">
+                                {projectCustom?.getFieldLabel('from_time', 'From Time')}
+                                {projectCustom?.isFieldRequired('from_time', false) && <span className="prj-star"> *</span>}
+                              </label>
+                              <input type="time" className="prj-input" name="fromTime" value={formData.fromTime} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('from_time')} />
+                            </div>
+                          )}
+
+                          {!projectCustom?.isFieldHidden('to_time') && (
+                            <div className="prj-fg">
+                              <label className="prj-label">
+                                {projectCustom?.getFieldLabel('to_time', 'To Time')}
+                                {projectCustom?.isFieldRequired('to_time', false) && <span className="prj-star"> *</span>}
+                              </label>
+                              <input type="time" className="prj-input" name="toTime" value={formData.toTime} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('to_time')} />
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                          {!projectCustom?.isFieldHidden('subject') && (
+                            <div className="prj-fg">
+                              <label className="prj-label">
+                                {projectCustom?.getFieldLabel('subject', 'Subject')}
+                                {(formData.collectProgress || projectCustom?.isFieldRequired('subject', false)) && <span className="prj-star"> *</span>}
+                              </label>
+                              <input type="text" className="prj-input" name="subject" value={formData.subject} onChange={handleChange} required={formData.collectProgress} disabled={projectCustom?.isFieldReadOnly?.('subject')} />
+                            </div>
+                          )}
+
+                          {!projectCustom?.isFieldHidden('message') && (
+                            <div className="prj-fg">
+                              <label className="prj-label">
+                                {projectCustom?.getFieldLabel('message', 'Message')}
+                                {(formData.collectProgress || projectCustom?.isFieldRequired('message', false)) && <span className="prj-star"> *</span>}
+                              </label>
+                              <textarea className="prj-textarea" name="message" value={formData.message} onChange={handleChange} required={formData.collectProgress} disabled={projectCustom?.isFieldReadOnly?.('message')} />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Custom Fields in monitor section */}
+                    {projectCustom?.getCustomFieldsForSection?.('monitor')?.map(cf => (
+                      <div key={cf.fieldname} className="prj-fg" style={{ marginTop: '16px' }}>
+                        <DynamicCustomField
+                          field={cf}
+                          value={formData.custom_fields?.[cf.fieldname]}
+                          onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                          disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                          labelClassName="prj-label"
+                          inputClassName="prj-input"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Custom Sections */}
+            {projectCustom?.getCustomSections?.()?.map(renderCustomSection)}
+          </form>
+        </div>
       </div>
+
     </>
   );
 };
 
-export default DetailProjectType;
-
-
-
-
+export default DetailProject;

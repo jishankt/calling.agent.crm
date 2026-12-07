@@ -364,6 +364,8 @@ def update_source(
         raise HTTPException(status_code=404, detail="Source not found")
     
     source.name = source_data.name
+    source.description = source_data.description
+    source.image = source_data.image
     source.is_active = source_data.is_active
     db.commit()
     db.refresh(source)
@@ -410,6 +412,7 @@ async def create_source(
     new_source = SourceMaster(
         name=source_data.name,
         description=source_data.description,
+        image=source_data.image,
         is_active=source_data.is_active,
         sort_order=max_sort + 1
     )
@@ -501,9 +504,12 @@ def get_currencies(
     current_user: dict = Depends(get_current_user)
 ):
     check_doc_permission(db, current_user, "Currency", "read")
-    query = db.query(CurrencyMaster)
-    query = filter_query_by_owner(db, current_user, "Currency", query, CurrencyMaster)
-    return query.order_by(CurrencyMaster.currency_name).all()
+    rows = db.query(CurrencyMaster).order_by(CurrencyMaster.currency_name).all()
+    if not rows:
+        from sqlalchemy import text
+        public_rows = db.execute(text("SELECT * FROM public.currency_master ORDER BY currency_name")).mappings().all()
+        return [dict(r) for r in public_rows]
+    return rows
 
 
 
@@ -1613,9 +1619,35 @@ def update_price_list(
     
     update_data = price_list_data.model_dump(exclude_unset=True)
     items_data = update_data.pop('items', None)
-    
+
+    changes = []
     for key, value in update_data.items():
+        old_val = getattr(price_list, key, None)
+        if old_val != value:
+            if key == "description" and not old_val and value:
+                changes.append(f"Added description: '{value}'")
+            elif key == "parent_price_list_id":
+                old_pl = db.query(PriceList).filter(PriceList.id == old_val).first() if old_val else None
+                new_pl = db.query(PriceList).filter(PriceList.id == value).first() if value else None
+                old_name = old_pl.price_list_name if old_pl else (old_val or "")
+                new_name = new_pl.price_list_name if new_pl else (value or "")
+                changes.append(f"Parent Price List: '{old_name}' → '{new_name}'")
+            else:
+                changes.append(f"{key}: '{old_val or ''}' → '{value or ''}'")
         setattr(price_list, key, value)
+    if items_data is not None and len(items_data) > 0:
+        changes.append(f"Updated items ({len(items_data)} row(s))")
+    if changes:
+        from app.api.activity_log import log_doc_activity
+        user_label = current_user.get("email") or current_user.get("sub") or "User"
+        log_doc_activity(
+            db=db,
+            doctype="Price List",
+            doc_id=str(price_list_id),
+            action="Updated",
+            details="; ".join(changes),
+            created_by=user_label,
+        )
     if "custom_fields" in update_data:
         from sqlalchemy.orm.attributes import flag_modified
         flag_modified(price_list, "custom_fields")
@@ -1972,6 +2004,43 @@ def delete_mode_of_payment(
 
 # ==================== PAYMENT TERMS ENDPOINTS ====================
 
+DEFAULT_PAYMENT_TERMS = [
+    {"term_name": "100% Advance", "credit_days": 0},
+    {"term_name": "Bank Transfer", "credit_days": 90},
+    {"term_name": "Immediate / Due on Receipt", "credit_days": 0},
+    {"term_name": "Net 15 100% due 7 or 15 days after Invoice Date", "credit_days": 15},
+    {"term_name": "Net 30", "credit_days": 30},
+    {"term_name": "Net 45 days", "credit_days": 45},
+    {"term_name": "Net 60 Days", "credit_days": 60},
+    {"term_name": "Net 7", "credit_days": 7},
+    {"term_name": "PDC 30 Days", "credit_days": 30},
+    {"term_name": "PDC 45 Days", "credit_days": 45},
+    {"term_name": "PDC 60 Days", "credit_days": 0},
+    {"term_name": "PDC 90 Days", "credit_days": 90},
+]
+
+
+def ensure_default_payment_terms(db: Session):
+    names = [t["term_name"] for t in DEFAULT_PAYMENT_TERMS]
+    existing = {
+        row[0] for row in db.query(models.PaymentTerm.term_name).filter(
+            models.PaymentTerm.term_name.in_(names)
+        ).all()
+    }
+    added = False
+    for item in DEFAULT_PAYMENT_TERMS:
+        if item["term_name"] not in existing:
+            db.add(models.PaymentTerm(
+                term_name=item["term_name"],
+                due_date_based_on="Days after invoice date",
+                credit_days=item["credit_days"],
+                is_active=True,
+            ))
+            added = True
+    if added:
+        db.commit()
+
+
 @router.get("/api/payment-terms", response_model=List[schemas.PaymentTermResponse])
 def get_payment_terms(
     is_active: Optional[bool] = None,
@@ -1979,25 +2048,12 @@ def get_payment_terms(
     current_user: dict = Depends(get_current_user)
 ):
     check_doc_permission(db, current_user, "PaymentTerm", "read")
+    ensure_default_payment_terms(db)
     query = db.query(models.PaymentTerm)
     if is_active is not None:
         query = query.filter(models.PaymentTerm.is_active == is_active)
     query = filter_query_by_owner(db, current_user, "PaymentTerm", query, models.PaymentTerm)
     return query.order_by(models.PaymentTerm.term_name).all()
-
-
-@router.get("/api/payment-terms/{term_id}", response_model=schemas.PaymentTermResponse)
-def get_payment_term(
-    term_id: int,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    term = db.query(models.PaymentTerm).filter(models.PaymentTerm.id == term_id).first()
-    if not term:
-        raise HTTPException(404, "Payment term not found")
-    check_doc_permission(db, current_user, "PaymentTerm", "read", record=term)
-    return term
-
 
 @router.post("/api/payment-terms", response_model=schemas.PaymentTermResponse)
 def create_payment_term(

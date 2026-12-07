@@ -173,8 +173,10 @@ def reconcile_layout(
             fn = resolve_canonical_fieldname(raw_fn, field_aliases, all_valid_fns)
             is_cust = bool(rf.get("is_custom") or rf.get("isCustom") or fn in valid_custom)
 
-            # Skip system/audit non-custom fields and widget companion columns
+            # Skip system/audit non-custom fields, widget companion columns, and non-canonical raw DB columns
             if not is_cust and (fn in AUDIT_FIELD_KEYS or fn in companion_fields):
+                continue
+            if not is_cust and has_canonical and fn not in canonical_field_section:
                 continue
             # Drop deleted custom fields or removed model columns
             if fn not in all_valid_fns:
@@ -185,6 +187,8 @@ def reconcile_layout(
             base_def = valid_custom.get(fn) if is_cust else valid_base.get(fn, {})
             canon_def = canonical_field_defaults.get(fn, {})
             merged = {**base_def, **canon_def, **rf, "fieldname": fn, "is_custom": is_cust}
+            if not is_cust and canon_def.get("hidden") is True:
+                merged["hidden"] = True
             if not is_cust and rf.get("options") in (None, "") and (canon_def.get("options") or base_def.get("options")):
                 merged["options"] = canon_def.get("options") or base_def.get("options")
             if not is_sec_custom and not is_cols_cust and not is_layout_cust:
@@ -255,6 +259,8 @@ def reconcile_layout(
     if has_canonical or not is_saved_layout:
         for fn in ordered_standard_fns:
             if fn in placed_fns or fn in AUDIT_FIELD_KEYS or fn in companion_fields:
+                continue
+            if has_canonical and fn not in canonical_field_section:
                 continue
             if fn not in valid_base:
                 continue

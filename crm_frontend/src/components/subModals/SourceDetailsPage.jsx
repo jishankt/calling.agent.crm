@@ -590,6 +590,7 @@ export default function SourceDetailsPage() {
   const [saving, setSaving] = useState(false);
   const [editName, setEditName] = useState(decodeURIComponent(id || ""));
   const [editDescription, setEditDescription] = useState("");
+  const [editImage, setEditImage] = useState("");
   const [isActive, setIsActive] = useState(true);
 
   useEffect(() => {
@@ -609,6 +610,7 @@ export default function SourceDetailsPage() {
       setSourceData(data);
       setEditName(data.name || "");
       setEditDescription(data.description || "");
+      setEditImage(data.image || "");
       setIsActive(data.is_active !== false && !data.disabled);
     } catch (err) {
       setError(err.message || "Failed to load source details");
@@ -636,6 +638,7 @@ export default function SourceDetailsPage() {
         body: JSON.stringify({
           name: editName.trim(),
           description: editDescription.trim(),
+          image: editImage || null,
           is_active: isActive,
         }),
       });
@@ -834,6 +837,45 @@ export default function SourceDetailsPage() {
                       placeholder="Internal description and tracking notes for this acquisition channel..."
                       rows={3}
                     />
+                  </div>
+                  <div className="clp-form-group" style={{ gridColumn: "1 / -1", marginTop: "8px" }}>
+                    <label className="clp-label">Source Logo / Image</label>
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      {editImage && <img src={editImage} alt="Source" style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover", border: "1px solid #cbd5e1" }} />}
+                      <input
+                        id="source-details-image-input"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => setEditImage(reader.result || "");
+                          reader.readAsDataURL(file);
+                        }}
+                        style={{ display: "none" }}
+                      />
+                      <label
+                        htmlFor="source-details-image-input"
+                        style={{
+                          padding: "6px 12px",
+                          fontSize: "13px",
+                          borderRadius: "6px",
+                          border: "1px solid #cbd5e1",
+                          background: "#f8fafc",
+                          color: "#334155",
+                          cursor: "pointer",
+                          fontWeight: 500
+                        }}
+                      >
+                        {editImage ? "Change Image" : "Upload Image"}
+                      </label>
+                      {editImage && (
+                        <button type="button" onClick={() => setEditImage("")} style={{ fontSize: "12px", color: "#ef4444", background: "none", border: "none", cursor: "pointer" }}>
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

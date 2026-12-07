@@ -18,6 +18,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import RecordSidebar from "../common/RecordSidebar";
+import ActivityLog from "../common/ActivityLog";
 import ToggleSwitch from "../common/ToggleSwitch";
 
 function DetailItemDropdown({ value, itemsData = [], onChange, onCreateNew }) {
@@ -202,6 +203,7 @@ export default function PriceListDetail() {
   });
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [canWrite, setCanWrite] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -400,8 +402,8 @@ export default function PriceListDetail() {
         const matched = itemsData.find(it => (it.item_code || it.name) === value);
         if (matched) {
           const rate = matched.selling_price || matched.standard_rate || 0;
-          if (!item.price) item.price = rate;
-          if (!item.actual_price) item.actual_price = rate;
+          if (!item.price) item.price = Number(rate || 0).toFixed(2);
+          if (!item.actual_price) item.actual_price = Number(rate || 0).toFixed(2);
         }
       }
 
@@ -525,6 +527,7 @@ export default function PriceListDetail() {
       console.error("Save price list error:", err);
       alert("An error occurred while saving.");
     } finally {
+      setRefreshTrigger((t) => t + 1);
       setSaving(false);
     }
   };
@@ -556,10 +559,10 @@ export default function PriceListDetail() {
     if (rowViewingIndex === null || !editingItemData) return;
     setIsSavingRow(true);
     try {
-      const updatedItems = [...priceList.items];
+      const updatedItems = [...(formData.items || [])];
 
       // Add history entry if price changed
-      const oldPrice = parseFloat(updatedItems[rowViewingIndex].price) || 0;
+      const oldPrice = parseFloat(updatedItems[rowViewingIndex]?.price) || 0;
       const newPrice = parseFloat(editingItemData.price) || 0;
       let historyStr = editingItemData.price_history || "";
       if (oldPrice !== newPrice) {
@@ -570,7 +573,7 @@ export default function PriceListDetail() {
       }
 
       updatedItems[rowViewingIndex] = editingItemData;
-      const payload = { ...priceList, items: updatedItems };
+      const payload = { ...formData, items: updatedItems };
 
       const res = await fetch(`${API_BASE_URL}/price-lists/${id}`, {
         method: 'PUT',
@@ -585,6 +588,7 @@ export default function PriceListDetail() {
         await fetchPriceList();
         setRowViewingIndex(null);
         setEditingItemData(null);
+        alert("Item details saved successfully.");
       } else {
         alert("Failed to update item details.");
       }
@@ -1542,7 +1546,9 @@ export default function PriceListDetail() {
                                   className="pl-input"
                                   style={{ textAlign: 'right' }}
                                   value={item.price ?? ""}
+                                  onFocus={(e) => e.target.select()}
                                   onChange={(e) => handleItemFieldChange(index, "price", e.target.value)}
+                                  onBlur={(e) => { const v = parseFloat(e.target.value); handleItemFieldChange(index, "price", isNaN(v) ? "0.00" : v.toFixed(2)); }}
                                   placeholder="0.00"
                                 />
                               </td>
@@ -1562,7 +1568,9 @@ export default function PriceListDetail() {
                                   className="pl-input"
                                   style={{ textAlign: 'right' }}
                                   value={item.actual_price ?? ""}
+                                  onFocus={(e) => e.target.select()}
                                   onChange={(e) => handleItemFieldChange(index, "actual_price", e.target.value)}
+                                  onBlur={(e) => { const v = parseFloat(e.target.value); handleItemFieldChange(index, "actual_price", isNaN(v) ? "0.00" : v.toFixed(2)); }}
                                   placeholder="0.00"
                                 />
                               </td>
@@ -1572,7 +1580,9 @@ export default function PriceListDetail() {
                                   className="pl-input"
                                   style={{ textAlign: 'right' }}
                                   value={item.suggested_price ?? ""}
+                                  onFocus={(e) => e.target.select()}
                                   onChange={(e) => handleItemFieldChange(index, "suggested_price", e.target.value)}
+                                  onBlur={(e) => { const v = parseFloat(e.target.value); handleItemFieldChange(index, "suggested_price", isNaN(v) ? "0.00" : v.toFixed(2)); }}
                                   placeholder="0.00"
                                 />
                               </td>
@@ -1788,6 +1798,7 @@ export default function PriceListDetail() {
                   tags={tags || ""}
                   onTagsChange={(newTags) => setTags(typeof newTags === 'string' ? newTags : (Array.isArray(newTags) ? newTags.join(', ') : ''))}
                 />
+                <ActivityLog doctype="Price List" docId={String(id)} refreshKey={refreshTrigger} />
               </div>
             </div>
           </aside>
@@ -1865,6 +1876,5 @@ export default function PriceListDetail() {
     </div>
   );
 };
-
 
 

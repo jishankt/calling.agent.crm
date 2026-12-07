@@ -5825,7 +5825,6 @@ export default function CustomizeFormModal({
                       <select
                         className="cfm-select-input"
                         value={activeSelectedField.fieldtype || "Data"}
-                        disabled={activeSelectedField.is_default}
                         onChange={(e) => {
                           if (activeSelectedField.isChildField) {
                             updateChildFieldProp(activeSelectedField.tableFnNorm, activeSelectedField.childIdx, "fieldtype", e.target.value);
@@ -5838,11 +5837,6 @@ export default function CustomizeFormModal({
                           <option key={t} value={t}>{t}</option>
                         ))}
                       </select>
-                      {activeSelectedField.is_default && (
-                        <span style={{ fontSize: "11px", color: "var(--cfm-text-muted)", marginTop: 2 }}>
-                          (default system field — label editable)
-                        </span>
-                      )}
                     </div>
 
                     <div className="cfm-prop-field">

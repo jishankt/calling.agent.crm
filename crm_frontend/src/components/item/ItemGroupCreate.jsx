@@ -1363,8 +1363,8 @@ const INITIAL_FORM = {
   parent_group_id: "",
   is_group: false,
   is_active: true,
-  defaults: [{ company_id: "", warehouse_id: "", price_list_id: "" }],
-  taxes: [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }]
+  defaults: [],
+  taxes: []
 };
 
 // SearchableSelect component (Exact replica of ItemModal SearchableSelect with portal dropdown)
@@ -1857,10 +1857,68 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       if (navigatingBack && savedFormData) {
         try {
           const parsedData = JSON.parse(savedFormData);
+          const newTaxTemplate = sessionStorage.getItem('newlyCreatedItemTaxTemplate');
+          const newTaxRowIdxStr = sessionStorage.getItem('newlyCreatedItemTaxTemplateRowIndex');
+          if (newTaxTemplate && Array.isArray(parsedData.taxes)) {
+            const rowIdx = newTaxRowIdxStr !== null ? parseInt(newTaxRowIdxStr, 10) : 0;
+            if (!isNaN(rowIdx) && parsedData.taxes[rowIdx]) {
+              parsedData.taxes[rowIdx].item_tax_template_id = newTaxTemplate;
+            }
+          }
+          const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+          const newTaxCatRowIdxStr = sessionStorage.getItem('newlyCreatedItemGroupTaxCategoryRowIndex');
+          if (newTaxCategory && Array.isArray(parsedData.taxes)) {
+            const rowIdx = newTaxCatRowIdxStr !== null ? parseInt(newTaxCatRowIdxStr, 10) : 0;
+            if (!isNaN(rowIdx) && parsedData.taxes[rowIdx]) {
+              parsedData.taxes[rowIdx].tax_category = newTaxCategory;
+            }
+          }
+          const newCompany = sessionStorage.getItem('newlyCreatedCompany');
+          const newCompanyRowIdxStr = sessionStorage.getItem('newlyCreatedItemGroupCompanyRowIndex');
+          if (newCompany && Array.isArray(parsedData.defaults)) {
+            const rowIdx = newCompanyRowIdxStr !== null ? parseInt(newCompanyRowIdxStr, 10) : 0;
+            if (!isNaN(rowIdx) && parsedData.defaults[rowIdx]) {
+              parsedData.defaults[rowIdx].company_id = newCompany;
+            }
+          }
+          const newWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+          const newWarehouseRowIdxStr = sessionStorage.getItem('newlyCreatedItemGroupWarehouseRowIndex');
+          if (newWarehouse) {
+            if (!Array.isArray(parsedData.defaults) || parsedData.defaults.length === 0) {
+              parsedData.defaults = [{ company_id: "", warehouse_id: "", price_list_id: "" }];
+            }
+            const rowIdx = newWarehouseRowIdxStr !== null ? parseInt(newWarehouseRowIdxStr, 10) : 0;
+            if (!isNaN(rowIdx) && parsedData.defaults[rowIdx]) {
+              parsedData.defaults[rowIdx].warehouse_id = newWarehouse;
+            }
+          }
+          const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+          const newPriceListRowIdxStr = sessionStorage.getItem('newlyCreatedItemGroupPriceListRowIndex');
+          if (newPriceList) {
+            if (!Array.isArray(parsedData.defaults) || parsedData.defaults.length === 0) {
+              parsedData.defaults = [{ company_id: "", warehouse_id: "", price_list_id: "" }];
+            }
+            const rowIdx = newPriceListRowIdxStr !== null ? parseInt(newPriceListRowIdxStr, 10) : 0;
+            if (!isNaN(rowIdx) && parsedData.defaults[rowIdx]) {
+              parsedData.defaults[rowIdx].price_list_id = newPriceList;
+            }
+          }
           setFormData(parsedData);
-          sessionStorage.removeItem('navigatingFromItemGroupModal');
-          sessionStorage.removeItem('itemGroupModalFormData');
-          sessionStorage.removeItem('itemGroupModalIsOpen');
+          setTimeout(() => {
+            sessionStorage.removeItem('newlyCreatedItemTaxTemplate');
+            sessionStorage.removeItem('newlyCreatedItemTaxTemplateRowIndex');
+            sessionStorage.removeItem('newlyCreatedTaxCategory');
+            sessionStorage.removeItem('newlyCreatedItemGroupTaxCategoryRowIndex');
+            sessionStorage.removeItem('newlyCreatedCompany');
+            sessionStorage.removeItem('newlyCreatedItemGroupCompanyRowIndex');
+            sessionStorage.removeItem('newlyCreatedWarehouse');
+            sessionStorage.removeItem('newlyCreatedItemGroupWarehouseRowIndex');
+            sessionStorage.removeItem('newlyCreatedPriceList');
+            sessionStorage.removeItem('newlyCreatedItemGroupPriceListRowIndex');
+            sessionStorage.removeItem('navigatingFromItemGroupModal');
+            sessionStorage.removeItem('itemGroupModalFormData');
+            sessionStorage.removeItem('itemGroupModalIsOpen');
+          }, 1000);
 
           fetchData();
         } catch (err) {
@@ -1874,8 +1932,8 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
             parent_group_id: initialData.parent_group_id || "",
             is_group: initialData.is_group || false,
             is_active: initialData.is_active !== false,
-            defaults: initialData.defaults?.length ? initialData.defaults : [{ company_id: "", warehouse_id: "", price_list_id: "" }],
-            taxes: initialData.taxes?.length ? initialData.taxes : [{ item_tax_template_id: "", tax_category: "", valid_from: "", min_net_rate: "", max_net_rate: "" }]
+            defaults: initialData.defaults?.length ? initialData.defaults : [],
+            taxes: initialData.taxes?.length ? initialData.taxes : []
           });
         } else {
           setFormData(INITIAL_FORM);
@@ -1914,11 +1972,51 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
         const data = await warehousesRes.json();
         setWarehousesData(data);
         setWarehouses(data.map(w => w.warehouse_name));
+        const pendingWh = sessionStorage.getItem('newlyCreatedWarehouse');
+        const pendingWhIdxStr = sessionStorage.getItem('newlyCreatedItemGroupWarehouseRowIndex');
+        if (pendingWh) {
+          const matched = data.find(w => w.warehouse_name === pendingWh || w.name === pendingWh || w.id === pendingWh);
+          const rowIdx = pendingWhIdxStr !== null ? parseInt(pendingWhIdxStr, 10) : 0;
+          if (!isNaN(rowIdx)) {
+            setFormData(prev => {
+              const updatedDefaults = Array.isArray(prev.defaults) && prev.defaults.length > 0
+                ? [...prev.defaults]
+                : [{ company_id: "", warehouse_id: "", price_list_id: "" }];
+              if (updatedDefaults[rowIdx]) {
+                updatedDefaults[rowIdx] = {
+                  ...updatedDefaults[rowIdx],
+                  warehouse_id: matched ? matched.id : pendingWh
+                };
+              }
+              return { ...prev, defaults: updatedDefaults };
+            });
+          }
+        }
       }
       if (priceListsRes.ok) {
         const data = await priceListsRes.json();
         setPriceListsData(data);
         setPriceLists(data.map(pl => pl.price_list_name));
+        const pendingPl = sessionStorage.getItem('newlyCreatedPriceList');
+        const pendingPlIdxStr = sessionStorage.getItem('newlyCreatedItemGroupPriceListRowIndex');
+        if (pendingPl) {
+          const matched = data.find(pl => pl.price_list_name === pendingPl || pl.name === pendingPl || pl.id === pendingPl);
+          const rowIdx = pendingPlIdxStr !== null ? parseInt(pendingPlIdxStr, 10) : 0;
+          if (!isNaN(rowIdx)) {
+            setFormData(prev => {
+              const updatedDefaults = Array.isArray(prev.defaults) && prev.defaults.length > 0
+                ? [...prev.defaults]
+                : [{ company_id: "", warehouse_id: "", price_list_id: "" }];
+              if (updatedDefaults[rowIdx]) {
+                updatedDefaults[rowIdx] = {
+                  ...updatedDefaults[rowIdx],
+                  price_list_id: matched ? matched.id : pendingPl
+                };
+              }
+              return { ...prev, defaults: updatedDefaults };
+            });
+          }
+        }
       }
       if (taxTemplatesRes.ok) {
         const data = await taxTemplatesRes.json();
@@ -2110,11 +2208,14 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       price_list_id: priceListsData.find(pl => pl.price_list_name === d.price_list_id || pl.id === d.price_list_id)?.id || d.price_list_id,
     }));
 
-    const resolvedTaxes = formData.taxes.map(t => ({
-      ...t,
-      item_tax_template_id: taxTemplatesData.find(tm => tm.name === t.item_tax_template_id || tm.id === t.item_tax_template_id)?.id || t.item_tax_template_id,
-      tax_category: taxCategoriesData.find(tc => (tc.title || tc.name) === t.tax_category || tc.id === t.tax_category)?.id || t.tax_category,
-    }));
+    const resolvedTaxes = formData.taxes.map(t => {
+      const resolvedTaxCategory = getTaxCategoryName(t.tax_category);
+      return {
+        ...t,
+        item_tax_template_id: taxTemplatesData.find(tm => tm.name === t.item_tax_template_id || tm.id === t.item_tax_template_id)?.id || t.item_tax_template_id,
+        tax_category: resolvedTaxCategory ? String(resolvedTaxCategory) : "",
+      };
+    });
 
     const filteredDefaults = resolvedDefaults
       .filter(d => d.company_id && d.company_id !== "")
@@ -2396,8 +2497,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     entityName="Company"
                                     onCreateNew={() => {
                                       saveModalState();
-                                      setEditingDefaultRowIndex(index);
-                                      setShowCreateCompanyModal(true);
+                                      sessionStorage.setItem('newlyCreatedItemGroupCompanyRowIndex', String(index));
+                                      navigate('/companies/new', {
+                                        state: {
+                                          returnUrl: window.location.pathname + (window.location.search || '')
+                                        }
+                                      });
                                     }}
                                     onAdvancedSearch={() => {
                                       setAdvSearchOptions(companies);
@@ -2425,8 +2530,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     entityName="Warehouse"
                                     onCreateNew={() => {
                                       saveModalState();
-                                      setPendingWarehouseRowIndex(index);
-                                      setShowCreateWarehouseModal(true);
+                                      sessionStorage.setItem('newlyCreatedItemGroupWarehouseRowIndex', String(index));
+                                      navigate('/warehouses/new', {
+                                        state: {
+                                          returnUrl: window.location.pathname + (window.location.search || '')
+                                        }
+                                      });
                                     }}
                                     onAdvancedSearch={() => {
                                       setAdvSearchOptions(warehouses);
@@ -2454,8 +2563,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     entityName="Price List"
                                     onCreateNew={() => {
                                       saveModalState();
-                                      setEditingDefaultRowIndex(index);
-                                      setShowCreatePriceListModal(true);
+                                      sessionStorage.setItem('newlyCreatedItemGroupPriceListRowIndex', String(index));
+                                      navigate('/price-lists/new', {
+                                        state: {
+                                          returnUrl: window.location.pathname + (window.location.search || '')
+                                        }
+                                      });
                                     }}
                                     onAdvancedSearch={() => {
                                       setAdvSearchOptions(priceLists);
@@ -2534,8 +2647,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     entityName="Tax Template"
                                     onCreateNew={() => {
                                       saveModalState();
-                                      setEditingTaxRowIndex(index);
-                                      setShowCreateTaxTemplateModal(true);
+                                      navigate('/tax-templates/new', {
+                                        state: {
+                                          returnUrl: window.location.pathname + (window.location.search || ''),
+                                          rowIndex: index
+                                        }
+                                      });
                                     }}
                                     onAdvancedSearch={() => {
                                       setAdvSearchOptions(taxTemplates);
@@ -2563,8 +2680,12 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     entityName="Tax Category"
                                     onCreateNew={() => {
                                       saveModalState();
-                                      setEditingTaxRowIndex(index);
-                                      setShowCreateTaxCategoryModal(true);
+                                      sessionStorage.setItem('newlyCreatedItemGroupTaxCategoryRowIndex', String(index));
+                                      navigate('/create-tax-category', {
+                                        state: {
+                                          returnUrl: window.location.pathname + (window.location.search || '')
+                                        }
+                                      });
                                     }}
                                     onAdvancedSearch={() => {
                                       setAdvSearchOptions(taxCategories);
@@ -2593,6 +2714,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     onChange={e => handleTaxChange(index, 'min_net_rate', e.target.value)}
                                     placeholder="0.00"
                                     step="0.01"
+                                    style={{ textAlign: 'right' }}
                                   />
                                 </td>
                                 <td>
@@ -2602,6 +2724,7 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
                                     onChange={e => handleTaxChange(index, 'max_net_rate', e.target.value)}
                                     placeholder="0.00"
                                     step="0.01"
+                                    style={{ textAlign: 'right' }}
                                   />
                                 </td>
                                 <td style={{ textAlign: 'center' }}>

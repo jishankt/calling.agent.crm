@@ -24,7 +24,9 @@ import {
   Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import { getTaxRuleForCountry } from "../../utils/taxRules";
 import RecordSidebar from "../common/RecordSidebar";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 // Submodals
 import CompanyCreateModal from "./CompanyCreateModal";
@@ -2416,23 +2418,52 @@ export default function CompanyCreationDetails() {
         <div id="slot-section-structure_and_tax" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
         <div id={`slot-section-${toSnake('structure_tax')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
 
-        {/* Left Column: Is Group & Parent Company */}
+        {/* Left Column: Parent Company & Is Group */}
         <div className="pl-col">
-          <CustomFormField fieldname="is_group" label="Is Group Company" section="structure_tax" customization={companyCustom} defaultOrder={9} showLabel={false}>
+          <CustomFormField fieldname="parent_company_id" label="Parent Company" section="structure_tax" customization={companyCustom} defaultOrder={9} showLabel={false}>
+            {!isFieldHidden('parent_company_id') && (
+              <div className="pl-field-group" style={{ order: getFieldOrder('parent_company_id', 9) }}>
+                <SearchableSelect
+                  options={companiesRaw
+                    .filter(c => c.id !== company.id && (c.is_group || c.id === formData.parent_company_id))
+                    .map(c => c.company_name)
+                  }
+                  value={getParentCompanyName(formData.parent_company_id)}
+                  onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
+                  placeholder="Search or select parent company..."
+                  entityName="Parent Company"
+                  loading={loading}
+                  label={getFieldProperty('parent_company_id', { label: 'Parent Company' }).label}
+                  required={isFieldRequired('parent_company_id')}
+                  isReadOnly={isFieldReadOnly('parent_company_id') || !canWrite}
+                  onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
+                    .filter(c => c.id !== company.id && (c.is_group || c.id === formData.parent_company_id))
+                    .map(c => c.company_name)
+                  )}
+                  canNavigate={true}
+                  onNavigateToDetail={() => {
+                    if (formData.parent_company_id) {
+                      navigate(`/company/${formData.parent_company_id}`);
+                    }
+                  }}
+                />
+              </div>
+            )}
+          </CustomFormField>
+
+          <CustomFormField fieldname="is_group" label="Is Group Company" section="structure_tax" customization={companyCustom} defaultOrder={10} showLabel={false}>
             {!isFieldHidden('is_group') && (
-              <div className="pl-field-group" style={{ order: getFieldOrder('is_group', 9) }}>
-                <label className="pl-checkbox-row">
-                  <input
-                    type="checkbox"
-                    className="pl-checkbox-input"
+              <div className="pl-field-group" style={{ order: getFieldOrder('is_group', 10), paddingTop: '24px' }}>
+                <div className="pl-checkbox-row" style={{ cursor: 'default' }}>
+                  <ToggleSwitch
+                    id="company_detail_is_group"
                     checked={formData.is_group}
                     onChange={(e) => handleChange("is_group", e.target.checked)}
                     disabled={!canWrite || isFieldReadOnly('is_group')}
+                    label={getFieldProperty('is_group', { label: 'Is Group Company' }).label}
+                    labelClassName="pl-checkbox-text"
                   />
-                  <span className="pl-checkbox-text">
-                    {getFieldProperty('is_group', { label: 'Is Group Company' }).label}
-                  </span>
-                </label>
+                </div>
 
                 {formData.is_group && (
                   <div style={{
@@ -2480,60 +2511,36 @@ export default function CompanyCreationDetails() {
               </div>
             )}
           </CustomFormField>
-
-          <CustomFormField fieldname="parent_company_id" label="Parent Company" section="structure_tax" customization={companyCustom} defaultOrder={10} showLabel={false}>
-            {!isFieldHidden('parent_company_id') && (
-              <div className="pl-field-group" style={{ order: getFieldOrder('parent_company_id', 10) }}>
-                <SearchableSelect
-                  options={companiesRaw
-                    .filter(c => c.id !== company.id && (c.is_group || c.id === formData.parent_company_id))
-                    .map(c => c.company_name)
-                  }
-                  value={getParentCompanyName(formData.parent_company_id)}
-                  onChange={(val) => handleChange("parent_company_id", getParentCompanyId(val))}
-                  placeholder="Search or select parent company..."
-                  entityName="Parent Company"
-                  loading={loading}
-                  label={getFieldProperty('parent_company_id', { label: 'Parent Company' }).label}
-                  required={isFieldRequired('parent_company_id')}
-                  isReadOnly={isFieldReadOnly('parent_company_id') || !canWrite}
-                  onAdvancedSearch={() => handleAdvancedSearch('parent_company', companiesRaw
-                    .filter(c => c.id !== company.id && (c.is_group || c.id === formData.parent_company_id))
-                    .map(c => c.company_name)
-                  )}
-                  canNavigate={true}
-                  onNavigateToDetail={() => {
-                    if (formData.parent_company_id) {
-                      navigate(`/company/${formData.parent_company_id}`);
-                    }
-                  }}
-                />
-              </div>
-            )}
-          </CustomFormField>
         </div>
 
         {/* Right Column: Tax ID & Establishment Date */}
         <div className="pl-col">
-          <CustomFormField fieldname="tax_id" label="Tax ID / GSTIN" section="structure_tax" customization={companyCustom} defaultOrder={11} showLabel={false}>
-            {!isFieldHidden('tax_id') && (
-              <div className="pl-field-group" style={{ order: getFieldOrder('tax_id', 11) }}>
-                <label className="pl-field-label">
-                  {getFieldProperty('tax_id', { label: 'Tax ID / GSTIN' }).label}
-                  {isFieldRequired('tax_id') && <span className="req">*</span>}
-                </label>
-                <input
-                  type="text"
-                  className="pl-input"
-                  placeholder="e.g. 22AAAAA0000A1Z"
-                  value={formData.tax_id}
-                  onChange={(e) => handleChange("tax_id", e.target.value)}
-                  disabled={!canWrite || isFieldReadOnly('tax_id')}
-                  required={isFieldRequired('tax_id')}
-                />
-              </div>
-            )}
-          </CustomFormField>
+          {(() => {
+            const taxRule = getTaxRuleForCountry(formData.country);
+            const taxLabel = taxRule ? `Tax ID / ${taxRule.label}` : getFieldProperty('tax_id', { label: 'Tax ID / GSTIN' }).label;
+            const taxPlaceholder = taxRule?.placeholder || "e.g. 22AAAAA0000A1Z";
+            return (
+              <CustomFormField fieldname="tax_id" label={taxLabel} section="structure_tax" customization={companyCustom} defaultOrder={11} showLabel={false}>
+                {!isFieldHidden('tax_id') && (
+                  <div className="pl-field-group" style={{ order: getFieldOrder('tax_id', 11) }}>
+                    <label className="pl-field-label">
+                      {taxLabel}
+                      {isFieldRequired('tax_id') && <span className="req">*</span>}
+                    </label>
+                    <input
+                      type="text"
+                      className="pl-input"
+                      placeholder={taxPlaceholder}
+                      value={formData.tax_id}
+                      onChange={(e) => handleChange("tax_id", e.target.value)}
+                      disabled={!canWrite || isFieldReadOnly('tax_id')}
+                      required={isFieldRequired('tax_id')}
+                    />
+                  </div>
+                )}
+              </CustomFormField>
+            );
+          })()}
 
           <CustomFormField fieldname="date_of_establishment" label="Establishment Date" section="structure_tax" customization={companyCustom} defaultOrder={12} showLabel={false}>
             {!isFieldHidden('date_of_establishment') && (
@@ -2704,54 +2711,56 @@ export default function CompanyCreationDetails() {
         <div id="slot-section-settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
         <div id={`slot-section-${toSnake('settings')}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
 
-        <CustomFormField fieldname="lead_distribution_type" label="Lead Distribution Type" section="settings" customization={companyCustom} defaultOrder={13} showLabel={false}>
-          {!isFieldHidden('lead_distribution_type') && (
-            <div className="pl-field-group" style={{ order: getFieldOrder('lead_distribution_type', 13) }}>
-              <SearchableSelect
-                label={getFieldProperty('lead_distribution_type', { label: 'Lead Distribution Type' }).label}
-                options={["Geographical", "Roles", "Person", "Product"]}
-                value={formData.lead_distribution_type || ""}
-                onChange={(val) => handleChange("lead_distribution_type", val)}
-                placeholder="Type or select distribution type..."
-                entityName="Distribution Type"
-                required={isFieldRequired('lead_distribution_type')}
-                isReadOnly={isFieldReadOnly('lead_distribution_type') || !canWrite}
-                disabled={!canWrite}
-              />
-            </div>
-          )}
-        </CustomFormField>
-
-        <CustomFormField fieldname="allow_lead_distribution" label="Allow lead distribution" section="settings" customization={companyCustom} defaultOrder={14} showLabel={false}>
-          {!isFieldHidden('allow_lead_distribution') && (
-            <div className="pl-field-group" style={{ order: getFieldOrder('allow_lead_distribution', 14), justifyContent: 'center' }}>
-              <label className="pl-checkbox-row">
-                <input
-                  type="checkbox"
-                  className="pl-checkbox-input"
-                  checked={formData.allow_lead_distribution || false}
-                  disabled={!canWrite || isFieldReadOnly('allow_lead_distribution')}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    handleChange("allow_lead_distribution", checked);
-                    if (checked) {
-                      const type = formData.lead_distribution_type || "Geographical";
-                      if (!formData.lead_distribution_type) {
-                        handleChange("lead_distribution_type", "Geographical");
-                      }
-                      setTimeout(() => {
-                        window.alert(`Would you like to enable lead distribution as ${type}`);
-                      }, 10);
-                    }
-                  }}
+        <div className="pl-col">
+          <CustomFormField fieldname="lead_distribution_type" label="Lead Distribution Type" section="settings" customization={companyCustom} defaultOrder={13} showLabel={false}>
+            {!isFieldHidden('lead_distribution_type') && (
+              <div className="pl-field-group" style={{ order: getFieldOrder('lead_distribution_type', 13) }}>
+                <SearchableSelect
+                  label={getFieldProperty('lead_distribution_type', { label: 'Lead Distribution Type' }).label}
+                  options={["Geographical", "Roles", "Person", "Product"]}
+                  value={formData.lead_distribution_type || ""}
+                  onChange={(val) => handleChange("lead_distribution_type", val)}
+                  placeholder="Type or select distribution type..."
+                  entityName="Distribution Type"
+                  required={isFieldRequired('lead_distribution_type')}
+                  isReadOnly={isFieldReadOnly('lead_distribution_type') || !canWrite}
+                  disabled={!canWrite}
                 />
-                <span className="pl-checkbox-text">
-                  {getFieldProperty('allow_lead_distribution', { label: 'Allow lead distribution' }).label}
-                </span>
-              </label>
-            </div>
-          )}
-        </CustomFormField>
+              </div>
+            )}
+          </CustomFormField>
+        </div>
+
+        <div className="pl-col" style={{ alignSelf: 'end' }}>
+          <CustomFormField fieldname="allow_lead_distribution" label="Allow lead distribution" section="settings" customization={companyCustom} defaultOrder={14} showLabel={false}>
+            {!isFieldHidden('allow_lead_distribution') && (
+              <div className="pl-field-group" style={{ order: getFieldOrder('allow_lead_distribution', 14) }}>
+                <div className="pl-checkbox-row" style={{ cursor: 'default', minHeight: '38px' }}>
+                  <ToggleSwitch
+                    id="company_detail_allow_lead_distribution"
+                    checked={formData.allow_lead_distribution || false}
+                    disabled={!canWrite || isFieldReadOnly('allow_lead_distribution')}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      handleChange("allow_lead_distribution", checked);
+                      if (checked) {
+                        const type = formData.lead_distribution_type || "Geographical";
+                        if (!formData.lead_distribution_type) {
+                          handleChange("lead_distribution_type", "Geographical");
+                        }
+                        setTimeout(() => {
+                          window.alert(`Would you like to enable lead distribution as ${type}`);
+                        }, 10);
+                      }
+                    }}
+                    label={getFieldProperty('allow_lead_distribution', { label: 'Allow lead distribution' }).label}
+                    labelClassName="pl-checkbox-text"
+                  />
+                </div>
+              </div>
+            )}
+          </CustomFormField>
+        </div>
 
         {renderCustomFieldsForSection('settings', [
           { fieldname: 'lead_distribution_type' },
@@ -2900,7 +2909,26 @@ export default function CompanyCreationDetails() {
               </button>
               {showMoreMenu && (
                 <div className="clp-more-dropdown-menu">
-
+                  <button
+                    type="button"
+                    className="clp-more-dropdown-item"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      setShowCustomizeModal(true);
+                    }}
+                  >
+                    Customize Form
+                  </button>
+                  <button
+                    type="button"
+                    className="clp-more-dropdown-item danger"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      handleDelete();
+                    }}
+                  >
+                    Delete
+                  </button>
                 </div>
               )}
             </div>
