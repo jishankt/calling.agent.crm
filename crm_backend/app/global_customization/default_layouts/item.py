@@ -809,7 +809,15 @@ ITEM_CANONICAL_LAYOUT = {
             "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": []
+            "fields": [
+                {"fieldname": "allow_purchase", "label": "Allow Purchase", "fieldtype": "Check"},
+                {"fieldname": "purchase_uom_id", "label": "Default Purchase UOM", "fieldtype": "Link", "options": "UOM"},
+                {"fieldname": "default_purchase_warehouse", "label": "Default Purchase Warehouse", "fieldtype": "Link", "options": "Warehouse"},
+                {"fieldname": "preferred_supplier", "label": "Preferred Supplier", "fieldtype": "Link", "options": "Supplier"},
+                {"fieldname": "purchase_lead_time", "label": "Purchase Lead Time (Days)", "fieldtype": "Int"},
+                {"fieldname": "last_purchase_rate", "label": "Last Purchase Rate", "fieldtype": "Currency"},
+                {"fieldname": "delivered_by_supplier", "label": "Delivered by Supplier (Drop Ship)", "fieldtype": "Check"}
+            ]
         },
         {
             "key": "sales",
@@ -824,7 +832,12 @@ ITEM_CANONICAL_LAYOUT = {
             "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": []
+            "fields": [
+                {"fieldname": "allow_sales", "label": "Allow Sales", "fieldtype": "Check"},
+                {"fieldname": "sales_uom_id", "label": "Default Sales UOM", "fieldtype": "Link", "options": "UOM"},
+                {"fieldname": "default_sales_warehouse", "label": "Default Sales Warehouse", "fieldtype": "Link", "options": "Warehouse"},
+                {"fieldname": "disabled_for_sales", "label": "Disabled for Sales", "fieldtype": "Check"}
+            ]
         },
         {
             "key": "tax",
@@ -839,7 +852,10 @@ ITEM_CANONICAL_LAYOUT = {
             "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": []
+            "fields": [
+                {"fieldname": "tax_category", "label": "Tax Category", "fieldtype": "Link", "options": "TaxCategory"},
+                {"fieldname": "tax_mappings", "label": "Item Tax Templates", "fieldtype": "Table", "options": "ItemTaxMapping"}
+            ]
         },
         {
             "key": "quality",
@@ -854,7 +870,11 @@ ITEM_CANONICAL_LAYOUT = {
             "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": []
+            "fields": [
+                {"fieldname": "quality_inspection_required", "label": "Quality Inspection Required", "fieldtype": "Check"},
+                {"fieldname": "incoming_inspection", "label": "Incoming Inspection", "fieldtype": "Check"},
+                {"fieldname": "outgoing_inspection", "label": "Outgoing Inspection", "fieldtype": "Check"}
+            ]
         },
         {
             "key": "accounting",
@@ -869,7 +889,12 @@ ITEM_CANONICAL_LAYOUT = {
             "read_only": False,
             "mandatory": False,
             "is_custom": False,
-            "fields": []
+            "fields": [
+                {"fieldname": "income_account", "label": "Default Income Account", "fieldtype": "Link", "options": "Account"},
+                {"fieldname": "expense_account", "label": "Default Expense Account", "fieldtype": "Link", "options": "Account"},
+                {"fieldname": "inventory_account", "label": "Default Inventory Account", "fieldtype": "Link", "options": "Account"},
+                {"fieldname": "cost_center", "label": "Default Cost Center", "fieldtype": "Link", "options": "CostCenter"}
+            ]
         }
     ]
 }
