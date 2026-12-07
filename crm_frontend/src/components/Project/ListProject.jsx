@@ -209,8 +209,8 @@ export default function ListProject() {
         }
 
         .header-title-box h1 {
-          font-family: 'Outfit', sans-serif;
-          font-size: 36px;
+          font-family: 'Inter', sans-serif;
+          font-size: 22px;
           font-weight: 800;
           color: #0f172a;
           margin: 0;
@@ -219,7 +219,7 @@ export default function ListProject() {
 
         .header-title-box p {
           color: #64748b;
-          font-size: 16px;
+          font-size: 13px;
           margin-top: 6px;
           font-weight: 500;
         }
@@ -230,14 +230,16 @@ export default function ListProject() {
         }
 
         .btn-p {
-          height: 52px;
-          padding: 0 24px;
-          border-radius: 16px;
-          font-size: 15px;
-          font-weight: 700;
+          height: 36px;
+          padding: 0 14px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 6px;
+          white-space: nowrap;
+          flex-shrink: 0;
           cursor: pointer;
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           border: none;
@@ -300,7 +302,7 @@ export default function ListProject() {
           background: #f8fafc;
           border: 1.5px solid #e2e8f0;
           border-radius: 16px;
-          font-size: 15px;
+          font-size: 13px;
           font-weight: 600;
           color: #0f172a;
           outline: none;
@@ -365,8 +367,8 @@ export default function ListProject() {
         .premium-table th {
           padding: 22px 32px;
           background: #f8fafc;
-          font-family: 'Outfit', sans-serif;
-          font-size: 13px;
+          font-family: 'Inter', sans-serif;
+          font-size: 12px;
           font-weight: 700;
           color: #64748b;
           text-transform: uppercase;
@@ -376,7 +378,7 @@ export default function ListProject() {
 
         .premium-table td {
           padding: 22px 32px;
-          font-size: 15px;
+          font-size: 13px;
           color: #1e293b;
           border-bottom: 1px solid #f1f5f9;
           font-weight: 500;
@@ -414,7 +416,7 @@ export default function ListProject() {
         .project-name { 
           font-weight: 700; 
           color: #0f172a; 
-          font-size: 16px; 
+          font-size: 13px; 
         }
 
         .project-series-sub {
@@ -530,6 +532,42 @@ export default function ListProject() {
 
         @keyframes spin { 
           to { transform: rotate(360deg); } 
+        }
+        @media (max-width: 900px) {
+          .project-list-root {
+            padding: 16px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            overflow-x: hidden !important;
+          }
+          .premium-header {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 12px;
+          }
+          .header-actions-p {
+            width: 100%;
+            flex-wrap: wrap;
+          }
+          .filter-ribbon-p {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 10px;
+          }
+          .search-container-p {
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .glass-table-box {
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+          }
+          .premium-table {
+            min-width: 720px;
+          }
         }
       `}</style>
 
@@ -769,22 +807,22 @@ export default function ListProject() {
                   {filteredProjects.length} projects
                 </span>
                 {filteredProjects.length > itemsPerPage && (
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button
-                    className="pagination-btn-p"
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                  >
-                    Prev
-                  </button>
-                  <button
-                    className="pagination-btn-p"
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                  >
-                    Next
-                  </button>
-                </div>
+                  <div style={{ display: "flex", gap: "10px" }}>
+                    <button
+                      className="pagination-btn-p"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage((p) => p - 1)}
+                    >
+                      Prev
+                    </button>
+                    <button
+                      className="pagination-btn-p"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                    >
+                      Next
+                    </button>
+                  </div>
                 )}
               </div>
             )}

@@ -756,7 +756,7 @@ const CreateSalesOrder = () => {
 
     const newPaymentTermsTemplate = nextState.newPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
     if (newPaymentTermsTemplate) {
-      setFormData(prev => ({ ...prev, payment_terms: newPaymentTermsTemplate }));
+      handleChange({ target: { name: "payment_terms", value: newPaymentTermsTemplate } });
       delete nextState.newPaymentTermsTemplate;
       sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
       updated = true;
@@ -1601,8 +1601,14 @@ const CreateSalesOrder = () => {
         }
       }
 
-      // 4. Navigate to the new Sales Order detail page when created from Connections; otherwise stay until Submit
-      if (location.state?.returnTo && currentOrderId) {
+      // 4. Redirect back to returnUrl if created from a linked field (e.g. Project), or to detail page from Connections
+      const returnUrl = location.state?.returnUrl || sessionStorage.getItem("salesOrderReturnUrl");
+      if (returnUrl && currentOrderId) {
+        sessionStorage.removeItem("salesOrderReturnUrl");
+        const createdSeries = data?.series || data?.name || String(currentOrderId);
+        sessionStorage.setItem("newlyCreatedSalesOrder", createdSeries);
+        navigate(returnUrl, { replace: true, state: { newSalesOrder: createdSeries } });
+      } else if (location.state?.returnTo && currentOrderId) {
         navigate(`/sales-orders/${currentOrderId}`, { replace: true });
       }
 
@@ -2154,7 +2160,10 @@ const CreateSalesOrder = () => {
             options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name }))}
             placeholder="Select a customer..."
             isReadOnly={isReadOnly || isFieldReadOnly('customer')}
-            onCreateNew={() => navigate("/create-customer", { state: { returnUrl: location.pathname } })}
+            onCreateNew={() => {
+              sessionStorage.setItem("customerReturnUrl", location.pathname);
+              navigate("/create-customer", { state: { returnUrl: location.pathname } });
+            }}
             createNewText="+ Create a new Customer"
           />
         </div>
@@ -2524,6 +2533,12 @@ const CreateSalesOrder = () => {
       )
     }
   ], [formData.payment_terms, paymentTermTemplates, isReadOnly, handleChange, getFieldProperty, getFieldOrder, isFieldRequired, isFieldReadOnly, navigate]);
+
+  useEffect(() => {
+    if (formData.payment_terms && paymentTermTemplates.length > 0 && (!payment_schedule || payment_schedule.length === 0)) {
+      handleChange({ target: { name: "payment_terms", value: formData.payment_terms } });
+    }
+  }, [formData.payment_terms, paymentTermTemplates]);
 
   const allStandardSalesOrderFields = useMemo(() => [
     ...standardGeneralFields,
@@ -3422,7 +3437,6 @@ const CreateSalesOrder = () => {
 };
 
 export default CreateSalesOrder;
-
 
 
 

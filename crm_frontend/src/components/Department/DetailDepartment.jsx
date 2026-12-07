@@ -4,6 +4,8 @@ import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { Pencil, Plus, ChevronDown, X } from "lucide-react";
 import CompanyCreateModal from "../company/CompanyCreateModal";
+import RecordSidebar from "../common/RecordSidebar";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 // --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
 function DepartmentSearchableSelect({
@@ -202,7 +204,7 @@ function DepartmentSearchableSelect({
                       fontSize: '13px',
                       cursor: 'pointer',
                       backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                      color: isSelected ? '#099268' : '#1e293b',
+                      color: isSelected ? '#2563eb' : '#1e293b',
                       fontWeight: isSelected ? '600' : '400',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -255,7 +257,7 @@ function DepartmentSearchableSelect({
                   padding: '10px 12px',
                   fontWeight: 600,
                   fontSize: '13px',
-                  color: '#099268',
+                  color: '#2563eb',
                   backgroundColor: '#ffffff',
                   borderTop: '1px solid #e2e8f0',
                   cursor: 'pointer',
@@ -299,11 +301,11 @@ const DetailDepartment = () => {
     expense_approvers: []
   });
   const [activeSection, setActiveSection] = useState("details");
-  const [expandedSidebarItems, setExpandedSidebarItems] = useState({ 
-    assignedTo: false, 
-    attachments: false, 
-    tags: false, 
-    share: false 
+  const [expandedSidebarItems, setExpandedSidebarItems] = useState({
+    assignedTo: false,
+    attachments: false,
+    tags: false,
+    share: false
   });
 
   // Dependencies lists for dropdowns
@@ -320,7 +322,10 @@ const DetailDepartment = () => {
   useEffect(() => {
     const fetchDept = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/departments/${id}`);
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const res = await fetch(`${API_BASE_URL}/departments/${id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!res.ok) {
           if (res.status === 404) throw new Error("Department not found.");
           throw new Error("Failed to fetch department");
@@ -522,7 +527,7 @@ const DetailDepartment = () => {
   const renderApproverTable = (title, type, isEditingMode) => (
     <div className="dd-card" style={{ marginBottom: 20 }}>
       <div className="dd-card-header" style={{ marginBottom: 16 }}>
-        <div className="dd-section-badge" style={{ background: "#f59e0b" }}>
+        <div className="dd-section-badge" style={{ background: "#2563eb" }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 12, height: 12 }}>
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
@@ -638,8 +643,8 @@ const DetailDepartment = () => {
           <div style={{ textAlign: "center", color: "#ef4444" }}>
             <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
             <div style={{ fontSize: 16, fontWeight: 500 }}>{error}</div>
-            <button 
-              className="dd-btn dd-btn-primary" 
+            <button
+              className="dd-btn dd-btn-primary"
               onClick={() => navigate("/departments")}
               style={{ marginTop: 16 }}
             >
@@ -656,20 +661,20 @@ const DetailDepartment = () => {
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .dd-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
+    .dd-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; }
     .dd-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
     .dd-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .dd-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dd-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
+    .dd-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dd-topbar-title { font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
     .dd-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
     .dd-topbar-right { display: flex; align-items: center; gap: 10px; }
-    .dd-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
+    .dd-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
     .dd-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
     .dd-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .dd-btn-primary { background: #099268; color: #ffffff; border: 1px solid transparent; }
+    .dd-btn-primary { background: #2563eb; color: #ffffff; border: 1px solid transparent; }
     .dd-btn-primary:hover { background: #087f5b; }
     .dd-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .dd-btn-warning { background: #f59e0b; color: #ffffff; border: 1px solid transparent; }
+    .dd-btn-warning { background: #2563eb; color: #ffffff; border: 1px solid transparent; }
     .dd-btn-warning:hover { background: #d97706; }
     .dd-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
     .dd-btn-icon:hover { background: #f8fafc; color: #1e293b; }
@@ -678,13 +683,13 @@ const DetailDepartment = () => {
     .dd-sidebar::-webkit-scrollbar { width: 4px; }
     .dd-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
     .dd-avatar-block { padding: 28px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; }
-    .dd-avatar { width: 80px; height: 80px; border-radius: 16px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #64748b; letter-spacing: 1px; flex-shrink: 0; }
+    .dd-avatar { width: 80px; height: 80px; border-radius: 16px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 22px; font-weight: 700; color: #64748b; letter-spacing: 1px; flex-shrink: 0; }
     .dd-avatar-name { font-size: 12.5px; font-weight: 600; color: #475569; text-align: center; word-break: break-all; }
     .dd-nav { padding: 14px 10px 0; }
     .dd-nav-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s; border: none; background: transparent; width: 100%; text-align: left; position: relative; }
     .dd-nav-link:hover { background: #f8fafc; color: #1e293b; }
-    .dd-nav-link.active { background: #f0fdf9; color: #099268; font-weight: 600; }
-    .dd-nav-link.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: #099268; border-radius: 0 3px 3px 0; }
+    .dd-nav-link.active { background: #eff6ff; color: #2563eb; font-weight: 600; }
+    .dd-nav-link.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: #2563eb; border-radius: 0 3px 3px 0; }
     .dd-nav-link-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.5; }
     .dd-nav-link.active .dd-nav-link-dot { opacity: 1; }
     .dd-meta-divider { height: 1px; background: #f1f5f9; margin: 14px 10px; }
@@ -699,29 +704,29 @@ const DetailDepartment = () => {
     .dd-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     .dd-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
     .dd-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .dd-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dd-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .dd-section-badge { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; width: 26px; height: 26px; border-radius: 6px; font-size: 12px; font-weight: 700; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dd-card-title { font-family: 'Inter', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
     .dd-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
     .dd-fg { display: flex; flex-direction: column; gap: 6px; }
-    .dd-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+    .dd-label { font-size: 12.5px; font-weight: 600; color: #334155; text-transform: none; letter-spacing: 0; }
     .dd-star { color: #ef4444; }
-    .dd-input { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .dd-input:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
+    .dd-input { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'Inter', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
+    .dd-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
     .dd-input:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
     .dd-checkbox-group { display: flex; align-items: center; gap: 20px; padding-top: 8px; flex-wrap: wrap; }
     .dd-checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; cursor: pointer; }
-    .dd-checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: #099268; cursor: pointer; }
+    .dd-checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
     .dd-checkbox-label input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.6; }
     .dd-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
     .dd-table { min-width: 400px; width: 100%; border-collapse: collapse; }
     .dd-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
     .dd-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     .dd-table tr:last-child td { border-bottom: none; }
-    .dd-ti { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'DM Sans', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
+    .dd-ti { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
     .dd-ti:hover, .dd-ti:focus { border-color: #cbd5e1; background: #ffffff; }
     .dd-ti:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
     .dd-table-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
-    .dd-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+    .dd-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
     .dd-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
     .dd-del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
     .dd-del-btn:hover { color: #ef4444; background: #fef2f2; }
@@ -771,10 +776,10 @@ const DetailDepartment = () => {
           <div className="dd-topbar-right">
             {!isEditing ? (
               <>
-                <span className="dd-status-badge view">??? View Mode</span>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-warning" 
+                <span className="dd-status-badge view">View Mode</span>
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-warning"
                   onClick={() => setIsEditing(true)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
@@ -783,9 +788,9 @@ const DetailDepartment = () => {
                   </svg>
                   Edit
                 </button>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-secondary" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-secondary"
                   onClick={() => navigate("/departments")}
                 >
                   Back
@@ -794,9 +799,9 @@ const DetailDepartment = () => {
             ) : (
               <>
                 <span className="dd-status-badge edit" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Pencil size={12} /> Editing</span>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-secondary" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-secondary"
                   onClick={() => {
                     setIsEditing(false);
                     setFormData({
@@ -816,9 +821,9 @@ const DetailDepartment = () => {
                 >
                   Cancel
                 </button>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-primary" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-primary"
                   onClick={handleUpdate}
                   disabled={isSubmitting}
                 >
@@ -838,46 +843,35 @@ const DetailDepartment = () => {
                 </button>
               </>
             )}
-            <button type="button" className="dd-btn-icon">✕</button>
-            <button type="button" className="dd-btn-icon" onClick={() => navigate("/departments")}>✕</button>
+
           </div>
         </div>
 
         {/* body */}
-        <div className="dd-body">
+        <div className="dd-body" style={{ flexDirection: "row-reverse" }}>
 
           {/* SIDEBAR */}
-          <aside className="dd-sidebar">
-            <div className="dd-avatar-block">
-              <div className="dd-avatar">{getInitials(formData.department_name || dept.department_name)}</div>
-              <div className="dd-avatar-name">{formData.department_name || dept.department_name}</div>
-            </div>
-            <div className="dd-nav">
-              {navLinks.map(link => (
-                <button
-                  key={link.key}
-                  className={`dd-nav-link${activeSection === link.key ? " active" : ""}`}
-                  onClick={() => setActiveSection(link.key)}
-                >
-                  <span className="dd-nav-link-dot" />
-                  {link.label}
-                </button>
-              ))}
-            </div>
-            <div className="dd-meta-divider" />
-            {metaItems.map(item => (
-              <div key={item.key}>
-                <div className="dd-meta-item" onClick={() => toggleSidebarItem(item.key)}>
-                  <div className="dd-meta-item-left">{item.label}</div>
-                  <button className="dd-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "-" : "+"}
-                  </button>
-                </div>
-                {expandedSidebarItems[item.key] && (
-                  <div className="dd-meta-expand">No {item.label.toLowerCase()} yet.</div>
-                )}
+          <aside className="dd-sidebar" style={{ width: "300px", minWidth: "300px", padding: "16px 16px 16px 0", background: "transparent", borderRight: "none", display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+                <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>Live Summary</span>
+                <span style={{ fontSize: "11px", fontWeight: 600, color: "#2563eb", background: "#eff6ff", padding: "2px 8px", borderRadius: "999px" }}>Department</span>
               </div>
-            ))}
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "#eff6ff", color: "#2563eb", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>
+                  {getInitials(formData.department_name || dept.department_name)}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {formData.department_name || dept.department_name}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {formData.company || dept.company || "No Company"}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <RecordSidebar doctype="Department" docId={id} />
           </aside>
 
           {/* MAIN */}
@@ -960,27 +954,27 @@ const DetailDepartment = () => {
 
                   <div className="dd-fg">
                     <label className="dd-label">Settings</label>
-                    <div className="dd-checkbox-group">
-                      <label className="dd-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="is_group"
-                          checked={formData.is_group}
-                          onChange={handleInputChange}
+                    <div className="dd-checkbox-group" style={{ gap: "24px", flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Is Group:</span>
+                        <span style={{ fontSize: "12px", color: formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: formData.is_group ? 600 : 400 }}>Active</span>
+                        <ToggleSwitch
+                          checked={!!formData.is_group}
+                          onChange={(e) => setFormData(prev => ({ ...prev, is_group: e?.target ? e.target.checked : !!e }))}
                           disabled={!isEditing}
                         />
-                        Is Group
-                      </label>
-                      <label className="dd-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="disabled"
-                          checked={formData.disabled}
-                          onChange={handleInputChange}
+                        <span style={{ fontSize: "12px", color: !formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: !formData.is_group ? 600 : 400 }}>Inactive</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Disabled:</span>
+                        <span style={{ fontSize: "12px", color: formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: formData.disabled ? 600 : 400 }}>Active</span>
+                        <ToggleSwitch
+                          checked={!!formData.disabled}
+                          onChange={(e) => setFormData(prev => ({ ...prev, disabled: e?.target ? e.target.checked : !!e }))}
                           disabled={!isEditing}
                         />
-                        Disabled
-                      </label>
+                        <span style={{ fontSize: "12px", color: !formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: !formData.disabled ? 600 : 400 }}>Inactive</span>
+                      </div>
                     </div>
                   </div>
 
@@ -1035,7 +1029,7 @@ const DetailDepartment = () => {
               {/* 2. Approvers Section */}
               <div className="dd-card">
                 <div className="dd-card-header">
-                  <div className="dd-section-badge" style={{ background: "#f59e0b" }}>2</div>
+                  <div className="dd-section-badge" style={{ background: "#2563eb" }}>2</div>
                   <span className="dd-card-title">Approvers</span>
                   <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
                     {isEditing ? "Edit approvers" : "View approvers"}
@@ -1058,26 +1052,26 @@ const DetailDepartment = () => {
           <div style={{ display: "flex", gap: "10px" }}>
             {!isEditing ? (
               <>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-secondary" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-secondary"
                   onClick={() => navigate("/departments")}
                 >
-                  ? Back to List
+                  ← Back to List
                 </button>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-warning" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-warning"
                   onClick={() => setIsEditing(true)}
                 >
-                  ?? Edit {getDoctypeAlias('Department')}
+                  Edit {getDoctypeAlias('Department')}
                 </button>
               </>
             ) : (
               <>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-secondary" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-secondary"
                   onClick={() => {
                     setIsEditing(false);
                     setFormData({
@@ -1097,9 +1091,9 @@ const DetailDepartment = () => {
                 >
                   Cancel
                 </button>
-                <button 
-                  type="button" 
-                  className="dd-btn dd-btn-primary" 
+                <button
+                  type="button"
+                  className="dd-btn dd-btn-primary"
                   onClick={handleUpdate}
                   disabled={isSubmitting}
                 >
@@ -1136,6 +1130,5 @@ const DetailDepartment = () => {
 };
 
 export default DetailDepartment;
-
 
 

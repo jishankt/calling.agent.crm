@@ -1143,10 +1143,10 @@ const CreateDeliveryTrip = () => {
     if (stops && stops.length > 0) {
       for (let i = 0; i < stops.length; i++) {
         const stop = stops[i];
-        const hasSomeData = (stop.customer && stop.customer.trim()) || 
-                            (stop.address_name && stop.address_name.trim()) || 
-                            (stop.delivery_note && stop.delivery_note.trim()) || 
-                            (stop.estimated_arrival && stop.estimated_arrival.trim());
+        const hasSomeData = (stop.customer && stop.customer.trim()) ||
+          (stop.address_name && stop.address_name.trim()) ||
+          (stop.delivery_note && stop.delivery_note.trim()) ||
+          (stop.estimated_arrival && stop.estimated_arrival.trim());
         if (hasSomeData && (!stop.customer || !stop.customer.trim())) {
           alert(`Row #${i + 1} in Delivery Stops: Customer is required.`);
           return;
@@ -1155,10 +1155,10 @@ const CreateDeliveryTrip = () => {
     }
 
     // Filter out completely blank stop rows
-    const cleanedStops = stops.filter(s => 
-      (s.customer && s.customer.trim()) || 
-      (s.address_name && s.address_name.trim()) || 
-      (s.delivery_note && s.delivery_note.trim()) || 
+    const cleanedStops = stops.filter(s =>
+      (s.customer && s.customer.trim()) ||
+      (s.address_name && s.address_name.trim()) ||
+      (s.delivery_note && s.delivery_note.trim()) ||
       (s.estimated_arrival && s.estimated_arrival.trim())
     );
 
@@ -1184,7 +1184,11 @@ const CreateDeliveryTrip = () => {
 
       if (response.ok) {
         const data = await response.json();
-        navigate(`/delivery-trips/${data?.id || amendedId}`);
+        if (location.state?.returnTo) {
+          navigate(location.state.returnTo, { replace: true });
+        } else {
+          navigate(`/delivery-trips/${data?.id || amendedId}`);
+        }
       } else {
         const errorData = await response.json().catch(() => null);
         alert(errorData?.detail || "Failed to save Delivery Trip");

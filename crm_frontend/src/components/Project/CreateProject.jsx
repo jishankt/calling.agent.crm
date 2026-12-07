@@ -155,6 +155,11 @@ const CreateProject = () => {
     );
   };
   const [companies, setCompanies] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [salesOrders, setSalesOrders] = useState([]);
+  const [usersList, setUsersList] = useState([]);
+  const [costCenters, setCostCenters] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [notesContent, setNotesContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -186,10 +191,98 @@ const CreateProject = () => {
       fetch(`${API_BASE_URL}/companies?limit=500`, { headers: { Authorization: `Bearer ${token}` } })
         .then(res => res.ok ? res.json() : [])
         .then(data => {
-            const arr = Array.isArray(data) ? data : (data.data || []);
-            setCompanies(arr);
+          const arr = Array.isArray(data) ? data : (data.data || []);
+          setCompanies(arr);
         })
         .catch(console.error);
+
+      // Fetch customers
+      fetch(`${API_BASE_URL}/customers?limit=200`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const arr = Array.isArray(data) ? data : (data.customers || data.data || data.items || []);
+          if (Array.isArray(arr)) setCustomers(arr);
+        })
+        .catch(console.error);
+
+      // Fetch sales orders
+      fetch(`${API_BASE_URL}/sales-orders?limit=200`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const arr = Array.isArray(data) ? data : (data.sales_orders || data.data || data.items || []);
+          if (Array.isArray(arr)) setSalesOrders(arr);
+        })
+        .catch(console.error);
+
+      // Fetch users
+      fetch(`${API_BASE_URL}/users?limit=200`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const arr = Array.isArray(data) ? data : (data.users || data.data || data.items || []);
+          if (Array.isArray(arr)) setUsersList(arr);
+        })
+        .catch(console.error);
+
+      // Fetch cost centers
+      fetch(`${API_BASE_URL}/cost-centers?limit=200`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const arr = Array.isArray(data) ? data : (data.cost_centers || data.data || data.items || []);
+          if (Array.isArray(arr)) setCostCenters(arr);
+        })
+        .catch(console.error);
+
+      // Fetch departments
+      fetch(`${API_BASE_URL}/departments/`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const arr = Array.isArray(data) ? data : (data.departments || data.data || data.items || []);
+          if (Array.isArray(arr)) setDepartments(arr);
+        })
+        .catch(console.error);
+    }
+
+    try {
+      const draft = sessionStorage.getItem("projectFormDraft");
+      if (draft) {
+        setFormData(prev => ({ ...prev, ...JSON.parse(draft) }));
+        sessionStorage.removeItem("projectFormDraft");
+      }
+      const usersDraft = sessionStorage.getItem("projectUsersDraft");
+      if (usersDraft) {
+        setUsers(JSON.parse(usersDraft));
+        sessionStorage.removeItem("projectUsersDraft");
+      }
+      const notesDraft = sessionStorage.getItem("projectNotesDraft");
+      if (notesDraft !== null) {
+        setNotesContent(notesDraft);
+        if (editorRef.current) editorRef.current.innerHTML = notesDraft;
+        sessionStorage.removeItem("projectNotesDraft");
+      }
+    } catch (e) { }
+
+    const newCust = location.state?.newCustomer || sessionStorage.getItem("newlyCreatedCustomer");
+    if (newCust) {
+      setFormData(prev => ({ ...prev, customer: newCust }));
+      sessionStorage.removeItem("newlyCreatedCustomer");
+    }
+    const newSO = location.state?.newSalesOrder || sessionStorage.getItem("newlyCreatedSalesOrder");
+    if (newSO) {
+      setFormData(prev => ({ ...prev, salesOrder: newSO }));
+      sessionStorage.removeItem("newlyCreatedSalesOrder");
+    }
+    const newCC = location.state?.newCostCenter || location.state?.newCostCenterValue || sessionStorage.getItem("lastCreatedCostCenter");
+    if (newCC) {
+      setFormData(prev => ({ ...prev, defaultCostCenter: newCC }));
+      sessionStorage.removeItem("lastCreatedCostCenter");
+    }
+    const newDept = location.state?.newDepartment || sessionStorage.getItem("newlyCreatedDepartment");
+    if (newDept) {
+      setFormData(prev => ({ ...prev, department: newDept }));
+      sessionStorage.removeItem("newlyCreatedDepartment");
+    }
+    if (location.state && (newCust || newSO || newCC || newDept)) {
+      window.history.replaceState({}, document.title);
     }
   }, []);
 
@@ -213,8 +306,8 @@ const CreateProject = () => {
   };
 
   const handleUserChange = (id, field, value) => {
-    setUsers(
-      users.map((u) => (u.id === id ? { ...u, [field]: value } : u))
+    setUsers((prev) =>
+      prev.map((u) => (u.id === id ? { ...u, [field]: value } : u))
     );
   };
 
@@ -847,330 +940,249 @@ const CreateProject = () => {
                 >
                   {/* ── SECTION 01: BASIC PROJECT INFORMATION ── */}
                   {projectCustom?.isSectionVisible('project_information', true) && (
-                  <div className="clp-section-card" data-section="project_information">
-                    <div className="clp-section-header">
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">01</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">{projectCustom?.getSectionLabel('project_information', 'Project Information')}</h3>
-                          <p className="clp-section-desc">
-                            Core project identity, scheduling, priority, and completion rules
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="clp-section-body">
-                      <div className="clp-grid-2">
-                        {/* Series */}
-                        {!projectCustom?.isFieldHidden('series') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('series', 'Series')}
-                            {projectCustom?.isFieldRequired('series', true) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <select
-                            className="clp-select"
-                            name="series"
-                            value={formData.series}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('series')}
-                          >
-                            <option value="PROJ-.####">PROJ-.####</option>
-                            <option value="Custom">Custom</option>
-                          </select>
-                        </div>
-                        )}
-
-                        {/* From Template */}
-                        {!projectCustom?.isFieldHidden('from_template') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('from_template', 'From Template')}
-                            {projectCustom?.isFieldRequired('from_template', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="fromTemplate"
-                            placeholder="Template reference if applicable..."
-                            value={formData.fromTemplate}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('from_template')}
-                          />
-                        </div>
-                        )}
-
-                        {/* Project Name */}
-                        {!projectCustom?.isFieldHidden('project_name') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('project_name', 'Project Name')}
-                            {projectCustom?.isFieldRequired('project_name', true) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="projectName"
-                            placeholder="Enter project name..."
-                            value={formData.projectName}
-                            onChange={handleChange}
-                            required
-                            disabled={projectCustom?.isFieldReadOnly?.('project_name')}
-                          />
-                        </div>
-                        )}
-
-                        {/* Expected Start Date */}
-                        {!projectCustom?.isFieldHidden('expected_start_date') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('expected_start_date', 'Expected Start Date')}
-                            {projectCustom?.isFieldRequired('expected_start_date', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <input
-                            type="date"
-                            className="clp-input"
-                            name="expectedStartDate"
-                            value={formData.expectedStartDate}
-                            onChange={handleChange}
-                            min={new Date().toISOString().split("T")[0]}
-                            disabled={projectCustom?.isFieldReadOnly?.('expected_start_date')}
-                          />
-                        </div>
-                        )}
-
-                        {/* Status */}
-                        {!projectCustom?.isFieldHidden('status') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('status', 'Status')}
-                            {projectCustom?.isFieldRequired('status', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <select
-                            className="clp-select"
-                            name="status"
-                            value={formData.status}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('status')}
-                          >
-                            <option value="Open">Open</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
-                          </select>
-                        </div>
-                        )}
-
-                        {/* Expected End Date */}
-                        {!projectCustom?.isFieldHidden('expected_end_date') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('expected_end_date', 'Expected End Date')}
-                            {projectCustom?.isFieldRequired('expected_end_date', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <input
-                            type="date"
-                            className="clp-input"
-                            name="expectedEndDate"
-                            value={formData.expectedEndDate}
-                            onChange={handleChange}
-                            min={new Date().toISOString().split("T")[0]}
-                            disabled={projectCustom?.isFieldReadOnly?.('expected_end_date')}
-                          />
-                        </div>
-                        )}
-
-                        {/* Project Type */}
-                        {!projectCustom?.isFieldHidden('project_type') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('project_type', 'Project Type')}
-                            {projectCustom?.isFieldRequired('project_type', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="projectType"
-                            placeholder="Internal, External, etc..."
-                            value={formData.projectType}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('project_type')}
-                          />
-                        </div>
-                        )}
-
-                        {/* Priority */}
-                        {!projectCustom?.isFieldHidden('priority') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('priority', 'Priority')}
-                            {projectCustom?.isFieldRequired('priority', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <select
-                            className="clp-select"
-                            name="priority"
-                            value={formData.priority}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('priority')}
-                          >
-                            <option value="Low">Low</option>
-                            <option value="Medium">Medium</option>
-                            <option value="High">High</option>
-                          </select>
-                        </div>
-                        )}
-
-                        {/* Is Active */}
-                        {!projectCustom?.isFieldHidden('is_active') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('is_active', 'Is Active')}
-                            {projectCustom?.isFieldRequired('is_active', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <select
-                            className="clp-select"
-                            name="isActive"
-                            value={formData.isActive}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('is_active')}
-                          >
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                          </select>
-                        </div>
-                        )}
-
-                        {/* Department */}
-                        {!projectCustom?.isFieldHidden('department') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('department', 'Department')}
-                            {projectCustom?.isFieldRequired('department', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <input
-                            type="text"
-                            className="clp-input"
-                            name="department"
-                            placeholder="Department name..."
-                            value={formData.department}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('department')}
-                          />
-                        </div>
-                        )}
-
-                        {/* % Complete Method */}
-                        {!projectCustom?.isFieldHidden('percent_complete_method') && (
-                        <div className="clp-form-group">
-                          <label className="clp-label">
-                            {projectCustom?.getFieldLabel('percent_complete_method', '% Complete Method')}
-                            {projectCustom?.isFieldRequired('percent_complete_method', false) && <span className="clp-required-star"> *</span>}
-                          </label>
-                          <select
-                            className="clp-select"
-                            name="percentCompleteMethod"
-                            value={formData.percentCompleteMethod}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('percent_complete_method')}
-                          >
-                            <option value="Task Completion">Task Completion</option>
-                            <option value="Task Progress">Task Progress</option>
-                            <option value="Manual">Manual</option>
-                          </select>
-                        </div>
-                        )}
-
-                        {/* Custom Fields in project_information */}
-                        {projectCustom?.getCustomFieldsForSection?.('project_information')?.map(cf => (
-                          <div key={cf.fieldname} className="clp-form-group">
-                            <DynamicCustomField
-                              field={cf}
-                              value={formData.custom_fields?.[cf.fieldname]}
-                              onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                              disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
-                              labelClassName="clp-label"
-                              inputClassName="clp-input"
-                            />
+                    <div className="clp-section-card" data-section="project_information">
+                      <div className="clp-section-header">
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">01</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{projectCustom?.getSectionLabel('project_information', 'Project Information')}</h3>
+                            <p className="clp-section-desc">
+                              Core project identity, scheduling, priority, and completion rules
+                            </p>
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                  )}
-
-                  {/* ── SECTION 02: CUSTOMER DETAILS ── */}
-                  {projectCustom?.isSectionVisible('customer_details', true) && (
-                  <div className="clp-section-card" data-section="customer_details">
-                    <div
-                      className="clp-section-header"
-                      onClick={() => toggleSection("customerDetails")}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">02</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">
-                            {projectCustom?.getSectionLabel('customer_details', `${getDoctypeAlias("Customer")} Details`)}
-                          </h3>
-                          <p className="clp-section-desc">
-                            Associate project with customer account and sales order
-                          </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="clp-section-collapse-btn"
-                        aria-label="Toggle Customer Details"
-                      >
-                        {sections.customerDetails ? (
-                          <ChevronUp size={16} />
-                        ) : (
-                          <ChevronDown size={16} />
-                        )}
-                      </button>
-                    </div>
 
-                    {sections.customerDetails && (
                       <div className="clp-section-body">
                         <div className="clp-grid-2">
-                          {!projectCustom?.isFieldHidden('customer') && (
-                          <div className="clp-form-group">
-                            <label className="clp-label">
-                              {projectCustom?.getFieldLabel('customer', getDoctypeAlias("Customer"))}
-                              {projectCustom?.isFieldRequired('customer', false) && <span className="clp-required-star"> *</span>}
-                            </label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              name="customer"
-                              placeholder={`Enter or search ${getDoctypeAlias("Customer").toLowerCase()}...`}
-                              value={formData.customer}
-                              onChange={handleChange}
-                              disabled={projectCustom?.isFieldReadOnly?.('customer')}
-                            />
-                          </div>
+                          {/* Series */}
+                          {!projectCustom?.isFieldHidden('series') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('series', 'Series')}
+                                {projectCustom?.isFieldRequired('series', true) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <select
+                                className="clp-select"
+                                name="series"
+                                value={formData.series}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('series')}
+                              >
+                                <option value="PROJ-.####">PROJ-.####</option>
+                                <option value="Custom">Custom</option>
+                              </select>
+                            </div>
                           )}
 
-                          {!projectCustom?.isFieldHidden('sales_order') && (
-                          <div className="clp-form-group">
-                            <label className="clp-label">
-                              {projectCustom?.getFieldLabel('sales_order', 'Sales Order')}
-                              {projectCustom?.isFieldRequired('sales_order', false) && <span className="clp-required-star"> *</span>}
-                            </label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              name="salesOrder"
-                              placeholder="Enter linked Sales Order ID..."
-                              value={formData.salesOrder}
-                              onChange={handleChange}
-                              disabled={projectCustom?.isFieldReadOnly?.('sales_order')}
-                            />
-                          </div>
+                          {/* From Template */}
+                          {!projectCustom?.isFieldHidden('from_template') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('from_template', 'From Template')}
+                                {projectCustom?.isFieldRequired('from_template', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                name="fromTemplate"
+                                placeholder="Template reference if applicable..."
+                                value={formData.fromTemplate}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('from_template')}
+                              />
+                            </div>
                           )}
 
-                          {/* Custom Fields in customer_details */}
-                          {projectCustom?.getCustomFieldsForSection?.('customer_details')?.map(cf => (
+                          {/* Project Name */}
+                          {!projectCustom?.isFieldHidden('project_name') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('project_name', 'Project Name')}
+                                {projectCustom?.isFieldRequired('project_name', true) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                name="projectName"
+                                placeholder="Enter project name..."
+                                value={formData.projectName}
+                                onChange={handleChange}
+                                required
+                                disabled={projectCustom?.isFieldReadOnly?.('project_name')}
+                              />
+                            </div>
+                          )}
+
+                          {/* Expected Start Date */}
+                          {!projectCustom?.isFieldHidden('expected_start_date') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('expected_start_date', 'Expected Start Date')}
+                                {projectCustom?.isFieldRequired('expected_start_date', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <input
+                                type="date"
+                                className="clp-input"
+                                name="expectedStartDate"
+                                value={formData.expectedStartDate}
+                                onChange={handleChange}
+                                min={new Date().toISOString().split("T")[0]}
+                                disabled={projectCustom?.isFieldReadOnly?.('expected_start_date')}
+                              />
+                            </div>
+                          )}
+
+                          {/* Status */}
+                          {!projectCustom?.isFieldHidden('status') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('status', 'Status')}
+                                {projectCustom?.isFieldRequired('status', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <select
+                                className="clp-select"
+                                name="status"
+                                value={formData.status}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('status')}
+                              >
+                                <option value="Open">Open</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {/* Expected End Date */}
+                          {!projectCustom?.isFieldHidden('expected_end_date') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('expected_end_date', 'Expected End Date')}
+                                {projectCustom?.isFieldRequired('expected_end_date', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <input
+                                type="date"
+                                className="clp-input"
+                                name="expectedEndDate"
+                                value={formData.expectedEndDate}
+                                onChange={handleChange}
+                                min={new Date().toISOString().split("T")[0]}
+                                disabled={projectCustom?.isFieldReadOnly?.('expected_end_date')}
+                              />
+                            </div>
+                          )}
+
+                          {/* Project Type */}
+                          {!projectCustom?.isFieldHidden('project_type') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('project_type', 'Project Type')}
+                                {projectCustom?.isFieldRequired('project_type', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <input
+                                type="text"
+                                className="clp-input"
+                                name="projectType"
+                                placeholder="Internal, External, etc..."
+                                value={formData.projectType}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('project_type')}
+                              />
+                            </div>
+                          )}
+
+                          {/* Priority */}
+                          {!projectCustom?.isFieldHidden('priority') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('priority', 'Priority')}
+                                {projectCustom?.isFieldRequired('priority', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <select
+                                className="clp-select"
+                                name="priority"
+                                value={formData.priority}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('priority')}
+                              >
+                                <option value="Low">Low</option>
+                                <option value="Medium">Medium</option>
+                                <option value="High">High</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {/* Is Active */}
+                          {!projectCustom?.isFieldHidden('is_active') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('is_active', 'Is Active')}
+                                {projectCustom?.isFieldRequired('is_active', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <select
+                                className="clp-select"
+                                name="isActive"
+                                value={formData.isActive}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('is_active')}
+                              >
+                                <option value="Yes">Yes</option>
+                                <option value="No">No</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {/* Department */}
+                          {!projectCustom?.isFieldHidden('department') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('department', 'Department')}
+                                {projectCustom?.isFieldRequired('department', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <SearchableSelect
+                                value={formData.department}
+                                onChange={(val) => setFormData(prev => ({ ...prev, department: val }))}
+                                options={departments.map(d => ({ value: d.department_name || d.name || d.id, label: d.department_name || d.name || d.id }))}
+                                placeholder="Select Department..."
+                                isReadOnly={projectCustom?.isFieldReadOnly?.('department')}
+                                onCreateNew={() => {
+                                  try {
+                                    sessionStorage.setItem("projectFormDraft", JSON.stringify(formData));
+                                    sessionStorage.setItem("projectUsersDraft", JSON.stringify(users));
+                                    sessionStorage.setItem("projectNotesDraft", editorRef.current?.innerHTML || notesContent || "");
+                                  } catch (e) { }
+                                  sessionStorage.setItem("departmentReturnUrl", location.pathname);
+                                  navigate("/departments/new", { state: { returnUrl: location.pathname } });
+                                }}
+                                createNewText="+ Create a new Department"
+                              />
+                            </div>
+                          )}
+
+                          {/* % Complete Method */}
+                          {!projectCustom?.isFieldHidden('percent_complete_method') && (
+                            <div className="clp-form-group">
+                              <label className="clp-label">
+                                {projectCustom?.getFieldLabel('percent_complete_method', '% Complete Method')}
+                                {projectCustom?.isFieldRequired('percent_complete_method', false) && <span className="clp-required-star"> *</span>}
+                              </label>
+                              <select
+                                className="clp-select"
+                                name="percentCompleteMethod"
+                                value={formData.percentCompleteMethod}
+                                onChange={handleChange}
+                                disabled={projectCustom?.isFieldReadOnly?.('percent_complete_method')}
+                              >
+                                <option value="Task Completion">Task Completion</option>
+                                <option value="Task Progress">Task Progress</option>
+                                <option value="Manual">Manual</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {/* Custom Fields in project_information */}
+                          {projectCustom?.getCustomFieldsForSection?.('project_information')?.map(cf => (
                             <div key={cf.fieldname} className="clp-form-group">
                               <DynamicCustomField
                                 field={cf}
@@ -1184,147 +1196,90 @@ const CreateProject = () => {
                           ))}
                         </div>
                       </div>
-                    )}
-                  </div>
+                    </div>
                   )}
 
-                  {/* ── SECTION 03: USERS & PERMISSIONS ── */}
-                  {projectCustom?.isSectionVisible('users', true) && (
-                  <div className="clp-section-card" data-section="users">
-                    <div
-                      className="clp-section-header"
-                      onClick={() => toggleSection("users")}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">03</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">{projectCustom?.getSectionLabel('users', 'Users')}</h3>
-                          <p className="clp-section-desc">
-                            Project will be accessible on the portal and workspace to these users
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="clp-section-collapse-btn"
-                        aria-label="Toggle Users Section"
+                  {/* ── SECTION 02: CUSTOMER DETAILS ── */}
+                  {projectCustom?.isSectionVisible('customer_details', true) && (
+                    <div className="clp-section-card" data-section="customer_details">
+                      <div
+                        className="clp-section-header"
+                        onClick={() => toggleSection("customerDetails")}
+                        style={{ cursor: "pointer", userSelect: "none" }}
                       >
-                        {sections.users ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-
-                    {sections.users && (
-                      <div className="clp-section-body">
-                        <div className="prj-users-table-wrap">
-                          <table className="prj-users-table">
-                            <thead>
-                              <tr>
-                                <th style={{ width: "36px", textAlign: "center" }}>#</th>
-                                <th style={{ minWidth: "200px" }}>
-                                  User <span className="clp-required-star">*</span>
-                                </th>
-                                <th style={{ minWidth: "200px" }}>Full Name</th>
-                                <th style={{ width: "140px", textAlign: "center" }}>
-                                  View Attachments
-                                </th>
-                                <th style={{ width: "40px", textAlign: "center" }}>✕</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {users.length === 0 ? (
-                                <tr>
-                                  <td
-                                    colSpan="5"
-                                    style={{
-                                      textAlign: "center",
-                                      padding: "32px 14px",
-                                      color: "var(--clp-text-muted, #94a3b8)",
-                                      fontSize: "12.5px",
-                                    }}
-                                  >
-                                    No users added yet. Click &ldquo;Add User&rdquo; below to assign team members.
-                                  </td>
-                                </tr>
-                              ) : (
-                                users.map((u, idx) => (
-                                  <tr key={u.id}>
-                                    <td
-                                      style={{
-                                        textAlign: "center",
-                                        color: "var(--clp-text-muted, #94a3b8)",
-                                        fontWeight: 600,
-                                      }}
-                                    >
-                                      {idx + 1}
-                                    </td>
-                                    <td>
-                                      <input
-                                        type="text"
-                                        className="prj-users-table-input"
-                                        placeholder="Select or enter user email/ID..."
-                                        value={u.user}
-                                        onChange={(e) =>
-                                          handleUserChange(u.id, "user", e.target.value)
-                                        }
-                                      />
-                                    </td>
-                                    <td>
-                                      <input
-                                        type="text"
-                                        className="prj-users-table-input"
-                                        placeholder="User full name..."
-                                        value={u.fullName}
-                                        onChange={(e) =>
-                                          handleUserChange(u.id, "fullName", e.target.value)
-                                        }
-                                      />
-                                    </td>
-                                    <td style={{ textAlign: "center" }}>
-                                      <div style={{ display: "inline-flex", justifyContent: "center" }}>
-                                        <ToggleSwitch
-                                          id={`prj-user-attach-${u.id}`}
-                                          checked={u.viewAttachments}
-                                          onChange={(e) =>
-                                            handleUserChange(
-                                              u.id,
-                                              "viewAttachments",
-                                              e.target.checked
-                                            )
-                                          }
-                                        />
-                                      </div>
-                                    </td>
-                                    <td style={{ textAlign: "center" }}>
-                                      <button
-                                        type="button"
-                                        className="prj-row-action-btn"
-                                        onClick={() => handleRemoveUserRow(u.id)}
-                                        title="Remove User"
-                                      >
-                                        <Trash2 size={13} />
-                                      </button>
-                                    </td>
-                                  </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">02</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">
+                              {projectCustom?.getSectionLabel('customer_details', `${getDoctypeAlias("Customer")} Details`)}
+                            </h3>
+                            <p className="clp-section-desc">
+                              Associate project with customer account and sales order
+                            </p>
+                          </div>
                         </div>
-
                         <button
                           type="button"
-                          className="clp-add-row-btn"
-                          onClick={handleAddUserRow}
+                          className="clp-section-collapse-btn"
+                          aria-label="Toggle Customer Details"
                         >
-                          <Plus size={13} strokeWidth={2.5} style={{ marginRight: "6px" }} />
-                          Add User
+                          {sections.customerDetails ? (
+                            <ChevronUp size={16} />
+                          ) : (
+                            <ChevronDown size={16} />
+                          )}
                         </button>
+                      </div>
 
-                        {/* Custom Fields in users section */}
-                        {projectCustom?.getCustomFieldsForSection?.('users')?.length > 0 && (
-                          <div className="clp-grid-2" style={{ marginTop: '16px' }}>
-                            {projectCustom.getCustomFieldsForSection('users').map(cf => (
+                      {sections.customerDetails && (
+                        <div className="clp-section-body">
+                          <div className="clp-grid-2">
+                            {!projectCustom?.isFieldHidden('customer') && (
+                              <div className="clp-form-group">
+                                <label className="clp-label">
+                                  {projectCustom?.getFieldLabel('customer', getDoctypeAlias("Customer"))}
+                                  {projectCustom?.isFieldRequired('customer', false) && <span className="clp-required-star"> *</span>}
+                                </label>
+                                <SearchableSelect
+                                  value={formData.customer}
+                                  onChange={(val) => setFormData(prev => ({ ...prev, customer: val }))}
+                                  options={customers.map(c => ({ value: c.customer_name || c.name || c.id, label: c.customer_name || c.name || c.id }))}
+                                  placeholder={`Select ${getDoctypeAlias("Customer").toLowerCase()}...`}
+                                  isReadOnly={projectCustom?.isFieldReadOnly?.('customer')}
+                                  onCreateNew={() => {
+                                    try { sessionStorage.setItem("projectFormDraft", JSON.stringify(formData)); } catch (e) { }
+                                    sessionStorage.setItem("customerReturnUrl", location.pathname);
+                                    navigate("/create-customer", { state: { returnUrl: location.pathname } });
+                                  }}
+                                  createNewText={`+ Create a new ${getDoctypeAlias("Customer")}`}
+                                />
+                              </div>
+                            )}
+
+                            {!projectCustom?.isFieldHidden('sales_order') && (
+                              <div className="clp-form-group">
+                                <label className="clp-label">
+                                  {projectCustom?.getFieldLabel('sales_order', 'Sales Order')}
+                                  {projectCustom?.isFieldRequired('sales_order', false) && <span className="clp-required-star"> *</span>}
+                                </label>
+                                <SearchableSelect
+                                  value={formData.salesOrder}
+                                  onChange={(val) => setFormData(prev => ({ ...prev, salesOrder: val }))}
+                                  options={salesOrders.map(so => ({ value: so.series || so.name || String(so.id), label: so.series || so.name || String(so.id) }))}
+                                  placeholder="Select Sales Order..."
+                                  isReadOnly={projectCustom?.isFieldReadOnly?.('sales_order')}
+                                  onCreateNew={() => {
+                                    try { sessionStorage.setItem("projectFormDraft", JSON.stringify(formData)); } catch (e) { }
+                                    sessionStorage.setItem("salesOrderReturnUrl", location.pathname);
+                                    navigate("/sales-orders/new", { state: { returnUrl: location.pathname } });
+                                  }}
+                                  createNewText="+ Create a new Sales Order"
+                                />
+                              </div>
+                            )}
+
+                            {/* Custom Fields in customer_details */}
+                            {projectCustom?.getCustomFieldsForSection?.('customer_details')?.map(cf => (
                               <div key={cf.fieldname} className="clp-form-group">
                                 <DynamicCustomField
                                   field={cf}
@@ -1337,217 +1292,276 @@ const CreateProject = () => {
                               </div>
                             ))}
                           </div>
-                        )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ── SECTION 03: USERS & PERMISSIONS ── */}
+                  {projectCustom?.isSectionVisible('users', true) && (
+                    <div className="clp-section-card" data-section="users">
+                      <div
+                        className="clp-section-header"
+                        onClick={() => toggleSection("users")}
+                        style={{ cursor: "pointer", userSelect: "none" }}
+                      >
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">03</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{projectCustom?.getSectionLabel('users', 'Users')}</h3>
+                            <p className="clp-section-desc">
+                              Project will be accessible on the portal and workspace to these users
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="clp-section-collapse-btn"
+                          aria-label="Toggle Users Section"
+                        >
+                          {sections.users ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </button>
                       </div>
-                    )}
-                  </div>
+
+                      {sections.users && (
+                        <div className="clp-section-body">
+                          <div className="prj-users-table-wrap" style={{ overflow: "visible" }}>
+                            <table className="prj-users-table">
+                              <thead>
+                                <tr>
+                                  <th style={{ width: "36px", textAlign: "center" }}>#</th>
+                                  <th style={{ minWidth: "200px" }}>
+                                    User <span className="clp-required-star">*</span>
+                                  </th>
+                                  <th style={{ minWidth: "200px" }}>Full Name</th>
+                                  <th style={{ width: "140px", textAlign: "center" }}>
+                                    View Attachments
+                                  </th>
+                                  <th style={{ width: "40px", textAlign: "center" }}>✕</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {users.length === 0 ? (
+                                  <tr>
+                                    <td
+                                      colSpan="5"
+                                      style={{
+                                        textAlign: "center",
+                                        padding: "32px 14px",
+                                        color: "var(--clp-text-muted, #94a3b8)",
+                                        fontSize: "12.5px",
+                                      }}
+                                    >
+                                      No users added yet. Click &ldquo;Add User&rdquo; below to assign team members.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  users.map((u, idx) => (
+                                    <tr key={u.id}>
+                                      <td
+                                        style={{
+                                          textAlign: "center",
+                                          color: "var(--clp-text-muted, #94a3b8)",
+                                          fontWeight: 600,
+                                        }}
+                                      >
+                                        {idx + 1}
+                                      </td>
+                                      <td>
+                                        <SearchableSelect
+                                          value={u.user}
+                                          options={usersList.map(usr => ({
+                                            value: usr.email || usr.username || String(usr.id),
+                                            label: usr.email ? `${usr.first_name || usr.full_name || ''} (${usr.email})`.trim() : (usr.username || String(usr.id))
+                                          }))}
+                                          placeholder="Select user..."
+                                          onChange={(val) => {
+                                            handleUserChange(u.id, "user", val);
+                                            const matched = usersList.find(usr => (usr.email || usr.username || String(usr.id)) === val);
+                                            if (matched) {
+                                              const fullName = matched.full_name || [matched.first_name, matched.last_name].filter(Boolean).join(" ") || matched.username || "";
+                                              if (fullName) handleUserChange(u.id, "fullName", fullName);
+                                            }
+                                          }}
+                                          onCreateNew={() => navigate("/users/new", { state: { returnUrl: location.pathname } })}
+                                          createNewText="+ Create a new User"
+                                        />
+                                      </td>
+                                      <td>
+                                        <input
+                                          type="text"
+                                          className="prj-users-table-input"
+                                          placeholder="User full name..."
+                                          value={u.fullName}
+                                          onChange={(e) =>
+                                            handleUserChange(u.id, "fullName", e.target.value)
+                                          }
+                                        />
+                                      </td>
+                                      <td style={{ textAlign: "center" }}>
+                                        <div style={{ display: "inline-flex", justifyContent: "center" }}>
+                                          <ToggleSwitch
+                                            id={`prj-user-attach-${u.id}`}
+                                            checked={u.viewAttachments}
+                                            onChange={(e) =>
+                                              handleUserChange(
+                                                u.id,
+                                                "viewAttachments",
+                                                e.target.checked
+                                              )
+                                            }
+                                          />
+                                        </div>
+                                      </td>
+                                      <td style={{ textAlign: "center" }}>
+                                        <button
+                                          type="button"
+                                          className="prj-row-action-btn"
+                                          onClick={() => handleRemoveUserRow(u.id)}
+                                          title="Remove User"
+                                        >
+                                          <Trash2 size={13} />
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          <button
+                            type="button"
+                            className="clp-add-row-btn"
+                            onClick={handleAddUserRow}
+                          >
+                            <Plus size={13} strokeWidth={2.5} style={{ marginRight: "6px" }} />
+                            Add User
+                          </button>
+
+                          {/* Custom Fields in users section */}
+                          {projectCustom?.getCustomFieldsForSection?.('users')?.length > 0 && (
+                            <div className="clp-grid-2" style={{ marginTop: '16px' }}>
+                              {projectCustom.getCustomFieldsForSection('users').map(cf => (
+                                <div key={cf.fieldname} className="clp-form-group">
+                                  <DynamicCustomField
+                                    field={cf}
+                                    value={formData.custom_fields?.[cf.fieldname]}
+                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                    disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                    labelClassName="clp-label"
+                                    inputClassName="clp-input"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {/* ── SECTION 04: NOTES & DOCUMENTATION ── */}
                   {projectCustom?.isSectionVisible('notes', true) && (
-                  <div className="clp-section-card" data-section="notes">
-                    <div
-                      className="clp-section-header"
-                      onClick={() => toggleSection("notes")}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">04</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">{projectCustom?.getSectionLabel('notes', 'Notes')}</h3>
-                          <p className="clp-section-desc">
-                            Formatted project notes, guidelines, and reference specifications
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="clp-section-collapse-btn"
-                        aria-label="Toggle Notes Section"
+                    <div className="clp-section-card" data-section="notes">
+                      <div
+                        className="clp-section-header"
+                        onClick={() => toggleSection("notes")}
+                        style={{ cursor: "pointer", userSelect: "none" }}
                       >
-                        {sections.notes ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-
-                    {sections.notes && (
-                      <div className="clp-section-body">
-                        {!projectCustom?.isFieldHidden('notes') && (
-                        <div className="prj-editor-wrap">
-                          <div className="prj-toolbar">
-                            <button
-                              type="button"
-                              className="prj-tool-btn"
-                              onClick={() => execCommand("bold")}
-                              title="Bold"
-                            >
-                              <Bold size={13} strokeWidth={2.5} />
-                            </button>
-                            <button
-                              type="button"
-                              className="prj-tool-btn"
-                              onClick={() => execCommand("italic")}
-                              title="Italic"
-                            >
-                              <Italic size={13} strokeWidth={2.5} />
-                            </button>
-                            <button
-                              type="button"
-                              className="prj-tool-btn"
-                              onClick={() => execCommand("underline")}
-                              title="Underline"
-                            >
-                              <Underline size={13} strokeWidth={2.5} />
-                            </button>
-                            <button
-                              type="button"
-                              className="prj-tool-btn"
-                              onClick={() => execCommand("strikeThrough")}
-                              title="Strikethrough"
-                            >
-                              <Strikethrough size={13} strokeWidth={2.5} />
-                            </button>
-                            <span
-                              style={{
-                                width: "1px",
-                                height: "16px",
-                                background: "var(--clp-border, #CBD5E1)",
-                                margin: "0 4px",
-                              }}
-                            />
-                            <button
-                              type="button"
-                              className="prj-tool-btn"
-                              onClick={() => execCommand("insertUnorderedList")}
-                              title="Bullet List"
-                            >
-                              <List size={13} strokeWidth={2.5} />
-                            </button>
-                            <button
-                              type="button"
-                              className="prj-tool-btn"
-                              onClick={() => execCommand("insertOrderedList")}
-                              title="Numbered List"
-                            >
-                              <ListOrdered size={13} strokeWidth={2.5} />
-                            </button>
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">04</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{projectCustom?.getSectionLabel('notes', 'Notes')}</h3>
+                            <p className="clp-section-desc">
+                              Formatted project notes, guidelines, and reference specifications
+                            </p>
                           </div>
-                          <div
-                            className="prj-editor-content"
-                            contentEditable
-                            ref={editorRef}
-                            onInput={(e) => setNotesContent(e.currentTarget.innerHTML)}
-                            placeholder="Add rich project notes, milestones, or instructions..."
-                          />
                         </div>
-                        )}
-
-                        {/* Custom Fields in notes section */}
-                        {projectCustom?.getCustomFieldsForSection?.('notes')?.map(cf => (
-                          <div key={cf.fieldname} className="clp-form-group" style={{ marginTop: '16px' }}>
-                            <DynamicCustomField
-                              field={cf}
-                              value={formData.custom_fields?.[cf.fieldname]}
-                              onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                              disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
-                              labelClassName="clp-label"
-                              inputClassName="clp-input"
-                            />
-                          </div>
-                        ))}
+                        <button
+                          type="button"
+                          className="clp-section-collapse-btn"
+                          aria-label="Toggle Notes Section"
+                        >
+                          {sections.notes ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </button>
                       </div>
-                    )}
-                  </div>
-                  )}
 
-                  {/* ── SECTION 05: COSTING AND BILLING ── */}
-                  {projectCustom?.isSectionVisible('costing', true) && (
-                  <div className="clp-section-card" data-section="costing">
-                    <div
-                      className="clp-section-header"
-                      onClick={() => toggleSection("costing")}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">05</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">{projectCustom?.getSectionLabel('costing', 'Costing and Billing')}</h3>
-                          <p className="clp-section-desc">
-                            Budget estimates, default accounting cost center, and parent company
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="clp-section-collapse-btn"
-                        aria-label="Toggle Costing Section"
-                      >
-                        {sections.costing ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-
-                    {sections.costing && (
-                      <div className="clp-section-body">
-                        <div className="clp-grid-2">
-                          {/* Estimated Cost */}
-                          {!projectCustom?.isFieldHidden('estimated_cost') && (
-                          <div className="clp-form-group">
-                            <label className="clp-label">
-                              {projectCustom?.getFieldLabel('estimated_cost', 'Estimated Cost')}
-                              {projectCustom?.isFieldRequired('estimated_cost', false) && <span className="clp-required-star"> *</span>}
-                            </label>
-                            <input
-                              type="number"
-                              className="clp-input"
-                              name="estimatedCost"
-                              placeholder="0.00"
-                              step="0.01"
-                              min="0"
-                              value={formData.estimatedCost}
-                              onChange={handleChange}
-                              disabled={projectCustom?.isFieldReadOnly?.('estimated_cost')}
-                            />
-                          </div>
+                      {sections.notes && (
+                        <div className="clp-section-body">
+                          {!projectCustom?.isFieldHidden('notes') && (
+                            <div className="prj-editor-wrap">
+                              <div className="prj-toolbar">
+                                <button
+                                  type="button"
+                                  className="prj-tool-btn"
+                                  onClick={() => execCommand("bold")}
+                                  title="Bold"
+                                >
+                                  <Bold size={13} strokeWidth={2.5} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="prj-tool-btn"
+                                  onClick={() => execCommand("italic")}
+                                  title="Italic"
+                                >
+                                  <Italic size={13} strokeWidth={2.5} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="prj-tool-btn"
+                                  onClick={() => execCommand("underline")}
+                                  title="Underline"
+                                >
+                                  <Underline size={13} strokeWidth={2.5} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="prj-tool-btn"
+                                  onClick={() => execCommand("strikeThrough")}
+                                  title="Strikethrough"
+                                >
+                                  <Strikethrough size={13} strokeWidth={2.5} />
+                                </button>
+                                <span
+                                  style={{
+                                    width: "1px",
+                                    height: "16px",
+                                    background: "var(--clp-border, #CBD5E1)",
+                                    margin: "0 4px",
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  className="prj-tool-btn"
+                                  onClick={() => execCommand("insertUnorderedList")}
+                                  title="Bullet List"
+                                >
+                                  <List size={13} strokeWidth={2.5} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="prj-tool-btn"
+                                  onClick={() => execCommand("insertOrderedList")}
+                                  title="Numbered List"
+                                >
+                                  <ListOrdered size={13} strokeWidth={2.5} />
+                                </button>
+                              </div>
+                              <div
+                                className="prj-editor-content"
+                                contentEditable
+                                ref={editorRef}
+                                onInput={(e) => setNotesContent(e.currentTarget.innerHTML)}
+                                placeholder="Add rich project notes, milestones, or instructions..."
+                              />
+                            </div>
                           )}
 
-                          {/* Default Cost Center */}
-                          {!projectCustom?.isFieldHidden('default_cost_center') && (
-                          <div className="clp-form-group">
-                            <label className="clp-label">
-                              {projectCustom?.getFieldLabel('default_cost_center', 'Default Cost Center')}
-                              {projectCustom?.isFieldRequired('default_cost_center', false) && <span className="clp-required-star"> *</span>}
-                            </label>
-                            <input
-                              type="text"
-                              className="clp-input"
-                              name="defaultCostCenter"
-                              placeholder="Enter default Cost Center..."
-                              value={formData.defaultCostCenter}
-                              onChange={handleChange}
-                              disabled={projectCustom?.isFieldReadOnly?.('default_cost_center')}
-                            />
-                          </div>
-                          )}
-
-                          {/* Company */}
-                          {!projectCustom?.isFieldHidden('company') && (
-                          <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
-                            <label className="clp-label">
-                              {projectCustom?.getFieldLabel('company', 'Company')}
-                              {projectCustom?.isFieldRequired('company', true) && <span className="clp-required-star"> *</span>}
-                            </label>
-                            <SearchableSelect
-                              value={formData.company}
-                              onChange={(val) => setFormData({ ...formData, company: val })}
-                              options={companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name || c.id }))}
-                              placeholder="Select Company"
-                              disabled={projectCustom?.isFieldReadOnly?.('company')}
-                            />
-                          </div>
-                          )}
-
-                          {/* Custom Fields in costing section */}
-                          {projectCustom?.getCustomFieldsForSection?.('costing')?.map(cf => (
-                            <div key={cf.fieldname} className="clp-form-group">
+                          {/* Custom Fields in notes section */}
+                          {projectCustom?.getCustomFieldsForSection?.('notes')?.map(cf => (
+                            <div key={cf.fieldname} className="clp-form-group" style={{ marginTop: '16px' }}>
                               <DynamicCustomField
                                 field={cf}
                                 value={formData.custom_fields?.[cf.fieldname]}
@@ -1559,178 +1573,161 @@ const CreateProject = () => {
                             </div>
                           ))}
                         </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* ── SECTION 05: COSTING AND BILLING ── */}
+                  {projectCustom?.isSectionVisible('costing', true) && (
+                    <div className="clp-section-card" data-section="costing">
+                      <div
+                        className="clp-section-header"
+                        onClick={() => toggleSection("costing")}
+                        style={{ cursor: "pointer", userSelect: "none" }}
+                      >
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">05</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{projectCustom?.getSectionLabel('costing', 'Costing and Billing')}</h3>
+                            <p className="clp-section-desc">
+                              Budget estimates, default accounting cost center, and parent company
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="clp-section-collapse-btn"
+                          aria-label="Toggle Costing Section"
+                        >
+                          {sections.costing ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </button>
                       </div>
-                    )}
-                  </div>
+
+                      {sections.costing && (
+                        <div className="clp-section-body">
+                          <div className="clp-grid-2">
+                            {/* Estimated Cost */}
+                            {!projectCustom?.isFieldHidden('estimated_cost') && (
+                              <div className="clp-form-group">
+                                <label className="clp-label">
+                                  {projectCustom?.getFieldLabel('estimated_cost', 'Estimated Cost')}
+                                  {projectCustom?.isFieldRequired('estimated_cost', false) && <span className="clp-required-star"> *</span>}
+                                </label>
+                                <input
+                                  type="number"
+                                  className="clp-input"
+                                  name="estimatedCost"
+                                  placeholder="0.00"
+                                  step="0.01"
+                                  min="0"
+                                  style={{ textAlign: "right" }}
+                                  value={formData.estimatedCost}
+                                  onChange={handleChange}
+                                  onBlur={(e) => {
+                                    const v = parseFloat(e.target.value);
+                                    setFormData(prev => ({ ...prev, estimatedCost: isNaN(v) ? "0.00" : v.toFixed(2) }));
+                                  }}
+                                  disabled={projectCustom?.isFieldReadOnly?.('estimated_cost')}
+                                />
+                              </div>
+                            )}
+
+                            {/* Default Cost Center */}
+                            {!projectCustom?.isFieldHidden('default_cost_center') && (
+                              <div className="clp-form-group">
+                                <label className="clp-label">
+                                  {projectCustom?.getFieldLabel('default_cost_center', 'Default Cost Center')}
+                                  {projectCustom?.isFieldRequired('default_cost_center', false) && <span className="clp-required-star"> *</span>}
+                                </label>
+                                <SearchableSelect
+                                  value={formData.defaultCostCenter}
+                                  onChange={(val) => setFormData(prev => ({ ...prev, defaultCostCenter: val }))}
+                                  options={costCenters.map(cc => ({ value: cc.cost_center_name || cc.name || cc.id, label: cc.cost_center_name || cc.name || cc.id }))}
+                                  placeholder="Select Cost Center..."
+                                  isReadOnly={projectCustom?.isFieldReadOnly?.('default_cost_center')}
+                                  onCreateNew={() => {
+                                    try { sessionStorage.setItem("projectFormDraft", JSON.stringify(formData)); } catch (e) { }
+                                    navigate("/cost-centers/new", { state: { returnUrl: location.pathname } });
+                                  }}
+                                  createNewText="+ Create a new Cost Center"
+                                />
+                              </div>
+                            )}
+
+                            {/* Company */}
+                            {!projectCustom?.isFieldHidden('company') && (
+                              <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
+                                <label className="clp-label">
+                                  {projectCustom?.getFieldLabel('company', 'Company')}
+                                  {projectCustom?.isFieldRequired('company', true) && <span className="clp-required-star"> *</span>}
+                                </label>
+                                <SearchableSelect
+                                  value={formData.company}
+                                  onChange={(val) => setFormData({ ...formData, company: val })}
+                                  options={companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name || c.id }))}
+                                  placeholder="Select Company"
+                                  disabled={projectCustom?.isFieldReadOnly?.('company')}
+                                />
+                              </div>
+                            )}
+
+                            {/* Custom Fields in costing section */}
+                            {projectCustom?.getCustomFieldsForSection?.('costing')?.map(cf => (
+                              <div key={cf.fieldname} className="clp-form-group">
+                                <DynamicCustomField
+                                  field={cf}
+                                  value={formData.custom_fields?.[cf.fieldname]}
+                                  onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                  disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                  labelClassName="clp-label"
+                                  inputClassName="clp-input"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {/* ── SECTION 06: MONITOR PROGRESS ── */}
                   {projectCustom?.isSectionVisible('monitor', true) && (
-                  <div className="clp-section-card" data-section="monitor">
-                    <div
-                      className="clp-section-header"
-                      onClick={() => toggleSection("monitor")}
-                      style={{ cursor: "pointer", userSelect: "none" }}
-                    >
-                      <div className="clp-section-header-left">
-                        <div className="clp-section-number-badge">06</div>
-                        <div className="clp-section-title-wrap">
-                          <h3 className="clp-section-title">{projectCustom?.getSectionLabel('monitor', 'Monitor Progress')}</h3>
-                          <p className="clp-section-desc">
-                            Automated progress tracking and periodic team check-in reminders
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="clp-section-collapse-btn"
-                        aria-label="Toggle Monitor Progress Section"
+                    <div className="clp-section-card" data-section="monitor">
+                      <div
+                        className="clp-section-header"
+                        onClick={() => toggleSection("monitor")}
+                        style={{ cursor: "pointer", userSelect: "none" }}
                       >
-                        {sections.monitor ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                    </div>
-
-                    {sections.monitor && (
-                      <div className="clp-section-body">
-                        {/* Checkbox Trigger */}
-                        {!projectCustom?.isFieldHidden('collect_progress') && (
-                        <div className="clp-form-group" style={{ marginBottom: formData.collectProgress ? "16px" : "0" }}>
-                          <ToggleSwitch
-                            id="prj-create-collect-progress"
-                            name="collectProgress"
-                            checked={formData.collectProgress}
-                            onChange={handleChange}
-                            disabled={projectCustom?.isFieldReadOnly?.('collect_progress')}
-                            label={projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}
-                          />
-                          <span
-                            style={{
-                              fontSize: "11px",
-                              color: "var(--clp-text-muted, #94A3B8)",
-                              marginTop: "3px",
-                              display: "block",
-                            }}
-                          >
-                            Periodically ping users for project updates and milestones
-                          </span>
+                        <div className="clp-section-header-left">
+                          <div className="clp-section-number-badge">06</div>
+                          <div className="clp-section-title-wrap">
+                            <h3 className="clp-section-title">{projectCustom?.getSectionLabel('monitor', 'Monitor Progress')}</h3>
+                            <p className="clp-section-desc">
+                              Automated progress tracking and periodic team check-in reminders
+                            </p>
+                          </div>
                         </div>
-                        )}
+                        <button
+                          type="button"
+                          className="clp-section-collapse-btn"
+                          aria-label="Toggle Monitor Progress Section"
+                        >
+                          {sections.monitor ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </button>
+                      </div>
 
-                        {/* Conditional Fields shown when Collect Progress is checked */}
-                        {formData.collectProgress && (
-                          <div className="clp-grid-2" style={{ borderTop: "1px dashed var(--clp-border-subtle, #E2E8F0)", paddingTop: "16px" }}>
-                            {/* Holiday List */}
-                            {!projectCustom?.isFieldHidden('holiday_list') && (
-                            <div className="clp-form-group">
-                              <label className="clp-label">
-                                {projectCustom?.getFieldLabel('holiday_list', 'Holiday List')}
-                                {projectCustom?.isFieldRequired('holiday_list', false) && <span className="clp-required-star"> *</span>}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                name="holidayList"
-                                placeholder="Optional holiday calendar reference..."
-                                value={formData.holidayList}
+                      {sections.monitor && (
+                        <div className="clp-section-body">
+                          {/* Checkbox Trigger */}
+                          {!projectCustom?.isFieldHidden('collect_progress') && (
+                            <div className="clp-form-group" style={{ marginBottom: formData.collectProgress ? "16px" : "0" }}>
+                              <ToggleSwitch
+                                id="prj-create-collect-progress"
+                                name="collectProgress"
+                                checked={formData.collectProgress}
                                 onChange={handleChange}
-                                disabled={projectCustom?.isFieldReadOnly?.('holiday_list')}
-                              />
-                            </div>
-                            )}
-
-                            {/* Frequency To Collect Progress */}
-                            {!projectCustom?.isFieldHidden('frequency_to_collect_progress') && (
-                            <div className="clp-form-group">
-                              <label className="clp-label">
-                                {projectCustom?.getFieldLabel('frequency_to_collect_progress', 'Frequency To Collect Progress')}
-                                {projectCustom?.isFieldRequired('frequency_to_collect_progress', false) && <span className="clp-required-star"> *</span>}
-                              </label>
-                              <select
-                                className="clp-select"
-                                name="frequencyToCollectProgress"
-                                value={formData.frequencyToCollectProgress}
-                                onChange={handleChange}
-                                disabled={projectCustom?.isFieldReadOnly?.('frequency_to_collect_progress')}
-                              >
-                                <option value="Hourly">Hourly</option>
-                                <option value="Daily">Daily</option>
-                                <option value="Weekly">Weekly</option>
-                              </select>
-                            </div>
-                            )}
-
-                            {/* From Time */}
-                            {!projectCustom?.isFieldHidden('from_time') && (
-                            <div className="clp-form-group">
-                              <label className="clp-label">
-                                {projectCustom?.getFieldLabel('from_time', 'From Time')}
-                                {projectCustom?.isFieldRequired('from_time', false) && <span className="clp-required-star"> *</span>}
-                              </label>
-                              <input
-                                type="time"
-                                className="clp-input"
-                                name="fromTime"
-                                value={formData.fromTime}
-                                onChange={handleChange}
-                                disabled={projectCustom?.isFieldReadOnly?.('from_time')}
-                              />
-                            </div>
-                            )}
-
-                            {/* To Time */}
-                            {!projectCustom?.isFieldHidden('to_time') && (
-                            <div className="clp-form-group">
-                              <label className="clp-label">
-                                {projectCustom?.getFieldLabel('to_time', 'To Time')}
-                                {projectCustom?.isFieldRequired('to_time', false) && <span className="clp-required-star"> *</span>}
-                              </label>
-                              <input
-                                type="time"
-                                className="clp-input"
-                                name="toTime"
-                                value={formData.toTime}
-                                onChange={handleChange}
-                                disabled={projectCustom?.isFieldReadOnly?.('to_time')}
-                              />
-                            </div>
-                            )}
-
-                            {/* Subject */}
-                            {!projectCustom?.isFieldHidden('subject') && (
-                            <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
-                              <label className="clp-label">
-                                {projectCustom?.getFieldLabel('subject', 'Subject')}
-                                {(formData.collectProgress || projectCustom?.isFieldRequired('subject', false)) && <span className="clp-required-star"> *</span>}
-                              </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                name="subject"
-                                placeholder="Status collection email/notification subject..."
-                                value={formData.subject}
-                                onChange={handleChange}
-                                required={formData.collectProgress}
-                                disabled={projectCustom?.isFieldReadOnly?.('subject')}
-                              />
-                            </div>
-                            )}
-
-                            {/* Message */}
-                            {!projectCustom?.isFieldHidden('message') && (
-                            <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
-                              <label className="clp-label">
-                                {projectCustom?.getFieldLabel('message', 'Message')}
-                                {(formData.collectProgress || projectCustom?.isFieldRequired('message', false)) && <span className="clp-required-star"> *</span>}
-                              </label>
-                              <textarea
-                                className="clp-textarea"
-                                name="message"
-                                placeholder="Message sent to users to request their status on the project..."
-                                rows="3"
-                                value={formData.message}
-                                onChange={handleChange}
-                                required={formData.collectProgress}
-                                disabled={projectCustom?.isFieldReadOnly?.('message')}
+                                disabled={projectCustom?.isFieldReadOnly?.('collect_progress')}
+                                label={projectCustom?.getFieldLabel('collect_progress', 'Collect Progress')}
                               />
                               <span
                                 style={{
@@ -1740,29 +1737,158 @@ const CreateProject = () => {
                                   display: "block",
                                 }}
                               >
-                                Message will be sent to the assigned users to collect their status on the Project
+                                Periodically ping users for project updates and milestones
                               </span>
                             </div>
-                            )}
-                          </div>
-                        )}
+                          )}
 
-                        {/* Custom Fields in monitor section */}
-                        {projectCustom?.getCustomFieldsForSection?.('monitor')?.map(cf => (
-                          <div key={cf.fieldname} className="clp-form-group" style={{ marginTop: '16px' }}>
-                            <DynamicCustomField
-                              field={cf}
-                              value={formData.custom_fields?.[cf.fieldname]}
-                              onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                              disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
-                              labelClassName="clp-label"
-                              inputClassName="clp-input"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                          {/* Conditional Fields shown when Collect Progress is checked */}
+                          {formData.collectProgress && (
+                            <div className="clp-grid-2" style={{ borderTop: "1px dashed var(--clp-border-subtle, #E2E8F0)", paddingTop: "16px" }}>
+                              {/* Holiday List */}
+                              {!projectCustom?.isFieldHidden('holiday_list') && (
+                                <div className="clp-form-group">
+                                  <label className="clp-label">
+                                    {projectCustom?.getFieldLabel('holiday_list', 'Holiday List')}
+                                    {projectCustom?.isFieldRequired('holiday_list', false) && <span className="clp-required-star"> *</span>}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    name="holidayList"
+                                    placeholder="Optional holiday calendar reference..."
+                                    value={formData.holidayList}
+                                    onChange={handleChange}
+                                    disabled={projectCustom?.isFieldReadOnly?.('holiday_list')}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Frequency To Collect Progress */}
+                              {!projectCustom?.isFieldHidden('frequency_to_collect_progress') && (
+                                <div className="clp-form-group">
+                                  <label className="clp-label">
+                                    {projectCustom?.getFieldLabel('frequency_to_collect_progress', 'Frequency To Collect Progress')}
+                                    {projectCustom?.isFieldRequired('frequency_to_collect_progress', false) && <span className="clp-required-star"> *</span>}
+                                  </label>
+                                  <select
+                                    className="clp-select"
+                                    name="frequencyToCollectProgress"
+                                    value={formData.frequencyToCollectProgress}
+                                    onChange={handleChange}
+                                    disabled={projectCustom?.isFieldReadOnly?.('frequency_to_collect_progress')}
+                                  >
+                                    <option value="Hourly">Hourly</option>
+                                    <option value="Daily">Daily</option>
+                                    <option value="Weekly">Weekly</option>
+                                  </select>
+                                </div>
+                              )}
+
+                              {/* From Time */}
+                              {!projectCustom?.isFieldHidden('from_time') && (
+                                <div className="clp-form-group">
+                                  <label className="clp-label">
+                                    {projectCustom?.getFieldLabel('from_time', 'From Time')}
+                                    {projectCustom?.isFieldRequired('from_time', false) && <span className="clp-required-star"> *</span>}
+                                  </label>
+                                  <input
+                                    type="time"
+                                    className="clp-input"
+                                    name="fromTime"
+                                    value={formData.fromTime}
+                                    onChange={handleChange}
+                                    disabled={projectCustom?.isFieldReadOnly?.('from_time')}
+                                  />
+                                </div>
+                              )}
+
+                              {/* To Time */}
+                              {!projectCustom?.isFieldHidden('to_time') && (
+                                <div className="clp-form-group">
+                                  <label className="clp-label">
+                                    {projectCustom?.getFieldLabel('to_time', 'To Time')}
+                                    {projectCustom?.isFieldRequired('to_time', false) && <span className="clp-required-star"> *</span>}
+                                  </label>
+                                  <input
+                                    type="time"
+                                    className="clp-input"
+                                    name="toTime"
+                                    value={formData.toTime}
+                                    onChange={handleChange}
+                                    disabled={projectCustom?.isFieldReadOnly?.('to_time')}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Subject */}
+                              {!projectCustom?.isFieldHidden('subject') && (
+                                <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
+                                  <label className="clp-label">
+                                    {projectCustom?.getFieldLabel('subject', 'Subject')}
+                                    {(formData.collectProgress || projectCustom?.isFieldRequired('subject', false)) && <span className="clp-required-star"> *</span>}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    className="clp-input"
+                                    name="subject"
+                                    placeholder="Status collection email/notification subject..."
+                                    value={formData.subject}
+                                    onChange={handleChange}
+                                    required={formData.collectProgress}
+                                    disabled={projectCustom?.isFieldReadOnly?.('subject')}
+                                  />
+                                </div>
+                              )}
+
+                              {/* Message */}
+                              {!projectCustom?.isFieldHidden('message') && (
+                                <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
+                                  <label className="clp-label">
+                                    {projectCustom?.getFieldLabel('message', 'Message')}
+                                    {(formData.collectProgress || projectCustom?.isFieldRequired('message', false)) && <span className="clp-required-star"> *</span>}
+                                  </label>
+                                  <textarea
+                                    className="clp-textarea"
+                                    name="message"
+                                    placeholder="Message sent to users to request their status on the project..."
+                                    rows="3"
+                                    value={formData.message}
+                                    onChange={handleChange}
+                                    required={formData.collectProgress}
+                                    disabled={projectCustom?.isFieldReadOnly?.('message')}
+                                  />
+                                  <span
+                                    style={{
+                                      fontSize: "11px",
+                                      color: "var(--clp-text-muted, #94A3B8)",
+                                      marginTop: "3px",
+                                      display: "block",
+                                    }}
+                                  >
+                                    Message will be sent to the assigned users to collect their status on the Project
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Custom Fields in monitor section */}
+                          {projectCustom?.getCustomFieldsForSection?.('monitor')?.map(cf => (
+                            <div key={cf.fieldname} className="clp-form-group" style={{ marginTop: '16px' }}>
+                              <DynamicCustomField
+                                field={cf}
+                                value={formData.custom_fields?.[cf.fieldname]}
+                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                disabled={projectCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)}
+                                labelClassName="clp-label"
+                                inputClassName="clp-input"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   {/* Custom Sections */}
@@ -1773,7 +1899,7 @@ const CreateProject = () => {
           </div>
         </div>
       </div>
-          <CustomizeFormModal
+      <CustomizeFormModal
         isOpen={showCustomizeModal}
         onClose={() => setShowCustomizeModal(false)}
         docType="Project"

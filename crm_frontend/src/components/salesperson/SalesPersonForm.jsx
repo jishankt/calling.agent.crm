@@ -325,8 +325,10 @@ const SalesPersonForm = () => {
             alert("Sales Person created successfully!");
             sessionStorage.removeItem("salesPersonCreateFormState");
             sessionStorage.setItem("newlyCreatedSalesPerson", formData.sales_person_name);
-            if (location.state?.returnUrl) {
-                navigate(location.state.returnUrl, {
+            const returnUrl = location.state?.returnUrl || sessionStorage.getItem("salesPersonReturnUrl");
+            if (returnUrl) {
+                sessionStorage.removeItem("salesPersonReturnUrl");
+                navigate(returnUrl, {
                     state: { newSalesPerson: formData.sales_person_name },
                     replace: true,
                 });
@@ -818,373 +820,51 @@ const SalesPersonForm = () => {
                                                     </div>
                                                 </div>
 
-                                            <button
-                                                type="button"
-                                                className="clp-btn clp-btn-ghost"
-                                                style={{ display: "flex", alignItems: "center", gap: "6px" }}
-                                                onClick={() =>
-                                                    addRow("targets", {
-                                                        item_group: "",
-                                                        fiscal_year: "",
-                                                        target_qty: 0,
-                                                        target_amount: 0,
-                                                        target_distribution: "Monthly",
-                                                    })
-                                                }
-                                            >
-                                                <Plus size={14} />
-                                                <span>Add Target</span>
-                                            </button>
-                                        </div>
-
-                                        <div className="clp-section-body" style={{ padding: "0" }}>
-                                            {formData.targets.length === 0 ? (
-                                                <div
-                                                    style={{
-                                                        padding: "36px 20px",
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        alignItems: "center",
-                                                        justifyContent: "center",
-                                                        gap: "10px",
-                                                        color: "var(--clp-text-muted, #94a3b8)",
-                                                        textAlign: "center",
-                                                    }}
+                                                <button
+                                                    type="button"
+                                                    className="clp-btn clp-btn-ghost"
+                                                    style={{ display: "flex", alignItems: "center", gap: "6px" }}
+                                                    onClick={() =>
+                                                        addRow("targets", {
+                                                            item_group: "",
+                                                            fiscal_year: "",
+                                                            target_qty: 0,
+                                                            target_amount: 0,
+                                                            target_distribution: "Monthly",
+                                                        })
+                                                    }
                                                 >
-                                                    <Layers size={36} strokeWidth={1.5} opacity={0.6} />
-                                                    <div style={{ fontSize: "13px", fontWeight: 500 }}>
-                                                        No sales targets added yet
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        className="clp-btn clp-btn-ghost"
-                                                        style={{
-                                                            marginTop: "4px",
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            gap: "6px",
-                                                        }}
-                                                        onClick={() =>
-                                                            addRow("targets", {
-                                                                item_group: "",
-                                                                fiscal_year: "",
-                                                                target_qty: 0,
-                                                                target_amount: 0,
-                                                                target_distribution: "Monthly",
-                                                            })
-                                                        }
-                                                    >
-                                                        <Plus size={13} />
-                                                        <span>Add First Target</span>
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <div style={{ overflowX: "auto", width: "100%" }}>
-                                                    <table
-                                                        style={{
-                                                            width: "100%",
-                                                            borderCollapse: "collapse",
-                                                            fontSize: "12.5px",
-                                                        }}
-                                                    >
-                                                        <thead>
-                                                            <tr
-                                                                style={{
-                                                                    background: "var(--clp-card-subtle, #f8fafc)",
-                                                                    borderBottom: "1px solid var(--clp-border, #e2e8f0)",
-                                                                }}
-                                                            >
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "center",
-                                                                        width: "40px",
-                                                                        color: "var(--clp-text-muted, #64748b)",
-                                                                        fontWeight: 600,
-                                                                    }}
-                                                                >
-                                                                    #
-                                                                </th>
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "left",
-                                                                        color: "var(--clp-text-secondary, #475569)",
-                                                                        fontWeight: 600,
-                                                                        minWidth: "160px",
-                                                                    }}
-                                                                >
-                                                                    Item Group
-                                                                </th>
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "left",
-                                                                        color: "var(--clp-text-secondary, #475569)",
-                                                                        fontWeight: 600,
-                                                                        minWidth: "140px",
-                                                                    }}
-                                                                >
-                                                                    Fiscal Year
-                                                                </th>
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "right",
-                                                                        color: "var(--clp-text-secondary, #475569)",
-                                                                        fontWeight: 600,
-                                                                        width: "120px",
-                                                                    }}
-                                                                >
-                                                                    Target Qty
-                                                                </th>
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "right",
-                                                                        color: "var(--clp-text-secondary, #475569)",
-                                                                        fontWeight: 600,
-                                                                        width: "140px",
-                                                                    }}
-                                                                >
-                                                                    Target Amount
-                                                                </th>
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "left",
-                                                                        color: "var(--clp-text-secondary, #475569)",
-                                                                        fontWeight: 600,
-                                                                        width: "140px",
-                                                                    }}
-                                                                >
-                                                                    Distribution
-                                                                </th>
-                                                                <th
-                                                                    style={{
-                                                                        padding: "10px 12px",
-                                                                        textAlign: "center",
-                                                                        width: "50px",
-                                                                        color: "var(--clp-text-muted, #64748b)",
-                                                                        fontWeight: 600,
-                                                                    }}
-                                                                >
-                                                                    ✕
-                                                                </th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            {formData.targets.map((row, i) => (
-                                                                <tr
-                                                                    key={i}
-                                                                    style={{
-                                                                        borderBottom:
-                                                                            "1px solid var(--clp-border-subtle, #f1f5f9)",
-                                                                    }}
-                                                                >
-                                                                    <td
-                                                                        style={{
-                                                                            textAlign: "center",
-                                                                            color: "var(--clp-text-muted, #94a3b8)",
-                                                                            fontSize: "12px",
-                                                                            padding: "6px 8px",
-                                                                        }}
-                                                                    >
-                                                                        {i + 1}
-                                                                    </td>
-                                                                    <td style={{ padding: "6px 8px" }}>
-                                                                        <select
-                                                                            className="clp-input"
-                                                                            style={{ height: "32px", fontSize: "12px" }}
-                                                                            value={row.item_group}
-                                                                            onChange={(e) => {
-                                                                                if (e.target.value === "__create_new__") {
-                                                                                    setEditingTargetIdx(i);
-                                                                                    setShowItemGroupModal(true);
-                                                                                } else {
-                                                                                    handleTableChange(
-                                                                                        "targets",
-                                                                                        i,
-                                                                                        "item_group",
-                                                                                        e.target.value
-                                                                                    );
-                                                                                }
-                                                                            }}
-                                                                        >
-                                                                            <option value="">Select Item Group</option>
-                                                                            {itemGroups.map((o) => (
-                                                                                <option key={o} value={o}>
-                                                                                    {o}
-                                                                                </option>
-                                                                            ))}
-                                                                            <option
-                                                                                value="__create_new__"
-                                                                                style={{
-                                                                                    fontWeight: "bold",
-                                                                                    color: "var(--clp-primary, #2563eb)",
-                                                                                }}
-                                                                            >
-                                                                                + Create New {getDoctypeAlias("Item Group")}
-                                                                            </option>
-                                                                        </select>
-                                                                    </td>
-                                                                    <td style={{ padding: "6px 8px" }}>
-                                                                        <select
-                                                                            className="clp-input"
-                                                                            style={{ height: "32px", fontSize: "12px" }}
-                                                                            value={row.fiscal_year}
-                                                                            onChange={(e) => {
-                                                                                if (e.target.value === "__create_new__") {
-                                                                                    sessionStorage.setItem(
-                                                                                        "sp_editing_row_idx",
-                                                                                        i
-                                                                                    );
-                                                                                    navigate("/fiscal-year/new", {
-                                                                                        state: { returnUrl: location.pathname },
-                                                                                    });
-                                                                                } else {
-                                                                                    handleTableChange(
-                                                                                        "targets",
-                                                                                        i,
-                                                                                        "fiscal_year",
-                                                                                        e.target.value
-                                                                                    );
-                                                                                }
-                                                                            }}
-                                                                        >
-                                                                            <option value="">Select Fiscal Year</option>
-                                                                            {fiscalYears.map((o) => (
-                                                                                <option key={o} value={o}>
-                                                                                    {o}
-                                                                                </option>
-                                                                            ))}
-                                                                            <option
-                                                                                value="__create_new__"
-                                                                                style={{
-                                                                                    fontWeight: "bold",
-                                                                                    color: "var(--clp-primary, #2563eb)",
-                                                                                }}
-                                                                            >
-                                                                                + Create New {getDoctypeAlias("Fiscal Year")}
-                                                                            </option>
-                                                                        </select>
-                                                                    </td>
-                                                                    <td style={{ padding: "6px 8px" }}>
-                                                                        <input
-                                                                            type="number"
-                                                                            step="any"
-                                                                            className="clp-input"
-                                                                            style={{
-                                                                                height: "32px",
-                                                                                fontSize: "12px",
-                                                                                textAlign: "right",
-                                                                            }}
-                                                                            value={row.target_qty}
-                                                                            onChange={(e) =>
-                                                                                handleTableChange(
-                                                                                    "targets",
-                                                                                    i,
-                                                                                    "target_qty",
-                                                                                    e.target.value
-                                                                                )
-                                                                            }
-                                                                        />
-                                                                    </td>
-                                                                    <td style={{ padding: "6px 8px" }}>
-                                                                        <input
-                                                                            type="number"
-                                                                            step="any"
-                                                                            className="clp-input"
-                                                                            style={{
-                                                                                height: "32px",
-                                                                                fontSize: "12px",
-                                                                                textAlign: "right",
-                                                                            }}
-                                                                            value={row.target_amount}
-                                                                            onChange={(e) =>
-                                                                                handleTableChange(
-                                                                                    "targets",
-                                                                                    i,
-                                                                                    "target_amount",
-                                                                                    e.target.value
-                                                                                )
-                                                                            }
-                                                                        />
-                                                                    </td>
-                                                                    <td style={{ padding: "6px 8px" }}>
-                                                                        <select
-                                                                            className="clp-input"
-                                                                            style={{ height: "32px", fontSize: "12px" }}
-                                                                            value={row.target_distribution}
-                                                                            onChange={(e) =>
-                                                                                handleTableChange(
-                                                                                    "targets",
-                                                                                    i,
-                                                                                    "target_distribution",
-                                                                                    e.target.value
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            <option value="Monthly">Monthly</option>
-                                                                            <option value="Quarterly">Quarterly</option>
-                                                                            <option value="Yearly">Yearly</option>
-                                                                        </select>
-                                                                    </td>
-                                                                    <td
-                                                                        style={{
-                                                                            padding: "6px 8px",
-                                                                            textAlign: "center",
-                                                                        }}
-                                                                    >
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => removeRow("targets", i)}
-                                                                            title="Remove target"
-                                                                            style={{
-                                                                                background: "none",
-                                                                                border: "none",
-                                                                                cursor: "pointer",
-                                                                                color: "var(--clp-text-muted, #94a3b8)",
-                                                                                padding: "4px",
-                                                                                borderRadius: "4px",
-                                                                                display: "inline-flex",
-                                                                                alignItems: "center",
-                                                                                justifyContent: "center",
-                                                                                transition: "color 0.15s ease",
-                                                                            }}
-                                                                            onMouseEnter={(e) =>
-                                                                                (e.currentTarget.style.color = "#ef4444")
-                                                                            }
-                                                                            onMouseLeave={(e) =>
-                                                                            (e.currentTarget.style.color =
-                                                                                "var(--clp-text-muted, #94a3b8)")
-                                                                            }
-                                                                        >
-                                                                            <Trash2 size={14} />
-                                                                        </button>
-                                                                    </td>
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
+                                                    <Plus size={14} />
+                                                    <span>Add Target</span>
+                                                </button>
+                                            </div>
 
+                                            <div className="clp-section-body" style={{ padding: "0" }}>
+                                                {formData.targets.length === 0 ? (
                                                     <div
                                                         style={{
-                                                            padding: "10px 14px",
-                                                            borderTop: "1px solid var(--clp-border, #e2e8f0)",
+                                                            padding: "36px 20px",
                                                             display: "flex",
-                                                            justifyContent: "flex-start",
+                                                            flexDirection: "column",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            gap: "10px",
+                                                            color: "var(--clp-text-muted, #94a3b8)",
+                                                            textAlign: "center",
                                                         }}
                                                     >
+                                                        <Layers size={36} strokeWidth={1.5} opacity={0.6} />
+                                                        <div style={{ fontSize: "13px", fontWeight: 500 }}>
+                                                            No sales targets added yet
+                                                        </div>
                                                         <button
                                                             type="button"
                                                             className="clp-btn clp-btn-ghost"
                                                             style={{
+                                                                marginTop: "4px",
                                                                 display: "inline-flex",
                                                                 alignItems: "center",
                                                                 gap: "6px",
-                                                                fontSize: "12px",
-                                                                padding: "5px 12px",
                                                             }}
                                                             onClick={() =>
                                                                 addRow("targets", {
@@ -1197,56 +877,378 @@ const SalesPersonForm = () => {
                                                             }
                                                         >
                                                             <Plus size={13} />
-                                                            <span>Add Row</span>
+                                                            <span>Add First Target</span>
                                                         </button>
                                                     </div>
-                                                </div>
-                                            )}
+                                                ) : (
+                                                    <div style={{ overflowX: "auto", width: "100%" }}>
+                                                        <table
+                                                            style={{
+                                                                width: "100%",
+                                                                borderCollapse: "collapse",
+                                                                fontSize: "12.5px",
+                                                            }}
+                                                        >
+                                                            <thead>
+                                                                <tr
+                                                                    style={{
+                                                                        background: "var(--clp-card-subtle, #f8fafc)",
+                                                                        borderBottom: "1px solid var(--clp-border, #e2e8f0)",
+                                                                    }}
+                                                                >
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "center",
+                                                                            width: "40px",
+                                                                            color: "var(--clp-text-muted, #64748b)",
+                                                                            fontWeight: 600,
+                                                                        }}
+                                                                    >
+                                                                        #
+                                                                    </th>
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "left",
+                                                                            color: "var(--clp-text-secondary, #475569)",
+                                                                            fontWeight: 600,
+                                                                            minWidth: "160px",
+                                                                        }}
+                                                                    >
+                                                                        Item Group
+                                                                    </th>
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "left",
+                                                                            color: "var(--clp-text-secondary, #475569)",
+                                                                            fontWeight: 600,
+                                                                            minWidth: "140px",
+                                                                        }}
+                                                                    >
+                                                                        Fiscal Year
+                                                                    </th>
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "right",
+                                                                            color: "var(--clp-text-secondary, #475569)",
+                                                                            fontWeight: 600,
+                                                                            width: "120px",
+                                                                        }}
+                                                                    >
+                                                                        Target Qty
+                                                                    </th>
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "right",
+                                                                            color: "var(--clp-text-secondary, #475569)",
+                                                                            fontWeight: 600,
+                                                                            width: "140px",
+                                                                        }}
+                                                                    >
+                                                                        Target Amount
+                                                                    </th>
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "left",
+                                                                            color: "var(--clp-text-secondary, #475569)",
+                                                                            fontWeight: 600,
+                                                                            width: "140px",
+                                                                        }}
+                                                                    >
+                                                                        Distribution
+                                                                    </th>
+                                                                    <th
+                                                                        style={{
+                                                                            padding: "10px 12px",
+                                                                            textAlign: "center",
+                                                                            width: "50px",
+                                                                            color: "var(--clp-text-muted, #64748b)",
+                                                                            fontWeight: 600,
+                                                                        }}
+                                                                    >
+                                                                        ✕
+                                                                    </th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {formData.targets.map((row, i) => (
+                                                                    <tr
+                                                                        key={i}
+                                                                        style={{
+                                                                            borderBottom:
+                                                                                "1px solid var(--clp-border-subtle, #f1f5f9)",
+                                                                        }}
+                                                                    >
+                                                                        <td
+                                                                            style={{
+                                                                                textAlign: "center",
+                                                                                color: "var(--clp-text-muted, #94a3b8)",
+                                                                                fontSize: "12px",
+                                                                                padding: "6px 8px",
+                                                                            }}
+                                                                        >
+                                                                            {i + 1}
+                                                                        </td>
+                                                                        <td style={{ padding: "6px 8px" }}>
+                                                                            <select
+                                                                                className="clp-input"
+                                                                                style={{ height: "32px", fontSize: "12px" }}
+                                                                                value={row.item_group}
+                                                                                onChange={(e) => {
+                                                                                    if (e.target.value === "__create_new__") {
+                                                                                        setEditingTargetIdx(i);
+                                                                                        setShowItemGroupModal(true);
+                                                                                    } else {
+                                                                                        handleTableChange(
+                                                                                            "targets",
+                                                                                            i,
+                                                                                            "item_group",
+                                                                                            e.target.value
+                                                                                        );
+                                                                                    }
+                                                                                }}
+                                                                            >
+                                                                                <option value="">Select Item Group</option>
+                                                                                {itemGroups.map((o) => (
+                                                                                    <option key={o} value={o}>
+                                                                                        {o}
+                                                                                    </option>
+                                                                                ))}
+                                                                                <option
+                                                                                    value="__create_new__"
+                                                                                    style={{
+                                                                                        fontWeight: "bold",
+                                                                                        color: "var(--clp-primary, #2563eb)",
+                                                                                    }}
+                                                                                >
+                                                                                    + Create New {getDoctypeAlias("Item Group")}
+                                                                                </option>
+                                                                            </select>
+                                                                        </td>
+                                                                        <td style={{ padding: "6px 8px" }}>
+                                                                            <select
+                                                                                className="clp-input"
+                                                                                style={{ height: "32px", fontSize: "12px" }}
+                                                                                value={row.fiscal_year}
+                                                                                onChange={(e) => {
+                                                                                    if (e.target.value === "__create_new__") {
+                                                                                        sessionStorage.setItem(
+                                                                                            "sp_editing_row_idx",
+                                                                                            i
+                                                                                        );
+                                                                                        navigate("/fiscal-year/new", {
+                                                                                            state: { returnUrl: location.pathname },
+                                                                                        });
+                                                                                    } else {
+                                                                                        handleTableChange(
+                                                                                            "targets",
+                                                                                            i,
+                                                                                            "fiscal_year",
+                                                                                            e.target.value
+                                                                                        );
+                                                                                    }
+                                                                                }}
+                                                                            >
+                                                                                <option value="">Select Fiscal Year</option>
+                                                                                {fiscalYears.map((o) => (
+                                                                                    <option key={o} value={o}>
+                                                                                        {o}
+                                                                                    </option>
+                                                                                ))}
+                                                                                <option
+                                                                                    value="__create_new__"
+                                                                                    style={{
+                                                                                        fontWeight: "bold",
+                                                                                        color: "var(--clp-primary, #2563eb)",
+                                                                                    }}
+                                                                                >
+                                                                                    + Create New {getDoctypeAlias("Fiscal Year")}
+                                                                                </option>
+                                                                            </select>
+                                                                        </td>
+                                                                        <td style={{ padding: "6px 8px" }}>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="any"
+                                                                                className="clp-input"
+                                                                                style={{
+                                                                                    height: "32px",
+                                                                                    fontSize: "12px",
+                                                                                    textAlign: "right",
+                                                                                }}
+                                                                                value={row.target_qty}
+                                                                                onChange={(e) =>
+                                                                                    handleTableChange(
+                                                                                        "targets",
+                                                                                        i,
+                                                                                        "target_qty",
+                                                                                        e.target.value
+                                                                                    )
+                                                                                }
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ padding: "6px 8px" }}>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="any"
+                                                                                className="clp-input"
+                                                                                style={{
+                                                                                    height: "32px",
+                                                                                    fontSize: "12px",
+                                                                                    textAlign: "right",
+                                                                                }}
+                                                                                value={row.target_amount}
+                                                                                onChange={(e) =>
+                                                                                    handleTableChange(
+                                                                                        "targets",
+                                                                                        i,
+                                                                                        "target_amount",
+                                                                                        e.target.value
+                                                                                    )
+                                                                                }
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ padding: "6px 8px" }}>
+                                                                            <select
+                                                                                className="clp-input"
+                                                                                style={{ height: "32px", fontSize: "12px" }}
+                                                                                value={row.target_distribution}
+                                                                                onChange={(e) =>
+                                                                                    handleTableChange(
+                                                                                        "targets",
+                                                                                        i,
+                                                                                        "target_distribution",
+                                                                                        e.target.value
+                                                                                    )
+                                                                                }
+                                                                            >
+                                                                                <option value="Monthly">Monthly</option>
+                                                                                <option value="Quarterly">Quarterly</option>
+                                                                                <option value="Yearly">Yearly</option>
+                                                                            </select>
+                                                                        </td>
+                                                                        <td
+                                                                            style={{
+                                                                                padding: "6px 8px",
+                                                                                textAlign: "center",
+                                                                            }}
+                                                                        >
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => removeRow("targets", i)}
+                                                                                title="Remove target"
+                                                                                style={{
+                                                                                    background: "none",
+                                                                                    border: "none",
+                                                                                    cursor: "pointer",
+                                                                                    color: "var(--clp-text-muted, #94a3b8)",
+                                                                                    padding: "4px",
+                                                                                    borderRadius: "4px",
+                                                                                    display: "inline-flex",
+                                                                                    alignItems: "center",
+                                                                                    justifyContent: "center",
+                                                                                    transition: "color 0.15s ease",
+                                                                                }}
+                                                                                onMouseEnter={(e) =>
+                                                                                    (e.currentTarget.style.color = "#ef4444")
+                                                                                }
+                                                                                onMouseLeave={(e) =>
+                                                                                (e.currentTarget.style.color =
+                                                                                    "var(--clp-text-muted, #94a3b8)")
+                                                                                }
+                                                                            >
+                                                                                <Trash2 size={14} />
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
 
-                                            {/* Dynamic custom fields for section 02 */}
-                                            {renderCustomFieldsForSection('sales_person_targets').length > 0 && (
-                                                <div style={{ padding: "16px 20px" }}>
-                                                    <div className="clp-grid-2">
-                                                        {renderCustomFieldsForSection('sales_person_targets')}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Dynamic Custom Sections */}
-                                {salesPersonCustom?.getCustomSections()?.map((sec, sIdx) => {
-                                    if (salesPersonCustom.isSectionHidden(sec.key)) return null;
-                                    const secCustomFields = salesPersonCustom.getSectionCustomFields(sec.key) || [];
-                                    return (
-                                        <div key={sec.key} className="clp-section-card" data-section={sec.key}>
-                                            <div className="clp-section-header">
-                                                <div className="clp-section-header-left">
-                                                    <div className="clp-section-number-badge">{String(3 + sIdx).padStart(2, '0')}</div>
-                                                    <div className="clp-section-title-wrap">
-                                                        <h3 className="clp-section-title">{sec.label}</h3>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="clp-section-body">
-                                                <div className="clp-grid-2">
-                                                    {secCustomFields.map((cf) => (
-                                                        <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname}>
-                                                            <DynamicCustomField
-                                                                field={cf}
-                                                                value={formData.custom_fields?.[cf.fieldname]}
-                                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                                disabled={cf.read_only}
-                                                            />
+                                                        <div
+                                                            style={{
+                                                                padding: "10px 14px",
+                                                                borderTop: "1px solid var(--clp-border, #e2e8f0)",
+                                                                display: "flex",
+                                                                justifyContent: "flex-start",
+                                                            }}
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                className="clp-btn clp-btn-ghost"
+                                                                style={{
+                                                                    display: "inline-flex",
+                                                                    alignItems: "center",
+                                                                    gap: "6px",
+                                                                    fontSize: "12px",
+                                                                    padding: "5px 12px",
+                                                                }}
+                                                                onClick={() =>
+                                                                    addRow("targets", {
+                                                                        item_group: "",
+                                                                        fiscal_year: "",
+                                                                        target_qty: 0,
+                                                                        target_amount: 0,
+                                                                        target_distribution: "Monthly",
+                                                                    })
+                                                                }
+                                                            >
+                                                                <Plus size={13} />
+                                                                <span>Add Row</span>
+                                                            </button>
                                                         </div>
-                                                    ))}
-                                                </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Dynamic custom fields for section 02 */}
+                                                {renderCustomFieldsForSection('sales_person_targets').length > 0 && (
+                                                    <div style={{ padding: "16px 20px" }}>
+                                                        <div className="clp-grid-2">
+                                                            {renderCustomFieldsForSection('sales_person_targets')}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
-                                    );
-                                })}
-                            </form>
+                                    )}
+
+                                    {/* Dynamic Custom Sections */}
+                                    {salesPersonCustom?.getCustomSections()?.map((sec, sIdx) => {
+                                        if (salesPersonCustom.isSectionHidden(sec.key)) return null;
+                                        const secCustomFields = salesPersonCustom.getSectionCustomFields(sec.key) || [];
+                                        return (
+                                            <div key={sec.key} className="clp-section-card" data-section={sec.key}>
+                                                <div className="clp-section-header">
+                                                    <div className="clp-section-header-left">
+                                                        <div className="clp-section-number-badge">{String(3 + sIdx).padStart(2, '0')}</div>
+                                                        <div className="clp-section-title-wrap">
+                                                            <h3 className="clp-section-title">{sec.label}</h3>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div className="clp-section-body">
+                                                    <div className="clp-grid-2">
+                                                        {secCustomFields.map((cf) => (
+                                                            <div key={cf.fieldname} className="clp-form-group" data-fieldname={cf.fieldname}>
+                                                                <DynamicCustomField
+                                                                    field={cf}
+                                                                    value={formData.custom_fields?.[cf.fieldname]}
+                                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                                    disabled={cf.read_only}
+                                                                />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </form>
                             </div>
                         </div>
                     </div>

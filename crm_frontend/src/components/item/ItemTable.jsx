@@ -196,7 +196,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
               item_name: itemName,
               description: desc,
               uom: uom,
-              rate: rate,
+              rate: Number(rate || 0).toFixed(2),
               qty: 1,
               amount: rate.toFixed(2),
               valuation_rate: valuationRate,
@@ -212,7 +212,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
               item_name: itemName,
               description: desc,
               uom: uom,
-              rate: rate,
+              rate: Number(rate || 0).toFixed(2),
               qty: currentQty,
               amount: (currentQty * rate).toFixed(2),
               valuation_rate: valuationRate,
@@ -514,7 +514,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                                     item_code: val,
                                     item_name: nameVal,
                                     description: nameVal,
-                                    rate: rate,
+                                    rate: Number(rate || 0).toFixed(2),
                                     amount: amount,
                                     uom: opt.sales_uom_name || opt.sales_uom_id || opt.stock_uom_name || opt.stock_uom_id || opt.uom || "",
                                     valuation_rate: opt.valuation_rate || 0,
@@ -607,6 +607,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                       <input
                         readOnly={isReadOnly || getFieldProperty("rate").read_only}
                         type="number"
+                        step="0.01"
                         style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
                         value={(isReadOnly || getFieldProperty("rate").read_only) ? Number(item.rate || 0).toFixed(2) : (item.rate ?? '')}
                         onChange={(e) => handleItemChange(index, 'rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
@@ -615,10 +616,10 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                           if (e.target.value !== '') {
                             const val = parseFloat(e.target.value);
                             if (!isNaN(val)) {
-                              handleItemChange(index, 'rate', val);
+                              handleItemChange(index, 'rate', val.toFixed(2));
                             }
                           } else {
-                            handleItemChange(index, 'rate', 0);
+                            handleItemChange(index, 'rate', '0.00');
                           }
                         }}
                       />

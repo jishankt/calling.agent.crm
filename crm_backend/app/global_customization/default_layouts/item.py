@@ -5,51 +5,73 @@ ITEM_CANONICAL_LAYOUT = {
     "schema_version": 2,
     "layout_version": 1,
     "layout_type": "canonical",
-    "default_target_section": "additional_info",
+    "default_target_section": "basic",
     "field_aliases": {},
     "companion_fields": {},
     "widgets": {},
     "tabs": [
         {
-            "key": "main_info",
-            "label": "Item Details",
+            "key": "basic",
+            "label": "Basic Info",
             "description": "Core item identity & UOM",
-            "section_keys": [
-                "main_info"
-            ]
+            "section_keys": ["basic"]
         },
         {
             "key": "inventory",
-            "label": "Inventory & Stock",
+            "label": "Inventory",
             "description": "Stock, warehouse & reorder",
-            "section_keys": [
-                "inventory"
-            ]
+            "section_keys": ["inventory"]
         },
         {
-            "key": "pricing_tax",
-            "label": "Pricing & Tax",
-            "description": "Rates, currency & tax",
-            "section_keys": [
-                "pricing_tax"
-            ]
+            "key": "purchasing",
+            "label": "Purchasing",
+            "description": "Purchase & supplier settings",
+            "section_keys": ["purchasing"]
         },
         {
-            "key": "additional_info",
-            "label": "Additional",
+            "key": "sales",
+            "label": "Sales",
+            "description": "Sales & customer settings",
+            "section_keys": ["sales"]
+        },
+        {
+            "key": "pricing",
+            "label": "Pricing",
+            "description": "Rates & currency",
+            "section_keys": ["pricing"]
+        },
+        {
+            "key": "tax",
+            "label": "Tax",
+            "description": "Tax templates & HSN/SAC",
+            "section_keys": ["tax"]
+        },
+        {
+            "key": "manufacturing",
+            "label": "Manufacturing",
             "description": "Manufacturing, dimensions & tables",
-            "section_keys": [
-                "additional_info"
-            ]
+            "section_keys": ["manufacturing"]
+        },
+        {
+            "key": "quality",
+            "label": "Quality",
+            "description": "Quality inspection settings",
+            "section_keys": ["quality"]
+        },
+        {
+            "key": "accounting",
+            "label": "Accounting",
+            "description": "Default accounts & cost centers",
+            "section_keys": ["accounting"]
         }
     ],
     "sections": [
         {
-            "key": "main_info",
-            "label": "Item Details",
+            "key": "basic",
+            "label": "Basic Information",
             "description": "Core item identity & UOM",
-            "tab": "Item Details",
-            "tab_key": "main_info",
+            "tab": "Basic Info",
+            "tab_key": "basic",
             "columns": 2,
             "order": 1,
             "section_order": 1,
@@ -123,9 +145,9 @@ ITEM_CANONICAL_LAYOUT = {
         },
         {
             "key": "inventory",
-            "label": "Inventory & Stock",
+            "label": "Inventory",
             "description": "Stock, warehouse & reorder",
-            "tab": "Inventory & Stock",
+            "tab": "Inventory",
             "tab_key": "inventory",
             "columns": 2,
             "order": 2,
@@ -211,11 +233,11 @@ ITEM_CANONICAL_LAYOUT = {
             ]
         },
         {
-            "key": "pricing_tax",
-            "label": "Pricing & Tax",
+            "key": "pricing",
+            "label": "Pricing",
             "description": "Rates, currency & tax",
-            "tab": "Pricing & Tax",
-            "tab_key": "pricing_tax",
+            "tab": "Pricing",
+            "tab_key": "pricing",
             "columns": 2,
             "order": 3,
             "section_order": 3,
@@ -288,11 +310,11 @@ ITEM_CANONICAL_LAYOUT = {
             ]
         },
         {
-            "key": "additional_info",
-            "label": "Additional",
+            "key": "manufacturing",
+            "label": "Manufacturing",
             "description": "Manufacturing, dimensions & tables",
-            "tab": "Additional",
-            "tab_key": "additional_info",
+            "tab": "Manufacturing",
+            "tab_key": "manufacturing",
             "columns": 2,
             "order": 4,
             "section_order": 4,
@@ -773,6 +795,81 @@ ITEM_CANONICAL_LAYOUT = {
                     "options": "ItemAttributeMapping"
                 }
             ]
+        },
+        {
+            "key": "purchasing",
+            "label": "Purchasing",
+            "description": "Purchase & supplier settings",
+            "tab": "Purchasing",
+            "tab_key": "purchasing",
+            "columns": 2,
+            "order": 5,
+            "section_order": 5,
+            "hidden": False,
+            "read_only": False,
+            "mandatory": False,
+            "is_custom": False,
+            "fields": []
+        },
+        {
+            "key": "sales",
+            "label": "Sales",
+            "description": "Sales & customer settings",
+            "tab": "Sales",
+            "tab_key": "sales",
+            "columns": 2,
+            "order": 6,
+            "section_order": 6,
+            "hidden": False,
+            "read_only": False,
+            "mandatory": False,
+            "is_custom": False,
+            "fields": []
+        },
+        {
+            "key": "tax",
+            "label": "Tax",
+            "description": "Tax templates & HSN/SAC",
+            "tab": "Tax",
+            "tab_key": "tax",
+            "columns": 2,
+            "order": 7,
+            "section_order": 7,
+            "hidden": False,
+            "read_only": False,
+            "mandatory": False,
+            "is_custom": False,
+            "fields": []
+        },
+        {
+            "key": "quality",
+            "label": "Quality",
+            "description": "Quality inspection settings",
+            "tab": "Quality",
+            "tab_key": "quality",
+            "columns": 2,
+            "order": 8,
+            "section_order": 8,
+            "hidden": False,
+            "read_only": False,
+            "mandatory": False,
+            "is_custom": False,
+            "fields": []
+        },
+        {
+            "key": "accounting",
+            "label": "Accounting",
+            "description": "Default accounts & cost centers",
+            "tab": "Accounting",
+            "tab_key": "accounting",
+            "columns": 2,
+            "order": 9,
+            "section_order": 9,
+            "hidden": False,
+            "read_only": False,
+            "mandatory": False,
+            "is_custom": False,
+            "fields": []
         }
     ]
 }

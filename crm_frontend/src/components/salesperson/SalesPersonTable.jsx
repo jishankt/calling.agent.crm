@@ -199,26 +199,32 @@ export default function SalesPersonTable({
     const newSalesPerson = sessionStorage.getItem("newlyCreatedSalesPerson") || location.state?.newSalesPerson;
     if (newSalesPerson) {
       const pendingRowId = sessionStorage.getItem("pendingSalesPersonRowId");
-      if (pendingRowId) {
-        // We use currentTeam so we apply the new sales person on top of the restored state
-        setSalesTeam((prev) => {
-          const baseTeam = savedTeamStr ? currentTeam : prev;
+      setSalesTeam((prev) => {
+        const baseTeam = savedTeamStr ? currentTeam : prev;
+        const hasMatch = pendingRowId && baseTeam.some((r) => r.id.toString() === pendingRowId);
+        if (hasMatch) {
           return baseTeam.map((r) =>
             r.id.toString() === pendingRowId
               ? { ...r, sales_person: newSalesPerson }
               : r
           );
-        });
-        sessionStorage.removeItem("pendingSalesPersonRowId");
-        sessionStorage.removeItem("newlyCreatedSalesPerson");
+        }
+        if (baseTeam.length > 0) {
+          return baseTeam.map((r, idx) =>
+            idx === 0 ? { ...r, sales_person: newSalesPerson } : r
+          );
+        }
+        return [{ id: Date.now(), sales_person: newSalesPerson, contribution: 100, contribution_net_total: 0, commission_rate: 0, incentives: 0 }];
+      });
+      sessionStorage.removeItem("pendingSalesPersonRowId");
+      sessionStorage.removeItem("newlyCreatedSalesPerson");
 
-        // Scroll to the table gracefully
-        setTimeout(() => {
-          if (tableRef.current) {
-            tableRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 300);
-      }
+      // Scroll to the table gracefully
+      setTimeout(() => {
+        if (tableRef.current) {
+          tableRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 300);
     }
   }, [location.state, location.pathname, navigate, setSalesTeam]);
 
@@ -307,6 +313,7 @@ export default function SalesPersonTable({
                       onCreateNew={() => {
                         sessionStorage.setItem("savedSalesTeam", JSON.stringify(salesTeam));
                         sessionStorage.setItem("pendingSalesPersonRowId", row.id);
+                        sessionStorage.setItem("salesPersonReturnUrl", location.pathname);
                         navigate("/salesperson/new", { state: { returnUrl: location.pathname } });
                       }}
                       onChange={(val) => {
@@ -355,7 +362,7 @@ export default function SalesPersonTable({
                     <input
                       type="number"
                       className={`so-ti ${prefix}-ti num`}
-                      value={row.commission_rate === "" ? "" : row.commission_rate}
+                      value={row.commission_rate === "" ? "0.00" : Number(row.commission_rate || 0).toFixed(2)}
                       onFocus={(e) => e.target.select()}
                       onChange={(e) =>
                         handleSalesTeamChange(
@@ -408,4 +415,3 @@ export default function SalesPersonTable({
     </div>
   );
 }
-

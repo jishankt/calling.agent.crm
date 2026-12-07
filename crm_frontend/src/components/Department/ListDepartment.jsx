@@ -18,7 +18,10 @@ const ListDepartment = () => {
   useEffect(() => {
     const fetchDepartments = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/departments/`);
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const res = await fetch(`${API_BASE_URL}/departments/`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
         if (!res.ok) throw new Error("Failed to fetch departments");
         const data = await res.json();
         setDepartments(data);
@@ -56,11 +59,11 @@ const ListDepartment = () => {
   ];
 
   const [activeSection, setActiveSection] = useState("departments");
-  const [expandedSidebarItems, setExpandedSidebarItems] = useState({ 
-    assignedTo: false, 
-    attachments: false, 
-    tags: false, 
-    share: false 
+  const [expandedSidebarItems, setExpandedSidebarItems] = useState({
+    assignedTo: false,
+    attachments: false,
+    tags: false,
+    share: false
   });
 
   const toggleSidebarItem = (key) => setExpandedSidebarItems(prev => ({ ...prev, [key]: !prev[key] }));
@@ -68,8 +71,8 @@ const ListDepartment = () => {
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .ld-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; }
-    .ld-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
+    .ld-shell { background: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; }
+    .ld-topbar { padding: 20px 24px 12px; border-bottom: none; background: #f8fafc; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
     .ld-topbar-left { display: flex; align-items: center; gap: 12px; }
     .ld-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0e8a66, #0a6b50); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .ld-topbar-title { font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
@@ -103,16 +106,16 @@ const ListDepartment = () => {
     .ld-meta-add { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; font-weight: 700; transition: all 0.15s; flex-shrink: 0; border: none; cursor: pointer; }
     .ld-meta-add:hover { background: #e2e8f0; color: #1e293b; }
     .ld-meta-expand { padding: 6px 20px 10px; font-size: 12px; color: #94a3b8; font-style: italic; }
-    .ld-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
+    .ld-main { flex: 1; overflow-y: auto; padding: 0 24px 32px; background: #f8fafc; }
     .ld-main::-webkit-scrollbar { width: 6px; }
     .ld-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
     .ld-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
     .ld-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .ld-section-badge { background: #099268; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Sora', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .ld-card-title { font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .ld-section-badge { background: #2563eb; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ld-card-title { font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; color: #0f172a; }
     .ld-search-box { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-    .ld-search-input { height: 38px; padding: 0 38px 0 14px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 300px; transition: border-color 0.15s, box-shadow 0.15s; }
-    .ld-search-input:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
+    .ld-search-input { height: 38px; padding: 0 38px 0 14px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13px; font-family: 'Inter', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 300px; transition: border-color 0.15s, box-shadow 0.15s; }
+    .ld-search-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
     .ld-search-input::placeholder { color: #94a3b8; }
     .ld-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
     .ld-table { min-width: 600px; width: 100%; border-collapse: collapse; }
@@ -123,7 +126,7 @@ const ListDepartment = () => {
     .ld-table tbody tr:hover { background: #f8fafc; }
     .ld-table tbody tr:active { background: #f1f5f9; }
     .ld-name { font-weight: 600; color: #0f172a; }
-    .ld-name-link { color: #099268; font-weight: 600; text-decoration: none; }
+    .ld-name-link { color: #0f172a; font-weight: 600; text-decoration: none; }
     .ld-name-link:hover { text-decoration: underline; }
     .ld-company { color: #475569; }
     .ld-parent { color: #64748b; }
@@ -165,21 +168,17 @@ const ListDepartment = () => {
         {/* TOP BAR */}
         <div className="ld-topbar">
           <div className="ld-topbar-left">
-            <div className="ld-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <span className="ld-topbar-title">
+            <span className="ld-topbar-title" style={{ fontSize: "22px", fontWeight: 700, color: "#0f172a", display: "flex", flexDirection: "column", gap: "2px" }}>
               Departments
-              <span className="ld-topbar-sub">— {departments.length} department{departments.length > 1 ? 's' : ''}</span>
+              <span className="ld-topbar-sub" style={{ fontSize: "13px", fontWeight: 400, color: "#64748b" }}>Manage and track your departments ({departments.length})</span>
             </span>
           </div>
 
           <div className="ld-topbar-right">
-            <button 
-              type="button" 
-              className="ld-btn ld-btn-primary" 
+            <button
+              type="button"
+              className="ld-btn ld-btn-primary"
+              style={{ background: "#2563eb", borderColor: "#2563eb", color: "#fff", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: 600 }}
               onClick={() => navigate("/departments/new")}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
@@ -187,60 +186,15 @@ const ListDepartment = () => {
               </svg>
               Create New
             </button>
-            <button type="button" className="ld-btn-icon">✕</button>
-            <button type="button" className="ld-btn-icon" onClick={() => navigate(-1)}>✕</button>
           </div>
         </div>
 
         {/* body */}
         <div className="ld-body">
 
-          {/* SIDEBAR */}
-          <aside className="ld-sidebar">
-            <div className="ld-avatar-block">
-              <div className="ld-avatar">{getInitials()}</div>
-              <div className="ld-avatar-name">Departments</div>
-            </div>
-            <div className="ld-nav">
-              {navLinks.map(link => (
-                <button
-                  key={link.key}
-                  className={`ld-nav-link${activeSection === link.key ? " active" : ""}`}
-                  onClick={() => setActiveSection(link.key)}
-                >
-                  <span className="ld-nav-link-dot" />
-                  {link.label}
-                </button>
-              ))}
-            </div>
-            <div className="ld-meta-divider" />
-            {metaItems.map(item => (
-              <div key={item.key}>
-                <div className="ld-meta-item" onClick={() => toggleSidebarItem(item.key)}>
-                  <div className="ld-meta-item-left">{item.label}</div>
-                  <button className="ld-meta-add" onClick={e => { e.stopPropagation(); toggleSidebarItem(item.key); }}>
-                    {expandedSidebarItems[item.key] ? "-" : "+"}
-                  </button>
-                </div>
-                {expandedSidebarItems[item.key] && (
-                  <div className="ld-meta-expand">No {item.label.toLowerCase()} yet.</div>
-                )}
-              </div>
-            ))}
-          </aside>
-
           {/* MAIN */}
           <main className="ld-main">
-            <div className="ld-card">
-              <div className="ld-card-header">
-                <div className="ld-section-badge">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 12, height: 12 }}>
-                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                    <line x1="9" y1="9" x2="15" y2="15" /><line x1="15" y1="9" x2="9" y2="15" />
-                  </svg>
-                </div>
-                <span className="ld-card-title">All Departments</span>
-              </div>
+            <div className="ld-card" style={{ padding: "16px 20px" }}>
 
               {error && (
                 <div className="ld-error">
@@ -259,17 +213,9 @@ const ListDepartment = () => {
                     onChange={(e) => setSearchTerm(e.target.value)}
                     style={{ width: "100%" }}
                   />
-                  <span style={{ 
-                    position: "absolute", 
-                    right: 12, 
-                    top: "50%", 
-                    transform: "translateY(-50%)",
-                    color: "#94a3b8",
-                    fontSize: 14
-                  }}>🔍</span>
                 </div>
                 {searchTerm && (
-                  <button 
+                  <button
                     className="ld-btn ld-btn-secondary"
                     onClick={() => setSearchTerm("")}
                     style={{ padding: "0 14px", height: 38 }}
@@ -287,81 +233,81 @@ const ListDepartment = () => {
                   </div>
                 ) : (
                   <>
-<table className="ld-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "30%" }}>Department Name</th>
-                        <th style={{ width: "25%" }}>Company</th>
-                        <th style={{ width: "25%" }}>Parent Department</th>
-                        <th style={{ width: "20%", textAlign: "center" }}>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {paginateItems(filteredDepartments, __pgPage, __pgSize).map((dept) => (
-                        <tr 
-                          key={dept.id} 
-                          onClick={() => navigate(`/departments/${dept.id}`)}
-                        >
-                          <td>
-                            <span className="ld-name-link">{dept.department_name}</span>
-                          </td>
-                          <td>
-                            <span className="ld-company">{dept.company}</span>
-                          </td>
-                          <td>
-                            {dept.parent_department ? (
-                              <span className="ld-parent">{dept.parent_department}</span>
-                            ) : (
-                              <span className="ld-parent-empty">—</span>
-                            )}
-                          </td>
-                          <td style={{ textAlign: "center" }}>
-                            <span className={`ld-status ${dept.disabled ? 'disabled' : 'active'}`}>
-                              <span className={`ld-status-dot ${dept.disabled ? 'disabled' : 'active'}`}></span>
-                              {dept.disabled ? 'Disabled' : 'Active'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                      {filteredDepartments.length === 0 && (
+                    <table className="ld-table">
+                      <thead>
                         <tr>
-                          <td colSpan="4">
-                            <div className="ld-empty-state">
-                              <div className="ld-empty-icon">📦</div>
-                              <div className="ld-empty-title">
-                                {searchTerm ? "No matching departments found" : "No departments created yet"}
-                              </div>
-                              <div className="ld-empty-desc">
-                                {searchTerm 
-                                  ? `Try adjusting your search for "${searchTerm}"`
-                                  : "Create your first department to get started"
-                                }
-                              </div>
-                              {!searchTerm && (
-                                <button 
-                                  className="ld-btn ld-btn-primary"
-                                  onClick={() => navigate("/departments/new")}
-                                >
-                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-                                  </svg>
-                                  Create Department
-                                </button>
-                              )}
-                            </div>
-                          </td>
+                          <th style={{ width: "30%" }}>Department Name</th>
+                          <th style={{ width: "25%" }}>Company</th>
+                          <th style={{ width: "25%" }}>Parent Department</th>
+                          <th style={{ width: "20%", textAlign: "center" }}>Status</th>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-      <PaginationBar
-        totalItems={(filteredDepartments || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
-</>
+                      </thead>
+                      <tbody>
+                        {paginateItems(filteredDepartments, __pgPage, __pgSize).map((dept) => (
+                          <tr
+                            key={dept.id}
+                            onClick={() => navigate(`/departments/${dept.id}`)}
+                          >
+                            <td>
+                              <span className="ld-name-link">{dept.department_name}</span>
+                            </td>
+                            <td>
+                              <span className="ld-company">{dept.company}</span>
+                            </td>
+                            <td>
+                              {dept.parent_department ? (
+                                <span className="ld-parent">{dept.parent_department}</span>
+                              ) : (
+                                <span className="ld-parent-empty">—</span>
+                              )}
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <span className={`ld-status ${dept.disabled ? 'disabled' : 'active'}`}>
+                                <span className={`ld-status-dot ${dept.disabled ? 'disabled' : 'active'}`}></span>
+                                {dept.disabled ? 'Disabled' : 'Active'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredDepartments.length === 0 && (
+                          <tr>
+                            <td colSpan="4">
+                              <div className="ld-empty-state">
+                                <div className="ld-empty-icon">📦</div>
+                                <div className="ld-empty-title">
+                                  {searchTerm ? "No matching departments found" : "No departments created yet"}
+                                </div>
+                                <div className="ld-empty-desc">
+                                  {searchTerm
+                                    ? `Try adjusting your search for "${searchTerm}"`
+                                    : "Create your first department to get started"
+                                  }
+                                </div>
+                                {!searchTerm && (
+                                  <button
+                                    className="ld-btn ld-btn-primary"
+                                    onClick={() => navigate("/departments/new")}
+                                  >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                                    </svg>
+                                    Create Department
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                    <PaginationBar
+                      totalItems={(filteredDepartments || []).length}
+                      currentPage={__pgPage}
+                      pageSize={__pgSize}
+                      onPageChange={__setPgPage}
+                      onPageSizeChange={__setPgSize}
+                    />
+                  </>
                 )}
               </div>
             </div>
@@ -382,5 +328,4 @@ const ListDepartment = () => {
 };
 
 export default ListDepartment;
-
 

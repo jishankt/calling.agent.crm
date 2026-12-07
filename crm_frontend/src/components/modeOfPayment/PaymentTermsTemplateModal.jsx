@@ -410,6 +410,38 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  useEffect(() => {
+    if (!paymentTerms || paymentTerms.length === 0) return;
+    setFormData((prev) => {
+      const prevRows = prev.rows || [];
+      let changed = false;
+      const nextRows = prevRows.map((row) => {
+        const key = row.payment_term_id || row.term_name;
+        if (key && !row.description) {
+          const selectedTerm = paymentTerms.find(
+            (t) => String(t.id) === String(key) || t.term_name === key
+          );
+          if (selectedTerm) {
+            changed = true;
+            return {
+              ...row,
+              payment_term_id: selectedTerm.id,
+              term_name: selectedTerm.term_name,
+              description: selectedTerm.description || (selectedTerm.term_name ? `Standard ${selectedTerm.term_name}` : ""),
+              due_date_based_on: selectedTerm.due_date_based_on || row.due_date_based_on || "Day(s) after invoice date",
+              credit_days: selectedTerm.credit_days !== undefined ? selectedTerm.credit_days : (row.credit_days || 0),
+              discount_info: selectedTerm.discount_value
+                ? `${selectedTerm.discount_value}${selectedTerm.discount_type === "Percentage" ? "%" : " fixed"} discount`
+                : row.discount_info || ""
+            };
+          }
+        }
+        return row;
+      });
+      return changed ? { ...prev, rows: nextRows } : prev;
+    });
+  }, [paymentTerms, formData.rows]);
+
   const handleRowChange = (index, field, value) => {
     const updatedRows = [...formData.rows];
 

@@ -3053,12 +3053,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             baseTabs.splice(4, 0, { id: "variants", label: "Variants", icon: "" });
         }
 
+        const LEGACY_DEFAULT_TABS = new Set(['item details', 'pricing & tax', 'additional']);
         if (itemCustom && typeof itemCustom.getDynamicStepConfig === 'function') {
             const dynamic = itemCustom.getDynamicStepConfig(baseTabs, { includeReview: false });
             if (dynamic && dynamic.length > 0) {
-                const filtered = !formData.has_variants
+                const filtered = (!formData.has_variants
                     ? dynamic.filter(s => (s.id || s.key) !== 'variants' && (s.label || s.title) !== 'Variants')
-                    : dynamic;
+                    : dynamic
+                ).filter(s => !LEGACY_DEFAULT_TABS.has(String(s.label || s.title || '').trim().toLowerCase()));
 
                 return filtered.map((s, idx) => ({
                     id: s.id || s.key,
