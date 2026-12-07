@@ -574,6 +574,68 @@ def delete_currency(
     return {"message": f"Currency '{curr_name}' deleted successfully"}
 
 
+@router.post("/api/currencies/{currency_id}/symbol-logo", response_model=schemas.CurrencyResponse)
+async def upload_currency_symbol_logo(
+    currency_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    import os
+    import re
+    db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
+    if not db_currency:
+        raise HTTPException(status_code=404, detail="Currency not found")
+    check_doc_permission(db, current_user, "Currency", "write", record=db_currency)
+
+    filename = (file.filename or "").lower()
+    if file.content_type != "image/png" or not filename.endswith(".png"):
+        raise HTTPException(status_code=400, detail="Only PNG files (.png) are allowed for currency symbol logos.")
+
+    content = await file.read()
+    if len(content) > 500 * 1024:
+        raise HTTPException(status_code=400, detail="PNG logo must be 500 KB or smaller.")
+    if not content.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise HTTPException(status_code=400, detail="Invalid PNG file signature.")
+
+    safe_code = re.sub(r"[^A-Za-z0-9_-]", "", db_currency.currency_name or str(currency_id)).upper() or str(currency_id)
+    upload_dir = os.path.join("uploads", "currency_symbols")
+    os.makedirs(upload_dir, exist_ok=True)
+    file_path = os.path.join(upload_dir, f"{safe_code}.png")
+    with open(file_path, "wb") as f:
+        f.write(content)
+
+    db_currency.symbol_logo = f"/uploads/currency_symbols/{safe_code}.png"
+    db.commit()
+    db.refresh(db_currency)
+    return db_currency
+
+
+@router.delete("/api/currencies/{currency_id}/symbol-logo", response_model=schemas.CurrencyResponse)
+def delete_currency_symbol_logo(
+    currency_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    import os
+    db_currency = db.query(CurrencyMaster).filter(CurrencyMaster.id == currency_id).first()
+    if not db_currency:
+        raise HTTPException(status_code=404, detail="Currency not found")
+    check_doc_permission(db, current_user, "Currency", "write", record=db_currency)
+
+    if db_currency.symbol_logo:
+        local_path = db_currency.symbol_logo.lstrip("/")
+        if os.path.exists(local_path):
+            try:
+                os.remove(local_path)
+            except OSError:
+                pass
+        db_currency.symbol_logo = None
+        db.commit()
+        db.refresh(db_currency)
+    return db_currency
+
+
 
 @router.get("/api/territories", response_model=list[schemas.TerritoryResponse])
 def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
@@ -1177,39 +1239,10 @@ def create_industry(industry: schemas.IndustryCreate, db: Session = Depends(get_
 
 
 
-DEFAULT_INDUSTRIES = [
-    "Retail & Wholesale",
-    "Studio & Store",
-    "Construction",
-    "Service",
-    "Manufacturing",
-    "Consumer Products",
-    "Advertising",
-    "Food, Beverage & Tobacco",
-    "Energy",
-    "Technology",
-    "Entertainment & Leisure",
-    "Accounting",
-    "Transportation",
-    "Real Estate",
-    "Education",
-    "Consulting",
-    "Apparel & Accessories",
-    "Electronics",
-]
-
 @router.get("/api/industries", response_model=List[schemas.IndustryResponse])
 def get_industries(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "Industry", "read")
-    existing = {row.industry_name.strip().lower() for row in db.query(models.Industry).all() if row.industry_name}
-    missing = [name for name in DEFAULT_INDUSTRIES if name.lower() not in existing]
-    if missing:
-        try:
-            for name in missing:
-                db.add(models.Industry(industry_name=name))
-            db.commit()
-        except Exception:
-            db.rollback()
+    # Permission verified above
     return db.query(models.Industry).all()
 
 
@@ -2386,6 +2419,5 @@ def delete_property_setter(setter_id: int, db: Session = Depends(get_db), curren
     except Exception:
         pass
     return {"success": True, "detail": "Property setter deleted successfully"}
-
 
 

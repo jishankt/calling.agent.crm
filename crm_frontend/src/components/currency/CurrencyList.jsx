@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from "react";
+import { setCurrencyCache } from "../../utils/currencyUtils";
 import { useNavigate } from "react-router-dom";
 import {
   Trash2,
@@ -45,7 +46,9 @@ export default function CurrencyList() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
-        setCurrencies(await response.json());
+        const data = await response.json();
+        setCurrencies(data);
+        setCurrencyCache(data);
       } else {
         setError('Failed to fetch currencies');
       }

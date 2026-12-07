@@ -1,9 +1,10 @@
 ﻿import "../../styles/clp-theme.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import ToggleSwitch from "../common/ToggleSwitch";
+import SearchableSelect from "../common/SearchableSelect";
 
 const INITIAL_FORM = {
   currency_name: "",
@@ -13,7 +14,17 @@ const INITIAL_FORM = {
   smallest_fraction_value: "",
   symbol: "",
   symbol_on_right: false,
-  number_format: "#,###.##"
+  number_format: "#,###.##",
+  exchange_rate: "",
+  rate_source: "Manual",
+  last_rate_sync: null,
+  iso_numeric_code: "",
+  country: "",
+  decimal_places: 2,
+  supported_payment_methods: "",
+  rounding_rule: "Half Up",
+  fx_settlement_buffer: "",
+  default_clearing_account: ""
 };
 
 export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }) {
@@ -21,6 +32,82 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState(INITIAL_FORM);
+  const [forexStatus, setForexStatus] = useState({ loading: false, connected: null, message: "" });
+  const [pendingLogoFile, setPendingLogoFile] = useState(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
+  const [countries, setCountries] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    fetch(`${API_BASE_URL}/countries`, { headers })
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        const list = Array.isArray(data) ? data : data.countries || data.data || [];
+        setCountries(list.map(c => c.country_name || c.name).filter(Boolean));
+      })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/accounts/?disabled=false&limit=500`, { headers })
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        const list = Array.isArray(data) ? data : data.accounts || data.data || [];
+        setAccounts(list.map(a => a.account_name || a.name).filter(Boolean));
+      })
+      .catch(() => { });
+  }, []);
+
+  const handleLogoSelect = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) {
+      setError("Only PNG (.png) files are allowed for Currency Symbol Logo.");
+      return;
+    }
+    if (file.size > 500 * 1024) {
+      setError("PNG logo must be 500 KB or smaller.");
+      return;
+    }
+    setPendingLogoFile(file);
+    setLogoPreviewUrl(URL.createObjectURL(file));
+    setError("");
+  };
+
+  const handleLogoRemove = () => {
+    setPendingLogoFile(null);
+    setLogoPreviewUrl("");
+  };
+
+  const fetchLiveRate = async (code) => {
+    const trimmed = (code || formData.currency_name || "").trim().toUpperCase();
+    if (!trimmed || trimmed.length < 3) return;
+    setForexStatus({ loading: true, connected: null, message: "Fetching live Forex rate..." });
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/forex/rate?currency=${encodeURIComponent(trimmed)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.api_connected && data.rate != null) {
+          setFormData(prev => ({
+            ...prev,
+            exchange_rate: String(data.rate),
+            rate_source: "Forex API",
+            last_rate_sync: data.last_sync || new Date().toISOString()
+          }));
+          setForexStatus({ loading: false, connected: true, message: `Live rate synced (${data.base_currency} base)` });
+        } else {
+          setForexStatus({ loading: false, connected: false, message: "Forex API disconnected — enter conversion rate manually." });
+        }
+      } else {
+        setForexStatus({ loading: false, connected: false, message: "Forex API unavailable — enter conversion rate manually." });
+      }
+    } catch {
+      setForexStatus({ loading: false, connected: false, message: "Forex API unavailable — enter conversion rate manually." });
+    }
+  };
 
   const handleClose = () => {
     setFormData(INITIAL_FORM);
@@ -67,7 +154,23 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
       });
 
       if (response.ok) {
-        const data = await response.json();
+        let data = await response.json();
+        if (pendingLogoFile && data?.id) {
+          try {
+            const fd = new FormData();
+            fd.append("file", pendingLogoFile);
+            const logoRes = await fetch(`${API_BASE_URL}/currencies/${data.id}/symbol-logo`, {
+              method: "POST",
+              headers: { 'Authorization': `Bearer ${token}` },
+              body: fd
+            });
+            if (logoRes.ok) {
+              data = await logoRes.json();
+            }
+          } catch (logoErr) {
+            console.error("Failed to upload currency logo:", logoErr);
+          }
+        }
         setFormData(INITIAL_FORM);
         if (onSuccess) {
           onSuccess(data);
@@ -162,7 +265,7 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
         .pl-body { flex: 1; padding: 16px 20px 32px; width: 100%; }
         .pl-layout { display: block; width: 100%; }
         .clp-section-stack { display: flex; flex-direction: column; gap: 14px; }
-        .pl-form-shell .clp-section-card { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 10px; box-shadow: var(--pl-card-shadow); overflow: hidden; }
+        .pl-form-shell .clp-section-card { background: var(--pl-card-bg); border: 1px solid var(--pl-card-border); border-radius: 10px; box-shadow: var(--pl-card-shadow); overflow: visible; }
         .pl-form-shell .clp-section-header { padding: 12px 18px; border-bottom: 1px solid var(--pl-card-border); display: flex; align-items: center; }
         .pl-form-shell .clp-section-header-left { display: flex; align-items: center; gap: 10px; }
         .pl-form-shell .clp-section-number-badge { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: rgba(37, 99, 235, 0.1); color: #2563eb; font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
@@ -256,6 +359,30 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
                   </div>
 
                   <div className="pt-field-group">
+                    <label className="pt-field-label">ISO Numeric Code</label>
+                    <input
+                      type="text"
+                      maxLength={3}
+                      className="pl-input"
+                      placeholder="e.g. 784, 356, 840"
+                      value={formData.iso_numeric_code}
+                      onChange={e => handleChange("iso_numeric_code", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                    />
+                  </div>
+
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">Country</label>
+                    <SearchableSelect
+                      options={countries}
+                      value={formData.country || ""}
+                      onChange={(val) => handleChange("country", val)}
+                      placeholder="Select country..."
+                      entityName="Country"
+                      className="pl-input"
+                    />
+                  </div>
+
+                  <div className="pt-field-group">
                     <label className="pt-field-label">Status</label>
                     <div style={{ height: 34, display: "flex", alignItems: "center" }}>
                       <ToggleSwitch
@@ -316,6 +443,18 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
                     />
                     <span className="pt-help">The lowest coin/unit value (e.g. 0.01 for USD)</span>
                   </div>
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">Decimal Places</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={6}
+                      className="pl-input"
+                      placeholder="e.g. 2"
+                      value={formData.decimal_places}
+                      onChange={e => handleChange("decimal_places", e.target.value === "" ? "" : parseInt(e.target.value, 10))}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -356,6 +495,39 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
                   </div>
 
                   <div className="pt-field-group">
+                    <label className="pt-field-label">Symbol Logo (PNG only)</label>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      {logoPreviewUrl ? (
+                        <img
+                          src={logoPreviewUrl}
+                          alt="Symbol preview"
+                          style={{ height: 24, width: "auto", maxWidth: 48, objectFit: "contain", border: "1px solid #e2e8f0", borderRadius: 4, padding: 2, background: "#fff" }}
+                        />
+                      ) : (
+                        <span style={{ fontSize: 12, color: "#94a3b8" }}>No PNG</span>
+                      )}
+                      <label style={{
+                        height: 32, padding: "0 12px", borderRadius: 8,
+                        border: "1px solid #cbd5e1", background: "#f8fafc",
+                        color: "#0f172a", fontSize: 12, fontWeight: 600,
+                        display: "inline-flex", alignItems: "center", cursor: "pointer"
+                      }}>
+                        {logoPreviewUrl ? "Replace Logo" : "Upload Logo"}
+                        <input type="file" accept="image/png,.png" style={{ display: "none" }} onChange={handleLogoSelect} />
+                      </label>
+                      {logoPreviewUrl && (
+                        <button type="button" onClick={handleLogoRemove} style={{
+                          height: 32, padding: "0 10px", borderRadius: 8,
+                          border: "1px solid #fecaca", background: "#fef2f2",
+                          color: "#dc2626", fontSize: 12, fontWeight: 600, cursor: "pointer"
+                        }}>
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-field-group">
                     <label className="pt-field-label">Symbol Alignment</label>
                     <div style={{ height: 34, display: "flex", alignItems: "center" }}>
                       <ToggleSwitch
@@ -365,6 +537,128 @@ export default function CurrencyCreateForm({ isOpen, onClose, close, onSuccess }
                         label="Symbol on Right"
                       />
                     </div>
+                  </div>
+
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">Conversion Rate (to Base)</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        className="pl-input"
+                        style={{ textAlign: "right", flex: 1 }}
+                        placeholder="e.g. 3.6725"
+                        value={formData.exchange_rate}
+                        onChange={e => {
+                          handleChange("exchange_rate", e.target.value);
+                          handleChange("rate_source", "Manual");
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fetchLiveRate()}
+                        disabled={forexStatus.loading}
+                        style={{
+                          height: 36,
+                          padding: "0 14px",
+                          borderRadius: 8,
+                          border: "1px solid #cbd5e1",
+                          background: "#f8fafc",
+                          color: "#0f172a",
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          cursor: forexStatus.loading ? "not-allowed" : "pointer",
+                          whiteSpace: "nowrap"
+                        }}
+                      >
+                        {forexStatus.loading ? "Syncing..." : "Fetch Live"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">Rate Source &amp; Sync</label>
+                    <div style={{ fontSize: 12, color: forexStatus.connected === false ? "#d97706" : "#64748b", paddingTop: 6 }}>
+                      <strong>{formData.rate_source || "Manual"}</strong>
+                      {formData.last_rate_sync ? ` • Synced ${new Date(formData.last_rate_sync).toLocaleString()}` : ""}
+                      {forexStatus.message ? ` — ${forexStatus.message}` : ""}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 04 Banking & Payment */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">04</div>
+                  <h3 className="pl-section-title">Banking &amp; Payment</h3>
+                </div>
+              </div>
+              <div className="clp-section-body">
+                <div className="pt-grid-2">
+                  <div className="pt-field-group" style={{ gridColumn: "1 / -1" }}>
+                    <label className="pt-field-label">Supported Payment Methods</label>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }}>
+                      {["SWIFT", "UAE WPS", "Card Gateway", "Local Transfer"].map((method) => {
+                        const selected = (formData.supported_payment_methods || "").split(",").map(s => s.trim()).filter(Boolean);
+                        const isChecked = selected.includes(method);
+                        return (
+                          <div key={method}>
+                            <ToggleSwitch
+                              id={`currency-create-pm-${method.toLowerCase().replace(/\s+/g, "-")}`}
+                              checked={isChecked}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? [...selected, method]
+                                  : selected.filter(m => m !== method);
+                                handleChange("supported_payment_methods", next.join(", "));
+                              }}
+                              label={method}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">Rounding Rule</label>
+                    <select
+                      className="pl-input"
+                      value={formData.rounding_rule || "Half Up"}
+                      onChange={e => handleChange("rounding_rule", e.target.value)}
+                    >
+                      <option value="Half Up">Half Up</option>
+                      <option value="Banker's Rounding">Banker's Rounding</option>
+                      <option value="Truncate">Truncate</option>
+                    </select>
+                  </div>
+
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">FX Settlement Buffer (%)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className="pl-input"
+                      placeholder="e.g. 1.50"
+                      value={formData.fx_settlement_buffer}
+                      onChange={e => handleChange("fx_settlement_buffer", e.target.value)}
+                    />
+                  </div>
+
+                  <div className="pt-field-group">
+                    <label className="pt-field-label">Default Clearing Account</label>
+                    <SearchableSelect
+                      options={accounts}
+                      value={formData.default_clearing_account || ""}
+                      onChange={(val) => handleChange("default_clearing_account", val)}
+                      placeholder="Select clearing account..."
+                      entityName="Account"
+                      onCreateNew={() => navigate("/accounts/new", { state: { returnTo: window.location.pathname } })}
+                      className="pl-input"
+                    />
                   </div>
                 </div>
               </div>

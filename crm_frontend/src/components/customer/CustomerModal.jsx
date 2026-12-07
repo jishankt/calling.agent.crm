@@ -1909,17 +1909,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     getSectionProperty
   } = customerCustom;
 
-  const getSafeSectionGridProps = (secKey, defaultCols, fields) => {
-    if (customerCustom && typeof customerCustom.getSectionGridProps === 'function') {
-      const res = customerCustom.getSectionGridProps(secKey, defaultCols, fields);
-      if (res && Array.isArray(res.columnBuckets) && res.columnBuckets.some(b => b.length > 0)) {
-        return res;
-      }
-    }
-    const mid = Math.ceil(fields.length / 2);
-    return { numCols: defaultCols, columnBuckets: [fields.slice(0, mid), fields.slice(mid)] };
-  };
-
   const customSections = getCustomSections();
   const renderCustomFieldsForSection = (secKey, secLabel = null) => {
     let fields = [];
@@ -1973,20 +1962,17 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   ], []);
 
   const STEP_CONFIG = useMemo(() => {
-    const LEGACY_DEFAULT_TABS = new Set(['basic details', 'contact & address', 'financial & tax', 'additional']);
     if (customerCustom && typeof customerCustom.getDynamicStepConfig === 'function') {
       const dynamicSteps = customerCustom.getDynamicStepConfig(BASE_STEPS, { includeReview: false });
       if (dynamicSteps && dynamicSteps.length > 0) {
-        return dynamicSteps
-          .filter(s => !LEGACY_DEFAULT_TABS.has(String(s.label || s.title || '').trim().toLowerCase()))
-          .map((s, idx) => ({
-            id: s.id || s.key,
-            key: s.key || s.id,
-            label: s.label || s.title,
-            number: idx + 1,
-            num: String(idx + 1).padStart(2, '0'),
-            is_custom: s.is_custom || false
-          }));
+        return dynamicSteps.map((s, idx) => ({
+          id: s.id || s.key,
+          key: s.key || s.id,
+          label: s.label || s.title,
+          number: idx + 1,
+          num: String(idx + 1).padStart(2, '0'),
+          is_custom: s.is_custom || false
+        }));
       }
     }
     return BASE_STEPS.filter(s => !customerCustom?.isSectionHidden(s.id) && !customerCustom?.isSectionHidden(s.label)).map((s, idx) => ({
@@ -3215,6 +3201,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       const { custom_fields } = prepareCustomFieldsForSave(initState?.custom_fields || {});
       const submitData = {
         ...formData,
+        payment_terms: formData.payment_terms_template || formData.payment_terms || null,
         mobile_no: formData.primary_contact_number || formData.mobile_no,
         credit_limit: formData.credit_limit ? parseFloat(formData.credit_limit) : null,
         annual_revenue: formData.annual_revenue ? parseFloat(formData.annual_revenue) : null,
@@ -3411,7 +3398,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomFormField
           fieldname="customer_type"
           section="sec-1"
-          customization={{ ...customerCustom, isFieldRequired: () => true }}
+          customization={customerCustom}
           label="Customer Type"
           required={true}
           className="clp-form-group customer-group"
@@ -3440,7 +3427,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomFormField
           fieldname="customer_group"
           section="sec-1"
-          customization={{ ...customerCustom, isFieldRequired: () => true }}
+          customization={customerCustom}
           label="Customer Group"
           required={true}
           className="clp-form-group customer-group"
@@ -3479,7 +3466,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomFormField
           fieldname="territory"
           section="sec-1"
-          customization={{ ...customerCustom, isFieldRequired: () => true }}
+          customization={customerCustom}
           label="Territory"
           required={true}
           className="clp-form-group customer-group"
@@ -4773,7 +4760,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-1', 2, standardOrgFields);
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-1', 2, standardOrgFields)
+                  : { numCols: 2, columnBuckets: [standardOrgFields.slice(0, 3), standardOrgFields.slice(3)] };
 
                 return (
                   <div
@@ -4840,9 +4829,13 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {(() => {
-                const addrGrid = getSafeSectionGridProps('sec-2-addr', 2, addressFields);
+                const addrGrid = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? (customerCustom.getSectionGridProps('sec-2-addr', 2, addressFields) || customerCustom.getSectionGridProps('address', 2, addressFields))
+                  : { numCols: 2, columnBuckets: [addressFields.slice(0, 2), addressFields.slice(2)] };
 
-                const contactGrid = getSafeSectionGridProps('sec-2-contact', 2, contactFields);
+                const contactGrid = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? (customerCustom.getSectionGridProps('sec-2-contact', 2, contactFields) || customerCustom.getSectionGridProps('contact', 2, contactFields))
+                  : { numCols: 2, columnBuckets: [contactFields.slice(0, 2), contactFields.slice(2)] };
 
                 const addrCols = addrGrid?.numCols || 2;
                 const contactCols = contactGrid?.numCols || 2;
@@ -5033,7 +5026,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-4', 2, standardTaxFields);
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-4', 2, standardTaxFields)
+                  : { numCols: 2, columnBuckets: [standardTaxFields.slice(0, 3), standardTaxFields.slice(3)] };
 
                 return (
                   <div
@@ -5118,7 +5113,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-5', 2, standardFinancialFields);
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-5', 2, standardFinancialFields)
+                  : { numCols: 2, columnBuckets: [standardFinancialFields.slice(0, 2), standardFinancialFields.slice(2)] };
 
                 return (
                   <div
@@ -5364,7 +5361,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-6', 2, standardCrmFields);
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-6', 2, standardCrmFields)
+                  : { numCols: 2, columnBuckets: [standardCrmFields.slice(0, 4), standardCrmFields.slice(4)] };
 
                 return (
                   <div
@@ -5957,7 +5956,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
               }
             >
               {(() => {
-                const { numCols, columnBuckets } = getSafeSectionGridProps('sec-8', 2, standardInternalControlFields);
+                const { numCols, columnBuckets } = customerCustom && typeof customerCustom.getSectionGridProps === 'function'
+                  ? customerCustom.getSectionGridProps('sec-8', 2, standardInternalControlFields)
+                  : { numCols: 2, columnBuckets: [standardInternalControlFields.slice(0, 3), standardInternalControlFields.slice(3)] };
 
                 return (
                   <div

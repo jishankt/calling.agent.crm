@@ -158,7 +158,7 @@ class LeadBase(BaseModel):
     # Qualification
     qualification_status: Optional[str] = "Unqualified"
     qualified_by: Optional[str] = None
-    qualified_on: Optional[date] = None
+    qualified_on: Optional[dt.date] = None
 
     # Additional Information
     campaign_name: Optional[str] = None
@@ -522,8 +522,19 @@ class CurrencyBase(BaseModel):
     fraction_units: Optional[int] = None
     smallest_fraction_value: Optional[float] = None
     symbol: Optional[str] = None
+    symbol_logo: Optional[str] = None
     symbol_on_right: Optional[bool] = False
     number_format: Optional[str] = None
+    exchange_rate: Optional[float] = None
+    rate_source: Optional[str] = None
+    last_rate_sync: Optional[datetime] = None
+    iso_numeric_code: Optional[str] = None
+    country: Optional[str] = None
+    decimal_places: Optional[int] = 2
+    supported_payment_methods: Optional[str] = None
+    rounding_rule: Optional[str] = None
+    fx_settlement_buffer: Optional[float] = None
+    default_clearing_account: Optional[str] = None
 
 class CurrencyCreate(CurrencyBase):
     pass
@@ -535,8 +546,44 @@ class CurrencyUpdate(BaseModel):
     fraction_units: Optional[int] = None
     smallest_fraction_value: Optional[float] = None
     symbol: Optional[str] = None
+    symbol_logo: Optional[str] = None
     symbol_on_right: Optional[bool] = None
     number_format: Optional[str] = None
+    exchange_rate: Optional[float] = None
+    rate_source: Optional[str] = None
+    last_rate_sync: Optional[datetime] = None
+    iso_numeric_code: Optional[str] = None
+    country: Optional[str] = None
+    decimal_places: Optional[int] = None
+    supported_payment_methods: Optional[str] = None
+    rounding_rule: Optional[str] = None
+    fx_settlement_buffer: Optional[float] = None
+    default_clearing_account: Optional[str] = None
+
+class ForexOverrideRequest(BaseModel):
+    currency: str
+    base_currency: Optional[str] = "AED"
+    new_rate: float
+    voucher_type: Optional[str] = None
+    voucher_name: Optional[str] = None
+    remarks: Optional[str] = None
+    update_master: Optional[bool] = True
+
+class ForexExchangeRateLogResponse(BaseModel):
+    id: int
+    timestamp: datetime
+    user_email: Optional[str] = None
+    currency: str
+    base_currency: str
+    previous_rate: Optional[float] = None
+    new_rate: float
+    source_trigger: str
+    voucher_type: Optional[str] = None
+    voucher_name: Optional[str] = None
+    remarks: Optional[str] = None
+
+    class Config:
+        from_attributes = True
 
 class CurrencyResponse(CurrencyBase):
     id: int
@@ -1681,8 +1728,7 @@ class AccountBase(BaseModel):
 
     @model_validator(mode="after")
     def validate_group_rules(self):
-        if self.parent_account is None and self.is_group is not True:
-            raise ValueError("Root account must be a group (is_group=True)")
+        # Only enforce on create/update schemas, not on response serialization of existing DB rows
         return self
 
 

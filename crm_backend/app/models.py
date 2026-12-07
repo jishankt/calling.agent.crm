@@ -410,10 +410,37 @@ class CurrencyMaster(Base):
     fraction_units = Column(Integer, nullable=True) # e.g., 100
     smallest_fraction_value = Column(Numeric(10, 4), nullable=True) # e.g., 0.01
     symbol = Column(String(10), nullable=True) # e.g., $
+    symbol_logo = Column(String(500), nullable=True) # e.g., /uploads/currency_symbols/AED.png
     symbol_on_right = Column(Boolean, default=False) # Checkbox
     number_format = Column(String(50), nullable=True)
+    exchange_rate = Column(Numeric(18, 6), nullable=True)
+    rate_source = Column(String(50), nullable=True) # "Forex API" or "Manual"
+    last_rate_sync = Column(DateTime(timezone=True), nullable=True)
+    iso_numeric_code = Column(String(3), nullable=True)
+    country = Column(String(100), nullable=True)
+    decimal_places = Column(Integer, default=2, nullable=True)
+    supported_payment_methods = Column(Text, nullable=True) # JSON array string or comma-separated
+    rounding_rule = Column(String(50), nullable=True)
+    fx_settlement_buffer = Column(Numeric(10, 4), nullable=True)
+    default_clearing_account = Column(String(150), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class ForexExchangeRateLog(Base):
+    __tablename__ = "forex_exchange_rate_logs"
+    __table_args__ = {"schema": "public"}
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    user_email = Column(String(150), nullable=True)
+    currency = Column(String(20), nullable=False, index=True)
+    base_currency = Column(String(20), nullable=False, default="AED")
+    previous_rate = Column(Numeric(18, 6), nullable=True)
+    new_rate = Column(Numeric(18, 6), nullable=False)
+    source_trigger = Column(String(100), nullable=False) # "Currency Master (API)", "Currency Master (Manual)", "Voucher Override"
+    voucher_type = Column(String(100), nullable=True)
+    voucher_name = Column(String(150), nullable=True)
+    remarks = Column(Text, nullable=True)
 
 class Territory(Base):
     __tablename__ = "territories" 
@@ -830,7 +857,7 @@ class CustomerDocument(Base):
     issuing_authority = Column(String(255), nullable=True)
     issue_date = Column(Date, nullable=True)
     expiry_date = Column(Date, nullable=True)
-    attachment = Column(String(500), nullable=True)  # File path
+    attachment = Column(Text, nullable=True)  # File path or base64 data URI
     # Verification
     verification_status = Column(String(50), default="Pending")  # Pending, Verified, Rejected
     verified_by = Column(String(100), nullable=True)

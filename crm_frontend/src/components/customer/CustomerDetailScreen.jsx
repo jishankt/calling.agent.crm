@@ -2408,7 +2408,7 @@ export default function CustomerDetailScreen() {
         trade_license_expiry: data.trade_license_expiry || "",
         currency: data.currency || "",
         credit_limit: data.credit_limit || "",
-        payment_terms: data.payment_terms || data.payment_terms_template || "",
+        payment_terms: data.payment_terms_template || data.payment_terms || "",
         price_list: data.price_list || "Standard",
         is_tax_payer: data.is_tax_payer !== false,
         lead_source: data.lead_source || "",
@@ -2737,6 +2737,8 @@ export default function CustomerDetailScreen() {
         payment_terms: form.payment_terms || null,
         price_list: form.price_list || "Standard",
         is_tax_payer: form.is_tax_payer !== false,
+        payment_terms: form.payment_terms || null,
+        payment_terms_template: form.payment_terms || null,
         lead_source: form.lead_source || null,
         sales_person: form.sales_person || null,
         account_manager: form.account_manager || null,
@@ -4518,7 +4520,7 @@ export default function CustomerDetailScreen() {
       )}
 
       {activeSubModal === 'new-payment-terms-template' && (
-        <PaymentTermsTemplateModal isOpen={true} onClose={closeSubModal} onSuccess={async (newTemplate) => { await fetchPaymentTermsTemplates(); if (newTemplate?.template_name) handleChange("payment_terms_template", newTemplate.template_name); closeSubModal(); }} isEditing={false} initialData={null} />
+        <PaymentTermsTemplateModal isOpen={true} onClose={closeSubModal} onSuccess={async (newTemplate) => { await fetchPaymentTermsTemplates(); if (newTemplate?.template_name) handleChange("payment_terms", newTemplate.template_name); closeSubModal(); }} isEditing={false} initialData={null} />
       )}
 
       {activeSubModal === 'new-salutation' && (
