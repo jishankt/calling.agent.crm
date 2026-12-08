@@ -355,7 +355,7 @@ const modalCss = `
     align-items: center;
     gap: 5px;
     padding: 2px 9px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 10.5px;
     font-weight: 600;
     background: var(--clp-btn-ghost-bg);

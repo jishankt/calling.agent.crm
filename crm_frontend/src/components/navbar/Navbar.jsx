@@ -167,6 +167,9 @@ const navbarCss = `
     padding: 0 12px;
     height: 36px;
     gap: 8px;
+    min-width: 180px;
+    width: 100%;
+    max-width: 320px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-sizing: border-box;
   }

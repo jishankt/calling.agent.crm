@@ -3224,7 +3224,10 @@ export default function CustomerDetailScreen() {
             {(() => {
               const statusInfo = getCustomerStatusInfo();
               return (
-                <div className={`clp-status-pill pl-status-pill ${statusInfo.className}`}>
+                <div
+                  className={`clp-status-pill pl-status-pill ${statusInfo.className}`}
+                  style={{ borderRadius: "6px", height: "24px", padding: "0 10px", display: "inline-flex", alignItems: "center", fontSize: "11.5px", fontWeight: 600 }}
+                >
                   <span
                     className="clp-status-dot pl-status-dot"
                     style={{ backgroundColor: statusInfo.dotColor }}
@@ -3236,14 +3239,14 @@ export default function CustomerDetailScreen() {
 
             {/* Customer Type Tag */}
             {form.customer_type && (
-              <span className="pl-tag-pill" style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "12px", background: "rgba(100, 116, 139, 0.12)", color: "var(--pl-text-muted)", fontWeight: 600 }}>
+              <span className="pl-tag-pill" style={{ fontSize: "11.5px", height: "24px", padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: "6px", background: "rgba(100, 116, 139, 0.12)", color: "var(--pl-text-muted)", fontWeight: 600 }}>
                 {form.customer_type}
               </span>
             )}
 
             {/* Not Saved Tag */}
             {isDirty && (
-              <span className="pl-tag-pill" style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "12px", background: "rgba(217, 119, 6, 0.12)", color: "#d97706", fontWeight: 600 }}>
+              <span className="pl-tag-pill" style={{ fontSize: "11.5px", height: "24px", padding: "0 10px", display: "inline-flex", alignItems: "center", borderRadius: "6px", background: "rgba(217, 119, 6, 0.12)", color: "#d97706", fontWeight: 600 }}>
                 Not Saved
               </span>
             )}
