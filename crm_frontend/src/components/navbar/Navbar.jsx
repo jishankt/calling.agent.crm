@@ -3018,13 +3018,8 @@ export default function Navbar() {
                     }
                   }}
                 />
-                {searchTerm ? (
+                {searchTerm && (
                   <button className="nav-clear-search" onClick={() => setSearchTerm("")}>✕</button>
-                ) : (
-                  <div className="nav-search-shortcut">
-                    <kbd>✕</kbd>
-                    <kbd>G</kbd>
-                  </div>
                 )}
               </div>
 
