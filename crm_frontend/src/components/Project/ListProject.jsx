@@ -35,6 +35,8 @@ export default function ListProject() {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [priorityFilter, setPriorityFilter] = useState("All Priority");
+  const [viewMode, setViewMode] = useState("table");
+  const [selectedIds, setSelectedIds] = useState([]);
   const [canCreate, setCanCreate] = useState(true);
   const [canDelete, setCanDelete] = useState(true);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -189,472 +191,309 @@ export default function ListProject() {
     );
   };
 
+  const toggleSelectAll = () => {
+    if (currentItems.length > 0 && currentItems.every((p) => selectedIds.includes(p.id))) {
+      setSelectedIds((prev) => prev.filter((id) => !currentItems.some((p) => p.id === id)));
+    } else {
+      const newIds = currentItems.map((p) => p.id);
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...newIds])));
+    }
+  };
+
+  const toggleSelectRow = (id, e) => {
+    if (e) e.stopPropagation();
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected project(s)?`)) return;
+    try {
+      await Promise.all(
+        selectedIds.map((id) =>
+          fetch(`${API_BASE_URL}/projects/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        )
+      );
+      setSelectedIds([]);
+      fetchProjects();
+    } catch (err) {
+      console.error("Bulk delete project error:", err);
+      alert("Failed to delete some projects.");
+    }
+  };
+
   return (
-    <div className="project-list-root">
+    <div className="app-container">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
-
-        .project-list-root {
-          padding: 40px;
-          background: #f8fafc;
-          min-height: calc(100vh - 72px);
-          font-family: 'Inter', sans-serif;
-        }
-
-        .premium-header {
+        .app-container {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 40px;
-        }
-
-        .header-title-box h1 {
-          font-family: 'Inter', sans-serif;
-          font-size: 22px;
-          font-weight: 800;
-          color: #0f172a;
-          margin: 0;
-          letter-spacing: -1.5px;
-        }
-
-        .header-title-box p {
-          color: #64748b;
-          font-size: 13px;
-          margin-top: 6px;
-          font-weight: 500;
-        }
-
-        .header-actions-p {
-          display: flex;
-          gap: 14px;
-        }
-
-        .btn-p {
-          height: 36px;
-          padding: 0 14px;
-          border-radius: 8px;
-          font-size: 13px;
-          font-weight: 600;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          white-space: nowrap;
-          flex-shrink: 0;
-          cursor: pointer;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          border: none;
-        }
-
-        .btn-p-primary {
-          background: #4361ee;
-          color: white;
-          box-shadow: 0 10px 15px -3px rgba(67, 97, 238, 0.3);
-        }
-
-        .btn-p-primary:hover {
-          background: #3651d1;
-          transform: translateY(-2px);
-          box-shadow: 0 20px 25px -5px rgba(67, 97, 238, 0.4);
-        }
-
-        .btn-p-outline {
-          background: white;
-          color: #64748b;
-          border: 1.5px solid #e2e8f0;
-        }
-
-        .btn-p-outline:hover {
-          background: #f8fafc;
-          border-color: #cbd5e1;
-          color: #1e293b;
-        }
-
-        .filter-ribbon-p {
-          background: white;
-          padding: 14px 20px;
-          border-radius: 24px;
-          border: 1px solid #e2e8f0;
-          margin-bottom: 24px;
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-        }
-
-        .search-container-p {
-          width: 420px;
-          position: relative;
-          flex-shrink: 0;
-        }
-
-        .search-icon-p {
-          position: absolute;
-          left: 18px;
-          top: 50%;
-          transform: translateY(-50%);
-          color: #94a3b8;
-        }
-
-        .search-input-p {
-          width: 100%;
-          height: 48px;
-          padding: 0 20px 0 52px;
-          background: #f8fafc;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 16px;
-          font-size: 13px;
-          font-weight: 600;
-          color: #0f172a;
-          outline: none;
-          transition: all 0.2s;
-        }
-
-        .search-input-p:focus {
-          background: white;
-          border-color: #4361ee;
-          box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.08);
-        }
-
-        .advanced-filters-panel {
-          background: white;
-          border: 1px solid #e2e8f0;
-          border-radius: 20px;
-          padding: 16px 24px;
-          margin-bottom: 30px;
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-          animation: slideDown 0.2s ease-out;
-        }
-
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .filter-select-p {
-          height: 42px;
-          padding: 0 16px;
-          background: #f8fafc;
-          border: 1.5px solid #e2e8f0;
-          border-radius: 12px;
-          font-size: 14px;
-          font-weight: 600;
-          color: #334155;
-          outline: none;
-          cursor: pointer;
-        }
-
-        .filter-select-p:focus {
-          border-color: #4361ee;
-        }
-
-        .glass-table-box {
-          background: white;
-          border-radius: 32px;
-          border: 1px solid #e2e8f0;
+          height: calc(100vh - 72px);
+          background: #0b0e17;
+          color: #f8fafc;
           overflow: hidden;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
-        }
-
-        .premium-table {
-          width: 100%;
-          border-collapse: collapse;
-          text-align: left;
-        }
-
-        .premium-table th {
-          padding: 22px 32px;
-          background: #f8fafc;
           font-family: 'Inter', sans-serif;
-          font-size: 12px;
-          font-weight: 700;
-          color: #64748b;
-          text-transform: uppercase;
-          letter-spacing: 0.1em;
-          border-bottom: 1px solid #e2e8f0;
         }
-
-        .premium-table td {
-          padding: 22px 32px;
-          font-size: 13px;
-          color: #1e293b;
-          border-bottom: 1px solid #f1f5f9;
-          font-weight: 500;
-        }
-
-        .premium-table tr:hover { 
-          background: #f8fafc; 
-          cursor: pointer; 
-        }
-
-        .project-cell {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-        }
-
-        .project-icon-box {
-          width: 44px;
-          height: 44px;
-          background: #eef2ff;
-          color: #4361ee;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border: 1px solid #e0e7ff;
-          flex-shrink: 0;
-        }
-
-        .project-name-container {
+        .main-content {
+          flex: 1;
           display: flex;
           flex-direction: column;
+          overflow: hidden;
+          background: #0b0e17;
+          padding: 20px 24px;
+          gap: 14px;
+          min-width: 0;
+          height: 100%;
+          box-sizing: border-box;
         }
-
-        .project-name { 
-          font-weight: 700; 
-          color: #0f172a; 
-          font-size: 13px; 
+        [data-theme="light"] .app-container,
+        html[data-theme="light"] .app-container,
+        [data-theme="light"] .main-content,
+        html[data-theme="light"] .main-content {
+          background: #f4f5fa;
+          color: #0f172a;
         }
-
-        .project-series-sub {
-          font-size: 12px;
-          color: #94a3b8;
-          font-family: monospace;
-          margin-top: 2px;
-        }
-
-        .badge-p {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 4px 12px;
-          background: #f1f5f9;
-          color: #475569;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 700;
-        }
-
-        .badge-priority-high { 
-          background: #fee2e2; 
-          color: #b91c1c; 
-        }
-
-        .badge-priority-medium { 
-          background: #fef3c7; 
-          color: #b45309; 
-        }
-
-        .badge-priority-low { 
-          background: #dcfce7; 
-          color: #15803d; 
-        }
-
-        .action-flex-p {
-          display: flex;
-          gap: 10px;
-          justify-content: flex-end;
-        }
-
-        .icon-btn-p {
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: #94a3b8;
-          transition: 0.2s;
-          border: none;
-          background: transparent;
-          cursor: pointer;
-        }
-
-        .icon-btn-p:hover { 
-          background: #f1f5f9; 
-          color: #1e293b; 
-        }
-
-        .icon-btn-delete-p:hover { 
-          background: #fff1f2; 
-          color: #e11d48; 
-        }
-
-        .pagination-container-p {
-          padding: 20px 32px;
+        .page-action-bar {
           display: flex;
           justify-content: space-between;
-          align-items: center;
-          background: white;
-          border-top: 1px solid #e2e8f0;
+          align-items: flex-end;
+          min-height: 48px;
+          flex-shrink: 0;
         }
-
-        .pagination-btn-p {
-          padding: 8px 18px;
-          border-radius: 12px;
-          font-size: 14px;
-          font-weight: 700;
-          background: white;
-          border: 1.5px solid #e2e8f0;
-          cursor: pointer;
-          transition: 0.2s;
-          color: #64748b;
+        .header-titles { display: flex; flex-direction: column; gap: 2px; }
+        .page-title { font-family: 'Sora', sans-serif; font-size: 20px; font-weight: 800; margin: 0; letter-spacing: -0.02em; color: #f8fafc; }
+        [data-theme="light"] .page-title, html[data-theme="light"] .page-title { color: #0f172a; }
+        .page-subtitle { font-size: 12.5px; color: #94a3b8; font-weight: 500; }
+        [data-theme="light"] .page-subtitle, html[data-theme="light"] .page-subtitle { color: #64748b; }
+        .action-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .icon-btn {
+          width: 32px; height: 32px; border-radius: 6px; border: 1px solid #263044;
+          background: #131827; color: #94a3b8; display: inline-flex; align-items: center;
+          justify-content: center; cursor: pointer; transition: all 0.2s;
         }
-
-        .pagination-btn-p:hover:not(:disabled) { 
-          background: #f8fafc; 
-          border-color: #cbd5e1; 
-          color: #1e293b; 
+        .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #d946ef; }
+        [data-theme="light"] .icon-btn, html[data-theme="light"] .icon-btn {
+          background: #ffffff; border-color: #cbd5e1; color: #475569;
         }
-        
-        .pagination-btn-p:disabled { 
-          opacity: 0.5; 
-          cursor: not-allowed; 
+        [data-theme="light"] .icon-btn:hover, html[data-theme="light"] .icon-btn:hover {
+          background: #f8fafc; color: #0f172a; border-color: #d946ef;
         }
-
-        .spinner-container-p {
-          padding: 100px;
-          text-align: center;
+        .view-dropdown {
+          height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #263044;
+          background: #131827; color: #f8fafc; font-size: 12.5px; font-weight: 600; cursor: pointer;
+          outline: none;
         }
-
-        .loader-premium-p {
-          width: 48px; 
-          height: 48px; 
-          border: 5px solid #f1f5f9; 
-          border-top-color: #4361ee;
-          border-radius: 50%; 
-          animation: spin 0.8s linear infinite;
-          margin: 0 auto 24px;
+        .view-dropdown:focus, .view-dropdown:focus-visible {
+          outline: none; border-color: #d946ef; box-shadow: 0 0 0 2px rgba(217, 70, 239, 0.15);
         }
-
-        @keyframes spin { 
-          to { transform: rotate(360deg); } 
+        [data-theme="light"] .view-dropdown, html[data-theme="light"] .view-dropdown {
+          background: #ffffff; border-color: #cbd5e1; color: #0f172a;
         }
-        @media (max-width: 900px) {
-          .project-list-root {
-            padding: 16px !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            box-sizing: border-box !important;
-            overflow-x: hidden !important;
-          }
-          .premium-header {
-            flex-direction: column;
-            align-items: flex-start !important;
-            gap: 12px;
-          }
-          .header-actions-p {
-            width: 100%;
-            flex-wrap: wrap;
-          }
-          .filter-ribbon-p {
-            flex-direction: column;
-            align-items: stretch !important;
-            gap: 10px;
-          }
-          .search-container-p {
-            width: 100% !important;
-            max-width: 100% !important;
-          }
-          .glass-table-box {
-            width: 100% !important;
-            max-width: 100% !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch;
-          }
-          .premium-table {
-            min-width: 720px;
-          }
+        .primary-btn-3d {
+          all: unset; cursor: pointer; position: relative; border-radius: 6px;
+          background-color: rgba(0, 0, 0, 0.5); display: inline-block; flex-shrink: 0; white-space: nowrap;
         }
+        .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; }
+        .primary-btn-3d .button-inner {
+          padding: 0 13px; height: 30px; min-height: 30px; display: flex; align-items: center;
+          justify-content: center; border-radius: inherit;
+          background-image: linear-gradient(135deg, #1e293b, #0f172a);
+          border: 1px solid rgba(255, 255, 255, 0.15); color: #ffffff; font-size: 12.5px; font-weight: 600;
+        }
+        .primary-btn-3d .button-inner span { display: inline-flex; align-items: center; gap: 6px; }
+        .filter-bar {
+          display: flex; justify-content: space-between; align-items: center; gap: 10px;
+          flex-wrap: wrap; background: #131827; border: 1px solid #263044; border-radius: 10px;
+          padding: 10px 14px; flex-shrink: 0;
+        }
+        [data-theme="light"] .filter-bar, html[data-theme="light"] .filter-bar {
+          background: #ffffff; border-color: #e2e8f0;
+        }
+        .filter-group-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+        .filter-input {
+          height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #263044;
+          background: #0b0e17; color: #f8fafc; font-size: 12.5px; min-width: 220px; outline: none;
+        }
+        .filter-input:focus { border-color: #d946ef; }
+        [data-theme="light"] .filter-input, html[data-theme="light"] .filter-input {
+          background: #f8fafc; border-color: #cbd5e1; color: #0f172a;
+        }
+        .filter-select {
+          height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #263044;
+          background: #0b0e17; color: #f8fafc; font-size: 12.5px; font-weight: 500; cursor: pointer;
+          outline: none;
+        }
+        .filter-select:focus, .filter-select:focus-visible {
+          outline: none; border-color: #d946ef; box-shadow: 0 0 0 2px rgba(217, 70, 239, 0.15);
+        }
+        [data-theme="light"] .filter-select, html[data-theme="light"] .filter-select {
+          background: #f8fafc; border-color: #cbd5e1; color: #0f172a;
+        }
+        .table-card {
+          flex: 1; display: flex; flex-direction: column; background: #131827;
+          border: 1px solid #263044; border-radius: 10px; overflow: hidden; min-height: 0;
+        }
+        [data-theme="light"] .table-card, html[data-theme="light"] .table-card {
+          background: #ffffff; border-color: #e2e8f0;
+        }
+        .table-scroll-container { flex: 1; overflow: auto; }
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .data-table thead {
+          position: sticky; top: 0; z-index: 10; background: #0f172a; border-bottom: 1px solid #263044;
+        }
+        [data-theme="light"] .data-table thead, html[data-theme="light"] .data-table thead {
+          background: #f8fafc; border-bottom-color: #e2e8f0;
+        }
+        .data-table th {
+          padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+          letter-spacing: 0.05em; color: #94a3b8; white-space: nowrap;
+        }
+        .data-table td {
+          padding: 10px 14px; border-bottom: 1px solid #1e293b; font-size: 12.5px; color: #e2e8f0; vertical-align: middle;
+        }
+        [data-theme="light"] .data-table td, html[data-theme="light"] .data-table td {
+          border-bottom-color: #f1f5f9; color: #1e293b;
+        }
+        .data-table tbody tr { cursor: pointer; transition: background 0.15s; }
+        .data-table tbody tr:hover { background: rgba(217, 70, 239, 0.06); }
+        [data-theme="light"] .data-table tbody tr:hover, html[data-theme="light"] .data-table tbody tr:hover {
+          background: #f8fafc;
+        }
+        .proj-cell { display: flex; align-items: center; gap: 10px; }
+        .proj-icon-box {
+          width: 32px; height: 32px; border-radius: 8px; background: rgba(37, 99, 235, 0.12);
+          color: #3b82f6; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .proj-name { font-weight: 600; color: #f8fafc; }
+        [data-theme="light"] .proj-name, html[data-theme="light"] .proj-name { color: #0f172a; }
+        .proj-sub { font-size: 11.5px; color: #94a3b8; }
+        .cc-row-checkbox {
+          appearance: none; -webkit-appearance: none; width: 15px; height: 15px;
+          border: 1px solid #cbd5e1; border-radius: 4px; background: transparent;
+          cursor: pointer; position: relative; vertical-align: middle; transition: all 0.15s ease;
+        }
+        .cc-row-checkbox:checked { background: #2563eb; border-color: #2563eb; }
+        .cc-row-checkbox:checked::after {
+          content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+          border: solid #ffffff; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+        }
+        .action-btn {
+          padding: 6px; border: none; background: transparent; cursor: pointer;
+          color: #94a3b8; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .action-btn:hover { background: #1e293b; color: #ef4444; }
+        [data-theme="light"] .action-btn:hover, html[data-theme="light"] .action-btn:hover {
+          background: #fee2e2; color: #ef4444;
+        }
+        .pagination-footer {
+          display: flex; justify-content: space-between; align-items: center; padding: 10px 16px;
+          border-top: 1px solid #263044; background: #0f172a; flex-shrink: 0; gap: 12px; flex-wrap: wrap;
+        }
+        [data-theme="light"] .pagination-footer, html[data-theme="light"] .pagination-footer {
+          background: #ffffff; border-top-color: #e2e8f0;
+        }
+        .page-btn {
+          padding: 5px 12px; border: 1px solid #263044; background: #131827; border-radius: 6px;
+          color: #94a3b8; cursor: pointer; font-size: 12px; font-weight: 600;
+        }
+        [data-theme="light"] .page-btn, html[data-theme="light"] .page-btn {
+          background: #ffffff; border-color: #cbd5e1; color: #334155;
+        }
+        .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .card-grid {
+          flex: 1; align-content: start;
+          display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 14px; padding: 16px; overflow-y: auto;
+        }
+        .proj-card {
+          background: #0b0e17; border: 1px solid #263044; border-radius: 10px;
+          padding: 16px; cursor: pointer; transition: all 0.15s;
+        }
+        .proj-card:hover { border-color: #d946ef; }
+        [data-theme="light"] .proj-card, html[data-theme="light"] .proj-card {
+          background: #f8fafc; border-color: #e2e8f0;
+        }
+        .kanban-board { display: flex; gap: 14px; padding: 16px; overflow-x: auto; flex: 1; }
+        .kanban-col {
+          min-width: 260px; flex: 1; background: #0b0e17; border: 1px solid #263044;
+          border-radius: 10px; display: flex; flex-direction: column; overflow: hidden;
+        }
+        [data-theme="light"] .kanban-col, html[data-theme="light"] .kanban-col {
+          background: #f8fafc; border-color: #e2e8f0;
+        }
+        .kanban-col-header {
+          padding: 10px 14px; font-size: 12px; font-weight: 700; text-transform: uppercase;
+          border-bottom: 1px solid #263044; display: flex; justify-content: space-between;
+        }
+        [data-theme="light"] .kanban-col-header, html[data-theme="light"] .kanban-col-header {
+          border-bottom-color: #e2e8f0;
+        }
+        .kanban-col-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
       `}</style>
 
-      {/* Header */}
-      <div className="premium-header">
-        <div className="header-title-box">
-          <h1>Project Registry</h1>
-          <p>Portfolio tracking, operational status, and delivery milestones</p>
-        </div>
-        <div className="header-actions-p">
-          <button className="btn-p btn-p-outline" onClick={fetchProjects}>
-            <RefreshCw size={18} />
-            Sync Repository
-          </button>
-          {(!permissionsLoaded || canCreate) && (
-            <button className="btn-p btn-p-primary" onClick={() => navigate('/create-project')}>
-              <Plus size={18} />
-              Establish Project
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Filter Ribbon */}
-      <div className="filter-ribbon-p">
-        <div className="search-container-p">
-          <Search className="search-icon-p" size={20} />
-          <input
-            className="search-input-p"
-            placeholder="Search project identifiers, series, company..."
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
-          />
-        </div>
-
-        <div style={{ marginLeft: "auto", display: "flex", gap: "10px", alignItems: "center" }}>
-          {(statusFilter !== "All Status" || priorityFilter !== "All Priority") && (
-            <span style={{ fontSize: "13px", fontWeight: 700, color: "#4361ee" }}>
-              Active Filters
-            </span>
-          )}
-          <button
-            className="icon-btn-p"
-            style={{ color: showAdvancedFilters ? "#4361ee" : undefined }}
-            title="Toggle Filters"
-            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-          >
-            <SlidersHorizontal size={20} />
-          </button>
-          <button className="icon-btn-p" title="Global Scope">
-            <Globe size={20} />
-          </button>
-        </div>
-      </div>
-
-      {/* Advanced Filter Drawer */}
-      {showAdvancedFilters && (
-        <div className="advanced-filters-panel">
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: "#64748b" }}>Status:</span>
-            <select
-              className="filter-select-p"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-            >
-              <option value="All Status">All Status</option>
-              <option value="Open">Open</option>
-              <option value="Completed">Completed</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
+      <div className="main-content">
+        <div className="page-action-bar">
+          <div className="header-titles">
+            <h1 className="page-title">Projects</h1>
+            <span className="page-subtitle">Manage, track, and monitor active projects</span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span style={{ fontSize: "14px", fontWeight: 700, color: "#64748b" }}>Priority:</span>
+          <div className="action-group">
+            <button type="button" className="icon-btn" onClick={fetchProjects} title="Refresh">
+              <RefreshCw size={14} />
+            </button>
+
+            <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
+
+            {selectedIds.length > 0 && (!permissionsLoaded || canDelete) && (
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 12px",
+                  borderRadius: "6px", border: "none", background: "#ef4444", color: "#ffffff",
+                  fontSize: "12px", fontWeight: 600, cursor: "pointer"
+                }}
+              >
+                <Trash2 size={13} /> Delete ({selectedIds.length})
+              </button>
+            )}
+
+            {(!permissionsLoaded || canCreate) && (
+              <button type="button" className="primary-btn-3d" onClick={() => navigate("/projects/new")}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <Plus size={11} strokeWidth={3} />
+                      New Project
+                    </span>
+                  </div>
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="filter-bar">
+          <div className="filter-group-left">
+            <input
+              type="text"
+              className="filter-input"
+              placeholder="Search projects, customers..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+            />
             <select
-              className="filter-select-p"
+              className="filter-select"
               value={priorityFilter}
-              onChange={(e) => {
-                setPriorityFilter(e.target.value);
-                setCurrentPage(1);
-              }}
+              onChange={(e) => { setPriorityFilter(e.target.value); setCurrentPage(1); }}
             >
               <option value="All Priority">All Priority</option>
               <option value="High">High</option>
@@ -662,172 +501,183 @@ export default function ListProject() {
               <option value="Low">Low</option>
             </select>
           </div>
-
-          {(statusFilter !== "All Status" || priorityFilter !== "All Priority" || searchTerm) && (
-            <button
-              onClick={() => {
-                setStatusFilter("All Status");
-                setPriorityFilter("All Priority");
-                setSearchTerm("");
-                setCurrentPage(1);
-              }}
-              style={{
-                marginLeft: "auto",
-                border: "none",
-                background: "transparent",
-                color: "#e11d48",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor: "pointer"
-              }}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginLeft: "auto" }}>
+            <select
+              className="filter-select"
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
             >
-              Reset Filters
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Table Box */}
-      <div className="glass-table-box">
-        {loading ? (
-          <div className="spinner-container-p">
-            <div className="loader-premium-p"></div>
-            <p style={{ color: "#64748b", fontWeight: 700, fontSize: "15px" }}>
-              Retrieving project repository data...
-            </p>
+              <option value="All Status">All Status</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
           </div>
-        ) : (
-          <>
-            <table className="premium-table">
-              <thead>
-                <tr>
-                  <th>Project Identifier</th>
-                  <th>Organization / Team</th>
-                  <th>Timeline</th>
-                  <th>Priority</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: "right" }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentItems.map((project) => (
-                  <tr
-                    key={project.id}
-                    onClick={() => navigate(`/projects/${project.id}`)}
-                  >
-                    <td>
-                      <div className="project-cell">
-                        <div className="project-icon-box">
-                          <FolderKanban size={20} />
-                        </div>
-                        <div className="project-name-container">
-                          <div className="project-name">{project.project_name}</div>
-                          {project.series && (
-                            <div className="project-series-sub">{project.series}</div>
+        </div>
+
+        <div className="table-card">
+          {loading ? (
+            <div style={{ padding: "60px", textAlign: "center", color: "#94a3b8" }}>Loading projects...</div>
+          ) : (
+            <>
+              {(viewMode === "table" || viewMode === "report") && (
+                <div className="table-scroll-container">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: 40, textAlign: "center" }}>
+                          <input
+                            type="checkbox"
+                            className="cc-row-checkbox"
+                            checked={currentItems.length > 0 && currentItems.every((p) => selectedIds.includes(p.id))}
+                            onChange={toggleSelectAll}
+                          />
+                        </th>
+                        <th>Project Name</th>
+                        <th>Customer</th>
+                        <th>Start Date</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: "right" }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentItems.map((project) => (
+                        <tr key={project.id} onClick={() => navigate(`/projects/${project.id}`)}>
+                          <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              className="cc-row-checkbox"
+                              checked={selectedIds.includes(project.id)}
+                              onChange={(e) => toggleSelectRow(project.id, e)}
+                            />
+                          </td>
+                          <td>
+                            <div className="proj-cell">
+                              <div className="proj-icon-box">
+                                <FolderKanban size={15} />
+                              </div>
+                              <div>
+                                <div className="proj-name">{project.project_name}</div>
+                                {project.project_type && <div className="proj-sub">{project.project_type}</div>}
+                              </div>
+                            </div>
+                          </td>
+                          <td>{project.customer || "—"}</td>
+                          <td>{project.expected_start_date || "Not scheduled"}</td>
+                          <td>{project.priority || "Normal"}</td>
+                          <td>{renderStatus(project.status)}</td>
+                          <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                            {(!permissionsLoaded || canDelete) && (
+                              <button
+                                type="button"
+                                className="action-btn"
+                                title="Delete Project"
+                                onClick={(e) => handleDelete(e, project.id, project.project_name)}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                      {currentItems.length === 0 && (
+                        <tr>
+                          <td colSpan="7" style={{ textAlign: "center", padding: "60px", color: "#94a3b8" }}>
+                            No projects found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {viewMode === "card" && (
+                currentItems.length === 0 ? (
+                  <div style={{ padding: "60px", textAlign: "center", color: "#94a3b8" }}>
+                    No projects found.
+                  </div>
+                ) : (
+                  <div className="card-grid">
+                    {currentItems.map((project) => (
+                      <div key={project.id} className="proj-card" onClick={() => navigate(`/projects/${project.id}`)}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
+                          <div className="proj-cell">
+                            <div className="proj-icon-box">
+                              <FolderKanban size={15} />
+                            </div>
+                            <div>
+                              <div className="proj-name">{project.project_name}</div>
+                              {project.project_type && <div className="proj-sub">{project.project_type}</div>}
+                            </div>
+                          </div>
+                          {(!permissionsLoaded || canDelete) && (
+                            <button
+                              type="button"
+                              className="action-btn"
+                              title="Delete Project"
+                              onClick={(e) => handleDelete(e, project.id, project.project_name)}
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           )}
                         </div>
+                        <div className="proj-sub" style={{ marginBottom: 12 }}>
+                          Customer: {project.customer || "—"}
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTop: "1px solid rgba(148, 163, 184, 0.15)" }}>
+                          {renderStatus(project.status)}
+                          <span className="proj-sub">{project.priority || "Normal"} · {project.expected_start_date || "—"}</span>
+                        </div>
                       </div>
-                    </td>
-                    <td>
-                      <div>
-                        <span style={{ fontWeight: 600, color: "#475569" }}>
-                          {project.company || "General"}
-                        </span>
-                        {project.users && project.users.length > 0 && (
-                          <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "2px" }}>
-                            {project.users.length} assigned member{project.users.length > 1 ? "s" : ""}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#64748b", fontSize: "14px", fontWeight: 500 }}>
-                        <Calendar size={14} style={{ color: "#94a3b8" }} />
-                        <span>{project.expected_start_date || "Not scheduled"}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`badge-p ${getPriorityBadgeClass(project.priority)}`}>
-                        {project.priority || "Normal"}
-                      </span>
-                    </td>
-                    <td>{renderStatus(project.status)}</td>
-                    <td>
-                      <div className="action-flex-p">
-                        <button
-                          className="icon-btn-p"
-                          title="View Details"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/projects/${project.id}`);
-                          }}
-                        >
-                          <MoreHorizontal size={20} />
-                        </button>
-                        <button
-                          className="icon-btn-p"
-                          title="Open Project"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/projects/${project.id}`);
-                          }}
-                        >
-                          <ChevronRight size={20} />
-                        </button>
-                        {(!permissionsLoaded || canDelete) && (
-                          <button
-                            className="icon-btn-p icon-btn-delete-p"
-                            title="Delete Project"
-                            onClick={(e) => handleDelete(e, project.id, project.project_name)}
-                          >
-                            <Trash2 size={20} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {currentItems.length === 0 && (
-                  <tr>
-                    <td colSpan="6" style={{ textAlign: "center", padding: "100px", color: "#94a3b8" }}>
-                      <Briefcase size={48} style={{ marginBottom: "16px", opacity: 0.3 }} />
-                      <p style={{ fontSize: "16px", fontWeight: 600 }}>No projects found in repository.</p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-
-            {filteredProjects.length > 0 && (
-              <div className="pagination-container-p">
-                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                <span style={{ fontSize: "14px", color: "#64748b", fontWeight: 700 }}>
-                  Displaying {startIndex + 1} -{" "}
-                  {Math.min(startIndex + itemsPerPage, filteredProjects.length)} of{" "}
-                  {filteredProjects.length} projects
-                </span>
-                {filteredProjects.length > itemsPerPage && (
-                  <div style={{ display: "flex", gap: "10px" }}>
-                    <button
-                      className="pagination-btn-p"
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage((p) => p - 1)}
-                    >
-                      Prev
-                    </button>
-                    <button
-                      className="pagination-btn-p"
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage((p) => p + 1)}
-                    >
-                      Next
-                    </button>
+                    ))}
                   </div>
-                )}
-              </div>
-            )}
-          </>
-        )}
+                )
+              )}
+
+              {viewMode === "kanban" && (
+                <div className="kanban-board">
+                  {["Open", "In Progress", "Completed", "Cancelled"].map((colStatus) => {
+                    const colItems = filteredProjects.filter((p) => (p.status || "Open").toLowerCase() === colStatus.toLowerCase());
+                    return (
+                      <div key={colStatus} className="kanban-col">
+                        <div className="kanban-col-header">
+                          <span>{colStatus}</span>
+                          <span>{colItems.length}</span>
+                        </div>
+                        <div className="kanban-col-body">
+                          {colItems.map((project) => (
+                            <div key={project.id} className="proj-card" onClick={() => navigate(`/projects/${project.id}`)}>
+                              <div className="proj-name">{project.project_name}</div>
+                              <div className="proj-sub">{project.customer || "—"}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {filteredProjects.length > 0 && (
+                <div className="pagination-footer">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  <span style={{ fontSize: "12.5px", color: "#94a3b8", fontWeight: 600 }}>
+                    Displaying {startIndex + 1} - {Math.min(startIndex + itemsPerPage, filteredProjects.length)} of {filteredProjects.length} projects
+                  </span>
+                  {filteredProjects.length > itemsPerPage && (
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>Prev</button>
+                      <button className="page-btn" disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => p + 1)}>Next</button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

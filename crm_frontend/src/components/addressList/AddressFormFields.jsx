@@ -3,6 +3,7 @@ import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import "./AddressFormFields.css";
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   X,
@@ -24,6 +25,7 @@ import { API_BASE_URL } from "../../config";
 
 import TaxCategoryModal from "../tax/TaxCategoryModal";
 import CountryCreateModal from "../country/CountryCreateForm"; // Adjust path as needed
+import StateCreatePage from "../state/StateCreatePage";
 
 const INITIAL_FORM = {
   address_title: "",
@@ -65,7 +67,7 @@ const EMIRATES = [
 ];
 
 // SearchableSelect component - same as CustomerGroupModal
-function SearchableSelect({
+export function SearchableSelect({
   options = [],
   value,
   onChange,
@@ -92,8 +94,8 @@ function SearchableSelect({
     if (isOpen && inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
       setDropdownStyle({
-        top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX,
+        top: rect.bottom + 4,
+        left: rect.left,
         width: rect.width,
         position: "fixed",
         zIndex: 99999,
@@ -124,8 +126,8 @@ function SearchableSelect({
       if (inputRef.current) {
         const rect = inputRef.current.getBoundingClientRect();
         setDropdownStyle({
-          top: rect.bottom + window.scrollY + 4,
-          left: rect.left + window.scrollX,
+          top: rect.bottom + 4,
+          left: rect.left,
           width: rect.width,
           position: "fixed",
           zIndex: 99999,
@@ -175,12 +177,20 @@ function SearchableSelect({
             disabled={loading || disabled}
           />
 
-          {/* Dropdown rendered via fixed positioning */}
-          {isOpen && !loading && (
+          {/* Dropdown rendered via portal */}
+          {isOpen && !loading && createPortal(
             <div
               ref={dropdownRef}
               className="dropdown-list address-fixed-dropdown"
-              style={dropdownStyle}
+              style={{
+                background: "var(--pl-card-bg, #ffffff)",
+                border: "1px solid var(--pl-card-border, #e2e8f0)",
+                borderRadius: "8px",
+                boxShadow: "0 10px 25px rgba(15, 23, 42, 0.12)",
+                maxHeight: "260px",
+                overflowY: "auto",
+                ...dropdownStyle,
+              }}
             >
               <input
                 type="text"
@@ -251,7 +261,8 @@ function SearchableSelect({
               >
                 🔍 Advanced Search
               </div>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
 
@@ -524,6 +535,8 @@ export default function AddressFormFields({
   ];
   const [taxCategories, setTaxCategories] = useState([]);
   const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
+  const [showCreateStateModal, setShowCreateStateModal] = useState(false);
 
   const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
@@ -555,10 +568,34 @@ export default function AddressFormFields({
     }
   };
 
+  const fetchStates = async (countryName) => {
+    try {
+      const url = countryName
+        ? `${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}&t=${Date.now()}`
+        : `${API_BASE_URL}/states?t=${Date.now()}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data)
+          ? data.map((s) => (typeof s === "string" ? s : s.state_name || s.name)).filter(Boolean)
+          : [];
+        setStates(list);
+      }
+    } catch (e) {
+      console.error("Error fetching states:", e);
+    }
+  };
+
   useEffect(() => {
     fetchTaxCategories();
     fetchCountries();
   }, []);
+
+  useEffect(() => {
+    fetchStates(formData.country);
+  }, [formData.country]);
   return (
     <div className="clp-section-stack" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       {/* Section 01: Basic Information */}
@@ -658,15 +695,17 @@ export default function AddressFormFields({
                 </div>
               )}
               {(!isReadOnly || formData.state) && (
-                <div className="clp-form-group">
-                  <label className="clp-label">State/Province</label>
-                  <input disabled={isReadOnly}
-                    type="text"
-                    className="clp-input"
-                    value={formData.state}
-                    onChange={(e) => handleChange("state", e.target.value)}
-                  />
-                </div>
+                <SearchableSelect
+                  disabled={isReadOnly}
+                  options={states}
+                  value={formData.state}
+                  onChange={(val) => handleChange("state", val)}
+                  placeholder="State / Province"
+                  entityName="State"
+                  showCreateNew={true}
+                  onCreateNew={() => setShowCreateStateModal(true)}
+                  label="State/Province"
+                />
               )}
             </div>
 
@@ -977,6 +1016,26 @@ export default function AddressFormFields({
             </div>
           </div>
         </>
+      )}
+      {showCreateStateModal && (
+        <div
+          style={{ position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.55)", zIndex: 100000, display: "flex", alignItems: "center", justifyContent: "center" }}
+          onClick={() => setShowCreateStateModal(false)}
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <StateCreatePage
+              isOpen={true}
+              onClose={() => setShowCreateStateModal(false)}
+              defaultCountry={formData.country}
+              onSuccess={async (newState) => {
+                await fetchStates(formData.country);
+                const name = typeof newState === "string" ? newState : (newState?.state_name || newState?.name);
+                if (name) handleChange("state", name);
+                setShowCreateStateModal(false);
+              }}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

@@ -149,6 +149,7 @@ import TaxCategoryModal from '../components/tax/TaxCategoryModal'
 import TaxTemplateModal from '../components/tax/TaxTemplateModal'
 import CreateProject from '../components/Project/CreateProject'
 import ListProject from '../components/Project/ListProject'
+import ProjectDashboard from '../components/Project/ProjectDashboard'
 import DetailProject from '../components/Project/DetailsProject'
 import PaymentTermsTemplateModal from '../components/modeOfPayment/PaymentTermsTemplateModal'
 import PaymentTermModal from '../components/modeOfPayment/PaymentTermModal'
@@ -1073,6 +1074,7 @@ function UserRouter() {
         <Route path="/create-tax-category" element={<TaxCategoryRouteWrapper />} />
         <Route path="/create-item" element={<ItemModal />} />
         <Route path="/create-project" element={<CreateProject />} />
+        <Route path="/projects/dashboard" element={<ProjectDashboard />} />
         <Route path="/projects/new" element={<CreateProject />} />
         <Route path="/projects" element={<ListProject />} />
         <Route path="/projects/:id" element={<DetailProject />} />

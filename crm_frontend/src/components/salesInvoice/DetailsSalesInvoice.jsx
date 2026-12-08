@@ -330,7 +330,7 @@ const DetailsSalesInvoice = () => {
             fields = salesInvoiceCustom.customFields.filter(f => {
                 const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
                 return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
-                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+                    (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
             });
         }
         if (!fields || fields.length === 0) return null;
@@ -412,7 +412,7 @@ const DetailsSalesInvoice = () => {
                 <div className="clp-section-body">
                     <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                     <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                    
+
                     {visibleFields.length > 0 ? (
                         <div
                             className="clp-multi-column-grid"
@@ -858,7 +858,7 @@ const DetailsSalesInvoice = () => {
                 });
                 if (res.ok) {
                     const fullCoupon = await res.json();
-                    
+
                     if (fullCoupon.coupon_type === 'Percentage') {
                         setFormData(prev => ({
                             ...prev,
@@ -1246,8 +1246,18 @@ const DetailsSalesInvoice = () => {
                 const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}`, { headers });
                 if (response.ok) {
                     const data = await response.json();
+                    const savedDetailStr = sessionStorage.getItem('siDetailFormData');
+                    let savedDetail = null;
+                    if (savedDetailStr) {
+                        try { savedDetail = JSON.parse(savedDetailStr); } catch (_) { savedDetail = null; }
+                        sessionStorage.removeItem('siDetailFormData');
+                    }
+                    const newProject = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
+                    if (newProject) sessionStorage.removeItem('newlyCreatedProject');
                     setFormData(prev => ({
                         ...data,
+                        ...(savedDetail || {}),
+                        ...(newProject ? { project: newProject } : {}),
                         series: (data.name && !data.name.includes('#')) ? data.name : (data.series && !data.series.includes('#')) ? data.series : (prev.series && !prev.series.includes('#')) ? prev.series : data.name || data.series || id,
                         custom_fields: data.custom_fields || {}
                     }));
@@ -1384,7 +1394,7 @@ const DetailsSalesInvoice = () => {
                         else setCostCenters([]);
                     })
                     .catch(err => console.error("Error fetching cost centers:", err));
-                fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/projects?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
                         if (Array.isArray(data)) setProjects(data);
@@ -1432,7 +1442,7 @@ const DetailsSalesInvoice = () => {
                         setAccounts(accList);
                         setFormData(prev => {
                             if (!prev.debit_to && !prev.receivable_account && accList.length > 0) {
-                                const defaultDebit = accList.find(a => 
+                                const defaultDebit = accList.find(a =>
                                     (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
                                     (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
                                     (a.name && a.name.toLowerCase().includes('debtor'))
@@ -1465,12 +1475,17 @@ const DetailsSalesInvoice = () => {
                     })
                     .catch(err => console.error("Error fetching payment terms:", err));
 
-                fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
-                        if (Array.isArray(data)) setPaymentTermTemplates(data);
-                        else if (data && Array.isArray(data.data)) setPaymentTermTemplates(data.data);
-                        else setPaymentTermTemplates([]);
+                        const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+                        setPaymentTermTemplates(list);
+                        const newTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+                        if (newTemplate) {
+                            sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+                            setFormData(prev => ({ ...prev, payment_terms: newTemplate }));
+                            applyPaymentTermsTemplate(newTemplate, list);
+                        }
                     })
                     .catch(err => console.error("Error fetching payment term templates:", err));
 
@@ -2577,7 +2592,10 @@ const DetailsSalesInvoice = () => {
                                                                     options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
                                                                     placeholder="Select Project..."
                                                                     isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
+                                                                    onCreateNew={() => {
+                                                                        sessionStorage.setItem('siDetailFormData', JSON.stringify(formData));
+                                                                        navigate("/create-project", { state: { returnTo: location.pathname, returnUrl: location.pathname } });
+                                                                    }}
                                                                     createNewText="+ Create a new Project"
                                                                 />
                                                             </div>
@@ -3313,7 +3331,10 @@ const DetailsSalesInvoice = () => {
                                                                     options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
                                                                     placeholder="Select Template..."
                                                                     isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/create-payment-terms-template")}
+                                                                    onCreateNew={() => {
+                                                                        sessionStorage.setItem('siDetailFormData', JSON.stringify(formData));
+                                                                        navigate("/create-payment-terms-template");
+                                                                    }}
                                                                     createNewText="+ Create a new Template"
                                                                 />
                                                             </div>

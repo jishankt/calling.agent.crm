@@ -12,6 +12,8 @@ import {
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { SearchableSelect } from "./AddressFormFields";
+import TaxCategoryModal from "../tax/TaxCategoryModal";
 
 const ADDRESS_TYPES = [
   "Billing",
@@ -884,7 +886,9 @@ export default function AddressDetail() {
   const [canWrite, setCanWrite] = useState(false);
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [taxCategories, setTaxCategories] = useState([]);
+  const [showCreateTaxCategoryModal, setShowCreateTaxCategoryModal] = useState(false);
   const [countries, setCountries] = useState([]);
+  const [states, setStates] = useState([]);
   const [assignedTo, setAssignedTo] = useState("");
   const [tags, setTags] = useState([]);
   const [ownerOptions, setOwnerOptions] = useState([]);
@@ -919,7 +923,19 @@ export default function AddressDetail() {
         const data = await response.json();
         setAddress(data);
         const normalized = normalizeForm(data);
-        setFormData(normalized);
+        const savedDetailStr = sessionStorage.getItem("addressDetailFormData");
+        let savedDetail = null;
+        if (savedDetailStr) {
+          try { savedDetail = JSON.parse(savedDetailStr); } catch (_) { savedDetail = null; }
+          sessionStorage.removeItem("addressDetailFormData");
+        }
+        const newlyCreatedState = sessionStorage.getItem("newlyCreatedState");
+        if (newlyCreatedState) sessionStorage.removeItem("newlyCreatedState");
+        setFormData({
+          ...normalized,
+          ...(savedDetail || {}),
+          ...(newlyCreatedState ? { state: newlyCreatedState } : {}),
+        });
         setOriginalForm(normalized);
         if (data.assigned_to) setAssignedTo(data.assigned_to);
         if (data.tags) {
@@ -984,6 +1000,42 @@ export default function AddressDetail() {
     fetchDropdowns();
     fetchAddress();
   }, [id]);
+
+  const refreshTaxCategories = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/tax-categories?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTaxCategories(Array.isArray(data) ? data.map((t) => t.title || t.name || t.tax_category_name).filter(Boolean) : []);
+      }
+    } catch (err) {
+      console.error("Failed to refresh tax categories:", err);
+    }
+  };
+
+  const fetchStates = async (countryName) => {
+    try {
+      const url = countryName
+        ? `${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}&t=${Date.now()}`
+        : `${API_BASE_URL}/states?t=${Date.now()}`;
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data)
+          ? data.map((s) => (typeof s === "string" ? s : s.state_name || s.name)).filter(Boolean)
+          : [];
+        setStates(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch states:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchStates(formData.country);
+  }, [formData.country]);
 
   const hasChanges = useMemo(() => {
     return JSON.stringify(normalizeForm(formData)) !== JSON.stringify(normalizeForm(originalForm));
@@ -1274,14 +1326,22 @@ export default function AddressDetail() {
                           )}
                           {!addressCustom?.isFieldHidden("state") && (
                             <div className="pl-field-group">
-                              <label className="pl-field-label">{addressCustom?.getFieldLabel("state", "State/Province")}</label>
-                              <input
-                                type="text"
-                                className="pl-input"
-                                value={formData.state}
-                                onChange={(e) => handleChange("state", e.target.value)}
-                                placeholder="State / Province"
+                              <SearchableSelect
                                 disabled={isReadOnly}
+                                options={states}
+                                value={formData.state}
+                                onChange={(val) => handleChange("state", val)}
+                                placeholder="State / Province"
+                                entityName="State"
+                                showCreateNew={true}
+                                onCreateNew={() => {
+                                  sessionStorage.setItem("addressDetailFormData", JSON.stringify(formData));
+                                  const returnPath = window.location.pathname + window.location.search;
+                                  navigate("/states/new", {
+                                    state: { returnUrl: returnPath, returnTo: returnPath, defaultCountry: formData.country },
+                                  });
+                                }}
+                                label={addressCustom?.getFieldLabel("state", "State/Province")}
                               />
                             </div>
                           )}
@@ -1330,29 +1390,17 @@ export default function AddressDetail() {
                           )}
                           {!addressCustom?.isFieldHidden("tax_category") && (
                             <div className="pl-field-group">
-                              <label className="pl-field-label">{addressCustom?.getFieldLabel("tax_category", "Tax Category")}</label>
-                              {taxCategories.length > 0 ? (
-                                <select
-                                  className="pl-select"
-                                  value={formData.tax_category}
-                                  onChange={(e) => handleChange("tax_category", e.target.value)}
-                                  disabled={isReadOnly}
-                                >
-                                  <option value="">Select Tax Category</option>
-                                  {taxCategories.map((tc) => (
-                                    <option key={tc} value={tc}>{tc}</option>
-                                  ))}
-                                </select>
-                              ) : (
-                                <input
-                                  type="text"
-                                  className="pl-input"
-                                  value={formData.tax_category}
-                                  onChange={(e) => handleChange("tax_category", e.target.value)}
-                                  placeholder="Tax Category"
-                                  disabled={isReadOnly}
-                                />
-                              )}
+                              <SearchableSelect
+                                disabled={isReadOnly}
+                                options={taxCategories}
+                                value={formData.tax_category}
+                                onChange={(val) => handleChange("tax_category", val)}
+                                placeholder="Search Tax Category..."
+                                entityName="Tax Category"
+                                showCreateNew={true}
+                                onCreateNew={() => setShowCreateTaxCategoryModal(true)}
+                                label={addressCustom?.getFieldLabel("tax_category", "Tax Category")}
+                              />
                             </div>
                           )}
                           {!addressCustom?.isFieldHidden("emirate") && (
@@ -1845,6 +1893,28 @@ export default function AddressDetail() {
           </div>
         </div>
       </div>
+
+      {showCreateTaxCategoryModal && (
+        <TaxCategoryModal
+          isOpen={showCreateTaxCategoryModal}
+          onClose={() => setShowCreateTaxCategoryModal(false)}
+          onSubmit={async (newTaxCategory) => {
+            await refreshTaxCategories();
+            const catName =
+              typeof newTaxCategory === "string"
+                ? newTaxCategory
+                : newTaxCategory?.title ||
+                newTaxCategory?.tax_category_name ||
+                newTaxCategory?.name ||
+                sessionStorage.getItem("newlyCreatedTaxCategory");
+            if (catName) {
+              handleChange("tax_category", catName);
+              sessionStorage.removeItem("newlyCreatedTaxCategory");
+            }
+            setShowCreateTaxCategoryModal(false);
+          }}
+        />
+      )}
     </>
   );
 }

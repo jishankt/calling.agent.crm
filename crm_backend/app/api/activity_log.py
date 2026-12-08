@@ -53,6 +53,15 @@ def log_doc_activity(
     return row
 
 
+def _norm_doctype(dt: str) -> str:
+    s = (dt or "").strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+    if s.endswith("ies") and len(s) > 3:
+        s = s[:-3] + "y"
+    elif s.endswith("s") and len(s) > 3:
+        s = s[:-1]
+    return s
+
+
 @router.get("")
 def list_activity_logs(
     doctype: str = Query(...),
@@ -62,13 +71,15 @@ def list_activity_logs(
     current_user: dict = Depends(get_current_user),
 ):
     _ensure_table(db)
-    rows = (
+    target_norm = _norm_doctype(doctype)
+    all_rows = (
         db.query(ActivityLog)
-        .filter(ActivityLog.doctype == doctype, ActivityLog.doc_id == str(doc_id))
+        .filter(ActivityLog.doc_id == str(doc_id))
         .order_by(ActivityLog.id.desc())
-        .limit(limit)
+        .limit(limit * 3)
         .all()
     )
+    rows = [r for r in all_rows if _norm_doctype(r.doctype) == target_norm][:limit]
     return {
         "items": [
             {

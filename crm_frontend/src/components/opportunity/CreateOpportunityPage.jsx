@@ -354,7 +354,7 @@ const pageCss = `
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 9px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: var(--clp-btn-ghost-bg);
     color: var(--clp-text-secondary);
     border: 1px solid var(--clp-border);
@@ -669,7 +669,7 @@ const pageCss = `
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: #eff6ff;
     color: #2563eb;
     border: 1px solid #bfdbfe;

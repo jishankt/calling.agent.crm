@@ -826,6 +826,7 @@ export default function SalesStageModal({
   const [name, setName] = useState(editingStage?.name || "");
   const [description, setDescription] = useState(editingStage?.description || "");
   const [isActive, setIsActive] = useState(editingStage?.is_active !== false);
+  const [points, setPoints] = useState(editingStage?.points ?? 0);
   const [saving, setSaving] = useState(false);
 
   const isRoutePage =
@@ -837,6 +838,7 @@ export default function SalesStageModal({
       setName(editingStage?.name || "");
       setDescription(editingStage?.description || "");
       setIsActive(editingStage?.is_active !== false);
+      setPoints(editingStage?.points ?? 0);
     }
   }, [isOpen, editingStage]);
 
@@ -844,7 +846,9 @@ export default function SalesStageModal({
     setName("");
     setDescription("");
 
-    if (onClose) {
+    if (location.state?.returnTo) {
+      navigate(location.state.returnTo);
+    } else if (onClose) {
       onClose();
     } else if (close) {
       close();
@@ -881,6 +885,7 @@ export default function SalesStageModal({
         body: JSON.stringify({
           name: name.trim(),
           description: description.trim() || null,
+          points: parseInt(points, 10) || 0,
           is_active: isActive,
         }),
       });
@@ -1047,6 +1052,17 @@ export default function SalesStageModal({
               </div>
               <div className="clp-section-body">
                 <div className="pl-field-group">
+                  <div className="pl-field-group" style={{ marginBottom: 16 }}>
+                    <label className="pl-field-label">Points (Probability)</label>
+                    <input
+                      type="number"
+                      className="pl-input"
+                      value={points}
+                      onFocus={() => { if (Number(points) === 0) setPoints(""); }}
+                      onChange={(e) => setPoints(e.target.value)}
+                      placeholder="e.g. 10, 15, 50, -50"
+                    />
+                  </div>
                   <label className="pl-field-label">Description</label>
                   <textarea
                     className="pl-textarea"

@@ -1774,6 +1774,7 @@ export default function LeadListScreen({ currentModule }) {
     baseColumns: [
       { fieldname: "organization_name", label: "Name / Company", alwaysVisible: true },
       { fieldname: "status", label: "Status" },
+      { fieldname: "probability", label: "Probability" },
       { fieldname: "title", label: "Job Title" },
       { fieldname: "id", label: "ID", alwaysVisible: true },
       ...(isSuperAdmin ? [{ fieldname: "companySchema", label: "Workspace", alwaysVisible: true }] : []),
@@ -2456,7 +2457,7 @@ export default function LeadListScreen({ currentModule }) {
 
                 <div className="pagination" style={{ gridColumn: '1 / -1' }}>
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                    {totalPages > 1 && (<>
+                  {totalPages > 1 && (<>
                     <button className="page-btn" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage === 1}>Previous</button>
                     {Array.from({ length: totalPages }, (_, i) => i + 1)
                       .filter(page => {
@@ -2486,9 +2487,9 @@ export default function LeadListScreen({ currentModule }) {
                         );
                       })}
                     <button className="page-btn" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage === totalPages}>Next</button>
-                  
-                    </>)}
-                  </div>
+
+                  </>)}
+                </div>
               </div>
             )}
 
@@ -2659,5 +2660,4 @@ export default function LeadListScreen({ currentModule }) {
     </>
   );
 }
-
 

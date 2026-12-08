@@ -1539,6 +1539,7 @@ export default function SalesStageDetailScreen() {
   // Form Field State
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [points, setPoints] = useState(0);
   const [isActive, setIsActive] = useState(true);
 
   // Connected records count
@@ -1606,11 +1607,13 @@ export default function SalesStageDetailScreen() {
       setName(data.name || "");
       setDescription(data.description || "");
       setIsActive(data.is_active !== false);
+      setPoints(data.points ?? 0);
 
       originalDataRef.current = {
         name: data.name || "",
         description: data.description || "",
         is_active: data.is_active !== false,
+        points: data.points ?? 0,
       };
     } catch (err) {
       setError(err.message || "Failed to load sales stage");
@@ -1666,8 +1669,9 @@ export default function SalesStageDetailScreen() {
     if (name.trim() !== orig.name.trim()) return true;
     if (description.trim() !== orig.description.trim()) return true;
     if (Boolean(isActive) !== Boolean(orig.is_active)) return true;
+    if (String(points) !== String(orig.points ?? 0)) return true;
     return false;
-  }, [name, description, isActive]);
+  }, [name, description, isActive, points]);
 
   // Save changes handler
   const handleSave = async (e) => {
@@ -1698,6 +1702,7 @@ export default function SalesStageDetailScreen() {
         name: name.trim(),
         description: description.trim() === "" ? null : description.trim(),
         is_active: isActive,
+        points: parseInt(points, 10) || 0,
       };
 
       const res = await fetch(`${API_BASE_URL}/sales-stages/${id}`, {
@@ -1932,37 +1937,37 @@ export default function SalesStageDetailScreen() {
                     </div>
                   </div>
                   <div className="clp-section-body">
-                <div className="pl-grid-2">
-                  {/* Left Column: Stage Name */}
-                  <div className="pl-col">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">
-                        Stage Name <span className="req">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        className="pl-input"
-                        placeholder="e.g. Prospecting, Qualification, Negotiation"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
+                    <div className="pl-grid-2">
+                      {/* Left Column: Stage Name */}
+                      <div className="pl-col">
+                        <div className="pl-field-group">
+                          <label className="pl-field-label">
+                            Stage Name <span className="req">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            className="pl-input"
+                            placeholder="e.g. Prospecting, Qualification, Negotiation"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
 
-                  {/* Right Column: Active Status Checkbox */}
-                  <div className="pl-col">
-                    <div className="pl-checkbox-group">
-                      <ToggleSwitch
-                        checked={isActive}
-                        onChange={(e) => setIsActive(e.target.checked)}
-                        label="Active Stage"
-                      />
+                      {/* Right Column: Active Status Checkbox */}
+                      <div className="pl-col">
+                        <div className="pl-checkbox-group">
+                          <ToggleSwitch
+                            checked={isActive}
+                            onChange={(e) => setIsActive(e.target.checked)}
+                            label="Active Stage"
+                          />
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
 
-                {/* SECTION 2: DETAILS & NOTES */}
+                    {/* SECTION 2: DETAILS & NOTES */}
                   </div>
                 </div>
                 <div className="clp-section-card">
@@ -1973,28 +1978,39 @@ export default function SalesStageDetailScreen() {
                     </div>
                   </div>
                   <div className="clp-section-body">
-                <div className="pl-field-group">
-                  <label className="pl-field-label">Description</label>
-                  <textarea
-                    className="pl-textarea"
-                    placeholder="Describe this stage's objectives, exit criteria, or progression requirements..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={4}
-                  />
-                </div>
+                    <div className="pl-field-group">
+                      <div className="pl-field-group" style={{ marginBottom: 16 }}>
+                        <label className="pl-field-label">Points (Probability)</label>
+                        <input
+                          type="number"
+                          className="pl-input"
+                          value={points}
+                          onFocus={() => { if (Number(points) === 0) setPoints(""); }}
+                          onChange={(e) => setPoints(e.target.value)}
+                          placeholder="e.g. 10, 15, 50, -50"
+                        />
+                      </div>
+                      <label className="pl-field-label">Description</label>
+                      <textarea
+                        className="pl-textarea"
+                        placeholder="Describe this stage's objectives, exit criteria, or progression requirements..."
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        rows={4}
+                      />
+                    </div>
 
-                {/* Divider */}
-                <div className="pl-section-divider" />
+                    {/* Divider */}
+                    <div className="pl-section-divider" />
 
-                {/* Guidance Info Box */}
-                <div className="pl-info-box">
-                  <Zap size={16} className="pl-info-icon" />
-                  <div className="pl-info-content">
-                    <strong>Pipeline Guidance:</strong> Sales stages track deal progression from initial lead discovery through final closing. Active stages immediately become available when creating or advancing Opportunities.
+                    {/* Guidance Info Box */}
+                    <div className="pl-info-box">
+                      <Zap size={16} className="pl-info-icon" />
+                      <div className="pl-info-content">
+                        <strong>Pipeline Guidance:</strong> Sales stages track deal progression from initial lead discovery through final closing. Active stages immediately become available when creating or advancing Opportunities.
+                      </div>
+                    </div>
                   </div>
-                </div>
-                </div>
                 </div>
               </div>
             </div>

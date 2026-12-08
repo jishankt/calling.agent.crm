@@ -2440,7 +2440,7 @@ export default function CustomerGroupDetail() {
                             onChange={(e) => handleChange("is_group", e.target.checked)}
                             disabled={!canWrite}
                           />
-                          <span className="pl-checkbox-text">Is Group (Folder)</span>
+                          <span className="pl-checkbox-text">Is Group</span>
                         </label>
 
                         {formData.is_group && (
@@ -2534,7 +2534,7 @@ export default function CustomerGroupDetail() {
                   {/* SECTION 2: CREDIT LIMITS */}
                 </div>
               </div>
-              <div className="clp-section-card">
+              <div className="clp-section-card" style={{ display: "none" }}>
                 <div className="clp-section-header">
                   <div className="clp-section-header-left">
                     <div className="clp-section-number-badge">02</div>

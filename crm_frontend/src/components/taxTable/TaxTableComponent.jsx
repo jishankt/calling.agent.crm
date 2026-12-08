@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AccountModal from '../accounts/AccountModal';
+import SearchableSelect from '../common/SearchableSelect';
 
 const styles = `
 .tx-wrap {
@@ -8,7 +9,7 @@ const styles = `
     color: #1e293b;
 }
 .tx-table-wrap {
-    overflow-x: auto;
+    overflow: visible;
     border: 1px solid #dde3ea;
     border-radius: 6px;
     background: #ffffff;
@@ -225,7 +226,7 @@ const TaxTableComponent = ({
     return (
         <div className="tx-wrap" style={{ padding: isControlled ? 0 : '32px 40px', maxWidth: isControlled ? '100%' : '1100px', margin: '0 auto' }}>
             <style>{styles}</style>
-            
+
             {title && (
                 <label style={{ display: 'block', fontSize: isControlled ? '13px' : '18px', fontWeight: 700, color: '#0f172a', marginBottom: '12px' }}>
                     {title}
@@ -283,36 +284,27 @@ const TaxTableComponent = ({
                                         </select>
                                     </td>
                                     <td>
-                                        <select
-                                            className="tx-ti"
+                                        <SearchableSelect
                                             value={row.account_head || ""}
-                                            onChange={(e) => {
-                                                if (e.target.value === "CREATE_NEW") {
-                                                    setEditingRowId(row.id);
-                                                    setShowAccountModal(true);
-                                                } else {
-                                                    const selectedName = e.target.value;
-                                                    handleFieldChange(row.id, 'account_head', selectedName);
-                                                    const selectedAcc = allAccounts.find(a => (a.account_name || a.accountName || a.name || a.id) === selectedName);
-                                                    if (selectedAcc && selectedAcc.tax_rate != null) {
-                                                        handleFieldChange(row.id, 'tax_rate', selectedAcc.tax_rate);
-                                                    }
+                                            options={allAccounts.map((acc) => {
+                                                const accLabel = acc.account_name || acc.accountName || acc.name || acc.id;
+                                                return { value: accLabel, label: accLabel };
+                                            })}
+                                            onChange={(selectedName) => {
+                                                handleFieldChange(row.id, 'account_head', selectedName);
+                                                const selectedAcc = allAccounts.find(a => (a.account_name || a.accountName || a.name || a.id) === selectedName);
+                                                if (selectedAcc && selectedAcc.tax_rate != null) {
+                                                    handleFieldChange(row.id, 'tax_rate', selectedAcc.tax_rate);
                                                 }
                                             }}
-                                            disabled={isReadOnly}
-                                        >
-                                            <option value="" disabled>Select Account</option>
-                                            {allAccounts.map((acc, aIdx) => (
-                                                <option key={acc.id || aIdx} value={acc.account_name || acc.accountName || acc.name || acc.id}>
-                                                    {acc.account_name || acc.accountName || acc.name || acc.id}
-                                                </option>
-                                            ))}
-                                            {!isReadOnly && (
-                                                <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
-                                                    + Create a new Account
-                                                </option>
-                                            )}
-                                        </select>
+                                            placeholder="Select Account..."
+                                            createLabel="Account"
+                                            onCreateNew={() => {
+                                                setEditingRowId(row.id);
+                                                setShowAccountModal(true);
+                                            }}
+                                            isReadOnly={isReadOnly}
+                                        />
                                     </td>
                                     <td>
                                         <input
@@ -332,6 +324,11 @@ const TaxTableComponent = ({
                                             step="any"
                                             value={row.amount === 0 || row.amount === "0" ? "" : (row.amount ?? "")}
                                             onChange={(e) => handleFieldChange(row.id, 'amount', normalizeNumericInput(e.target.value))}
+                                            onBlur={() => {
+                                                if (row.amount !== "" && row.amount !== null && row.amount !== undefined && !isNaN(Number(row.amount))) {
+                                                    handleFieldChange(row.id, 'amount', Number(row.amount).toFixed(2));
+                                                }
+                                            }}
                                             disabled={isReadOnly}
                                             placeholder="0.00"
                                         />
@@ -343,15 +340,20 @@ const TaxTableComponent = ({
                                             step="any"
                                             value={row.total === 0 || row.total === "0" ? "" : (row.total ?? "")}
                                             onChange={(e) => handleFieldChange(row.id, 'total', normalizeNumericInput(e.target.value))}
+                                            onBlur={() => {
+                                                if (row.total !== "" && row.total !== null && row.total !== undefined && !isNaN(Number(row.total))) {
+                                                    handleFieldChange(row.id, 'total', Number(row.total).toFixed(2));
+                                                }
+                                            }}
                                             disabled={isReadOnly}
                                             placeholder="0.00"
                                         />
                                     </td>
                                     <td>
                                         {!isReadOnly && (
-                                            <button 
-                                                type="button" 
-                                                className="del-btn" 
+                                            <button
+                                                type="button"
+                                                className="del-btn"
                                                 onClick={() => handleRemove(row.id)}
                                                 title="Remove row"
                                             >
@@ -405,5 +407,4 @@ const TaxTableComponent = ({
 };
 
 export default TaxTableComponent;
-
 

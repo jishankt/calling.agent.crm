@@ -637,6 +637,7 @@ const listCss = `
     align-items: center;
     justify-content: center;
     height: 24px;
+    width: 112px;
     padding: 0 10px;
     border-radius: 6px;
     font-size: 11px;
@@ -680,8 +681,15 @@ const listCss = `
   .type-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    height: 24px;
+    width: 112px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
     font-weight: 700;
-    font-size: 12.5px;
+    font-size: 11px;
   }
   .type-receive { color: #34d399; }
   .type-pay { color: #f87171; }
@@ -996,7 +1004,7 @@ const ListPaymentEntry = () => {
                   <div className="button-inner">
                     <span>
                       <Plus size={14} strokeWidth={2.5} />
-                       Add Payment Entry
+                      Add Payment Entry
                     </span>
                   </div>
                 </div>
@@ -1054,107 +1062,109 @@ const ListPaymentEntry = () => {
             </div>
           ) : (
             <>
-            <div className="table-scroll-container">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th className="col-checkbox">
-                      <input
-                        type="checkbox"
-                        className="row-checkbox"
-                        onChange={handleSelectAll}
-                        checked={filteredEntries.length > 0 && selectedEntries.length === filteredEntries.length}
-                      />
-                    </th>
-                    <th style={{ width: "160px" }}>ID</th>
-                    <th>Party</th>
-                    <th style={{ width: "130px" }}>Posting Date</th>
-                    <th style={{ width: "130px" }}>Payment Type</th>
-                    <th style={{ width: "160px" }}>Mode of Payment</th>
-                    <th style={{ width: "120px" }}>Status</th>
-                    <th className="col-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredEntries.length === 0 ? (
+              <div className="table-scroll-container">
+                <table className="data-table">
+                  <thead>
                     <tr>
-                      <td colSpan="8">
-                        <div className="empty-state">
-                          <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
-                          <p>No payment entries found.</p>
-                        </div>
-                      </td>
+                      <th className="col-checkbox">
+                        <input
+                          type="checkbox"
+                          className="row-checkbox"
+                          onChange={handleSelectAll}
+                          checked={filteredEntries.length > 0 && selectedEntries.length === filteredEntries.length}
+                        />
+                      </th>
+                      <th style={{ width: "160px" }}>ID</th>
+                      <th style={{ width: "240px" }}>Party</th>
+                      <th style={{ width: "130px" }}>Posting Date</th>
+                      <th style={{ width: "130px" }}>Payment Type</th>
+                      <th style={{ width: "160px" }}>Mode of Payment</th>
+                      <th style={{ width: "120px" }}>Status</th>
+                      <th className="col-actions">Actions</th>
                     </tr>
-                  ) : (
-                    paginateItems(filteredEntries, __pgPage, __pgSize).map((entry) => {
-                      const isSelected = selectedEntries.includes(entry.id);
-                      const status = entry.docstatus || "Draft";
-                      const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
-                      const paymentType = entry.payment_type || "Receive";
-                      const typeClass =
-                        paymentType === "Receive"
-                          ? "type-receive"
-                          : paymentType === "Pay"
-                          ? "type-pay"
-                          : "type-internal";
+                  </thead>
+                  <tbody>
+                    {filteredEntries.length === 0 ? (
+                      <tr>
+                        <td colSpan="8">
+                          <div className="empty-state">
+                            <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
+                            <p>No payment entries found.</p>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (
+                      paginateItems(filteredEntries, __pgPage, __pgSize).map((entry) => {
+                        const isSelected = selectedEntries.includes(entry.id);
+                        const status = entry.docstatus || "Draft";
+                        const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
+                        const paymentType = entry.payment_type || "Receive";
+                        const typeClass =
+                          paymentType === "Receive"
+                            ? "type-receive"
+                            : paymentType === "Pay"
+                              ? "type-pay"
+                              : "type-internal";
 
-                      return (
-                        <tr
-                          key={entry.id}
-                          className={isSelected ? "selected-row" : ""}
-                          onClick={() => navigate(`/payment-entries/${entry.id}`)}
-                        >
-                          <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              className="row-checkbox"
-                              checked={isSelected}
-                              onChange={(e) => handleSelectEntry(entry.id, e)}
-                            />
-                          </td>
-                          <td className="series-cell">
-                            {entry.series || `PE-${entry.id}`}
-                          </td>
-                          <td className="party-cell">
-                            {entry.party_name || entry.party || entry.party_type || "N/A"}
-                          </td>
-                          <td>{entry.posting_date || "—"}</td>
-                          <td>
-                            <span className={`type-badge ${typeClass}`}>
-                              {paymentType}
-                            </span>
-                          </td>
-                          <td>{entry.mode_of_payment || "—"}</td>
-                          <td>
-                            <span className={`status-badge ${statusClass}`}>
-                              {status}
-                            </span>
-                          </td>
-                          <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-                            <PermissionGuard doctype="Payment Entry" action="delete">
-                              <button
-                                className="action-btn action-btn-delete"
-                                title="Delete Payment Entry"
-                                onClick={(e) => deleteEntry(e, entry.id, entry.docstatus)}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </PermissionGuard>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-      <PaginationBar
-        totalItems={(filteredEntries || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
+                        return (
+                          <tr
+                            key={entry.id}
+                            className={isSelected ? "selected-row" : ""}
+                            onClick={() => navigate(`/payment-entries/${entry.id}`)}
+                          >
+                            <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                checked={isSelected}
+                                onChange={(e) => handleSelectEntry(entry.id, e)}
+                              />
+                            </td>
+                            <td className="series-cell">
+                              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "136px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0284c7", fontFamily: "'JetBrains Mono', monospace", fontSize: "11px", fontWeight: 600 }}>
+                                {entry.series || `PE-${entry.id}`}
+                              </span>
+                            </td>
+                            <td className="party-cell">
+                              {entry.party_name || entry.party || entry.party_type || "N/A"}
+                            </td>
+                            <td>{entry.posting_date || "—"}</td>
+                            <td>
+                              <span className={`type-badge ${typeClass}`}>
+                                {paymentType}
+                              </span>
+                            </td>
+                            <td>{entry.mode_of_payment || "—"}</td>
+                            <td>
+                              <span className={`status-badge ${statusClass}`}>
+                                {status}
+                              </span>
+                            </td>
+                            <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+                              <PermissionGuard doctype="Payment Entry" action="delete">
+                                <button
+                                  className="action-btn action-btn-delete"
+                                  title="Delete Payment Entry"
+                                  onClick={(e) => deleteEntry(e, entry.id, entry.docstatus)}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </PermissionGuard>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <PaginationBar
+                totalItems={(filteredEntries || []).length}
+                currentPage={__pgPage}
+                pageSize={__pgSize}
+                onPageChange={__setPgPage}
+                onPageSizeChange={__setPgSize}
+              />
             </>
           )}
         </div>

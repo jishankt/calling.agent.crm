@@ -18,6 +18,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import RecordSidebar from "../common/RecordSidebar";
+import SearchableSelect from "../common/SearchableSelect";
 import ActivityLog from "../common/ActivityLog";
 import ToggleSwitch from "../common/ToggleSwitch";
 
@@ -184,6 +185,21 @@ export default function PriceListDetail() {
   const [priceList, setPriceList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [countries, setCountries] = useState([]);
+  const [territories, setTerritories] = useState([]);
+  const [customerGroups, setCustomerGroups] = useState([]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    fetch(`${API_BASE_URL}/territories`, { headers })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setTerritories(Array.isArray(d) ? d : (d?.data || [])))
+      .catch(() => {});
+    fetch(`${API_BASE_URL}/customer-groups`, { headers })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setCustomerGroups(Array.isArray(d) ? d : (d?.customer_groups || d?.items || d?.data || [])))
+      .catch(() => {});
+  }, []);
   const [currencies, setCurrencies] = useState([]);
   const [parentPriceLists, setParentPriceLists] = useState([]);
   const [itemsData, setItemsData] = useState([]);
@@ -310,6 +326,7 @@ export default function PriceListDetail() {
             selling: Boolean(data.selling),
             price_not_uom_dependent: Boolean(data.price_not_uom_dependent),
             applicable_for_countries: Array.isArray(data.applicable_for_countries) ? data.applicable_for_countries : [],
+            custom_fields: data.custom_fields || {},
             items: Array.isArray(data.items) ? data.items : []
           });
           setIsDirty(false);
@@ -503,6 +520,7 @@ export default function PriceListDetail() {
         selling: Boolean(formData.selling),
         price_not_uom_dependent: Boolean(formData.price_not_uom_dependent),
         applicable_for_countries: countryNames,
+        custom_fields: formData.custom_fields || {},
         items: validItems
       };
 
@@ -1261,7 +1279,7 @@ export default function PriceListDetail() {
             <div className="clp-section-stack">
               {/* 01: Basic Information */}
               {priceListCustom?.isSectionVisible("details") !== false && (
-                <div className="clp-section-card" data-section="details">
+                <div className="clp-section-card" data-section="details" style={{ overflow: "visible", position: "relative", zIndex: 20 }}>
                   <div className="clp-section-header">
                     <div className="clp-section-header-left">
                       <div className="clp-section-number-badge">01</div>
@@ -1302,16 +1320,13 @@ export default function PriceListDetail() {
                       {!priceListCustom?.isFieldHidden("currency") && (
                         <div className="data-item">
                           <label className="item-label">{priceListCustom?.getFieldLabel("currency", "Currency")}</label>
-                          <select
-                            className="pl-input"
-                            value={formData.currency}
-                            onChange={(e) => handleFieldChange("currency", e.target.value)}
-                          >
-                            <option value="">Select currency...</option>
-                            {Array.from(new Set([formData.currency, ...currencies].filter(Boolean))).map(c => (
-                              <option key={c} value={c}>{c}</option>
-                            ))}
-                          </select>
+                          <SearchableSelect
+                            options={Array.from(new Set([formData.currency, ...currencies].filter(Boolean)))}
+                            value={formData.currency || ""}
+                            onChange={(val) => handleFieldChange("currency", val)}
+                            placeholder="Select currency..."
+                            usePortal={true}
+                          />
                         </div>
                       )}
                       {!priceListCustom?.isFieldHidden("description") && (
@@ -1490,6 +1505,122 @@ export default function PriceListDetail() {
                     >
                       <Plus size={13} /> Add Row
                     </button>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14, marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--pl-border-subtle, #e2e8f0)" }}>
+                      <div>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--pl-text-secondary, #64748b)", marginBottom: 6 }}>
+                          Territories
+                        </label>
+                        {(() => {
+                          const selected = Array.isArray(formData.custom_fields?.applicable_territories)
+                            ? formData.custom_fields.applicable_territories
+                            : (formData.custom_fields?.applicable_territory ? [formData.custom_fields.applicable_territory] : []);
+                          return (
+                            <>
+                              {selected.length > 0 && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                                  {selected.map((item) => (
+                                    <span key={item} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 999, background: "rgba(37,99,235,0.1)", color: "#2563eb", fontSize: 12, fontWeight: 600 }}>
+                                      {item}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const next = selected.filter((x) => x !== item);
+                                          setFormData((prev) => ({
+                                            ...prev,
+                                            custom_fields: { ...(prev.custom_fields || {}), applicable_territories: next, applicable_territory: next[0] || "" },
+                                          }));
+                                          setIsDirty(true);
+                                        }}
+                                        style={{ border: "none", background: "transparent", color: "#2563eb", cursor: "pointer", padding: 0, fontWeight: 700 }}
+                                      >
+                                        ×
+                                      </button>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              <select
+                                className="pl-input"
+                                value=""
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (!val || selected.includes(val)) return;
+                                  const next = [...selected, val];
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    custom_fields: { ...(prev.custom_fields || {}), applicable_territories: next, applicable_territory: next[0] || "" },
+                                  }));
+                                  setIsDirty(true);
+                                }}
+                              >
+                                <option value="">+ Add territory...</option>
+                                {territories.map((t) => {
+                                  const name = typeof t === "string" ? t : (t.territory_name || t.name);
+                                  return name && !selected.includes(name) ? <option key={t.id || name} value={name}>{name}</option> : null;
+                                })}
+                              </select>
+                            </>
+                          );
+                        })()}
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--pl-text-secondary, #64748b)", marginBottom: 6 }}>
+                          Customer Groups
+                        </label>
+                        {(() => {
+                          const selected = Array.isArray(formData.custom_fields?.applicable_customer_groups)
+                            ? formData.custom_fields.applicable_customer_groups
+                            : (formData.custom_fields?.applicable_customer_group ? [formData.custom_fields.applicable_customer_group] : []);
+                          return (
+                            <>
+                              {selected.length > 0 && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                                  {selected.map((item) => (
+                                    <span key={item} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "3px 10px", borderRadius: 999, background: "rgba(139,92,246,0.1)", color: "#7c3aed", fontSize: 12, fontWeight: 600 }}>
+                                      {item}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const next = selected.filter((x) => x !== item);
+                                          setFormData((prev) => ({
+                                            ...prev,
+                                            custom_fields: { ...(prev.custom_fields || {}), applicable_customer_groups: next, applicable_customer_group: next[0] || "" },
+                                          }));
+                                          setIsDirty(true);
+                                        }}
+                                        style={{ border: "none", background: "transparent", color: "#7c3aed", cursor: "pointer", padding: 0, fontWeight: 700 }}
+                                      >
+                                        ×
+                                      </button>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              <select
+                                className="pl-input"
+                                value=""
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (!val || selected.includes(val)) return;
+                                  const next = [...selected, val];
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    custom_fields: { ...(prev.custom_fields || {}), applicable_customer_groups: next, applicable_customer_group: next[0] || "" },
+                                  }));
+                                  setIsDirty(true);
+                                }}
+                              >
+                                <option value="">+ Add customer group...</option>
+                                {customerGroups.map((g) => {
+                                  const name = typeof g === "string" ? g : (g.group_name || g.customer_group_name || g.name);
+                                  return name && !selected.includes(name) ? <option key={g.id || name} value={name}>{name}</option> : null;
+                                })}
+                              </select>
+                            </>
+                          );
+                        })()}
+                      </div>
+                    </div>
                     <div className="data-grid" style={{ marginTop: '12px' }}>
                       {renderCustomFieldsForSection("applicable_countries")}
                     </div>
@@ -1544,7 +1675,7 @@ export default function PriceListDetail() {
                                 <input
                                   type="number"
                                   className="pl-input"
-                                  style={{ textAlign: 'right' }}
+                                  style={{ textAlign: 'right', fontWeight: 400, color: 'var(--pl-text-primary, #1e293b)' }}
                                   value={item.price ?? ""}
                                   onFocus={(e) => e.target.select()}
                                   onChange={(e) => handleItemFieldChange(index, "price", e.target.value)}
@@ -1556,7 +1687,7 @@ export default function PriceListDetail() {
                                 <input
                                   type="number"
                                   className="pl-input"
-                                  style={{ textAlign: 'right' }}
+                                  style={{ textAlign: 'right', fontWeight: 400, color: 'var(--pl-text-primary, #1e293b)' }}
                                   value={item.proposed_percentage ?? ""}
                                   onChange={(e) => handleItemFieldChange(index, "proposed_percentage", e.target.value)}
                                   placeholder="0"
@@ -1566,7 +1697,7 @@ export default function PriceListDetail() {
                                 <input
                                   type="number"
                                   className="pl-input"
-                                  style={{ textAlign: 'right' }}
+                                  style={{ textAlign: 'right', fontWeight: 400, color: 'var(--pl-text-primary, #1e293b)' }}
                                   value={item.actual_price ?? ""}
                                   onFocus={(e) => e.target.select()}
                                   onChange={(e) => handleItemFieldChange(index, "actual_price", e.target.value)}
@@ -1578,7 +1709,7 @@ export default function PriceListDetail() {
                                 <input
                                   type="number"
                                   className="pl-input"
-                                  style={{ textAlign: 'right' }}
+                                  style={{ textAlign: 'right', fontWeight: 400, color: 'var(--pl-text-primary, #1e293b)' }}
                                   value={item.suggested_price ?? ""}
                                   onFocus={(e) => e.target.select()}
                                   onChange={(e) => handleItemFieldChange(index, "suggested_price", e.target.value)}
@@ -1590,7 +1721,7 @@ export default function PriceListDetail() {
                                 <input
                                   type="text"
                                   className="pl-input"
-                                  style={{ textAlign: 'right' }}
+                                  style={{ textAlign: 'right', fontWeight: 400, color: 'var(--pl-text-primary, #1e293b)' }}
                                   value={item.margin || ""}
                                   readOnly
                                 />

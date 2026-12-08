@@ -147,6 +147,7 @@ export default function SalesPersonTable({
   isReadOnly,
   prefix = "so",
   netTotal = 0,
+  onBeforeCreateNew,
 }) {
   const [salesPersonsList, setSalesPersonsList] = useState([]);
   const navigate = useNavigate();
@@ -311,6 +312,7 @@ export default function SalesPersonTable({
                       prefix={prefix}
                       isReadOnly={isReadOnly}
                       onCreateNew={() => {
+                        if (onBeforeCreateNew) onBeforeCreateNew();
                         sessionStorage.setItem("savedSalesTeam", JSON.stringify(salesTeam));
                         sessionStorage.setItem("pendingSalesPersonRowId", row.id);
                         sessionStorage.setItem("salesPersonReturnUrl", location.pathname);

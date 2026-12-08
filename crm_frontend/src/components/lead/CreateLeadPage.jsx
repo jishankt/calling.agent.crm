@@ -344,7 +344,7 @@ const pageCss = `
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 9px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: var(--clp-btn-ghost-bg);
     color: var(--clp-text-secondary);
     border: 1px solid var(--clp-border);
@@ -740,7 +740,7 @@ const pageCss = `
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: #eff6ff;
     color: #2563eb;
     border: 1px solid #bfdbfe;
@@ -2272,6 +2272,8 @@ const INITIAL_FORM = {
   city: "",
   stateProvince: "",
   qualificationStatus: "Unqualified",
+  salesStage: "",
+  probability: 0,
   qualifiedBy: "",
   qualifiedOn: "",
   campaignName: "",
@@ -2582,6 +2584,7 @@ function SearchableDropdown({
   onCreateNew,
   loading = false,
   disabled = false,
+  optionImages = null,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -2689,7 +2692,10 @@ function SearchableDropdown({
                   fontSize: "12.5px",
                   fontWeight: 500,
                   color: "var(--clp-text-primary, #1E293B)",
-                  borderBottom: "1px solid var(--clp-border-subtle, #F1F5F9)"
+                  borderBottom: "1px solid var(--clp-border-subtle, #F1F5F9)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px"
                 }}
                 onClick={() => {
                   onChange(opt);
@@ -2697,7 +2703,14 @@ function SearchableDropdown({
                   setSearchTerm("");
                 }}
               >
-                {opt}
+                {optionImages?.[opt] && (
+                  <img
+                    src={optionImages[opt]}
+                    alt=""
+                    style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
+                  />
+                )}
+                <span>{opt}</span>
               </div>
             ))
           ) : (
@@ -2850,8 +2863,22 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
   const DEFAULT_GENDERS = ["Male", "Female", "Other", "Prefer not to say"];
   const [genderOptions, setGenderOptions] = useState(DEFAULT_GENDERS);
+  const [salesStagesList, setSalesStagesList] = useState([]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    fetch(`${API_BASE_URL}/sales-stages`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        if (Array.isArray(data)) setSalesStagesList(data);
+      })
+      .catch(() => { });
+  }, []);
   const [salutationOptions, setSalutationOptions] = useState([]);
   const [sourceOptions, setSourceOptions] = useState([]);
+  const [sourceImages, setSourceImages] = useState({});
   const DEFAULT_INDUSTRIES = [
     "Retail & Wholesale", "Studio & Store", "Construction", "Service",
     "Manufacturing", "Consumer Products", "Advertising", "Food, Beverage & Tobacco",
@@ -3084,13 +3111,31 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const fetchSourceOptions = async () => {
     try {
       const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/sources`, {
+      let res = await fetch(`${API_BASE_URL}/sources/details?is_active=true`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (!res.ok) {
+        res = await fetch(`${API_BASE_URL}/sources`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
       if (res.ok) {
         const data = await res.json();
-        const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.source_name || s.name || s.source)).filter(Boolean) : [];
+        const list = [];
+        const imgMap = {};
+        if (Array.isArray(data)) {
+          data.forEach((s) => {
+            const name = typeof s === "string" ? s : s?.source_name || s?.name || s?.source;
+            if (name) {
+              list.push(name);
+              if (typeof s === "object" && s?.image) {
+                imgMap[name] = s.image;
+              }
+            }
+          });
+        }
         if (list.length > 0) setSourceOptions(list);
+        setSourceImages(imgMap);
       }
     } catch (err) {
       console.error("Failed to fetch sources:", err);
@@ -3463,6 +3508,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
         postal_code: formData.postalCode,
         address_type: formData.addressType,
         qualification_status: formData.qualificationStatus,
+        sales_stage: formData.salesStage || null,
+        probability: parseInt(formData.probability, 10) || 0,
         qualified_by: formData.qualifiedBy,
         qualified_on: formData.qualifiedOn || null,
         campaign_name: formData.campaignName,
@@ -3717,20 +3764,61 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
         case "status":
           return (
-            <div className="clp-form-group" key="status">
-              <label className="clp-label">
-                <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
-              </label>
-              <select
-                className="clp-select"
-                value={formData.status}
-                onChange={(e) => handleChange("status", e.target.value)}
-                disabled={finalReadOnly}
-                style={readOnlyInputStyle}
-              >
-                {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </div>
+            <>
+              <div className="clp-form-group" key="status">
+                <label className="clp-label">
+                  <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
+                </label>
+                <select
+                  className="clp-select"
+                  value={formData.status}
+                  onChange={(e) => handleChange("status", e.target.value)}
+                  disabled={finalReadOnly}
+                  style={readOnlyInputStyle}
+                >
+                  {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div className="clp-form-group" key="sales_stage">
+                <label className="clp-label"><span>Sales Stage</span></label>
+                <SearchableDropdown
+                  options={salesStagesList.length > 0 ? salesStagesList.map(s => s.name) : [
+                    "New Inquiry",
+                    "Qualification",
+                    "Demo / Sample / Site Survey",
+                    "Quotation / Proposal Sent",
+                    "Negotiation / Commercial Review",
+                    "Closed Won",
+                    "Closed Lost",
+                  ]}
+                  value={formData.salesStage || ""}
+                  onChange={(val) => {
+                    handleChange("salesStage", val);
+                    const found = salesStagesList.find(s => s.name === val);
+                    if (found && found.points !== undefined && found.points !== null) {
+                      handleChange("probability", found.points);
+                    }
+                  }}
+                  placeholder="Select sales stage..."
+                  entityName="Sales Stage"
+                  onCreateNew={() => navigate("/sales-stages/new", { state: { returnTo: window.location.pathname } })}
+                  disabled={finalReadOnly}
+                />
+              </div>
+              <div className="clp-form-group" key="probability">
+                <label className="clp-label"><span>Probability (Points)</span></label>
+                <input
+                  type="number"
+                  className="clp-input"
+                  value={formData.probability ?? ""}
+                  onFocus={() => { if (Number(formData.probability) === 0) handleChange("probability", ""); }}
+                  onChange={(e) => handleChange("probability", e.target.value)}
+                  disabled={finalReadOnly}
+                  style={readOnlyInputStyle}
+                  placeholder="0"
+                />
+              </div>
+            </>
           );
 
         case "gender":
@@ -3759,6 +3847,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               </label>
               <SearchableDropdown
                 options={sourceOptions}
+                optionImages={sourceImages}
                 value={formData.source}
                 onChange={(val) => handleChange("source", val)}
                 placeholder="Select source..."
@@ -4518,7 +4607,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     const hasSaved = Boolean(
       leadCustom?.hasSavedLayout &&
       ((Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0) ||
-       (Array.isArray(leadCustom?.savedLayout) && leadCustom.savedLayout.length > 0))
+        (Array.isArray(leadCustom?.savedLayout) && leadCustom.savedLayout.length > 0))
     );
     const savedLayoutSections = hasSaved
       ? (Array.isArray(leadCustom?.sections) && leadCustom.sections.length > 0 ? leadCustom.sections : leadCustom.savedLayout)

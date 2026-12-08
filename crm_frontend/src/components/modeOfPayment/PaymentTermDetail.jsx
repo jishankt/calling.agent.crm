@@ -425,6 +425,9 @@ export default function PaymentTermDetail() {
                                             type="number"
                                             className="pl-input"
                                             value={editForm.credit_days}
+                                            onFocus={() => {
+                                                if (Number(editForm.credit_days) === 0) handleFieldChange("credit_days", "");
+                                            }}
                                             onChange={(e) => handleFieldChange("credit_days", e.target.value)}
                                             min="0"
                                         />
@@ -464,6 +467,9 @@ export default function PaymentTermDetail() {
                                             className="pl-input"
                                             style={editForm.discount_type === "Percentage" ? undefined : { textAlign: "right" }}
                                             value={editForm.discount_value}
+                                            onFocus={() => {
+                                                if (Number(editForm.discount_value) === 0) handleFieldChange("discount_value", "");
+                                            }}
                                             onChange={(e) => handleFieldChange("discount_value", e.target.value)}
                                             min="0"
                                             step={editForm.discount_type === "Percentage" ? "0.5" : "1"}

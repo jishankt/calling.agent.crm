@@ -658,7 +658,7 @@ export default function AccountModal({
         if (window.location.hash === "#account-modal") {
             try {
                 window.history.replaceState(null, "", window.location.pathname + window.location.search);
-            } catch (e) {}
+            } catch (e) { }
         }
 
         if (asPage && returnUrl) {
@@ -1034,20 +1034,14 @@ export default function AccountModal({
                                                         display: "inline-block",
                                                     }}
                                                 />
-                                                <span className="save-text-desktop">
-                                                    {isEditing ? "Updating..." : "Saving..."}
-                                                </span>
-                                                <span className="save-text-mobile">
+                                                <span>
                                                     {isEditing ? "Updating..." : "Saving..."}
                                                 </span>
                                             </>
                                         ) : (
                                             <>
                                                 <CheckCircle2 size={13} strokeWidth={2.5} />
-                                                <span className="save-text-desktop">
-                                                    {isEditing ? "Update" : "Save"}
-                                                </span>
-                                                <span className="save-text-mobile">
+                                                <span>
                                                     {isEditing ? "Update" : "Save"}
                                                 </span>
                                             </>
@@ -1062,7 +1056,7 @@ export default function AccountModal({
                 {/* ── 2. WORKSPACE / MAIN BODY ── */}
                 <div className="clp-workspace">
                     <div className="clp-container">
-                        <div className="clp-main-content-layout">
+                        <div className="clp-main-content-layout" style={{ maxWidth: "100%", width: "100%", display: "block" }}>
                             <div className="clp-form-column">
                                 <form
                                     className="clp-form-cards-wrapper"
@@ -1076,318 +1070,317 @@ export default function AccountModal({
                                 >
                                     {/* ── SECTION 01: BASIC INFORMATION ── */}
                                     {accountCustom?.isSectionVisible("basic_info") !== false && (
-                                    <div className="clp-section-card" data-section="basic_info">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">01</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">
-                                                        {accountCustom?.getSectionLabel("basic_info", "Basic Information")}
-                                                    </h3>
-                                                    <p className="clp-section-desc">
-                                                        Set up account identity, company association, currency, and grouping hierarchy
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="clp-section-body">
-                                            <div className="clp-grid-2">
-                                                {/* Account Name */}
-                                                {!accountCustom?.isFieldHidden("account_name") && (
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">
-                                                        {accountCustom?.getFieldLabel("account_name", "Account Name")} {accountCustom?.isFieldRequired("account_name") !== false && <span className="clp-required-star">*</span>}
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        className="clp-input"
-                                                        value={formData.account_name}
-                                                        onChange={(e) =>
-                                                            handleChange("account_name", e.target.value)
-                                                        }
-                                                        placeholder="e.g., Cash, Bank, Tax Payable, Office Equipment"
-                                                        required={accountCustom?.isFieldRequired("account_name") !== false}
-                                                    />
-                                                </div>
-                                                )}
-
-                                                {/* Account Number */}
-                                                {!accountCustom?.isFieldHidden("account_number") && (
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">
-                                                        {accountCustom?.getFieldLabel("account_number", "Account Number")} {accountCustom?.isFieldRequired("account_number") && <span className="clp-required-star">*</span>}
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        className="clp-input"
-                                                        value={formData.account_number}
-                                                        onChange={(e) =>
-                                                            handleChange("account_number", e.target.value)
-                                                        }
-                                                        placeholder="e.g., 1010, 2100"
-                                                        required={accountCustom?.isFieldRequired("account_number") || false}
-                                                    />
-                                                </div>
-                                                )}
-
-                                                {/* Company */}
-                                                {!accountCustom?.isFieldHidden("company") && (
-                                                <SearchableSelect
-                                                    options={companyNames}
-                                                    value={companyDisplay}
-                                                    onChange={(val) =>
-                                                        handleChange("company", getCompanyIdFromName(val) || val)
-                                                    }
-                                                    placeholder="Select company..."
-                                                    entityName="Company"
-                                                    loading={loadingCompanies}
-                                                    onCreateNew={() => setShowCreateCompanyModal(true)}
-                                                    canNavigate={true}
-                                                    onNavigateToDetail={() =>
-                                                        formData.company &&
-                                                        handleNavigateToDetail(`/company/${formData.company}`)
-                                                    }
-                                                    label={accountCustom?.getFieldLabel("company", "Company")}
-                                                    required={accountCustom?.isFieldRequired("company") !== false}
-                                                />
-                                                )}
-
-                                                {/* Currency */}
-                                                {!accountCustom?.isFieldHidden("account_currency") && (
-                                                <SearchableSelect
-                                                    options={currencyNames}
-                                                    value={currencyDisplay}
-                                                    onChange={(val) =>
-                                                        handleChange(
-                                                            "account_currency",
-                                                            getCurrencyIdFromName(val) || val
-                                                        )
-                                                    }
-                                                    placeholder="Select currency..."
-                                                    entityName="Currency"
-                                                    loading={loadingCurrencies}
-                                                    onCreateNew={() => setShowCreateCurrencyModal(true)}
-                                                    canNavigate={true}
-                                                    onNavigateToDetail={() =>
-                                                        formData.account_currency &&
-                                                        handleNavigateToDetail(
-                                                            `/currencies/${formData.account_currency}`
-                                                        )
-                                                    }
-                                                    label={accountCustom?.getFieldLabel("account_currency", "Currency")}
-                                                    required={accountCustom?.isFieldRequired("account_currency") || false}
-                                                />
-                                                )}
-
-                                                {/* Parent Account */}
-                                                {!accountCustom?.isFieldHidden("parent_account") && (
-                                                <div style={{ gridColumn: "1 / -1" }}>
-                                                    <SearchableSelect
-                                                        options={parentAccountNames}
-                                                        value={parentDisplay}
-                                                        onChange={(val) =>
-                                                            handleChange(
-                                                                "parent_account",
-                                                                getParentAccountIdFromName(val) || val
-                                                            )
-                                                        }
-                                                        placeholder="Select parent account (leave blank for root account)..."
-                                                        entityName="Parent Account"
-                                                        loading={loadingAccounts}
-                                                        canNavigate={true}
-                                                        onNavigateToDetail={() =>
-                                                            formData.parent_account &&
-                                                            handleNavigateToDetail(
-                                                                `/accounts/${formData.parent_account}`
-                                                            )
-                                                        }
-                                                        label={accountCustom?.getFieldLabel("parent_account", "Parent Account")}
-                                                        required={accountCustom?.isFieldRequired("parent_account") || false}
-                                                    />
-                                                </div>
-                                                )}
-
-                                                {/* Settings Checkboxes */}
-                                                {(!accountCustom?.isFieldHidden("is_group") || !accountCustom?.isFieldHidden("disabled")) && (
-                                                <div
-                                                    className="clp-form-group"
-                                                    style={{ gridColumn: "1 / -1", marginTop: "4px" }}
-                                                >
-                                                    <label className="clp-label">Settings & Flags</label>
-                                                    <div className="clp-checkbox-group">
-                                                        {!accountCustom?.isFieldHidden("is_group") && (
-                                                        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                                                            <ToggleSwitch
-                                                                id="acc-modal-is-group"
-                                                                name="is_group"
-                                                                checked={
-                                                                    !formData.parent_account ||
-                                                                        formData.parent_account === ""
-                                                                        ? true
-                                                                        : formData.is_group
-                                                                }
-                                                                onChange={(e) => {
-                                                                    if (
-                                                                        formData.parent_account &&
-                                                                        formData.parent_account !== ""
-                                                                    ) {
-                                                                        handleChange("is_group", e.target.checked);
-                                                                    }
-                                                                }}
-                                                                disabled={
-                                                                    !formData.parent_account ||
-                                                                    formData.parent_account === ""
-                                                                }
-                                                                label={accountCustom?.getFieldLabel("is_group", "Is Group (can have child accounts)")}
-                                                                labelClassName="clp-checkbox-label"
-                                                            />
-                                                            {(!formData.parent_account ||
-                                                                formData.parent_account === "") && (
-                                                                    <span
-                                                                        style={{
-                                                                            fontSize: "11px",
-                                                                            color: "var(--clp-primary, #2563eb)",
-                                                                        }}
-                                                                    >
-                                                                        (Root account - auto-enabled)
-                                                                    </span>
-                                                                )}
-                                                        </div>
-                                                        )}
-
-                                                        {!accountCustom?.isFieldHidden("disabled") && (
-                                                        <ToggleSwitch
-                                                            id="acc-modal-disabled"
-                                                            name="disabled"
-                                                            checked={formData.disabled}
-                                                            onChange={(e) =>
-                                                                handleChange("disabled", e.target.checked)
-                                                            }
-                                                            label={accountCustom?.getFieldLabel("disabled", "Disable Account")}
-                                                            labelClassName="clp-checkbox-label"
-                                                        />
-                                                        )}
+                                        <div className="clp-section-card" data-section="basic_info">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">01</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {accountCustom?.getSectionLabel("basic_info", "Basic Information")}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Set up account identity, company association, currency, and grouping hierarchy
+                                                        </p>
                                                     </div>
                                                 </div>
-                                                )}
+                                            </div>
 
-                                                {renderCustomFieldsForSection("basic_info")}
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {/* Account Name */}
+                                                    {!accountCustom?.isFieldHidden("account_name") && (
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">
+                                                                {accountCustom?.getFieldLabel("account_name", "Account Name")} {accountCustom?.isFieldRequired("account_name") !== false && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                value={formData.account_name}
+                                                                onChange={(e) =>
+                                                                    handleChange("account_name", e.target.value)
+                                                                }
+                                                                placeholder="e.g., Cash, Bank, Tax Payable, Office Equipment"
+                                                                required={accountCustom?.isFieldRequired("account_name") !== false}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Account Number */}
+                                                    {!accountCustom?.isFieldHidden("account_number") && (
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">
+                                                                {accountCustom?.getFieldLabel("account_number", "Account Number")} {accountCustom?.isFieldRequired("account_number") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                className="clp-input"
+                                                                value={formData.account_number}
+                                                                onChange={(e) =>
+                                                                    handleChange("account_number", e.target.value)
+                                                                }
+                                                                placeholder="e.g., 1010, 2100"
+                                                                required={accountCustom?.isFieldRequired("account_number") || false}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Company */}
+                                                    {!accountCustom?.isFieldHidden("company") && (
+                                                        <SearchableSelect
+                                                            options={companyNames}
+                                                            value={companyDisplay}
+                                                            onChange={(val) =>
+                                                                handleChange("company", getCompanyIdFromName(val) || val)
+                                                            }
+                                                            placeholder="Select company..."
+                                                            entityName="Company"
+                                                            loading={loadingCompanies}
+                                                            onCreateNew={() => setShowCreateCompanyModal(true)}
+                                                            canNavigate={true}
+                                                            onNavigateToDetail={() =>
+                                                                formData.company &&
+                                                                handleNavigateToDetail(`/company/${formData.company}`)
+                                                            }
+                                                            label={accountCustom?.getFieldLabel("company", "Company")}
+                                                            required={accountCustom?.isFieldRequired("company") !== false}
+                                                        />
+                                                    )}
+
+                                                    {/* Currency */}
+                                                    {!accountCustom?.isFieldHidden("account_currency") && (
+                                                        <SearchableSelect
+                                                            options={currencyNames}
+                                                            value={currencyDisplay}
+                                                            onChange={(val) =>
+                                                                handleChange(
+                                                                    "account_currency",
+                                                                    getCurrencyIdFromName(val) || val
+                                                                )
+                                                            }
+                                                            placeholder="Select currency..."
+                                                            entityName="Currency"
+                                                            loading={loadingCurrencies}
+                                                            canNavigate={true}
+                                                            onNavigateToDetail={() =>
+                                                                formData.account_currency &&
+                                                                handleNavigateToDetail(
+                                                                    `/currencies/${formData.account_currency}`
+                                                                )
+                                                            }
+                                                            label={accountCustom?.getFieldLabel("account_currency", "Currency")}
+                                                            required={accountCustom?.isFieldRequired("account_currency") || false}
+                                                        />
+                                                    )}
+
+                                                    {/* Parent Account */}
+                                                    {!accountCustom?.isFieldHidden("parent_account") && (
+                                                        <div style={{ gridColumn: "1 / -1" }}>
+                                                            <SearchableSelect
+                                                                options={parentAccountNames}
+                                                                value={parentDisplay}
+                                                                onChange={(val) =>
+                                                                    handleChange(
+                                                                        "parent_account",
+                                                                        getParentAccountIdFromName(val) || val
+                                                                    )
+                                                                }
+                                                                placeholder="Select parent account (leave blank for root account)..."
+                                                                entityName="Parent Account"
+                                                                loading={loadingAccounts}
+                                                                canNavigate={true}
+                                                                onNavigateToDetail={() =>
+                                                                    formData.parent_account &&
+                                                                    handleNavigateToDetail(
+                                                                        `/accounts/${formData.parent_account}`
+                                                                    )
+                                                                }
+                                                                label={accountCustom?.getFieldLabel("parent_account", "Parent Account")}
+                                                                required={accountCustom?.isFieldRequired("parent_account") || false}
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {/* Settings Checkboxes */}
+                                                    {(!accountCustom?.isFieldHidden("is_group") || !accountCustom?.isFieldHidden("disabled")) && (
+                                                        <div
+                                                            className="clp-form-group"
+                                                            style={{ gridColumn: "1 / -1", marginTop: "4px" }}
+                                                        >
+                                                            <label className="clp-label">Settings & Flags</label>
+                                                            <div className="clp-checkbox-group">
+                                                                {!accountCustom?.isFieldHidden("is_group") && (
+                                                                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                                                                        <ToggleSwitch
+                                                                            id="acc-modal-is-group"
+                                                                            name="is_group"
+                                                                            checked={
+                                                                                !formData.parent_account ||
+                                                                                    formData.parent_account === ""
+                                                                                    ? true
+                                                                                    : formData.is_group
+                                                                            }
+                                                                            onChange={(e) => {
+                                                                                if (
+                                                                                    formData.parent_account &&
+                                                                                    formData.parent_account !== ""
+                                                                                ) {
+                                                                                    handleChange("is_group", e.target.checked);
+                                                                                }
+                                                                            }}
+                                                                            disabled={
+                                                                                !formData.parent_account ||
+                                                                                formData.parent_account === ""
+                                                                            }
+                                                                            label={accountCustom?.getFieldLabel("is_group", "Is Group (can have child accounts)")}
+                                                                            labelClassName="clp-checkbox-label"
+                                                                        />
+                                                                        {(!formData.parent_account ||
+                                                                            formData.parent_account === "") && (
+                                                                                <span
+                                                                                    style={{
+                                                                                        fontSize: "11px",
+                                                                                        color: "var(--clp-primary, #2563eb)",
+                                                                                    }}
+                                                                                >
+                                                                                    (Root account - auto-enabled)
+                                                                                </span>
+                                                                            )}
+                                                                    </div>
+                                                                )}
+
+                                                                {!accountCustom?.isFieldHidden("disabled") && (
+                                                                    <ToggleSwitch
+                                                                        id="acc-modal-disabled"
+                                                                        name="disabled"
+                                                                        checked={formData.disabled}
+                                                                        onChange={(e) =>
+                                                                            handleChange("disabled", e.target.checked)
+                                                                        }
+                                                                        label={accountCustom?.getFieldLabel("disabled", "Disable Account")}
+                                                                        labelClassName="clp-checkbox-label"
+                                                                    />
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {renderCustomFieldsForSection("basic_info")}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
                                     )}
 
                                     {/* ── SECTION 02: ACCOUNTING DETAILS ── */}
                                     {accountCustom?.isSectionVisible("accounting_details") !== false && (
-                                    <div className="clp-section-card" data-section="accounting_details">
-                                        <div className="clp-section-header">
-                                            <div className="clp-section-header-left">
-                                                <div className="clp-section-number-badge">02</div>
-                                                <div className="clp-section-title-wrap">
-                                                    <h3 className="clp-section-title">
-                                                        {accountCustom?.getSectionLabel("accounting_details", `${getDoctypeAlias("Accounting")} Details`)}
-                                                    </h3>
-                                                    <p className="clp-section-desc">
-                                                        Configure account classification, tax rate applicability, and balance restrictions
-                                                    </p>
+                                        <div className="clp-section-card" data-section="accounting_details">
+                                            <div className="clp-section-header">
+                                                <div className="clp-section-header-left">
+                                                    <div className="clp-section-number-badge">02</div>
+                                                    <div className="clp-section-title-wrap">
+                                                        <h3 className="clp-section-title">
+                                                            {accountCustom?.getSectionLabel("accounting_details", `${getDoctypeAlias("Accounting")} Details`)}
+                                                        </h3>
+                                                        <p className="clp-section-desc">
+                                                            Configure account classification, tax rate applicability, and balance restrictions
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        <div className="clp-section-body">
-                                            <div className="clp-grid-2">
-                                                {/* Account Type */}
-                                                {!accountCustom?.isFieldHidden("account_type") && (
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">
-                                                        {accountCustom?.getFieldLabel("account_type", "Account Type")} {accountCustom?.isFieldRequired("account_type") && <span className="clp-required-star">*</span>}
-                                                    </label>
-                                                    <select
-                                                        className="clp-input"
-                                                        value={formData.account_type}
-                                                        onChange={(e) =>
-                                                            handleChange("account_type", e.target.value)
-                                                        }
-                                                        required={accountCustom?.isFieldRequired("account_type") || false}
-                                                    >
-                                                        <option value="">— Select Account Type —</option>
-                                                        {ACCOUNT_TYPE_OPTIONS.map((opt) => (
-                                                            <option key={opt} value={opt}>
-                                                                {opt}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </div>
-                                                )}
-
-                                                {/* Balance Must Be */}
-                                                {!accountCustom?.isFieldHidden("balance_must_be") && (
-                                                <div className="clp-form-group">
-                                                    <label className="clp-label">
-                                                        {accountCustom?.getFieldLabel("balance_must_be", "Balance Must Be")} {accountCustom?.isFieldRequired("balance_must_be") && <span className="clp-required-star">*</span>}
-                                                    </label>
-                                                    <select
-                                                        className="clp-input"
-                                                        value={formData.balance_must_be}
-                                                        onChange={(e) =>
-                                                            handleChange("balance_must_be", e.target.value)
-                                                        }
-                                                        required={accountCustom?.isFieldRequired("balance_must_be") || false}
-                                                    >
-                                                        <option value="">— No Restriction —</option>
-                                                        <option value="Debit">Debit</option>
-                                                        <option value="Credit">Credit</option>
-                                                    </select>
-                                                </div>
-                                                )}
-
-                                                {/* Tax Rate (%) */}
-                                                {!accountCustom?.isFieldHidden("tax_rate") && (
-                                                <div
-                                                    className="clp-form-group"
-                                                    style={{ gridColumn: "1 / -1" }}
-                                                >
-                                                    <label className="clp-label">
-                                                        {accountCustom?.getFieldLabel("tax_rate", "Tax Rate (%)")} {accountCustom?.isFieldRequired("tax_rate") && <span className="clp-required-star">*</span>}
-                                                        {formData.account_type !== "Tax" && (
-                                                            <span
-                                                                style={{
-                                                                    fontSize: "11px",
-                                                                    color: "var(--clp-text-muted, #94a3b8)",
-                                                                    marginLeft: "8px",
-                                                                    textTransform: "none",
-                                                                    fontWeight: 400,
-                                                                }}
+                                            <div className="clp-section-body">
+                                                <div className="clp-grid-2">
+                                                    {/* Account Type */}
+                                                    {!accountCustom?.isFieldHidden("account_type") && (
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">
+                                                                {accountCustom?.getFieldLabel("account_type", "Account Type")} {accountCustom?.isFieldRequired("account_type") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <select
+                                                                className="clp-input"
+                                                                value={formData.account_type}
+                                                                onChange={(e) =>
+                                                                    handleChange("account_type", e.target.value)
+                                                                }
+                                                                required={accountCustom?.isFieldRequired("account_type") || false}
                                                             >
-                                                                (applicable when Account Type is "Tax")
-                                                            </span>
-                                                        )}
-                                                    </label>
-                                                    <input
-                                                        type="number"
-                                                        step="0.01"
-                                                        className="clp-input"
-                                                        value={formData.tax_rate}
-                                                        onChange={(e) =>
-                                                            handleChange("tax_rate", e.target.value)
-                                                        }
-                                                        placeholder="e.g., 18"
-                                                        disabled={formData.account_type !== "Tax"}
-                                                        required={accountCustom?.isFieldRequired("tax_rate") || false}
-                                                        style={
-                                                            formData.account_type !== "Tax"
-                                                                ? { opacity: 0.5, cursor: "not-allowed" }
-                                                                : {}
-                                                        }
-                                                    />
-                                                </div>
-                                                )}
+                                                                <option value="">— Select Account Type —</option>
+                                                                {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                                                                    <option key={opt} value={opt}>
+                                                                        {opt}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </div>
+                                                    )}
 
-                                                {renderCustomFieldsForSection("accounting_details")}
+                                                    {/* Balance Must Be */}
+                                                    {!accountCustom?.isFieldHidden("balance_must_be") && (
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">
+                                                                {accountCustom?.getFieldLabel("balance_must_be", "Balance Must Be")} {accountCustom?.isFieldRequired("balance_must_be") && <span className="clp-required-star">*</span>}
+                                                            </label>
+                                                            <select
+                                                                className="clp-input"
+                                                                value={formData.balance_must_be}
+                                                                onChange={(e) =>
+                                                                    handleChange("balance_must_be", e.target.value)
+                                                                }
+                                                                required={accountCustom?.isFieldRequired("balance_must_be") || false}
+                                                            >
+                                                                <option value="">— No Restriction —</option>
+                                                                <option value="Debit">Debit</option>
+                                                                <option value="Credit">Credit</option>
+                                                            </select>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Tax Rate (%) */}
+                                                    {!accountCustom?.isFieldHidden("tax_rate") && (
+                                                        <div
+                                                            className="clp-form-group"
+                                                            style={{ gridColumn: "1 / -1" }}
+                                                        >
+                                                            <label className="clp-label">
+                                                                {accountCustom?.getFieldLabel("tax_rate", "Tax Rate (%)")} {accountCustom?.isFieldRequired("tax_rate") && <span className="clp-required-star">*</span>}
+                                                                {formData.account_type !== "Tax" && (
+                                                                    <span
+                                                                        style={{
+                                                                            fontSize: "11px",
+                                                                            color: "var(--clp-text-muted, #94a3b8)",
+                                                                            marginLeft: "8px",
+                                                                            textTransform: "none",
+                                                                            fontWeight: 400,
+                                                                        }}
+                                                                    >
+                                                                        (applicable when Account Type is "Tax")
+                                                                    </span>
+                                                                )}
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                step="0.01"
+                                                                className="clp-input"
+                                                                value={formData.tax_rate}
+                                                                onChange={(e) =>
+                                                                    handleChange("tax_rate", e.target.value)
+                                                                }
+                                                                placeholder="e.g., 18"
+                                                                disabled={formData.account_type !== "Tax"}
+                                                                required={accountCustom?.isFieldRequired("tax_rate") || false}
+                                                                style={
+                                                                    formData.account_type !== "Tax"
+                                                                        ? { opacity: 0.5, cursor: "not-allowed" }
+                                                                        : {}
+                                                                }
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                    {renderCustomFieldsForSection("accounting_details")}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
                                     )}
 
                                     {/* Custom Sections */}

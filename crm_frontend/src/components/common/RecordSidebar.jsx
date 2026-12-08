@@ -3,6 +3,7 @@ import { User, Paperclip, Tag, Share2, Plus, X, ImageIcon, FileText, FileSpreads
 import { API_BASE_URL } from "../../config";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
+import ActivityLog from "./ActivityLog";
 
 /**
  * RecordSidebar - Reusable global sidebar panel with:
@@ -908,6 +909,11 @@ export default function RecordSidebar({
           />
         )}
       </div>
+      {doctype && docId && doctype !== "price-lists" && (
+        <div style={{ marginTop: 12 }}>
+          <ActivityLog doctype={doctype} docId={String(docId)} />
+        </div>
+      )}
     </>
   );
 }

@@ -115,7 +115,7 @@ const css = `
     background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%);
     color: white;
     padding: 0 12px;
-    border-radius: 9999px;
+    border-radius: 6px;
     border: none;
     font-size: 12px;
     font-weight: 700;
@@ -398,7 +398,7 @@ const css = `
 
   .table-scroll-container::-webkit-scrollbar-thumb {
     background: linear-gradient(180deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%) !important;
-    border-radius: 999px !important;
+    border-radius: 6px !important;
     box-shadow: 0 0 4px rgba(139, 92, 246, 0.35) !important;
   }
 

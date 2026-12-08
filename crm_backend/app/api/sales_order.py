@@ -237,6 +237,16 @@ def create_sales_order(
             db.add(db_st)
         
 
+        from app.api.activity_log import log_doc_activity
+        user_label = current_user.get("email") or current_user.get("sub") or "User"
+        log_doc_activity(
+            db=db,
+            doctype="Sales Order",
+            doc_id=str(db_order.id),
+            action="Created",
+            details=f"Created Sales Order {db_order.series or db_order.id}",
+            created_by=user_label,
+        )
         db.commit()
         return {"message": "Sales order created successfully", "order_id": db_order.id}
 
@@ -506,6 +516,16 @@ def update_sales_order(
                 incentives=st.incentives
             )
             db.add(db_st)
+        from app.api.activity_log import log_doc_activity
+        user_label = current_user.get("email") or current_user.get("sub") or "User"
+        log_doc_activity(
+            db=db,
+            doctype="Sales Order",
+            doc_id=str(order_id),
+            action="Updated",
+            details=f"Updated Sales Order (status: {db_order.status})",
+            created_by=user_label,
+        )
         db.commit()
         return {"message": "Sales order updated successfully", "order_id": order_id}
 

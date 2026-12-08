@@ -1070,17 +1070,18 @@ export default function StateCreatePage({
 
   // Sync initial data mapping once raw database items are resolved
   useEffect(() => {
+    const effectiveDefaultCountry = defaultCountry || location.state?.defaultCountry || "";
     if (countriesRaw.length > 0) {
       if (initialData?.country_id) {
         const found = countriesRaw.find((c) => c.id === initialData.country_id);
         if (found) setSelectedCountryName(found.country_name || found.name || "");
-      } else if (defaultCountry) {
-        setSelectedCountryName(defaultCountry);
+      } else if (effectiveDefaultCountry) {
+        setSelectedCountryName(effectiveDefaultCountry);
       } else {
         setSelectedCountryName("");
       }
     }
-  }, [countriesRaw, initialData, defaultCountry]);
+  }, [countriesRaw, initialData, defaultCountry, location.state?.defaultCountry]);
 
   const fetchCountries = async () => {
     setCountriesLoading(true);
@@ -1104,10 +1105,13 @@ export default function StateCreatePage({
     setStateName("");
     setSelectedCountryName("");
     setError("");
+    const returnTarget = location.state?.returnUrl || location.state?.returnTo;
     if (onClose) {
       onClose();
     } else if (close) {
       close();
+    } else if (returnTarget) {
+      navigate(returnTarget, { replace: true });
     } else if (window.history.length > 1) {
       navigate(-1);
     } else {
@@ -1193,9 +1197,18 @@ export default function StateCreatePage({
 
       if (response.ok) {
         const saved = await response.json();
-        if (onSuccess) onSuccess(saved.state_name || stateName);
-        else navigate("/states");
-        handleClose();
+        const createdName = saved.state_name || stateName;
+        const returnTarget = location.state?.returnUrl || location.state?.returnTo;
+        if (onSuccess) {
+          onSuccess(createdName);
+          handleClose();
+        } else if (returnTarget) {
+          sessionStorage.setItem("newlyCreatedState", createdName);
+          navigate(returnTarget, { state: { ...location.state, newState: createdName }, replace: true });
+        } else {
+          navigate("/states");
+          handleClose();
+        }
       } else {
         const errData = await response.json();
         const msg = errData.detail
@@ -1291,51 +1304,51 @@ export default function StateCreatePage({
               <h3 className="clp-section-title">Administrative Details</h3>
             </div>
             <div className="clp-section-body">
-            <div className="pl-grid-2">
-              {/* Left Column: Sovereign Country */}
-              <div className="pl-col">
-                <StatusStyleDropdown
-                  label="Sovereign Country"
-                  required={true}
-                  value={selectedCountryName}
-                  placeholder="Select or search country..."
-                  options={countriesRaw
-                    .map((c) => ({
-                      value: c.country_name || c.name,
-                      label: c.country_name || c.name,
-                    }))
-                    .filter((c) => Boolean(c.value))}
-                  onChange={(val) => {
-                    setSelectedCountryName(val);
-                    if (error) setError("");
-                  }}
-                  loading={countriesLoading}
-                  helpText="Select the sovereign parent country for this jurisdiction"
-                />
-              </div>
-
-              {/* Right Column: Jurisdiction Name */}
-              <div className="pl-col">
-                <div className="pl-field-group">
-                  <label className="pl-field-label">
-                    Jurisdiction Name <span className="req">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    className="pl-input"
-                    value={stateName}
-                    onChange={(e) => {
-                      setStateName(e.target.value);
+              <div className="pl-grid-2">
+                {/* Left Column: Sovereign Country */}
+                <div className="pl-col">
+                  <StatusStyleDropdown
+                    label="Sovereign Country"
+                    required={true}
+                    value={selectedCountryName}
+                    placeholder="Select or search country..."
+                    options={countriesRaw
+                      .map((c) => ({
+                        value: c.country_name || c.name,
+                        label: c.country_name || c.name,
+                      }))
+                      .filter((c) => Boolean(c.value))}
+                    onChange={(val) => {
+                      setSelectedCountryName(val);
                       if (error) setError("");
                     }}
-                    placeholder="e.g., California, Karnataka, Bavaria"
+                    loading={countriesLoading}
+                    helpText="Select the sovereign parent country for this jurisdiction"
                   />
-                  <span className="pl-field-help">
-                    State, province, or regional division name
-                  </span>
+                </div>
+
+                {/* Right Column: Jurisdiction Name */}
+                <div className="pl-col">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Jurisdiction Name <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="pl-input"
+                      value={stateName}
+                      onChange={(e) => {
+                        setStateName(e.target.value);
+                        if (error) setError("");
+                      }}
+                      placeholder="e.g., California, Karnataka, Bavaria"
+                    />
+                    <span className="pl-field-help">
+                      State, province, or regional division name
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
             </div>
           </div>
         </div>
@@ -1343,6 +1356,5 @@ export default function StateCreatePage({
     </>
   );
 }
-
 
 

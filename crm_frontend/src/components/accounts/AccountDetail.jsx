@@ -1618,9 +1618,9 @@ export default function AccountDetail() {
       let currencyName = accData.account_currency || "";
       if (Array.isArray(currData)) {
         const matchedCurr = currData.find(
-          (c) => String(c.id) === String(accData.account_currency) || c.currency_name === accData.account_currency
+          (c) => String(c.id) === String(accData.account_currency) || c.currency_name === accData.account_currency || c.name === accData.account_currency || c.code === accData.account_currency
         );
-        if (matchedCurr) currencyName = matchedCurr.currency_name;
+        if (matchedCurr) currencyName = matchedCurr.currency_name || matchedCurr.name || matchedCurr.code || currencyName;
       }
 
       const loadedForm = {
@@ -2058,8 +2058,6 @@ export default function AccountDetail() {
                             placeholder="Select Currency..."
                             options={currencyOptions}
                             onChange={(val) => handleFieldChange("account_currency", val)}
-                            onCreateNew={() => navigate("/currencies/new", { state: { returnUrl: location.pathname } })}
-                            createNewText="Create a new Currency"
                             disabled={accountCustom?.isFieldReadOnly("account_currency")}
                           />
                         </div>
@@ -2076,7 +2074,7 @@ export default function AccountDetail() {
                             label={accountCustom?.getFieldLabel("disabled", "Disabled")}
                             labelClassName="pl-checkbox-label"
                           />
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "42px" }}>
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: 0 }}>
                             Disables this account from general ledger postings and selection.
                           </span>
                         </div>
@@ -2130,7 +2128,7 @@ export default function AccountDetail() {
                             label={accountCustom?.getFieldLabel("is_group", "Is Group Account")}
                             labelClassName="pl-checkbox-label"
                           />
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "42px" }}>
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: 0 }}>
                             Group accounts can contain sub-accounts, but cannot receive direct ledger entries.
                           </span>
                         </div>
@@ -2204,7 +2202,7 @@ export default function AccountDetail() {
                             label={accountCustom?.getFieldLabel("include_in_gross", "Include in Gross")}
                             labelClassName="pl-checkbox-label"
                           />
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "42px" }}>
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: 0 }}>
                             Include balance in gross profit calculations.
                           </span>
                         </div>

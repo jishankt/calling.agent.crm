@@ -503,6 +503,7 @@ export default function AddressModal({
   const [taxCategoriesData, setTaxCategoriesData] = useState([]);
   const [countries, setCountries] = useState([]);
   const [countriesData, setCountriesData] = useState([]);
+  const [states, setStates] = useState([]);
 
   // Modal states
   const [showCreateTaxCategoryModal, setShowCreateTaxCategoryModal] =
@@ -655,6 +656,11 @@ export default function AddressModal({
     if (navigatingBack && savedFormData) {
       try {
         const parsedData = JSON.parse(savedFormData);
+        const newlyCreatedState = sessionStorage.getItem("newlyCreatedState");
+        if (newlyCreatedState) {
+          parsedData.state = newlyCreatedState;
+          sessionStorage.removeItem("newlyCreatedState");
+        }
         setFormData(parsedData);
         sessionStorage.removeItem("navigatingFromAddressModal");
         sessionStorage.removeItem("addressModalFormData");
@@ -670,7 +676,7 @@ export default function AddressModal({
   // Fetch tax categories from backend
   const fetchTaxCategories = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/tax-categories`, {
+      const res = await fetch(`${API_BASE_URL}/tax-categories?t=${Date.now()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -706,6 +712,32 @@ export default function AddressModal({
       setCountriesData([]);
     }
   };
+
+  const fetchStates = async (countryName) => {
+    try {
+      const url = countryName
+        ? `${API_BASE_URL}/states?country=${encodeURIComponent(countryName)}&t=${Date.now()}`
+        : `${API_BASE_URL}/states?t=${Date.now()}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data)
+          ? data.map((s) => (typeof s === "string" ? s : s.state_name || s.name)).filter(Boolean)
+          : [];
+        setStates(list);
+      }
+    } catch (e) {
+      console.error("Error fetching states:", e);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchStates(formData.country);
+    }
+  }, [isOpen, formData.country]);
 
   // Refresh functions
   const refreshTaxCategories = async () => {
@@ -1503,15 +1535,21 @@ export default function AddressModal({
                             )}
                             {!addressCustom?.isFieldHidden("state") && (
                               <div className="clp-form-group" data-fieldname="state" data-fieldtype="Data" data-original-label="State/Province">
-                                <label className="clp-label">
-                                  {addressCustom?.getFieldLabel("state", "State/Province")}
-                                </label>
-                                <input
-                                  type="text"
-                                  className="clp-input"
+                                <SearchableSelect
+                                  options={states}
                                   value={formData.state}
-                                  onChange={(e) => handleChange("state", e.target.value)}
+                                  onChange={(val) => handleChange("state", val)}
                                   placeholder="State / Province"
+                                  entityName="State"
+                                  showCreateNew={true}
+                                  onCreateNew={() => {
+                                    saveModalState();
+                                    const returnPath = window.location.pathname + window.location.search;
+                                    navigate("/states/new", {
+                                      state: { returnUrl: returnPath, returnTo: returnPath, defaultCountry: formData.country },
+                                    });
+                                  }}
+                                  label={addressCustom?.getFieldLabel("state", "State/Province")}
                                 />
                               </div>
                             )}
@@ -1872,10 +1910,18 @@ export default function AddressModal({
         <TaxCategoryModal
           isOpen={showCreateTaxCategoryModal}
           onClose={() => setShowCreateTaxCategoryModal(false)}
-          onSuccess={async (newTaxCategory) => {
+          onSubmit={async (newTaxCategory) => {
             await refreshTaxCategories();
-            if (newTaxCategory?.tax_category_name) {
-              handleChange("tax_category", newTaxCategory.tax_category_name);
+            const catName =
+              typeof newTaxCategory === "string"
+                ? newTaxCategory
+                : newTaxCategory?.title ||
+                newTaxCategory?.tax_category_name ||
+                newTaxCategory?.name ||
+                sessionStorage.getItem("newlyCreatedTaxCategory");
+            if (catName) {
+              handleChange("tax_category", catName);
+              sessionStorage.removeItem("newlyCreatedTaxCategory");
             }
             setShowCreateTaxCategoryModal(false);
           }}

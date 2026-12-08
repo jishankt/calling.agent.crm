@@ -548,31 +548,36 @@ from app.models import SalesStage
 from app.schemas import SalesStageCreate, SalesStageUpdate, SalesStageResponse
 
 DEFAULT_SALES_STAGES = [
-    {"name": "New Inquiry", "sort_order": 1},
-    {"name": "Qualification", "sort_order": 2},
-    {"name": "Demo / Sample / Site Survey", "sort_order": 3},
-    {"name": "Quotation / Proposal Sent", "sort_order": 4},
-    {"name": "Negotiation / Commercial Review", "sort_order": 5},
-    {"name": "Closed Won", "sort_order": 6},
-    {"name": "Closed Lost", "sort_order": 7},
+    {"name": "New Inquiry", "sort_order": 1, "points": 0},
+    {"name": "Qualification", "sort_order": 2, "points": 10},
+    {"name": "Demo / Sample / Site Survey", "sort_order": 3, "points": 10},
+    {"name": "Quotation / Proposal Sent", "sort_order": 4, "points": 15},
+    {"name": "Negotiation / Commercial Review", "sort_order": 5, "points": 15},
+    {"name": "Closed Won", "sort_order": 6, "points": 50},
+    {"name": "Closed Lost", "sort_order": 7, "points": -50},
 ]
 
 
 def ensure_default_sales_stages(db: Session):
     names = [s["name"] for s in DEFAULT_SALES_STAGES]
-    existing = {
-        row[0] for row in db.query(SalesStage.name).filter(
+    existing_rows = {
+        row.name: row for row in db.query(SalesStage).filter(
             SalesStage.name.in_(names)
         ).all()
     }
     added = False
     for item in DEFAULT_SALES_STAGES:
-        if item["name"] not in existing:
+        row = existing_rows.get(item["name"])
+        if not row:
             db.add(SalesStage(
                 name=item["name"],
                 sort_order=item["sort_order"],
+                points=item["points"],
                 is_active=True,
             ))
+            added = True
+        elif (row.points is None or row.points == 0) and item["points"] != 0:
+            row.points = item["points"]
             added = True
     if added:
         db.commit()
@@ -670,7 +675,7 @@ def update_sales_stage(
         db_stage.name = stage_data.name
     
     # Handle description - allow setting to None/empty
-    if 'description' in stage_data._fields_:
+    if 'description' in stage_data.model_fields_set:
         if stage_data.description is None:
             db_stage.description = None
         else:
@@ -680,6 +685,8 @@ def update_sales_stage(
         db_stage.is_active = stage_data.is_active
     if stage_data.sort_order is not None:
         db_stage.sort_order = stage_data.sort_order
+    if stage_data.points is not None:
+        db_stage.points = stage_data.points
     
     db.commit()
     db.refresh(db_stage)

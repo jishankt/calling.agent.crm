@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { SALES_INVOICE_DEFAULT_SECTIONS } from "./SalesInvoiceDefaults";
+import ExportReportModal from "../common/ExportReportModal";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
@@ -1255,844 +1256,901 @@ const css = `
 `;
 
 const mapInvoice = (raw) => {
-    const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
-    const initials = customerInitial;
+  const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
+  const initials = customerInitial;
 
-    const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : 0;
-    const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency);
+  const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : 0;
+  const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency);
 
-    const status = raw.doc_status || raw.status || 'Draft';
+  const status = raw.doc_status || raw.status || 'Draft';
 
-    const rawDate = raw.posting_date || raw.date;
-    const formattedDate = rawDate
-        ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-        : 'N/A';
+  const rawDate = raw.posting_date || raw.date;
+  const formattedDate = rawDate
+    ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'N/A';
 
-    return {
-        ...raw,
-        id: raw.id,
-        customer: raw.customer || 'Unknown Customer',
-        status: status,
-        date: formattedDate,
-        rawDate: rawDate,
-        company: raw.company || '—',
-        grandTotal: grandTotalStr,
-        grandTotalNum: grandTotalVal,
-        series: raw.series || `SI-${raw.id}`,
-        initials,
-        is_return: raw.is_return || false,
-    };
+  return {
+    ...raw,
+    id: raw.id,
+    customer: raw.customer || 'Unknown Customer',
+    status: status,
+    date: formattedDate,
+    rawDate: rawDate,
+    company: raw.company || '—',
+    grandTotal: grandTotalStr,
+    grandTotalNum: grandTotalVal,
+    series: raw.series || `SI-${raw.id}`,
+    initials,
+    is_return: raw.is_return || false,
+  };
 };
 
 const ListSalesInvoice = () => {
-    const navigate = useNavigate();
-    const [invoices, setInvoices] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [viewMode, setViewMode] = useState('table');
-    const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
-    const invoiceUrlParams = new URLSearchParams(window.location.search);
-    const customerIdFilter = invoiceUrlParams.get('customer_id');
-    const customerNameFilter = (invoiceUrlParams.get('customer_name') || '').trim().toLowerCase();
-    const salesOrderIdFilter = invoiceUrlParams.get('sales_order_id');
-    const salesOrderPkFilter = invoiceUrlParams.get('sales_order_pk');
-    const deliveryNoteIdFilter = invoiceUrlParams.get('delivery_note_id');
-    const deliveryNotePkFilter = invoiceUrlParams.get('delivery_note_pk');
-    const returnAgainstFilter = invoiceUrlParams.get('return_against');
-    const returnAgainstSeriesFilter = invoiceUrlParams.get('return_against_series');
-    const [statusFilter, setStatusFilter] = useState('all');
-    const [sortField, setSortField] = useState('date');
-    const [sortDirection, setSortDirection] = useState('desc');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
-    const [showSuccess, setShowSuccess] = useState(false);
-    const [successMessage, setSuccessMessage] = useState('');
-    const [deleteLoading, setDeleteLoading] = useState(false);
-    const [selectedInvoices, setSelectedInvoices] = useState([]);
-    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  const [invoices, setInvoices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [viewMode, setViewMode] = useState('table');
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get('search') || '');
+  const invoiceUrlParams = new URLSearchParams(window.location.search);
+  const customerIdFilter = invoiceUrlParams.get('customer_id');
+  const customerNameFilter = (invoiceUrlParams.get('customer_name') || '').trim().toLowerCase();
+  const salesOrderIdFilter = invoiceUrlParams.get('sales_order_id');
+  const salesOrderPkFilter = invoiceUrlParams.get('sales_order_pk');
+  const deliveryNoteIdFilter = invoiceUrlParams.get('delivery_note_id');
+  const deliveryNotePkFilter = invoiceUrlParams.get('delivery_note_pk');
+  const returnAgainstFilter = invoiceUrlParams.get('return_against');
+  const returnAgainstSeriesFilter = invoiceUrlParams.get('return_against_series');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortField, setSortField] = useState('date');
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [selectedInvoices, setSelectedInvoices] = useState([]);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
 
-    const tableScrollContainerRef = useRef(null);
-    const theadRef = useRef(null);
+  const tableScrollContainerRef = useRef(null);
+  const theadRef = useRef(null);
 
-    // Dynamic responsive itemsPerPage calculation
-    const updateItemsPerPage = useCallback(() => {
-        if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-            // Global page size controlled by PageSizeSelector
-            return;
-        }
-        const container = tableScrollContainerRef.current;
-        if (!container) return;
-        const containerHeight = container.clientHeight;
-        if (!containerHeight) return;
+  // Dynamic responsive itemsPerPage calculation
+  const updateItemsPerPage = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth > 1024) {
+      // Global page size controlled by PageSizeSelector
+      return;
+    }
+    const container = tableScrollContainerRef.current;
+    if (!container) return;
+    const containerHeight = container.clientHeight;
+    if (!containerHeight) return;
 
-        const theadHeight = theadRef.current ? theadRef.current.offsetHeight : 44;
-        let rowHeight = 56;
-        const firstRow = container.querySelector('tbody tr');
-        if (firstRow && firstRow.offsetHeight > 0) {
-            rowHeight = firstRow.offsetHeight;
-        }
-        const availableHeight = containerHeight - theadHeight;
-        if (availableHeight > 0) {
-            const calculated = Math.floor(availableHeight / rowHeight);
-            // Global page size controlled by PageSizeSelector
-        }
-    }, []);
+    const theadHeight = theadRef.current ? theadRef.current.offsetHeight : 44;
+    let rowHeight = 56;
+    const firstRow = container.querySelector('tbody tr');
+    if (firstRow && firstRow.offsetHeight > 0) {
+      rowHeight = firstRow.offsetHeight;
+    }
+    const availableHeight = containerHeight - theadHeight;
+    if (availableHeight > 0) {
+      const calculated = Math.floor(availableHeight / rowHeight);
+      // Global page size controlled by PageSizeSelector
+    }
+  }, []);
 
-    useEffect(() => {
-        updateItemsPerPage();
-        const container = tableScrollContainerRef.current;
-        let observer = null;
-        if (typeof ResizeObserver !== 'undefined' && container) {
-            observer = new ResizeObserver(() => updateItemsPerPage());
-            observer.observe(container);
-        }
-        const handleResize = () => updateItemsPerPage();
-        window.addEventListener('resize', handleResize);
-        window.addEventListener('orientationchange', handleResize);
+  useEffect(() => {
+    updateItemsPerPage();
+    const container = tableScrollContainerRef.current;
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => updateItemsPerPage());
+      observer.observe(container);
+    }
+    const handleResize = () => updateItemsPerPage();
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
 
-        return () => {
-            if (observer) observer.disconnect();
-            window.removeEventListener('resize', handleResize);
-            window.removeEventListener('orientationchange', handleResize);
-        };
-    }, [updateItemsPerPage]);
-
-    const fetchInvoices = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            if (!token) {
-                setError("Authentication token missing.");
-                return;
-            }
-            const headers = {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            };
-
-            const response = await fetch(`${API_BASE_URL}/sales-invoices/`, {
-                method: "GET",
-                headers: headers
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                const rawList = Array.isArray(data) ? data : (data.data || []);
-                const mapped = rawList.map(mapInvoice);
-                setInvoices(mapped);
-            } else {
-                setError("Failed to fetch invoices from server.");
-            }
-        } catch (err) {
-            setError("Network error. Please check if backend is running.");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
     };
+  }, [updateItemsPerPage]);
 
-    useEffect(() => {
-        fetchInvoices();
-    }, []);
+  const fetchInvoices = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      if (!token) {
+        setError("Authentication token missing.");
+        return;
+      }
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      };
 
-    const handleInvoiceClick = (invoice) => {
-        navigate(`/sales-invoices/${invoice.id}`);
-    };
+      const response = await fetch(`${API_BASE_URL}/sales-invoices/`, {
+        method: "GET",
+        headers: headers
+      });
 
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            setSelectedInvoices(paginatedInvoices.map(inv => inv.id));
-        } else {
-            setSelectedInvoices([]);
-        }
-    };
+      if (response.ok) {
+        const data = await response.json();
+        const rawList = Array.isArray(data) ? data : (data.data || []);
+        const mapped = rawList.map(mapInvoice);
+        setInvoices(mapped);
+      } else {
+        setError("Failed to fetch invoices from server.");
+      }
+    } catch (err) {
+      setError("Network error. Please check if backend is running.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const handleSelectInvoice = (invoiceId, e) => {
-        e.stopPropagation();
-        setSelectedInvoices(prev => {
-            return prev.includes(invoiceId)
-                ? prev.filter(id => id !== invoiceId)
-                : [...prev, invoiceId];
-        });
-    };
+  useEffect(() => {
+    fetchInvoices();
+  }, []);
 
-    const deleteInvoice = async (e, id, docStatus) => {
-        if (e) e.stopPropagation();
-        if (docStatus === "Submitted" || docStatus === "1") {
-            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
-            return;
-        }
-        if (!window.confirm("Are you sure you want to delete this invoice?")) return;
+  const handleInvoiceClick = (invoice) => {
+    navigate(`/sales-invoices/${invoice.id}`);
+  };
 
-        setDeleteLoading(true);
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
-                method: 'DELETE',
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
-            });
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedInvoices(paginatedInvoices.map(inv => inv.id));
+    } else {
+      setSelectedInvoices([]);
+    }
+  };
 
-            if (response.ok) {
-                setInvoices(prev => prev.filter(inv => inv.id !== id));
-                setSelectedInvoices(prev => prev.filter(invId => invId !== id));
-                setSuccessMessage("Invoice deleted successfully");
-                setShowSuccess(true);
-                setTimeout(() => setShowSuccess(false), 3000);
-            } else {
-                alert("Failed to delete the invoice");
-            }
-        } catch (err) {
-            console.error(err);
-            alert("Network error.");
-        } finally {
-            setDeleteLoading(false);
-        }
-    };
-
-    const handleBulkDelete = async () => {
-        const selectedObjs = invoices.filter(inv => selectedInvoices.includes(inv.id));
-        if (selectedObjs.some(inv => inv.status === "Submitted" || inv.doc_status === "Submitted" || inv.docstatus === 1)) {
-            alert("Cannot delete a submitted document. Please deselect any submitted invoices or cancel them first.");
-            return;
-        }
-
-        if (!window.confirm(`Are you sure you want to delete ${selectedInvoices.length} selected invoices?`)) return;
-
-        setDeleteLoading(true);
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
-            const deletePromises = selectedInvoices.map(id =>
-                fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
-                    method: 'DELETE',
-                    headers: {
-                        "Authorization": `Bearer ${token}`
-                    }
-                })
-            );
-
-            const responses = await Promise.all(deletePromises);
-            const failed = responses.filter(r => !r.ok);
-            if (failed.length > 0) {
-                alert(`Failed to delete ${failed.length} invoices.`);
-            }
-
-            setInvoices(prev => prev.filter(inv => !selectedInvoices.includes(inv.id)));
-            setSelectedInvoices([]);
-            setSuccessMessage(`${selectedInvoices.length} invoices deleted successfully`);
-            setShowSuccess(true);
-            setTimeout(() => setShowSuccess(false), 3000);
-        } catch (err) {
-            console.error(err);
-            alert("Network error while deleting.");
-        } finally {
-            setDeleteLoading(false);
-        }
-    };
-
-    const filteredInvoices = invoices.filter(invoice => {
-        const matchesSearch = searchTerm === '' ||
-            invoice.customer?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            invoice.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            invoice.series?.toLowerCase().includes(searchTerm.toLowerCase());
-
-        const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
-        const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
-            (customerIdFilter && String(invoice.customer_id || '') === String(customerIdFilter)) ||
-            (customerNameFilter && (
-                (invoice.customer || '').trim().toLowerCase() === customerNameFilter ||
-                (invoice.customer_name || '').trim().toLowerCase() === customerNameFilter
-            ));
-        const invoiceSo = String(invoice.sales_order || invoice.sales_order_id || '');
-        const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
-            (salesOrderIdFilter && invoiceSo === String(salesOrderIdFilter)) ||
-            (salesOrderPkFilter && invoiceSo === String(salesOrderPkFilter));
-        const invoiceDn = String(invoice.delivery_note || invoice.delivery_note_id || '');
-        const matchesDeliveryNote = (!deliveryNoteIdFilter && !deliveryNotePkFilter) ||
-            (deliveryNoteIdFilter && invoiceDn === String(deliveryNoteIdFilter)) ||
-            (deliveryNotePkFilter && invoiceDn === String(deliveryNotePkFilter));
-        const invCf = invoice.custom_fields || {};
-        const invCfInner = (invCf.custom_fields && typeof invCf.custom_fields === 'object') ? invCf.custom_fields : {};
-        const invReturnCandidates = [invoice.return_against, invCf.return_against, invCf.return_against_series, invCfInner.return_against, invCfInner.return_against_series].filter(Boolean).map(String);
-        const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
-            (returnAgainstFilter && invReturnCandidates.includes(String(returnAgainstFilter))) ||
-            (returnAgainstSeriesFilter && invReturnCandidates.includes(String(returnAgainstSeriesFilter)));
-        return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesDeliveryNote && matchesReturnAgainst;
+  const handleSelectInvoice = (invoiceId, e) => {
+    e.stopPropagation();
+    setSelectedInvoices(prev => {
+      return prev.includes(invoiceId)
+        ? prev.filter(id => id !== invoiceId)
+        : [...prev, invoiceId];
     });
+  };
 
-    const sortedInvoices = [...filteredInvoices].sort((a, b) => {
-        let aVal = a[sortField];
-        let bVal = b[sortField];
-        if (sortField === 'grandTotal') {
-            aVal = a.grandTotalNum || 0;
-            bVal = b.grandTotalNum || 0;
-        } else if (sortField === 'date') {
-            aVal = new Date(a.rawDate || 0).getTime();
-            bVal = new Date(b.rawDate || 0).getTime();
-        } else if (typeof aVal === 'string') {
-            aVal = aVal.toLowerCase();
-            bVal = (bVal || '').toLowerCase();
+  const deleteInvoice = async (e, id, docStatus) => {
+    if (e) e.stopPropagation();
+    if (docStatus === "Submitted" || docStatus === "1") {
+      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      return;
+    }
+    if (!window.confirm("Are you sure you want to delete this invoice?")) return;
+
+    setDeleteLoading(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
+        method: 'DELETE',
+        headers: {
+          "Authorization": `Bearer ${token}`
         }
-        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
+      });
 
-    const totalPages = Math.ceil(sortedInvoices.length / itemsPerPage);
-    const paginatedInvoices = sortedInvoices.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
+      if (response.ok) {
+        setInvoices(prev => prev.filter(inv => inv.id !== id));
+        setSelectedInvoices(prev => prev.filter(invId => invId !== id));
+        setSuccessMessage("Invoice deleted successfully");
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      } else {
+        alert("Failed to delete the invoice");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
-    const handleSort = (field) => {
-        if (sortField === field) {
-            setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
-        }
-    };
+  const handleBulkDelete = async () => {
+    const selectedObjs = invoices.filter(inv => selectedInvoices.includes(inv.id));
+    if (selectedObjs.some(inv => inv.status === "Submitted" || inv.doc_status === "Submitted" || inv.docstatus === 1)) {
+      alert("Cannot delete a submitted document. Please deselect any submitted invoices or cancel them first.");
+      return;
+    }
 
-    const getStatusClass = (status) => {
-        switch (status) {
-            case 'Submitted': return 'status-submitted';
-            case 'Paid':
-            case 'Completed': return 'status-ordered';
-            case 'Pending':
-            case 'Unpaid': return 'status-pending';
-            case 'Cancelled':
-            case 'Return': return 'status-cancelled';
-            case 'Draft':
-            default: return 'status-draft';
-        }
-    };
+    if (!window.confirm(`Are you sure you want to delete ${selectedInvoices.length} selected invoices?`)) return;
 
-    const kanbanColumns = {
-        'Draft': filteredInvoices.filter(i => i.status === 'Draft'),
-        'Submitted': filteredInvoices.filter(i => i.status === 'Submitted'),
-        'Paid': filteredInvoices.filter(i => i.status === 'Paid' || i.status === 'Completed'),
-        'Cancelled': filteredInvoices.filter(i => i.status === 'Cancelled' || i.status === 'Return'),
-    };
+    setDeleteLoading(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-    const RefreshIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-    );
+      const deletePromises = selectedInvoices.map(id =>
+        fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
+          method: 'DELETE',
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        })
+      );
 
-    const MoreIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="1"></circle>
-            <circle cx="12" cy="5" r="1"></circle>
-            <circle cx="12" cy="19" r="1"></circle>
-        </svg>
-    );
+      const responses = await Promise.all(deletePromises);
+      const failed = responses.filter(r => !r.ok);
+      if (failed.length > 0) {
+        alert(`Failed to delete ${failed.length} invoices.`);
+      }
 
-    const PlusIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-    );
+      setInvoices(prev => prev.filter(inv => !selectedInvoices.includes(inv.id)));
+      setSelectedInvoices([]);
+      setSuccessMessage(`${selectedInvoices.length} invoices deleted successfully`);
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (err) {
+      console.error(err);
+      alert("Network error while deleting.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
-    const TrashIcon = () => (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        </svg>
-    );
+  const filteredInvoices = invoices.filter(invoice => {
+    const matchesSearch = searchTerm === '' ||
+      invoice.customer?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      invoice.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      invoice.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
-    return (
-        <>
-            <style>{css}</style>
-            <div className="app-container">
-                <div className="main-content">
-                    {/* Page Action Bar */}
-                    <div className="page-action-bar">
-                        <div className="header-titles">
-                            <h1 className="page-title">{pluralize(getDoctypeAlias('Sales Invoice'))}</h1>
-                            <span className="page-subtitle">Manage, create and track customer sales invoices</span>
-                        </div>
+    const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
+    const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+      (customerIdFilter && String(invoice.customer_id || '') === String(customerIdFilter)) ||
+      (customerNameFilter && (
+        (invoice.customer || '').trim().toLowerCase() === customerNameFilter ||
+        (invoice.customer_name || '').trim().toLowerCase() === customerNameFilter
+      ));
+    const invoiceSo = String(invoice.sales_order || invoice.sales_order_id || '');
+    const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+      (salesOrderIdFilter && invoiceSo === String(salesOrderIdFilter)) ||
+      (salesOrderPkFilter && invoiceSo === String(salesOrderPkFilter));
+    const invoiceDn = String(invoice.delivery_note || invoice.delivery_note_id || '');
+    const matchesDeliveryNote = (!deliveryNoteIdFilter && !deliveryNotePkFilter) ||
+      (deliveryNoteIdFilter && invoiceDn === String(deliveryNoteIdFilter)) ||
+      (deliveryNotePkFilter && invoiceDn === String(deliveryNotePkFilter));
+    const invCf = invoice.custom_fields || {};
+    const invCfInner = (invCf.custom_fields && typeof invCf.custom_fields === 'object') ? invCf.custom_fields : {};
+    const invReturnCandidates = [invoice.return_against, invCf.return_against, invCf.return_against_series, invCfInner.return_against, invCfInner.return_against_series].filter(Boolean).map(String);
+    const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
+      (returnAgainstFilter && invReturnCandidates.includes(String(returnAgainstFilter))) ||
+      (returnAgainstSeriesFilter && invReturnCandidates.includes(String(returnAgainstSeriesFilter)));
+    return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesDeliveryNote && matchesReturnAgainst;
+  });
 
-                        <div className="action-group">
-                            <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
-                                <option value="table">List View</option>
-                                <option value="card">Card View</option>
-                                <option value="kanban">Kanban View</option>
-                            </select>
+  const sortedInvoices = [...filteredInvoices].sort((a, b) => {
+    let aVal = a[sortField];
+    let bVal = b[sortField];
+    if (sortField === 'grandTotal') {
+      aVal = a.grandTotalNum || 0;
+      bVal = b.grandTotalNum || 0;
+    } else if (sortField === 'date') {
+      aVal = new Date(a.rawDate || 0).getTime();
+      bVal = new Date(b.rawDate || 0).getTime();
+    } else if (typeof aVal === 'string') {
+      aVal = aVal.toLowerCase();
+      bVal = (bVal || '').toLowerCase();
+    }
+    if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+    if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
 
-                            <button className="icon-btn" onClick={fetchInvoices} title="Refresh">
-                                <RefreshIcon />
-                            </button>
+  const totalPages = Math.ceil(sortedInvoices.length / itemsPerPage);
+  const paginatedInvoices = sortedInvoices.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
-                            <div style={{ position: 'relative' }}>
-                                <button
-                                    type="button"
-                                    className="icon-btn"
-                                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                                    title="More Options"
-                                >
-                                    <MoreIcon />
-                                </button>
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
-                                {isMoreMenuOpen && (
-                                    <>
-                                        <div
-                                            onClick={() => setIsMoreMenuOpen(false)}
-                                            style={{ position: 'fixed', inset: 0, zIndex: 99998 }}
-                                        />
-                                        <div style={{
-                                            position: 'absolute', top: '100%', right: 0, marginTop: 6,
-                                            background: '#131827', border: '1px solid #263044', borderRadius: 12,
-                                            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 99999, minWidth: 160,
-                                            overflow: 'hidden'
-                                        }}>
-                                            <div className="mobile-view-options">
-                                                <div style={{ padding: '8px 14px 4px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                                    View Mode
-                                                </div>
-                                                {[
-                                                    { val: 'table', label: 'List View' },
-                                                    { val: 'card', label: 'Card View' },
-                                                    { val: 'kanban', label: 'Kanban View' }
-                                                ].map(opt => (
-                                                    <button
-                                                        key={opt.val}
-                                                        onClick={() => { setViewMode(opt.val); setIsMoreMenuOpen(false); }}
-                                                        style={{
-                                                            display: 'flex', alignItems: 'center', width: '100%', padding: '8px 16px',
-                                                            background: viewMode === opt.val ? 'rgba(217, 70, 239, 0.15)' : 'none',
-                                                            border: 'none', textAlign: 'left', fontSize: 12.5, cursor: 'pointer',
-                                                            color: viewMode === opt.val ? '#d946ef' : '#f8fafc', fontWeight: 600
-                                                        }}
-                                                    >
-                                                        {viewMode === opt.val ? '✓ ' : '   '}{opt.label}
-                                                    </button>
-                                                ))}
-                                                <div style={{ height: '1px', background: '#263044', margin: '4px 0' }} />
-                                            </div>
+  const getStatusClass = (status) => {
+    switch (status) {
+      case 'Submitted': return 'status-submitted';
+      case 'Paid':
+      case 'Completed': return 'status-ordered';
+      case 'Pending':
+      case 'Unpaid': return 'status-pending';
+      case 'Cancelled':
+      case 'Return': return 'status-cancelled';
+      case 'Draft':
+      default: return 'status-draft';
+    }
+  };
 
-                                            <button
-                                                onClick={() => {
-                                                    setIsMoreMenuOpen(false);
-                                                    setShowCustomizeModal(true);
-                                                }}
-                                                style={{
-                                                    display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
-                                                    padding: '10px 16px', background: 'none', border: 'none',
-                                                    textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc',
-                                                    fontWeight: 600
-                                                }}
-                                            >
-                                                <span>⚙</span> Customize
-                                            </button>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
+  const kanbanColumns = {
+    'Draft': filteredInvoices.filter(i => i.status === 'Draft'),
+    'Submitted': filteredInvoices.filter(i => i.status === 'Submitted'),
+    'Paid': filteredInvoices.filter(i => i.status === 'Paid' || i.status === 'Completed'),
+    'Cancelled': filteredInvoices.filter(i => i.status === 'Cancelled' || i.status === 'Return'),
+  };
 
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                {selectedInvoices.length > 0 && viewMode === 'table' && (
-                                    <PermissionGuard doctype="Sales Invoice" action="delete">
-                                        <button
-                                            className="btn-primary-pill"
-                                            style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                                            onClick={handleBulkDelete}
-                                            disabled={deleteLoading}
-                                        >
-                                            Delete ({selectedInvoices.length})
-                                        </button>
-                                    </PermissionGuard>
-                                )}
-                                <PermissionGuard doctype="Sales Invoice" action="create">
-                                    <button
-                                        className="primary-btn-3d"
-                                        onClick={() => {
-                                            sessionStorage.removeItem('siFormData');
-                                            sessionStorage.removeItem('siItemsData');
-                                            sessionStorage.removeItem('siSalesTaxesData');
-                                            sessionStorage.removeItem('siPaymentScheduleData');
-                                            navigate("/sales-invoices/new");
-                                        }}
-                                    >
-                                        <div className="button-outer">
-                                            <div className="button-inner">
-                                                <span><PlusIcon /> Add {getDoctypeAlias('Sales Invoice')}</span>
-                                            </div>
-                                        </div>
-                                    </button>
-                                </PermissionGuard>
-                            </div>
-                        </div>
-                    </div>
+  const RefreshIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+    </svg>
+  );
 
-                    {/* Filter Bar */}
-                    <div className="filter-bar">
-                        <div className="filter-group-left">
-                            <div className="filter-input-container">
-                                <input
-                                    type="text"
-                                    className="filter-input search-field"
-                                    placeholder={`Search ${getDoctypeAlias('Sales Invoice').toLowerCase()}s...`}
-                                    value={searchTerm}
-                                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                                />
-                                {(searchTerm || statusFilter !== 'all') && (
-                                    <button
-                                        type="button"
-                                        className="clear-filters-btn"
-                                        onClick={() => {
-                                            setSearchTerm('');
-                                            setStatusFilter('all');
-                                            setCurrentPage(1);
-                                        }}
-                                    >
-                                        Clear Filters
-                                    </button>
-                                )}
-                            </div>
+  const MoreIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="1"></circle>
+      <circle cx="12" cy="5" r="1"></circle>
+      <circle cx="12" cy="19" r="1"></circle>
+    </svg>
+  );
 
-                            <select
-                                className="status-select"
-                                value={statusFilter}
-                                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-                            >
-                                <option value="all">All Status</option>
-                                <option value="Draft">Draft</option>
-                                <option value="Submitted">Submitted</option>
-                                <option value="Paid">Paid</option>
-                                <option value="Unpaid">Unpaid</option>
-                                <option value="Cancelled">Cancelled</option>
-                            </select>
-                        </div>
+  const PlusIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    </svg>
+  );
 
-                        <div className="filter-group-right">
-                            <select
-                                className="sort-select"
-                                value={sortField}
-                                onChange={(e) => { setSortField(e.target.value); setSortDirection('desc'); }}
-                            >
-                                <option value="date">Posting Date</option>
-                                <option value="customer">Customer</option>
-                                <option value="grandTotal">Grand Total</option>
-                                <option value="series">Series ID</option>
-                                <option value="status">Status</option>
-                            </select>
-                        </div>
-                    </div>
+  const TrashIcon = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    </svg>
+  );
 
-                    {/* Views Area */}
-                    {viewMode === 'table' && (
-                        <div className="table-wrapper">
-                            <div className="table-card">
-                                <div className="table-scroll-container" ref={tableScrollContainerRef}>
-                                    <table className="data-table">
-                                        <thead ref={theadRef}>
-                                            <tr>
-                                                <th>
-                                                    <input
-                                                        type="checkbox"
-                                                        className="row-checkbox"
-                                                        onChange={handleSelectAll}
-                                                        checked={paginatedInvoices.length > 0 && selectedInvoices.length === paginatedInvoices.length}
-                                                    />
-                                                </th>
-                                                <th onClick={() => handleSort('series')}>ID</th>
-                                                <th onClick={() => handleSort('customer')}>Customer</th>
-                                                <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
-                                                <th onClick={() => handleSort('status')}>Status</th>
-                                                <th style={{ textAlign: 'right' }} onClick={() => handleSort('grandTotal')}>Grand Total</th>
-                                                <th style={{ width: 44, textAlign: 'center' }}>Action</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {loading ? (
-                                                <tr>
-                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                                                        Loading invoices...
-                                                    </td>
-                                                </tr>
-                                            ) : error ? (
-                                                <tr>
-                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>
-                                                        {error}
-                                                    </td>
-                                                </tr>
-                                            ) : paginatedInvoices.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                                                        No sales invoices found. Create one to get started!
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                paginatedInvoices.map((invoice) => (
-                                                    <tr
-                                                        key={invoice.id}
-                                                        className={selectedInvoices.includes(invoice.id) ? 'selected-row' : ''}
-                                                        onMouseDown={() => handleInvoiceClick(invoice)}
-                                                    >
-                                                        <td onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-                                                            <input
-                                                                type="checkbox"
-                                                                className="row-checkbox"
-                                                                checked={selectedInvoices.includes(invoice.id)}
-                                                                onChange={(e) => handleSelectInvoice(invoice.id, e)}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <span className="series-badge">{invoice.series}</span>
-                                                            {invoice.is_return && (
-                                                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "10px", fontWeight: "700" }}>
-                                                                    Credit Note
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                        <td>
-                                                            <div className="qtn-name-cell">
-                                                                <div className="qtn-avatar">{invoice.initials}</div>
-                                                                <div className="qtn-info-text">
-                                                                    <span className="qtn-customer" title={invoice.customer}>
-                                                                        {invoice.customer}
-                                                                    </span>
-                                                                    <div className="qtn-sub">
-                                                                        <span>{invoice.company}</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
-                                                            {invoice.date}
-                                                        </td>
-                                                        <td>
-                                                            <span className={`status-badge ${getStatusClass(invoice.status)}`}>
-                                                                {invoice.status}
-                                                            </span>
-                                                        </td>
-                                                        <td className="crm-currency-cell" style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
-                                                            {invoice.grandTotal}
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-                                                            <PermissionGuard doctype="Sales Invoice" action="delete">
-                                                                <button
-                                                                    type="button"
-                                                                    className="trash-btn"
-                                                                    onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
-                                                                    title="Delete Invoice"
-                                                                    disabled={deleteLoading}
-                                                                >
-                                                                    <TrashIcon />
-                                                                </button>
-                                                            </PermissionGuard>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                {/* Table Pagination */}
-                                <div className="pagination">
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                                      {totalPages > 1 && (<>
-                                        <button
-                                            className="page-btn"
-                                            disabled={currentPage === 1}
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                        >
-                                            Previous
-                                        </button>
-                                        {[...Array(totalPages)].map((_, i) => (
-                                            <button
-                                                key={i}
-                                                className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                                                onClick={() => setCurrentPage(i + 1)}
-                                            >
-                                                {i + 1}
-                                            </button>
-                                        ))}
-                                        <button
-                                            className="page-btn"
-                                            disabled={currentPage === totalPages}
-                                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                        >
-                                            Next
-                                        </button>
-                                    
-                                      </>)}
-                                    </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {viewMode === 'card' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-                            <div className="card-grid">
-                                {paginatedInvoices.length === 0 ? (
-                                    <div className="empty-state-container" style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center' }}>
-                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
-                                        <h4 className="empty-state-title" style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>No invoices found</h4>
-                                        <p className="empty-state-subtitle" style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Try adjusting your filters or search criteria.</p>
-                                    </div>
-                                ) : (
-                                    paginatedInvoices.map((invoice) => (
-                                        <div key={invoice.id} className="quotation-card" onMouseDown={() => handleInvoiceClick(invoice)}>
-                                            <div className="qtn-card-header">
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                                                    <div className="qtn-avatar" style={{ flexShrink: 0 }}>{invoice.initials}</div>
-                                                    <div className="qtn-card-title" style={{ minWidth: 0, flex: 1 }}>
-                                                        <h3 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.customer}</h3>
-                                                        <p style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.series} · {invoice.company}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="qtn-card-amount" style={{ flexShrink: 0, marginLeft: '8px' }}>{invoice.grandTotal}</div>
-                                            </div>
-                                            <div className="qtn-card-details">
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Status</div>
-                                                    <div className="qtn-detail-value">
-                                                        <span className={`status-badge ${getStatusClass(invoice.status)}`}>{invoice.status}</span>
-                                                    </div>
-                                                </div>
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Posting Date</div>
-                                                    <div className="qtn-detail-value">{invoice.date}</div>
-                                                </div>
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Company</div>
-                                                    <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.company}</div>
-                                                </div>
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Invoice Type</div>
-                                                    <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.is_return ? 'Credit Note' : 'Standard Invoice'}</div>
-                                                </div>
-                                            </div>
-                                            <div className="qtn-card-footer">
-                                                <span className="series-badge">{invoice.series}</span>
-                                                <PermissionGuard doctype="Sales Invoice" action="delete">
-                                                    <button
-                                                        type="button"
-                                                        className="trash-btn"
-                                                        onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
-                                                        title="Delete Invoice"
-                                                        disabled={deleteLoading}
-                                                    >
-                                                        <TrashIcon />
-                                                    </button>
-                                                </PermissionGuard>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-
-                            {/* Card View Pagination */}
-                            <div className="pagination" style={{ marginTop: '12px' }}>
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                                  {totalPages > 1 && (<>
-                                    <button
-                                        className="page-btn"
-                                        disabled={currentPage === 1}
-                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    >
-                                        Previous
-                                    </button>
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1)
-                                        .filter(page => {
-                                            if (totalPages <= 5) return true;
-                                            if (page === 1 || page === totalPages) return true;
-                                            return Math.abs(page - currentPage) <= 1;
-                                        })
-                                        .reduce((acc, page, idx, arr) => {
-                                            if (idx > 0 && page - arr[idx - 1] > 1) {
-                                                acc.push(`ellipsis-${page}`);
-                                            }
-                                            acc.push(page);
-                                            return acc;
-                                        }, [])
-                                        .map(item => {
-                                            if (typeof item === 'string') {
-                                                return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
-                                            }
-                                            return (
-                                                <button
-                                                    key={item}
-                                                    className={`page-btn ${currentPage === item ? 'active' : ''}`}
-                                                    onClick={() => setCurrentPage(item)}
-                                                >
-                                                    {item}
-                                                </button>
-                                            );
-                                        })}
-                                    <button
-                                        className="page-btn"
-                                        disabled={currentPage === totalPages}
-                                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                    >
-                                        Next
-                                    </button>
-                                
-                                  </>)}
-                                </div>
-                        </div>
-                    )}
-
-                    {viewMode === 'kanban' && (
-                        <div className="kanban-board">
-                            {Object.entries(kanbanColumns).map(([status, statusInvoices]) => (
-                                <div key={status} className="kanban-column">
-                                    <div className="column-header">
-                                        <span>{status}</span>
-                                        <span className="column-count">{statusInvoices.length}</span>
-                                    </div>
-                                    <div className="column-cards">
-                                        {statusInvoices.length === 0 ? (
-                                            <div style={{ textAlign: 'center', padding: '24px 12px', color: '#64748b', fontSize: '12px' }}>
-                                                No invoices
-                                            </div>
-                                        ) : (
-                                            statusInvoices.map(invoice => (
-                                                <div key={invoice.id} className="kanban-card" onMouseDown={() => handleInvoiceClick(invoice)}>
-                                                    <div className="kanban-card-title">{invoice.customer}</div>
-                                                    <div className="kanban-card-company">{invoice.company}</div>
-                                                    <div className="kanban-card-value">{invoice.grandTotal}</div>
-                                                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
-                                                        <span>{invoice.date}</span>
-                                                        <span className="series-badge">{invoice.series}</span>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+  return (
+    <>
+      <style>{css}</style>
+      <div className="app-container">
+        <div className="main-content">
+          {/* Page Action Bar */}
+          <div className="page-action-bar">
+            <div className="header-titles">
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Sales Invoice'))}</h1>
+              <span className="page-subtitle">Manage, create and track customer sales invoices</span>
             </div>
 
-            <CustomizeFormModal
-                isOpen={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                doctype="SalesInvoice"
-                defaultSections={SALES_INVOICE_DEFAULT_SECTIONS}
-                onSave={() => {
-                    setSuccessMessage("Form layout saved");
-                    setShowSuccess(true);
-                    setTimeout(() => setShowSuccess(false), 3000);
-                }}
-            />
+            <div className="action-group">
+              <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+                <option value="table">List View</option>
+                <option value="card">Card View</option>
+                <option value="kanban">Kanban View</option>
+                <option value="report">Report View</option>
+              </select>
 
-            {showSuccess && (
-                <div className="success-toast">
-                    {successMessage}
+              <button className="icon-btn" onClick={fetchInvoices} title="Refresh">
+                <RefreshIcon />
+              </button>
+
+              <div style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                  title="More Options"
+                >
+                  <MoreIcon />
+                </button>
+
+                {isMoreMenuOpen && (
+                  <>
+                    <div
+                      onClick={() => setIsMoreMenuOpen(false)}
+                      style={{ position: 'fixed', inset: 0, zIndex: 99998 }}
+                    />
+                    <div style={{
+                      position: 'absolute', top: '100%', right: 0, marginTop: 6,
+                      background: '#131827', border: '1px solid #263044', borderRadius: 12,
+                      boxShadow: '0 20px 25px -5px rgba(0,0,0,0.5)', zIndex: 99999, minWidth: 160,
+                      overflow: 'hidden'
+                    }}>
+                      <div className="mobile-view-options">
+                        <div style={{ padding: '8px 14px 4px', fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          View Mode
+                        </div>
+                        {[
+                          { val: 'table', label: 'List View' },
+                          { val: 'card', label: 'Card View' },
+                          { val: 'kanban', label: 'Kanban View' },
+                          { val: 'report', label: 'Report View' }
+                        ].map(opt => (
+                          <button
+                            key={opt.val}
+                            onClick={() => { setViewMode(opt.val); setIsMoreMenuOpen(false); }}
+                            style={{
+                              display: 'flex', alignItems: 'center', width: '100%', padding: '8px 16px',
+                              background: viewMode === opt.val ? 'rgba(217, 70, 239, 0.15)' : 'none',
+                              border: 'none', textAlign: 'left', fontSize: 12.5, cursor: 'pointer',
+                              color: viewMode === opt.val ? '#d946ef' : '#f8fafc', fontWeight: 600
+                            }}
+                          >
+                            {viewMode === opt.val ? '✓ ' : '   '}{opt.label}
+                          </button>
+                        ))}
+                        <div style={{ height: '1px', background: '#263044', margin: '4px 0' }} />
+                      </div>
+
+                      {viewMode === 'report' && (
+                        <button
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            setShowExportModal(true);
+                          }}
+                          style={{
+                            display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
+                            padding: '10px 16px', background: 'none', border: 'none',
+                            textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc',
+                            fontWeight: 600
+                          }}
+                        >
+                          <span>↓</span> Export
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          setShowCustomizeModal(true);
+                        }}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: '8px', width: '100%',
+                          padding: '10px 16px', background: 'none', border: 'none',
+                          textAlign: 'left', fontSize: 13, cursor: 'pointer', color: '#f8fafc',
+                          fontWeight: 600
+                        }}
+                      >
+                        <span>⚙</span> Customize
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                {selectedInvoices.length > 0 && viewMode === 'table' && (
+                  <PermissionGuard doctype="Sales Invoice" action="delete">
+                    <button
+                      className="btn-primary-pill"
+                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      onClick={handleBulkDelete}
+                      disabled={deleteLoading}
+                    >
+                      Delete ({selectedInvoices.length})
+                    </button>
+                  </PermissionGuard>
+                )}
+                <PermissionGuard doctype="Sales Invoice" action="create">
+                  <button
+                    className="primary-btn-3d"
+                    onClick={() => {
+                      sessionStorage.removeItem('siFormData');
+                      sessionStorage.removeItem('siItemsData');
+                      sessionStorage.removeItem('siSalesTaxesData');
+                      sessionStorage.removeItem('siPaymentScheduleData');
+                      navigate("/sales-invoices/new");
+                    }}
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span><PlusIcon /> Add {getDoctypeAlias('Sales Invoice')}</span>
+                      </div>
+                    </div>
+                  </button>
+                </PermissionGuard>
+              </div>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="filter-bar">
+            <div className="filter-group-left">
+              <div className="filter-input-container">
+                <input
+                  type="text"
+                  className="filter-input search-field"
+                  placeholder={`Search ${getDoctypeAlias('Sales Invoice').toLowerCase()}s...`}
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                />
+                {(searchTerm || statusFilter !== 'all') && (
+                  <button
+                    type="button"
+                    className="clear-filters-btn"
+                    onClick={() => {
+                      setSearchTerm('');
+                      setStatusFilter('all');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+
+              <select
+                className="status-select"
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              >
+                <option value="all">All Status</option>
+                <option value="Draft">Draft</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Paid">Paid</option>
+                <option value="Unpaid">Unpaid</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div className="filter-group-right">
+              <select
+                className="sort-select"
+                value={sortField}
+                onChange={(e) => { setSortField(e.target.value); setSortDirection('desc'); }}
+              >
+                <option value="date">Posting Date</option>
+                <option value="customer">Customer</option>
+                <option value="grandTotal">Grand Total</option>
+                <option value="series">Series ID</option>
+                <option value="status">Status</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Views Area */}
+          {viewMode === 'table' && (
+            <div className="table-wrapper">
+              <div className="table-card">
+                <div className="table-scroll-container" ref={tableScrollContainerRef}>
+                  <table className="data-table">
+                    <thead ref={theadRef}>
+                      <tr>
+                        <th>
+                          <input
+                            type="checkbox"
+                            className="row-checkbox"
+                            onChange={handleSelectAll}
+                            checked={paginatedInvoices.length > 0 && selectedInvoices.length === paginatedInvoices.length}
+                          />
+                        </th>
+                        <th onClick={() => handleSort('series')}>ID</th>
+                        <th onClick={() => handleSort('customer')}>Customer</th>
+                        <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
+                        <th onClick={() => handleSort('status')}>Status</th>
+                        <th style={{ textAlign: 'right' }} onClick={() => handleSort('grandTotal')}>Grand Total</th>
+                        <th style={{ width: 44, textAlign: 'center' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {loading ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                            Loading invoices...
+                          </td>
+                        </tr>
+                      ) : error ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>
+                            {error}
+                          </td>
+                        </tr>
+                      ) : paginatedInvoices.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                            No sales invoices found. Create one to get started!
+                          </td>
+                        </tr>
+                      ) : (
+                        paginatedInvoices.map((invoice) => (
+                          <tr
+                            key={invoice.id}
+                            className={selectedInvoices.includes(invoice.id) ? 'selected-row' : ''}
+                            onMouseDown={() => handleInvoiceClick(invoice)}
+                          >
+                            <td onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                checked={selectedInvoices.includes(invoice.id)}
+                                onChange={(e) => handleSelectInvoice(invoice.id, e)}
+                              />
+                            </td>
+                            <td>
+                              <span className="series-badge">{invoice.series}</span>
+                              {invoice.is_return && (
+                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "10px", fontWeight: "700" }}>
+                                  Credit Note
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              <div className="qtn-name-cell">
+                                <div className="qtn-avatar">{invoice.initials}</div>
+                                <div className="qtn-info-text">
+                                  <span className="qtn-customer" title={invoice.customer}>
+                                    {invoice.customer}
+                                  </span>
+                                  <div className="qtn-sub">
+                                    <span>{invoice.company}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
+                              {invoice.date}
+                            </td>
+                            <td>
+                              <span className={`status-badge ${getStatusClass(invoice.status)}`}>
+                                {invoice.status}
+                              </span>
+                            </td>
+                            <td className="crm-currency-cell" style={{ textAlign: 'right', fontWeight: 700, color: '#38bdf8' }}>
+                              {invoice.grandTotal}
+                            </td>
+                            <td style={{ textAlign: 'center' }} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+                              <PermissionGuard doctype="Sales Invoice" action="delete">
+                                <button
+                                  type="button"
+                                  className="trash-btn"
+                                  onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
+                                  title="Delete Invoice"
+                                  disabled={deleteLoading}
+                                >
+                                  <TrashIcon />
+                                </button>
+                              </PermissionGuard>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
-            )}
-        </>
-    );
+
+                {/* Table Pagination */}
+                <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
+                    <button
+                      className="page-btn"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </button>
+                    {[...Array(totalPages)].map((_, i) => (
+                      <button
+                        key={i}
+                        className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(i + 1)}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                    <button
+                      className="page-btn"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    >
+                      Next
+                    </button>
+
+                  </>)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {viewMode === 'card' && (
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+              <div className="card-grid">
+                {paginatedInvoices.length === 0 ? (
+                  <div className="empty-state-container" style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center' }}>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+                    <h4 className="empty-state-title" style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>No invoices found</h4>
+                    <p className="empty-state-subtitle" style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Try adjusting your filters or search criteria.</p>
+                  </div>
+                ) : (
+                  paginatedInvoices.map((invoice) => (
+                    <div key={invoice.id} className="quotation-card" onMouseDown={() => handleInvoiceClick(invoice)}>
+                      <div className="qtn-card-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                          <div className="qtn-avatar" style={{ flexShrink: 0 }}>{invoice.initials}</div>
+                          <div className="qtn-card-title" style={{ minWidth: 0, flex: 1 }}>
+                            <h3 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.customer}</h3>
+                            <p style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.series} · {invoice.company}</p>
+                          </div>
+                        </div>
+                        <div className="qtn-card-amount" style={{ flexShrink: 0, marginLeft: '8px' }}>{invoice.grandTotal}</div>
+                      </div>
+                      <div className="qtn-card-details">
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Status</div>
+                          <div className="qtn-detail-value">
+                            <span className={`status-badge ${getStatusClass(invoice.status)}`}>{invoice.status}</span>
+                          </div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Posting Date</div>
+                          <div className="qtn-detail-value">{invoice.date}</div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Company</div>
+                          <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.company}</div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Invoice Type</div>
+                          <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{invoice.is_return ? 'Credit Note' : 'Standard Invoice'}</div>
+                        </div>
+                      </div>
+                      <div className="qtn-card-footer">
+                        <span className="series-badge">{invoice.series}</span>
+                        <PermissionGuard doctype="Sales Invoice" action="delete">
+                          <button
+                            type="button"
+                            className="trash-btn"
+                            onMouseDown={(e) => deleteInvoice(e, invoice.id, invoice.status)}
+                            title="Delete Invoice"
+                            disabled={deleteLoading}
+                          >
+                            <TrashIcon />
+                          </button>
+                        </PermissionGuard>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Card View Pagination */}
+              <div className="pagination" style={{ marginTop: '12px' }}>
+                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                {totalPages > 1 && (<>
+                  <button
+                    className="page-btn"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter(page => {
+                      if (totalPages <= 5) return true;
+                      if (page === 1 || page === totalPages) return true;
+                      return Math.abs(page - currentPage) <= 1;
+                    })
+                    .reduce((acc, page, idx, arr) => {
+                      if (idx > 0 && page - arr[idx - 1] > 1) {
+                        acc.push(`ellipsis-${page}`);
+                      }
+                      acc.push(page);
+                      return acc;
+                    }, [])
+                    .map(item => {
+                      if (typeof item === 'string') {
+                        return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                      }
+                      return (
+                        <button
+                          key={item}
+                          className={`page-btn ${currentPage === item ? 'active' : ''}`}
+                          onClick={() => setCurrentPage(item)}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  <button
+                    className="page-btn"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </button>
+
+                </>)}
+              </div>
+            </div>
+          )}
+
+          {viewMode === 'kanban' && (
+            <div className="kanban-board">
+              {Object.entries(kanbanColumns).map(([status, statusInvoices]) => (
+                <div key={status} className="kanban-column">
+                  <div className="column-header">
+                    <span>{status}</span>
+                    <span className="column-count">{statusInvoices.length}</span>
+                  </div>
+                  <div className="column-cards">
+                    {statusInvoices.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '24px 12px', color: '#64748b', fontSize: '12px' }}>
+                        No invoices
+                      </div>
+                    ) : (
+                      statusInvoices.map(invoice => (
+                        <div key={invoice.id} className="kanban-card" onMouseDown={() => handleInvoiceClick(invoice)}>
+                          <div className="kanban-card-title">{invoice.customer}</div>
+                          <div className="kanban-card-company">{invoice.company}</div>
+                          <div className="kanban-card-value">{invoice.grandTotal}</div>
+                          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, display: 'flex', justifyContent: 'space-between' }}>
+                            <span>{invoice.date}</span>
+                            <span className="series-badge">{invoice.series}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {viewMode === 'report' && (
+            <div className="table-scroll-container" style={{ background: '#fff', borderRadius: '10px', border: '1px solid #e2e8f0', overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #e2e8f0', background: '#f8fafc', color: '#64748b', fontSize: '11.5px', textTransform: 'uppercase' }}>
+                    <th style={{ padding: '12px 16px' }}>ID</th>
+                    <th style={{ padding: '12px 16px' }}>Customer / Party</th>
+                    <th style={{ padding: '12px 16px' }}>Company</th>
+                    <th style={{ padding: '12px 16px' }}>Status</th>
+                    <th style={{ padding: '12px 16px' }}>Date</th>
+                    <th style={{ padding: '12px 16px', textAlign: 'right' }}>Grand Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredInvoices.map(inv => (
+                    <tr key={inv.id} onClick={() => handleInvoiceClick(inv)} style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer' }}>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#2563eb' }}>{inv.series || inv.id}</td>
+                      <td style={{ padding: '12px 16px', fontWeight: 600, color: '#0f172a' }}>{inv.customer || '—'}</td>
+                      <td style={{ padding: '12px 16px', color: '#475569' }}>{inv.company || '—'}</td>
+                      <td style={{ padding: '12px 16px' }}>{inv.status || 'Draft'}</td>
+                      <td style={{ padding: '12px 16px', color: '#64748b' }}>{inv.date || '—'}</td>
+                      <td style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 600 }}>{inv.grandTotal || '₹0.00'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="SalesInvoice"
+        defaultSections={SALES_INVOICE_DEFAULT_SECTIONS}
+        onSave={() => {
+          setSuccessMessage("Form layout saved");
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 3000);
+        }}
+      />
+
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="SalesInvoice"
+        data={filteredInvoices}
+        totalCount={invoices.length}
+      />
+
+      {showSuccess && (
+        <div className="success-toast">
+          {successMessage}
+        </div>
+      )}
+    </>
+  );
 };
 
 export default ListSalesInvoice;

@@ -32,7 +32,14 @@ const CreateSalesInvoice = () => {
     const location = useLocation();
     const companyCurrency = useCompanyCurrency();
 
-    const [activeSection, setActiveSection] = useState("Details");
+    const [activeSection, setActiveSection] = useState(() => {
+        const savedTab = sessionStorage.getItem('siActiveSection');
+        if (savedTab) {
+            sessionStorage.removeItem('siActiveSection');
+            return savedTab;
+        }
+        return "Details";
+    });
     const [isSaved, setIsSaved] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
     const [invoiceId, setInvoiceId] = useState(null);
@@ -60,7 +67,11 @@ const CreateSalesInvoice = () => {
             const parsed = JSON.parse(saved);
             if (location.state?.newCustomer) parsed.customer = location.state.newCustomer;
             if (location.state?.newCostCenter) parsed.cost_center = location.state.newCostCenter;
-            if (location.state?.newProject) parsed.project = location.state.newProject;
+            const newProject = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
+            if (newProject) {
+                parsed.project = newProject;
+                sessionStorage.removeItem('newlyCreatedProject');
+            }
             const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
             if (newTaxCategory) {
                 parsed.tax_category = newTaxCategory;
@@ -116,7 +127,11 @@ const CreateSalesInvoice = () => {
             is_rate_adjustment: false,
             discount_approval: "",
             cost_center: location.state?.newCostCenter || "",
-            project: location.state?.newProject || "",
+            project: (() => {
+                const np = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject') || "";
+                if (np) sessionStorage.removeItem('newlyCreatedProject');
+                return np;
+            })(),
             company: localStorage.getItem("setup_company_name") || "",
             currency: localStorage.getItem("company_currency") || "",
             exchange_rate: 1,
@@ -944,7 +959,7 @@ const CreateSalesInvoice = () => {
                     <div id={`slot-section-${sec.key}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                     <div id={`slot-section-${toSnake(sec.key)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>
                     {sec.label && <div id={`slot-section-${toSnake(sec.label)}`} className="section-dynamic-slot" style={{ display: 'contents' }}></div>}
-                    
+
                     {visibleFields.length > 0 ? (
                         <div
                             className="clp-multi-column-grid"
@@ -1105,7 +1120,7 @@ const CreateSalesInvoice = () => {
         // Fallback default for debit_to / receivable_account if not already set
         let currentDebitTo = formData.debit_to || formData.receivable_account;
         if (!currentDebitTo && accounts.length > 0) {
-            const defaultDebit = accounts.find(a => 
+            const defaultDebit = accounts.find(a =>
                 (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
                 (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
                 (a.name && a.name.toLowerCase().includes('debtor'))
@@ -1273,7 +1288,7 @@ const CreateSalesInvoice = () => {
         // Fallback default for debit_to / receivable_account if not already set
         let currentDebitTo = formData.debit_to || formData.receivable_account;
         if (!currentDebitTo && accounts.length > 0) {
-            const defaultDebit = accounts.find(a => 
+            const defaultDebit = accounts.find(a =>
                 (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
                 (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
                 (a.name && a.name.toLowerCase().includes('debtor'))
@@ -1507,7 +1522,10 @@ const CreateSalesInvoice = () => {
                     .catch(err => console.error("Error fetching tax categories:", err));
 
                 fetch(`${API_BASE_URL}/currencies`, { method: "GET", headers })
-                    .then(res => res.json()).then(data => setCurrencies(data.data || data)).catch(err => console.error(err));
+                    .then(res => res.json()).then(data => {
+                        const list = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : (Array.isArray(data?.currencies) ? data.currencies : []));
+                        setCurrencies(list);
+                    }).catch(err => console.error(err));
 
                 fetch(`${API_BASE_URL}/price-lists`, { method: "GET", headers })
                     .then(res => res.json()).then(data => setPriceLists(data.data || data)).catch(err => console.error(err));
@@ -1530,7 +1548,7 @@ const CreateSalesInvoice = () => {
                         // Auto-populate default receivable account (debit_to) if not set
                         setFormData(prev => {
                             if (!prev.debit_to && !prev.receivable_account && accList.length > 0) {
-                                const defaultDebit = accList.find(a => 
+                                const defaultDebit = accList.find(a =>
                                     (a.account_type && a.account_type.toLowerCase() === 'receivable') ||
                                     (a.account_name && a.account_name.toLowerCase().includes('debtor')) ||
                                     (a.name && a.name.toLowerCase().includes('debtor'))
@@ -1570,12 +1588,17 @@ const CreateSalesInvoice = () => {
                     })
                     .catch(err => console.error("Error fetching payment terms:", err));
 
-                fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
-                        if (Array.isArray(data)) setPaymentTermTemplates(data);
-                        else if (data && Array.isArray(data.data)) setPaymentTermTemplates(data.data);
-                        else setPaymentTermTemplates([]);
+                        const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+                        setPaymentTermTemplates(list);
+                        const newTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+                        if (newTemplate) {
+                            sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+                            setFormData(prev => ({ ...prev, payment_terms: newTemplate }));
+                            applyPaymentTermsTemplate(newTemplate, list);
+                        }
                     })
                     .catch(err => console.error("Error fetching payment term templates:", err));
 
@@ -1989,7 +2012,10 @@ const CreateSalesInvoice = () => {
                                                                             options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
                                                                             placeholder="Select Project..."
                                                                             isReadOnly={isReadOnly || isFieldReadOnly('project')}
-                                                                            onCreateNew={() => navigate("/create-project", { state: { returnTo: "/sales-invoices/new" } })}
+                                                                            onCreateNew={() => {
+                                                                                sessionStorage.setItem('siFormData', JSON.stringify(formData));
+                                                                                navigate("/create-project", { state: { returnTo: location.pathname, returnUrl: location.pathname } });
+                                                                            }}
                                                                             createNewText="+ Create a new Project"
                                                                         />
                                                                     </div>
@@ -2047,7 +2073,7 @@ const CreateSalesInvoice = () => {
                                                                                         handleChange({ target: { name: "currency", value: val } });
                                                                                     }
                                                                                 }}
-                                                                                options={currencies.map((item) => ({
+                                                                                options={(Array.isArray(currencies) ? currencies : []).map((item) => ({
                                                                                     value: item.name || item.currency_name || item.id,
                                                                                     label: item.name || item.currency_name
                                                                                 }))}
@@ -2937,7 +2963,11 @@ const CreateSalesInvoice = () => {
                                                                             options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
                                                                             placeholder="Select Template..."
                                                                             isReadOnly={isReadOnly || isFieldReadOnly('payment_terms')}
-                                                                            onCreateNew={() => navigate("/create-payment-terms-template")}
+                                                                            onCreateNew={() => {
+                                                                                sessionStorage.setItem('siFormData', JSON.stringify(formData));
+                                                                                sessionStorage.setItem('siActiveSection', activeSection);
+                                                                                navigate("/create-payment-terms-template");
+                                                                            }}
                                                                             createNewText="+ Create a new Template"
                                                                         />
                                                                     </div>
@@ -2970,6 +3000,11 @@ const CreateSalesInvoice = () => {
                                                                         onTcDetailsChange={setTcDetails}
                                                                         termsList={termsList}
                                                                         isReadOnly={isReadOnly || isFieldReadOnly('tc_name')}
+                                                                        onCreateNew={() => {
+                                                                            sessionStorage.setItem('siFormData', JSON.stringify(formData));
+                                                                            sessionStorage.setItem('siActiveSection', activeSection);
+                                                                            navigate("/terms/new");
+                                                                        }}
                                                                     />
                                                                 </div>
                                                             )}
@@ -3099,6 +3134,10 @@ const CreateSalesInvoice = () => {
                                                                         isReadOnly={isReadOnly || isFieldReadOnly('sales_team')}
                                                                         prefix="so"
                                                                         netTotal={formData.net_total || 0}
+                                                                        onBeforeCreateNew={() => {
+                                                                            sessionStorage.setItem('siFormData', JSON.stringify(formData));
+                                                                            sessionStorage.setItem('siActiveSection', activeSection);
+                                                                        }}
                                                                     />
                                                                 </div>
                                                             )}

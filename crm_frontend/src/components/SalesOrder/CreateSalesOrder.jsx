@@ -2698,7 +2698,7 @@ const CreateSalesOrder = () => {
                 <h1 className="clp-title">
                   Create {getDoctypeAlias('Sales Order')}
                 </h1>
-                <span className="clp-status-pill">
+                <span className="clp-status-pill" style={{ borderRadius: "6px" }}>
                   <span className="clp-status-dot" />
                   {docStatus || "Draft / Not Saved"}
                 </span>
@@ -2741,7 +2741,7 @@ const CreateSalesOrder = () => {
                   <div className="button-inner">
                     <span>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg>
-                      <span className="save-text-desktop">Save Sales Order</span>
+                      <span className="save-text-desktop">Save</span>
                       <span className="save-text-mobile">Save</span>
                     </span>
                   </div>
@@ -3437,8 +3437,6 @@ const CreateSalesOrder = () => {
 };
 
 export default CreateSalesOrder;
-
-
 
 
 

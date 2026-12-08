@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Settings, MoreVertical, Printer, FileText, DollarSign, Calendar, User, Activity, ChevronDown, ChevronRight } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -19,7 +20,7 @@ const DetailsPaymentEntry = () => {
     const location = useLocation();
     const { id } = useParams();
     const companyCurrency = useCompanyCurrency();
-    
+
 
     // --- Document Status ---
     const [docStatus, setDocStatus] = useState("Draft");
@@ -75,6 +76,7 @@ const DetailsPaymentEntry = () => {
     // --- Fetched Options Lists (Linked from Masters) ---
     const [paymentModes, setPaymentModes] = useState([]);
     const [accounts, setAccounts] = useState([]);
+    const [currencies, setCurrencies] = useState([]);
     const [projects, setProjects] = useState([]);
     const [costCenters, setCostCenters] = useState([]);
     const [salesTaxesTemplates, setSalesTaxesTemplates] = useState([]);
@@ -126,6 +128,14 @@ const DetailsPaymentEntry = () => {
         setIsDirty(true);
     };
 
+    useEffect(() => {
+        if (isDirty && id && !loading && isSaved) {
+            try {
+                sessionStorage.setItem(`peDetailFormData_${id}`, JSON.stringify(formData));
+            } catch (e) { }
+        }
+    }, [formData, isDirty, id, loading, isSaved]);
+
     const renderCustomFieldsForSection = (sectionKey) => {
         const fields = paymentEntryCustom?.getSectionCustomFields(sectionKey) || [];
         return fields.map((cf, idx) => (
@@ -166,6 +176,16 @@ const DetailsPaymentEntry = () => {
                 else setAccounts([]);
             })
             .catch(err => console.error("Error fetching accounts:", err));
+
+        // 2.2 Fetch Currencies
+        fetch(`${API_BASE_URL}/currencies`, { method: "GET", headers })
+            .then(res => res.ok ? res.json() : [])
+            .then(data => {
+                if (Array.isArray(data)) setCurrencies(data);
+                else if (data && Array.isArray(data.data)) setCurrencies(data.data);
+                else setCurrencies([]);
+            })
+            .catch(err => console.error("Error fetching currencies:", err));
 
         // 2.5 Fetch Bank Accounts
         fetch(`${API_BASE_URL}/bank-accounts`, { method: "GET", headers })
@@ -234,7 +254,7 @@ const DetailsPaymentEntry = () => {
             setLoading(true);
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const headers = { ...(token && { "Authorization": `Bearer ${token}` }) };
-            
+
             fetch(`${API_BASE_URL}/payment-entries/${id}`, { method: "GET", headers })
                 .then(res => res.ok ? res.json() : null)
                 .then(data => {
@@ -242,34 +262,49 @@ const DetailsPaymentEntry = () => {
                         setEntryId(data.id);
                         setIsSaved(true);
                         setDocStatus(data.docstatus || "Draft");
+                        let savedDraft = {};
+                        try {
+                            const rawDraft = sessionStorage.getItem(`peDetailFormData_${id}`);
+                            if (rawDraft) savedDraft = JSON.parse(rawDraft);
+                        } catch (e) { }
                         setFormData(prev => ({
                             ...prev,
                             series: data.series || "",
                             posting_date: data.posting_date || new Date().toISOString().split("T")[0],
                             payment_type: data.payment_type || "Receive",
-                            mode_of_payment: data.mode_of_payment || "",
+                            mode_of_payment: location.state?.newModeOfPayment || sessionStorage.getItem('newlyCreatedModeOfPayment') || data.mode_of_payment || "",
                             party_type: data.party_type || getDoctypeAlias('Customer'),
-                            party: data.party || "",
+                            party: location.state?.newParty || sessionStorage.getItem('newlyCreatedParty') || data.party || "",
                             party_name: data.party_name || "",
-                            account_paid_to: data.account_paid_to || "",
-                            account_paid_from: data.account_paid_from || "",
-                            company_bank_account: data.company_bank_account || "",
-                            party_bank_account: data.party_bank_account || "",
-                            contact: data.contact || "",
-                            party_balance: data.party_balance ?? "",
+                            account_paid_to: ((location.state?.targetField || sessionStorage.getItem('accountTargetField')) === 'account_paid_to' ? (location.state?.newAccount || sessionStorage.getItem('newlyCreatedAccount')) : null) || data.account_paid_to || "",
+                            account_paid_from: ((location.state?.targetField || sessionStorage.getItem('accountTargetField')) === 'account_paid_from' ? (location.state?.newAccount || sessionStorage.getItem('newlyCreatedAccount')) : null) || data.account_paid_from || "",
+                            company_bank_account: ((location.state?.targetField || sessionStorage.getItem('bankAccountTargetField')) === 'company_bank_account' ? (location.state?.newBankAccount || sessionStorage.getItem('newlyCreatedBankAccount')) : null) || data.company_bank_account || "",
+                            party_bank_account: ((location.state?.targetField || sessionStorage.getItem('bankAccountTargetField')) === 'party_bank_account' ? (location.state?.newBankAccount || sessionStorage.getItem('newlyCreatedBankAccount')) : null) || data.party_bank_account || "",
+                            contact: location.state?.newContact || sessionStorage.getItem('newlyCreatedContact') || data.contact || "",
+                            party_balance: data.party_balance != null && data.party_balance !== "" ? Number(data.party_balance).toFixed(2) : "",
                             account_currency: data.account_currency_from ?? "",
-                            account_balance: data.account_balance_from ?? "",
-                            sales_taxes_template: data.sales_taxes_template || "",
-                            purchase_taxes_template: data.purchase_taxes_template || "",
+                            account_balance: data.account_balance_from != null && data.account_balance_from !== "" ? Number(data.account_balance_from).toFixed(2) : "",
+                            sales_taxes_template: sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') || data.sales_taxes_template || "",
+                            purchase_taxes_template: sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') || data.purchase_taxes_template || "",
                             apply_tax_withholding: data.apply_tax_withholding || false,
-                            project: data.project || "",
-                            cost_center: data.cost_center || "",
+                            project: location.state?.newProject || sessionStorage.getItem('newlyCreatedProject') || data.project || "",
+                            cost_center: location.state?.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter') || data.cost_center || "",
                             sales_invoice_id: data.sales_invoice_id || "",
                             purchase_invoice_id: data.purchase_invoice_id || "",
                             paid_amount: data.paid_amount ?? 0,
                             received_amount: data.received_amount ?? 0,
                             references: data.references || [],
-                            custom_fields: data.custom_fields || {}
+                            custom_fields: data.custom_fields || {},
+                            ...savedDraft,
+                            ...(location.state?.newModeOfPayment || sessionStorage.getItem('newlyCreatedModeOfPayment') ? { mode_of_payment: location.state?.newModeOfPayment || sessionStorage.getItem('newlyCreatedModeOfPayment') } : {}),
+                            ...(location.state?.newParty || sessionStorage.getItem('newlyCreatedParty') ? { party: location.state?.newParty || sessionStorage.getItem('newlyCreatedParty') } : {}),
+                            ...(location.state?.newContact || sessionStorage.getItem('newlyCreatedContact') ? { contact: location.state?.newContact || sessionStorage.getItem('newlyCreatedContact') } : {}),
+                            ...(location.state?.newProject || sessionStorage.getItem('newlyCreatedProject') ? { project: location.state?.newProject || sessionStorage.getItem('newlyCreatedProject') } : {}),
+                            ...(location.state?.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter') ? { cost_center: location.state?.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter') } : {}),
+                            ...(sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') ? { sales_taxes_template: sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') } : {}),
+                            ...(sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') ? { purchase_taxes_template: sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') } : {}),
+                            ...((location.state?.newAccount || sessionStorage.getItem('newlyCreatedAccount')) && (location.state?.targetField || sessionStorage.getItem('accountTargetField')) ? { [location.state?.targetField || sessionStorage.getItem('accountTargetField')]: location.state?.newAccount || sessionStorage.getItem('newlyCreatedAccount') } : {}),
+                            ...((location.state?.newBankAccount || sessionStorage.getItem('newlyCreatedBankAccount')) && (location.state?.targetField || sessionStorage.getItem('bankAccountTargetField')) ? { [location.state?.targetField || sessionStorage.getItem('bankAccountTargetField')]: location.state?.newBankAccount || sessionStorage.getItem('newlyCreatedBankAccount') } : {}),
                         }));
                         if (data.taxes && Array.isArray(data.taxes) && data.taxes.length > 0) {
                             setAdvanceTaxes(data.taxes.map(t => ({
@@ -283,7 +318,26 @@ const DetailsPaymentEntry = () => {
                         } else {
                             setAdvanceTaxes([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
                         }
-                        setIsDirty(false);
+                        const hasPendingCreated = Boolean(
+                            Object.keys(savedDraft).length > 0 ||
+                            location.state?.newModeOfPayment ||
+                            location.state?.newBankAccount ||
+                            location.state?.newParty ||
+                            location.state?.newAccount ||
+                            location.state?.newContact ||
+                            location.state?.newProject ||
+                            location.state?.newCostCenter ||
+                            sessionStorage.getItem('newlyCreatedModeOfPayment') ||
+                            sessionStorage.getItem('newlyCreatedBankAccount') ||
+                            sessionStorage.getItem('newlyCreatedParty') ||
+                            sessionStorage.getItem('newlyCreatedAccount') ||
+                            sessionStorage.getItem('newlyCreatedContact') ||
+                            sessionStorage.getItem('newlyCreatedProject') ||
+                            sessionStorage.getItem('newlyCreatedCostCenter') ||
+                            sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') ||
+                            sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate')
+                        );
+                        setIsDirty(hasPendingCreated);
                     }
                 })
                 .catch(err => console.error("Error fetching payment entry details:", err))
@@ -293,6 +347,7 @@ const DetailsPaymentEntry = () => {
 
     // --- Check location.state for newly created items when returning from creation page ---
     useEffect(() => {
+        if (loading) return;
         let updated = false;
         const nextState = location.state ? { ...location.state } : {};
 
@@ -350,21 +405,28 @@ const DetailsPaymentEntry = () => {
 
         // Account
         const newAccount = nextState.newAccount || sessionStorage.getItem('newlyCreatedAccount');
-        const accountTargetField = sessionStorage.getItem('accountTargetField');
+        const accountTargetField = nextState.targetField || sessionStorage.getItem('accountTargetField');
         if (newAccount) {
             if (accountTargetField) {
                 setFormData(prev => ({ ...prev, [accountTargetField]: newAccount }));
                 sessionStorage.removeItem('accountTargetField');
             } else {
-                if (formData.payment_type === "Receive" && !formData.account_paid_to) {
-                    setFormData(prev => ({ ...prev, account_paid_to: newAccount }));
-                } else if ((formData.payment_type === "Pay" || formData.payment_type === "Internal Transfer") && !formData.account_paid_from) {
-                    setFormData(prev => ({ ...prev, account_paid_from: newAccount }));
-                } else if (formData.payment_type === "Internal Transfer" && !formData.account_paid_to) {
-                    setFormData(prev => ({ ...prev, account_paid_to: newAccount }));
-                }
+                setFormData(prev => {
+                    if (prev.account_paid_from === newAccount || prev.account_paid_to === newAccount) {
+                        return prev;
+                    }
+                    if (prev.payment_type === "Receive" && !prev.account_paid_to) {
+                        return { ...prev, account_paid_to: newAccount };
+                    } else if ((prev.payment_type === "Pay" || prev.payment_type === "Internal Transfer") && !prev.account_paid_from) {
+                        return { ...prev, account_paid_from: newAccount };
+                    } else if (prev.payment_type === "Internal Transfer" && !prev.account_paid_to) {
+                        return { ...prev, account_paid_to: newAccount };
+                    }
+                    return prev;
+                });
             }
             delete nextState.newAccount;
+            delete nextState.targetField;
             sessionStorage.removeItem('newlyCreatedAccount');
             updated = true;
         }
@@ -373,7 +435,7 @@ const DetailsPaymentEntry = () => {
             setIsDirty(true);
             navigate(location.pathname, { replace: true, state: nextState });
         }
-    }, [location.state, location.pathname, navigate, formData.payment_type, formData.account_paid_to, formData.account_paid_from]);
+    }, [loading, location.state, location.pathname, navigate, formData.payment_type, formData.account_paid_to, formData.account_paid_from]);
 
     // Handle newly created Sales Taxes Template
     useEffect(() => {
@@ -438,13 +500,13 @@ const DetailsPaymentEntry = () => {
     // Auto-populate Account Currency and Balance based on Payment Type and selected account
     useEffect(() => {
         let targetAccountName = "";
-        
+
         if (formData.payment_type === "Receive") {
             targetAccountName = formData.account_paid_from;
         } else if (formData.payment_type === "Pay") {
             targetAccountName = formData.account_paid_to;
         }
-        
+
         if (!isReadOnly && targetAccountName && targetAccountName !== "CREATE_NEW" && accounts.length > 0) {
             const selectedAcc = accounts.find(a => (a.name || a.account_name || a.id) === targetAccountName);
             if (selectedAcc) {
@@ -454,16 +516,16 @@ const DetailsPaymentEntry = () => {
                 else if (selectedAcc.currency_name) currency = selectedAcc.currency_name;
                 else if (selectedAcc.account_currency && isNaN(selectedAcc.account_currency)) currency = selectedAcc.account_currency;
                 else if (selectedAcc.currency && isNaN(selectedAcc.currency)) currency = selectedAcc.currency;
-                
+
                 const balance = selectedAcc.balance || selectedAcc.current_balance || 0;
-                
+
                 if (formData.account_currency !== currency || formData.account_balance !== balance) {
                     setFormData(prev => ({ ...prev, account_currency: currency, account_balance: balance }));
                     setIsDirty(true);
                 }
             }
         }
-    }, [formData.payment_type, formData.account_paid_from, formData.account_paid_to, accounts, formData.account_currency, formData.account_balance]);
+    }, [formData.payment_type, formData.account_paid_from, formData.account_paid_to, accounts]);
 
     // --- Handle Payment Type Change Dynamically ---
     useEffect(() => {
@@ -500,7 +562,7 @@ const DetailsPaymentEntry = () => {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        
+
         // Navigation checks for "+ Create a new ..."
         if (value === "CREATE_NEW") {
             if (name === "series") {
@@ -607,6 +669,12 @@ const DetailsPaymentEntry = () => {
             party_type: formData.party_type || null,
             party: formData.party || null,
             party_name: formData.party_name || null,
+            company_bank_account: formData.company_bank_account || null,
+            party_bank_account: formData.party_bank_account || null,
+            contact: formData.contact || null,
+            party_balance: formData.party_balance ? Number(formData.party_balance) : 0,
+            account_currency_from: formData.account_currency || null,
+            account_balance_from: formData.account_balance ? Number(formData.account_balance) : 0,
             account_paid_from: formData.account_paid_from || null,
             account_paid_to: formData.account_paid_to || null,
             sales_invoice_id: formData.sales_invoice_id || null,
@@ -670,6 +738,7 @@ const DetailsPaymentEntry = () => {
                 const data = await res.json();
                 setEntryId(data.id);
                 setIsSaved(true);
+                sessionStorage.removeItem(`peDetailFormData_${id}`);
                 setIsDirty(false);
                 alert("Payment Entry Updated Successfully!");
             } else {
@@ -733,6 +802,7 @@ const DetailsPaymentEntry = () => {
 
             if (res.ok) {
                 setDocStatus("Submitted");
+                sessionStorage.removeItem(`peDetailFormData_${id}`);
                 setIsDirty(false);
                 alert("Payment Entry Submitted Successfully!");
             } else {
@@ -1241,855 +1311,863 @@ const DetailsPaymentEntry = () => {
     return (
         <>
             <div className="clp-page clp-page--detail pe-page">
-            <style>{css}</style>
+                <style>{css}</style>
 
-            {/* TOP BAR */}
-            <header className="clp-header">
-                <div className="clp-header-left">
-                    <button
-                        type="button"
-                        className="uiverse-back-btn"
-                        onClick={() => navigate('/payment-entries')}
-                        title="Go Back"
-                    >
-                        <div className="green-box">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
-                                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
-                                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
-                            </svg>
-                        </div>
-                        <span className="btn-label">Go Back</span>
-                    </button>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                        <div className="clp-title-row">
-                            <h1 className="clp-title">
-                                {formData.series ? `${formData.series} (${id})` : `Payment Entry ${id}`}
-                            </h1>
-                            <span className="clp-status-pill">
-                                <span className="clp-status-dot" />
-                                {`${docStatus}${isDirty ? " (Unsaved Changes)" : ""}`}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="clp-header-actions">
-                    <button
-                        type="button"
-                        className="clp-btn clp-btn-secondary"
-                        onClick={() => window.print()}
-                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                    >
-                        <Printer size={14} /> Print
-                    </button>
-
-                    {docStatus === "Draft" && (!isSaved || isDirty) && (
-                        <PermissionGuard doctype="Payment Entry" action="write">
-                            <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSave} disabled={loading || isReadOnly}>
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                                <polyline points="20 6 9 17 4 12" />
-                                            </svg>
-                                            {loading ? "Saving..." : "Save"}
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        </PermissionGuard>
-                    )}
-
-                    {docStatus === "Draft" && isSaved && !isDirty && (
-                        <PermissionGuard doctype="Payment Entry" action="submit">
-                            <button
-                                type="button"
-                                className="clp-btn-action clp-btn-submit"
-                                onClick={handleSubmitDocument}
-                                disabled={loading}
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                                    <polyline points="22 4 12 14.01 9 11.01" />
+                {/* TOP BAR */}
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => {
+                                sessionStorage.removeItem(`peDetailFormData_${id}`);
+                                navigate('/payment-entries');
+                            }}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
                                 </svg>
-                                <span>{loading ? "Submitting..." : "Submit"}</span>
-                            </button>
-                        </PermissionGuard>
-                    )}
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
 
-                    <button
-                        type="button"
-                        className="clp-btn clp-btn-secondary"
-                        onClick={handleOpenCustomize}
-                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                    >
-                        <Settings size={14} /> Customize Form
-                    </button>
-
-                    {docStatus === "Submitted" && (
-                        <PermissionGuard doctype="Payment Entry" action="cancel">
-                            <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument} disabled={loading}>
-                                <span>{loading ? "Cancelling..." : "Cancel"}</span>
-                            </button>
-                        </PermissionGuard>
-                    )}
-
-                    {docStatus === "Cancelled" && (
-                        <PermissionGuard doctype="Payment Entry" action="amend">
-                            <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument} disabled={loading}>
-                                <span>{loading ? "Amending..." : "Amend"}</span>
-                            </button>
-                        </PermissionGuard>
-                    )}
-                </div>
-            </header>
-
-            {/* METRIC STRIP (Matching Quotation Detail) */}
-            <div className="clp-metric-strip">
-                <div className="clp-metric-card">
-                    <div className="clp-metric-icon" style={{ background: "#eff6ff", color: "#2563eb" }}>
-                        <FileText size={16} />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div className="clp-title-row">
+                                <h1 className="clp-title">
+                                    {formData.series ? `${formData.series} (${id})` : `Payment Entry ${id}`}
+                                </h1>
+                                <span className="clp-status-pill" style={{ borderRadius: "8px" }}>
+                                    <span className="clp-status-dot" />
+                                    {`${docStatus}${isDirty ? " (Unsaved Changes)" : ""}`}
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                        <div className="clp-metric-label">Payment ID</div>
-                        <div className="clp-metric-value">{formData.series || `PE-${entryId}`}</div>
+
+                    <div className="clp-header-actions">
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-secondary"
+                            onClick={() => window.print()}
+                            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                        >
+                            <Printer size={14} /> Print
+                        </button>
+
+                        {docStatus === "Draft" && (!isSaved || isDirty) && (
+                            <PermissionGuard doctype="Payment Entry" action="write">
+                                <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSave} disabled={loading || isReadOnly}>
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                                    <polyline points="20 6 9 17 4 12" />
+                                                </svg>
+                                                {loading ? "Saving..." : "Save"}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </button>
+                            </PermissionGuard>
+                        )}
+
+                        {docStatus === "Draft" && isSaved && !isDirty && (
+                            <PermissionGuard doctype="Payment Entry" action="submit">
+                                <button
+                                    type="button"
+                                    className="clp-btn-action clp-btn-submit"
+                                    onClick={handleSubmitDocument}
+                                    disabled={loading}
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                        <polyline points="22 4 12 14.01 9 11.01" />
+                                    </svg>
+                                    <span>{loading ? "Submitting..." : "Submit"}</span>
+                                </button>
+                            </PermissionGuard>
+                        )}
+
+                        {docStatus === "Submitted" && (
+                            <PermissionGuard doctype="Payment Entry" action="cancel">
+                                <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument} disabled={loading}>
+                                    <span>{loading ? "Cancelling..." : "Cancel"}</span>
+                                </button>
+                            </PermissionGuard>
+                        )}
+
+                        {docStatus === "Cancelled" && (
+                            <PermissionGuard doctype="Payment Entry" action="amend">
+                                <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument} disabled={loading}>
+                                    <span>{loading ? "Amending..." : "Amend"}</span>
+                                </button>
+                            </PermissionGuard>
+                        )}
                     </div>
-                </div>
-                <div className="clp-metric-card">
-                    <div className="clp-metric-icon" style={{ background: "#ecfdf5", color: "#059669" }}>
-                        <DollarSign size={16} />
+                </header>
+
+                {/* METRIC STRIP (Matching Quotation Detail) */}
+                <div className="clp-metric-strip">
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{ background: "#eff6ff", color: "#2563eb" }}>
+                            <FileText size={16} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div className="clp-metric-label">Payment ID</div>
+                            <div className="clp-metric-value">{formData.series || `PE-${entryId}`}</div>
+                        </div>
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                        <div className="clp-metric-label">Paid Amount</div>
-                        <div className="clp-metric-value">
-                            {(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{ background: "#ecfdf5", color: "#059669" }}>
+                            <DollarSign size={16} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div className="clp-metric-label">Paid Amount</div>
+                            <div className="clp-metric-value">
+                                {(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{ background: "#eef2ff", color: "#4f46e5" }}>
+                            <Calendar size={16} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div className="clp-metric-label">Posting Date</div>
+                            <div className="clp-metric-value">{formData.posting_date || "Not Set"}</div>
+                        </div>
+                    </div>
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{ background: "#f0f9ff", color: "#0284c7" }}>
+                            <User size={16} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div className="clp-metric-label">Party</div>
+                            <div className="clp-metric-value">{formData.party_name || formData.party || "—"}</div>
+                        </div>
+                    </div>
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{ background: "#f8fafc", color: "#475569" }}>
+                            <Activity size={16} />
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                            <div className="clp-metric-label">Status &amp; Type</div>
+                            <div className="clp-metric-value">{docStatus} · {formData.payment_type}</div>
                         </div>
                     </div>
                 </div>
-                <div className="clp-metric-card">
-                    <div className="clp-metric-icon" style={{ background: "#eef2ff", color: "#4f46e5" }}>
-                        <Calendar size={16} />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                        <div className="clp-metric-label">Posting Date</div>
-                        <div className="clp-metric-value">{formData.posting_date || "Not Set"}</div>
-                    </div>
-                </div>
-                <div className="clp-metric-card">
-                    <div className="clp-metric-icon" style={{ background: "#f0f9ff", color: "#0284c7" }}>
-                        <User size={16} />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                        <div className="clp-metric-label">Party</div>
-                        <div className="clp-metric-value">{formData.party_name || formData.party || "—"}</div>
-                    </div>
-                </div>
-                <div className="clp-metric-card">
-                    <div className="clp-metric-icon" style={{ background: "#f8fafc", color: "#475569" }}>
-                        <Activity size={16} />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                        <div className="clp-metric-label">Status &amp; Type</div>
-                        <div className="clp-metric-value">{docStatus} · {formData.payment_type}</div>
-                    </div>
-                </div>
-            </div>
 
-            {/* WORKSPACE */}
-            <div className="pe-workspace">
-                <div className="pe-detail-grid">
-                <main style={{ width: '100%' }}>
-                    <form id="payment-entry-details-form" style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+                {/* WORKSPACE */}
+                <div className="pe-workspace">
+                    <div className="pe-detail-grid">
+                        <main style={{ width: '100%' }}>
+                            <form id="payment-entry-details-form" style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
 
-                            {/* 1. Type of Payment */}
-                            {!paymentEntryCustom?.isSectionHidden('type_of_payment') && (
-                                <div className="so-card" data-section="type_of_payment" style={{ order: paymentEntryCustom?.getSectionOrder('type_of_payment', 1) }}>
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">01</div>
-                                        <span className="so-card-title">
-                                            {paymentEntryCustom?.getSectionProperty('type_of_payment', { label: 'Type of Payment' })?.label || 'Type of Payment'}
-                                        </span>
-                                    </div>
-                                    <div className="so-two-col">
-                                        {!paymentEntryCustom?.isFieldHidden('series') && (
-                                            <div className="so-fg" data-fieldname="series" data-fieldtype="Data" data-original-label="Series" data-required="true">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('series', { label: 'Series' })?.label || 'Series'}
-                                                    {paymentEntryCustom?.isFieldRequired('series', true) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <input type="text" className="so-input" name="series" value={formData.series} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('series', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('series')} />
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('posting_date') && (
-                                            <div className="so-fg" data-fieldname="posting_date" data-fieldtype="Date" data-original-label="Posting Date" data-required="true">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('posting_date', { label: 'Posting Date' })?.label || 'Posting Date'}
-                                                    {paymentEntryCustom?.isFieldRequired('posting_date', true) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <input type="date" className="so-input" name="posting_date" value={formData.posting_date} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('posting_date', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('posting_date')} />
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('payment_type') && (
-                                            <div className="so-fg" data-fieldname="payment_type" data-fieldtype="Select" data-original-label="Payment Type" data-required="true">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('payment_type', { label: 'Payment Type' })?.label || 'Payment Type'}
-                                                    {paymentEntryCustom?.isFieldRequired('payment_type', true) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <select className="so-select" name="payment_type" value={formData.payment_type} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('payment_type', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('payment_type')}>
-                                                    <option value="Receive">Receive</option>
-                                                    <option value="Pay">Pay</option>
-                                                    <option value="Internal Transfer">Internal Transfer</option>
-                                                </select>
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('mode_of_payment') && (
-                                            <div className="so-fg" data-fieldname="mode_of_payment" data-fieldtype="Link" data-original-label="Mode of Payment">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('mode_of_payment', { label: 'Mode of Payment' })?.label || 'Mode of Payment'}
-                                                    {paymentEntryCustom?.isFieldRequired('mode_of_payment', false) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <select className="so-select" name="mode_of_payment" value={formData.mode_of_payment} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('mode_of_payment', false)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('mode_of_payment')}>
-                                                    <option value="">Select Mode...</option>
-                                                    {formData.mode_of_payment && formData.mode_of_payment !== "CREATE_NEW" && !paymentModes.some(m => (m.mode_name || m.name || m.mode_of_payment || m.id) === formData.mode_of_payment) && (
-                                                        <option value={formData.mode_of_payment}>{formData.mode_of_payment}</option>
-                                                    )}
-                                                    {paymentModes.map((item, index) => (
-                                                        <option key={item.id || index} value={item.mode_name || item.name || item.mode_of_payment || item.id}>
-                                                            {item.mode_name || item.name || item.mode_of_payment || item.id}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Mode of Payment</option>
-                                                </select>
-                                            </div>
-                                        )}
-                                        {renderCustomFieldsForSection('type_of_payment')}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* 2. Payment From / To (Hidden for Internal Transfer) */}
-                            {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('payment_from_to') && (
-                                <div className="so-card" data-section="payment_from_to" style={{ order: paymentEntryCustom?.getSectionOrder('payment_from_to', 2) }}>
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">02</div>
-                                        <span className="so-card-title">
-                                            {(() => {
-                                                const customLabel = paymentEntryCustom?.getSectionProperty('payment_from_to')?.label;
-                                                if (customLabel && customLabel !== 'Payment From / To' && customLabel !== 'Payment From' && customLabel !== 'Payment To') {
-                                                    return customLabel;
-                                                }
-                                                return `Payment ${formData.payment_type === "Receive" ? "From" : "To"}`;
-                                            })()}
-                                        </span>
-                                    </div>
-                                    <div className="so-two-col">
-                                        {!paymentEntryCustom?.isFieldHidden('party_type') && (
-                                            <div className="so-fg" data-fieldname="party_type" data-fieldtype="Select" data-original-label="Party Type">
-                                                <div style={{ marginBottom: '16px' }}>
+                                {/* 1. Type of Payment */}
+                                {!paymentEntryCustom?.isSectionHidden('type_of_payment') && (
+                                    <div className="so-card" data-section="type_of_payment" style={{ order: paymentEntryCustom?.getSectionOrder('type_of_payment', 1) }}>
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">01</div>
+                                            <span className="so-card-title">
+                                                {paymentEntryCustom?.getSectionProperty('type_of_payment', { label: 'Type of Payment' })?.label || 'Type of Payment'}
+                                            </span>
+                                        </div>
+                                        <div className="so-two-col">
+                                            {!paymentEntryCustom?.isFieldHidden('series') && (
+                                                <div className="so-fg" data-fieldname="series" data-fieldtype="Data" data-original-label="Series" data-required="true">
                                                     <label className="so-label">
-                                                        {paymentEntryCustom?.getFieldProperty('party_type', { label: 'Party Type' })?.label || 'Party Type'}
-                                                        {paymentEntryCustom?.isFieldRequired('party_type', false) && <span className="so-star"> *</span>}
+                                                        {paymentEntryCustom?.getFieldProperty('series', { label: 'Series' })?.label || 'Series'}
+                                                        {paymentEntryCustom?.isFieldRequired('series', true) && <span className="so-star"> *</span>}
                                                     </label>
-                                                    <select className="so-select" name="party_type" value={formData.party_type} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_type')}>
-                                                        <option value="Customer">Customer</option>
-                                                        <option value="Supplier">Supplier</option>
-                                                        <option value="Employee">Employee</option>
+                                                    <input type="text" className="so-input" name="series" value={formData.series} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('series', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('series')} />
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('posting_date') && (
+                                                <div className="so-fg" data-fieldname="posting_date" data-fieldtype="Date" data-original-label="Posting Date" data-required="true">
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('posting_date', { label: 'Posting Date' })?.label || 'Posting Date'}
+                                                        {paymentEntryCustom?.isFieldRequired('posting_date', true) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <input type="date" className="so-input" name="posting_date" value={formData.posting_date} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('posting_date', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('posting_date')} />
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('payment_type') && (
+                                                <div className="so-fg" data-fieldname="payment_type" data-fieldtype="Select" data-original-label="Payment Type" data-required="true">
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('payment_type', { label: 'Payment Type' })?.label || 'Payment Type'}
+                                                        {paymentEntryCustom?.isFieldRequired('payment_type', true) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <select className="so-select" name="payment_type" value={formData.payment_type} onChange={handleChange} required={paymentEntryCustom?.isFieldRequired('payment_type', true)} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('payment_type')}>
+                                                        <option value="Receive">Receive</option>
+                                                        <option value="Pay">Pay</option>
+                                                        <option value="Internal Transfer">Internal Transfer</option>
                                                     </select>
                                                 </div>
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('company_bank_account') && formData.party && (
-                                            <div className="so-fg" data-fieldname="company_bank_account" data-fieldtype="Link" data-original-label="Company Bank Account">
-                                                <div style={{ marginBottom: '16px' }}>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('mode_of_payment') && (
+                                                <div className="so-fg" data-fieldname="mode_of_payment" data-fieldtype="Link" data-original-label="Mode of Payment">
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('mode_of_payment', { label: 'Mode of Payment' })?.label || 'Mode of Payment'}
+                                                        {paymentEntryCustom?.isFieldRequired('mode_of_payment', false) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="mode_of_payment"
+                                                        value={formData.mode_of_payment || ""}
+                                                        options={paymentModes.map((item) => {
+                                                            const modeLabel = item.mode_name || item.name || item.mode_of_payment || item.id;
+                                                            return { value: modeLabel, label: modeLabel };
+                                                        })}
+                                                        onChange={(val) => handleChange({ target: { name: "mode_of_payment", value: val } })}
+                                                        placeholder="Select Mode..."
+                                                        createLabel="Mode of Payment"
+                                                        onCreateNew={() => navigate("/mode-of-payment/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } })}
+                                                        isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('mode_of_payment')}
+                                                    />
+                                                </div>
+                                            )}
+                                            {renderCustomFieldsForSection('type_of_payment')}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* 2. Payment From / To (Hidden for Internal Transfer) */}
+                                {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('payment_from_to') && (
+                                    <div className="so-card" data-section="payment_from_to" style={{ order: paymentEntryCustom?.getSectionOrder('payment_from_to', 2) }}>
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">02</div>
+                                            <span className="so-card-title">
+                                                {(() => {
+                                                    const customLabel = paymentEntryCustom?.getSectionProperty('payment_from_to')?.label;
+                                                    if (customLabel && customLabel !== 'Payment From / To' && customLabel !== 'Payment From' && customLabel !== 'Payment To') {
+                                                        return customLabel;
+                                                    }
+                                                    return `Payment ${formData.payment_type === "Receive" ? "From" : "To"}`;
+                                                })()}
+                                            </span>
+                                        </div>
+                                        <div className="so-two-col">
+                                            {!paymentEntryCustom?.isFieldHidden('party_type') && (
+                                                <div className="so-fg" data-fieldname="party_type" data-fieldtype="Select" data-original-label="Party Type">
+                                                    <div>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('party_type', { label: 'Party Type' })?.label || 'Party Type'}
+                                                            {paymentEntryCustom?.isFieldRequired('party_type', false) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <select className="so-select" name="party_type" value={formData.party_type} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_type')}>
+                                                            <option value="Customer">Customer</option>
+                                                            <option value="Supplier">Supplier</option>
+                                                            <option value="Employee">Employee</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('company_bank_account') && formData.party && (
+                                                <div className="so-fg" data-fieldname="company_bank_account" data-fieldtype="Link" data-original-label="Company Bank Account">
+                                                    <div>
                                                         <label className="so-label">
                                                             {paymentEntryCustom?.getFieldProperty('company_bank_account', { label: 'Company Bank Account' })?.label || 'Company Bank Account'}
                                                             {paymentEntryCustom?.isFieldRequired('company_bank_account', false) && <span className="so-star"> *</span>}
                                                         </label>
-                                                        <select className="so-select" name="company_bank_account" value={formData.company_bank_account || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('company_bank_account')}>
-                                                            <option value="">Select Company Bank Account...</option>
-                                                            {formData.company_bank_account && formData.company_bank_account !== "CREATE_NEW" && !bankAccounts.some(acc => (acc.account_name || acc.name || acc.id) === formData.company_bank_account) && (
-                                                                <option value={formData.company_bank_account}>{formData.company_bank_account}</option>
-                                                            )}
-                                                            {bankAccounts.map(acc => (
-                                                                <option key={acc.id} value={acc.account_name || acc.name || acc.id}>
-                                                                    {acc.account_name || acc.name || acc.id}
-                                                                </option>
-                                                            ))}
-                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
-                                                        </select>
-                                                    </div>
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('party') && (
-                                            <div className="so-fg" data-fieldname="party" data-fieldtype="Dynamic Link" data-original-label="Party">
-                                                <div style={{ marginBottom: '16px' }}>
-                                                    <label className="so-label">
-                                                        {paymentEntryCustom?.getFieldProperty('party', { label: 'Party' })?.label || 'Party'}
-                                                        {paymentEntryCustom?.isFieldRequired('party', false) && <span className="so-star"> *</span>}
-                                                    </label>
-                                                    <select className="so-select" name="party" value={formData.party || ""} onChange={handleChange} disabled={isReadOnly || !formData.party_type || paymentEntryCustom?.isFieldReadOnly('party')}>
-                                                        <option value="">Select Party...</option>
-                                                        {formData.party && formData.party !== "CREATE_NEW" && !parties.some(p => String(p.id) === String(formData.party)) && (
-                                                            <option value={formData.party}>{formData.party}</option>
-                                                        )}
-                                                        {parties.map(p => (
-                                                            <option key={p.id} value={p.id}>
-                                                                {p.full_name || p.customer_name || p.supplier_name || p.name || p.id}
-                                                            </option>
-                                                        ))}
-                                                        {formData.party_type && (
-                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>
-                                                                + Create a new {formData.party_type}
-                                                            </option>
-                                                        )}
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('party_bank_account') && (
-                                            <div className="so-fg" data-fieldname="party_bank_account" data-fieldtype="Link" data-original-label="Party Bank Account">
-                                                {formData.party && (
-                                                    <div style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">
-                                                            {paymentEntryCustom?.getFieldProperty('party_bank_account', { label: 'Party Bank Account' })?.label || 'Party Bank Account'}
-                                                            {paymentEntryCustom?.isFieldRequired('party_bank_account', false) && <span className="so-star"> *</span>}
-                                                        </label>
-                                                        <select className="so-select" name="party_bank_account" value={formData.party_bank_account || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_bank_account')}>
-                                                            <option value="">Select Party Bank Account...</option>
-                                                            {formData.party_bank_account && formData.party_bank_account !== "CREATE_NEW" && !bankAccounts.some(acc => (acc.account_name || acc.name || acc.id) === formData.party_bank_account) && (
-                                                                <option value={formData.party_bank_account}>{formData.party_bank_account}</option>
-                                                            )}
-                                                            {bankAccounts.map(acc => (
-                                                                <option key={acc.id} value={acc.account_name || acc.name || acc.id}>
-                                                                    {acc.account_name || acc.name || acc.id}
-                                                                </option>
-                                                            ))}
-                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Bank Account</option>
-                                                        </select>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('party_name') && (
-                                            <div className="so-fg" data-fieldname="party_name" data-fieldtype="Data" data-original-label="Party Name" data-readonly="true">
-                                                {formData.party && (
-                                                    <div style={{ marginBottom: '16px' }}>
-                                                        <label className="so-label">
-                                                            {paymentEntryCustom?.getFieldProperty('party_name', { label: 'Party Name' })?.label || 'Party Name'}
-                                                        </label>
-                                                        <input type="text" className="so-input" name="party_name" value={formData.party_name} onChange={handleChange} readOnly style={{ background: "#f8fafc" }} />
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('contact') && (
-                                            <div className="so-fg" data-fieldname="contact" data-fieldtype="Link" data-original-label="Contact">
-                                                {formData.party && (
-                                                    <div>
-                                                        <label className="so-label">
-                                                            {paymentEntryCustom?.getFieldProperty('contact', { label: 'Contact' })?.label || 'Contact'}
-                                                            {paymentEntryCustom?.isFieldRequired('contact', false) && <span className="so-star"> *</span>}
-                                                        </label>
-                                                        <select className="so-select" name="contact" value={formData.contact || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('contact')}>
-                                                            <option value="">Select Contact...</option>
-                                                            {formData.contact && formData.contact !== "CREATE_NEW" && !contacts.some(c => {
-                                                                const cName = c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id;
-                                                                return String(cName) === String(formData.contact);
-                                                            }) && (
-                                                                <option value={formData.contact}>{formData.contact}</option>
-                                                            )}
-                                                            {contacts.map(c => {
-                                                                const cName = c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id;
-                                                                return (
-                                                                    <option key={c.id} value={cName}>
-                                                                        {cName}
-                                                                    </option>
-                                                                );
+                                                        <SearchableSelect
+                                                            name="company_bank_account"
+                                                            value={formData.company_bank_account || ""}
+                                                            options={bankAccounts.map(acc => {
+                                                                const accLabel = acc.account_name || acc.name || acc.id;
+                                                                return { value: accLabel, label: accLabel };
                                                             })}
-                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Contact</option>
-                                                        </select>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-                                        {renderCustomFieldsForSection('payment_from_to')}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* 3. Accounts */}
-                            {!paymentEntryCustom?.isSectionHidden('accounts') && (
-                                <div className="so-card" data-section="accounts" style={{ order: paymentEntryCustom?.getSectionOrder('accounts', 3) }}>
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">03</div>
-                                        <span className="so-card-title">
-                                            {paymentEntryCustom?.getSectionProperty('accounts', { label: 'Accounts' })?.label || 'Accounts'}
-                                        </span>
-                                    </div>
-                                    <div className="so-two-col">
-                                        <div className="so-fg">
-                                            {/* Party Balance - Always Left if Party is selected */}
-                                            {formData.party && !paymentEntryCustom?.isFieldHidden('party_balance') && (
-                                                <div className="so-fg" data-fieldname="party_balance" data-fieldtype="Currency" data-original-label="Party Balance" style={{ marginBottom: '16px' }}>
-                                                    <label className="so-label">
-                                                        {paymentEntryCustom?.getFieldProperty('party_balance', { label: 'Party Balance' })?.label || 'Party Balance'}
-                                                    </label>
-                                                    <input type="text" className="so-input" name="party_balance" value={formData.party_balance || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_balance')} />
-                                                </div>
-                                            )}
-
-                                            {/* Account Paid From - Always present */}
-                                            {!paymentEntryCustom?.isFieldHidden('account_paid_from') && (
-                                                <div className="so-fg" data-fieldname="account_paid_from" data-fieldtype="Link" data-original-label="Account Paid From" data-required="true" style={{ marginBottom: formData.party && formData.payment_type === "Receive" ? '16px' : '0' }}>
-                                                    <label className="so-label">
-                                                        {paymentEntryCustom?.getFieldProperty('account_paid_from', { label: 'Account Paid From' })?.label || 'Account Paid From'}
-                                                        {paymentEntryCustom?.isFieldRequired('account_paid_from', true) && <span className="so-star"> *</span>}
-                                                    </label>
-                                                    <select className="so-select" name="account_paid_from" value={formData.account_paid_from} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_from')}>
-                                                        <option value="">Select Account...</option>
-                                                        {formData.account_paid_from && formData.account_paid_from !== "CREATE_NEW" && !accounts.some(acc => (acc.name || acc.account_name || acc.id) === formData.account_paid_from) && (
-                                                            <option value={formData.account_paid_from}>{formData.account_paid_from}</option>
-                                                        )}
-                                                        {accounts.map(acc => (
-                                                            <option key={acc.id} value={acc.name || acc.account_name || acc.id}>
-                                                                {acc.name || acc.account_name || acc.id}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Account</option>
-                                                    </select>
-                                                </div>
-                                            )}
-
-                                            {/* Receive Specific fields on Left */}
-                                            {formData.party && formData.payment_type === "Receive" && (
-                                                <>
-                                                    {!paymentEntryCustom?.isFieldHidden('account_currency') && (
-                                                        <div className="so-fg" data-fieldname="account_currency" data-fieldtype="Data" data-original-label="Account Currency" data-required="true" style={{ marginTop: '16px', marginBottom: '16px' }}>
-                                                            <label className="so-label">
-                                                                {paymentEntryCustom?.getFieldProperty('account_currency', { label: 'Account Currency (From)' })?.label || 'Account Currency (From)'}
-                                                                {paymentEntryCustom?.isFieldRequired('account_currency', true) && <span className="so-star"> *</span>}
-                                                            </label>
-                                                            <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_currency')} />
-                                                        </div>
-                                                    )}
-                                                    {!paymentEntryCustom?.isFieldHidden('account_balance') && (
-                                                        <div className="so-fg" data-fieldname="account_balance" data-fieldtype="Currency" data-original-label="Account Balance">
-                                                            <label className="so-label">
-                                                                {paymentEntryCustom?.getFieldProperty('account_balance', { label: 'Account Balance (From)' })?.label || 'Account Balance (From)'}
-                                                            </label>
-                                                            <input type="text" className="so-input" name="account_balance" value={formData.account_balance || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_balance')} />
-                                                        </div>
-                                                    )}
-                                                </>
-                                            )}
-                                        </div>
-                                        <div className="so-fg">
-                                            {/* Account Paid To - Always present */}
-                                            {!paymentEntryCustom?.isFieldHidden('account_paid_to') && (
-                                                <div className="so-fg" data-fieldname="account_paid_to" data-fieldtype="Link" data-original-label="Account Paid To" data-required="true" style={{ marginBottom: formData.party && formData.payment_type === "Pay" ? '16px' : '0' }}>
-                                                    <label className="so-label">
-                                                        {paymentEntryCustom?.getFieldProperty('account_paid_to', { label: 'Account Paid To' })?.label || 'Account Paid To'}
-                                                        {paymentEntryCustom?.isFieldRequired('account_paid_to', true) && <span className="so-star"> *</span>}
-                                                    </label>
-                                                    <select className="so-select" name="account_paid_to" value={formData.account_paid_to} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_to')}>
-                                                        <option value="">Select Account...</option>
-                                                        {formData.account_paid_to && formData.account_paid_to !== "CREATE_NEW" && !accounts.some(acc => (acc.name || acc.account_name || acc.id) === formData.account_paid_to) && (
-                                                            <option value={formData.account_paid_to}>{formData.account_paid_to}</option>
-                                                        )}
-                                                        {accounts.map(acc => (
-                                                            <option key={acc.id} value={acc.name || acc.account_name || acc.id}>
-                                                                {acc.name || acc.account_name || acc.id}
-                                                            </option>
-                                                        ))}
-                                                        <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Account</option>
-                                                    </select>
-                                                </div>
-                                            )}
-
-                                            {/* Pay Specific fields on Right */}
-                                            {formData.party && formData.payment_type === "Pay" && (
-                                                <>
-                                                    {!paymentEntryCustom?.isFieldHidden('account_currency') && (
-                                                        <div className="so-fg" data-fieldname="account_currency" data-fieldtype="Data" data-original-label="Account Currency" data-required="true" style={{ marginBottom: '16px' }}>
-                                                            <label className="so-label">
-                                                                {paymentEntryCustom?.getFieldProperty('account_currency', { label: 'Account Currency (To)' })?.label || 'Account Currency (To)'}
-                                                                {paymentEntryCustom?.isFieldRequired('account_currency', true) && <span className="so-star"> *</span>}
-                                                            </label>
-                                                            <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_currency')} />
-                                                        </div>
-                                                    )}
-                                                    {!paymentEntryCustom?.isFieldHidden('account_balance') && (
-                                                        <div className="so-fg" data-fieldname="account_balance" data-fieldtype="Currency" data-original-label="Account Balance">
-                                                            <label className="so-label">
-                                                                {paymentEntryCustom?.getFieldProperty('account_balance', { label: 'Account Balance (To)' })?.label || 'Account Balance (To)'}
-                                                            </label>
-                                                            <input type="text" className="so-input" name="account_balance" value={formData.account_balance || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_balance')} />
-                                                        </div>
-                                                    )}
-                                                </>
-                                            )}
-                                        </div>
-                                        {renderCustomFieldsForSection('accounts')}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* 4. Taxes and Charges */}
-                            {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('taxes_and_charges') && (
-                                <div className="so-card" data-section="taxes_and_charges" style={{ order: paymentEntryCustom?.getSectionOrder('taxes_and_charges', 4) }}>
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">04</div>
-                                        <span className="so-card-title">
-                                            {paymentEntryCustom?.getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' })?.label || 'Taxes and Charges'}
-                                        </span>
-                                    </div>
-                                    <div className="so-two-col" style={{ marginBottom: "20px" }}>
-                                        {formData.payment_type === "Receive" && !paymentEntryCustom?.isFieldHidden('sales_taxes_template') && (
-                                            <div className="so-fg" data-fieldname="sales_taxes_template" data-fieldtype="Link" data-original-label="Sales Taxes and Charges Template">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('sales_taxes_template', { label: 'Sales Taxes and Charges Template' })?.label || 'Sales Taxes and Charges Template'}
-                                                    {paymentEntryCustom?.isFieldRequired('sales_taxes_template', false) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <select
-                                                    className="so-select"
-                                                    name="sales_taxes_template"
-                                                    value={formData.sales_taxes_template}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "CREATE_NEW") {
-                                                            navigate("/sales-taxes-templates/new", { state: { returnUrl: `/payment-entries/${id}` } });
-                                                        } else {
-                                                            handleChange(e);
-                                                            fetchAndApplyTaxTemplate(e.target.value, salesTaxesTemplates, setAdvanceTaxes);
-                                                        }
-                                                    }}
-                                                    disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('sales_taxes_template')}
-                                                >
-                                                    <option value="" disabled>Select Sales Taxes Template...</option>
-                                                    {formData.sales_taxes_template && formData.sales_taxes_template !== "CREATE_NEW" && !salesTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.sales_taxes_template) && (
-                                                        <option value={formData.sales_taxes_template}>{formData.sales_taxes_template}</option>
-                                                    )}
-                                                    {salesTaxesTemplates.map((item, index) => (
-                                                        <option key={item.id || index} value={item.title || item.name || item.id}>
-                                                            {item.title || item.name}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Sales Taxes Template</option>
-                                                </select>
-                                            </div>
-                                        )}
-                                        {formData.payment_type === "Pay" && (
-                                            <>
-                                                {!paymentEntryCustom?.isFieldHidden('purchase_taxes_template') && (
-                                                    <div className="so-fg" data-fieldname="purchase_taxes_template" data-fieldtype="Link" data-original-label="Purchase Taxes and Charges Template">
-                                                        <label className="so-label">
-                                                            {paymentEntryCustom?.getFieldProperty('purchase_taxes_template', { label: 'Purchase Taxes and Charges Template' })?.label || 'Purchase Taxes and Charges Template'}
-                                                            {paymentEntryCustom?.isFieldRequired('purchase_taxes_template', false) && <span className="so-star"> *</span>}
-                                                        </label>
-                                                        <select
-                                                            className="so-select"
-                                                            name="purchase_taxes_template"
-                                                            value={formData.purchase_taxes_template}
-                                                            onChange={(e) => {
-                                                                if (e.target.value === "CREATE_NEW") {
-                                                                    navigate("/purchase-taxes-templates/new", { state: { returnUrl: `/payment-entries/${id}` } });
-                                                                } else {
-                                                                    handleChange(e);
-                                                                    fetchAndApplyTaxTemplate(e.target.value, purchaseTaxesTemplates, setAdvanceTaxes, true);
-                                                                }
+                                                            onChange={(val) => handleChange({ target: { name: "company_bank_account", value: val } })}
+                                                            placeholder="Select Company Bank Account..."
+                                                            createLabel="Bank Account"
+                                                            onCreateNew={() => {
+                                                                sessionStorage.setItem('bankAccountTargetField', 'company_bank_account');
+                                                                navigate("/bank-accounts/new", { state: { returnTo: location.pathname, returnUrl: location.pathname, targetField: "company_bank_account" } });
                                                             }}
-                                                            disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('purchase_taxes_template')}
-                                                        >
-                                                            <option value="" disabled>Select Purchase Taxes Template...</option>
-                                                            {formData.purchase_taxes_template && formData.purchase_taxes_template !== "CREATE_NEW" && !purchaseTaxesTemplates.some(t => (t.title || t.name || t.id) === formData.purchase_taxes_template) && (
-                                                                <option value={formData.purchase_taxes_template}>{formData.purchase_taxes_template}</option>
-                                                            )}
-                                                            {purchaseTaxesTemplates.map((item, index) => (
-                                                                <option key={item.id || index} value={item.title || item.name || item.id}>
-                                                                    {item.title || item.name}
-                                                                </option>
-                                                            ))}
-                                                            <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Purchase Taxes Template</option>
-                                                        </select>
-                                                    </div>
-                                                )}
-                                                {!paymentEntryCustom?.isFieldHidden('apply_tax_withholding') && (
-                                                    <div className="so-fg" data-fieldname="apply_tax_withholding" data-fieldtype="Check" data-original-label="Apply Tax Withholding Amount">
-                                                        <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", marginTop: "20px", color: "#475569" }}>
-                                                            <input type="checkbox" name="apply_tax_withholding" checked={formData.apply_tax_withholding} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('apply_tax_withholding')} />
-                                                            {paymentEntryCustom?.getFieldProperty('apply_tax_withholding', { label: 'Apply Tax Withholding Amount' })?.label || 'Apply Tax Withholding Amount'}
-                                                        </label>
-                                                    </div>
-                                                )}
-                                            </>
-                                        )}
-                                        {renderCustomFieldsForSection('taxes_and_charges')}
-                                    </div>
-
-                                    {/* Advance Taxes Table */}
-                                    {!paymentEntryCustom?.isFieldHidden('advance_taxes') && (
-                                        <div data-fieldname="advance_taxes" data-fieldtype="Table" data-original-label="Advance Taxes and Charges">
-                                            <label className="so-label" style={{ display: "block", marginBottom: "10px", textTransform: "none" }}>
-                                                {paymentEntryCustom?.getFieldProperty('advance_taxes', { label: 'Advance Taxes and Charges' })?.label || 'Advance Taxes and Charges'}
-                                            </label>
-                                            <SalesTaxTable
-                                                taxes={advanceTaxes}
-                                                accounts={accounts}
-                                                navigate={navigate}
-                                                onTableChange={handleTaxChange}
-                                                onAddRow={handleAddTaxRow}
-                                                onRemoveRow={handleRemoveTaxRow}
-                                                isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('advance_taxes')}
-                                            />
-                                            <hr className="so-divider" />
-                                            <div className="so-totals-row">
-                                                <div className="so-totals-panel">
-                                                    <div>
-                                                        <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || '')})</span>
-                                                        <input
-                                                            className="so-sum-input"
-                                                            style={{ textAlign: 'right' }}
-                                                            value={`${(formData?.account_currency || companyCurrency || '')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
-                                                            readOnly
-                                                            disabled={isReadOnly}
+                                                            isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('company_bank_account')}
                                                         />
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* 4b. Amount & Reference */}
-                            <div className="so-card" data-section="amount_and_reference" style={{ order: 4 }}>
-                                <div className="so-card-header">
-                                    <div className="so-section-badge">05</div>
-                                    <span className="so-card-title">Amount & Reference</span>
-                                </div>
-                                <div className="so-card-body">
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
-                                        <div className="so-fg">
-                                            <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Paid Amount</label>
-                                            <input
-                                                type="text"
-                                                className="so-input"
-                                                readOnly
-                                                value={Number(formData?.paid_amount || formData?.received_amount || 0).toFixed(2)}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div style={{ overflowX: "auto", marginBottom: "12px" }}>
-                                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
-                                            <thead>
-                                                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b" }}>
-                                                    <th style={{ padding: "8px" }}>Type</th>
-                                                    <th style={{ padding: "8px" }}>Name</th>
-                                                    <th style={{ padding: "8px", textAlign: "right" }}>Allocated</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {(!formData?.references || formData.references.length === 0) ? (
-                                                    <tr>
-                                                        <td colSpan={3} style={{ padding: "16px", textAlign: "center", color: "#94a3b8" }}>
-                                                            No rows
-                                                        </td>
-                                                    </tr>
-                                                ) : (
-                                                    formData.references.map((r, idx) => (
-                                                        <tr key={r.id || idx} style={{ borderTop: "1px solid #f1f5f9" }}>
-                                                            <td style={{ padding: "8px" }}>{r.reference_doctype}</td>
-                                                            <td style={{ padding: "8px", fontWeight: 600 }}>{r.reference_name}</td>
-                                                            <td style={{ padding: "8px", textAlign: "right" }}>{Number(r.allocated_amount || 0).toFixed(2)}</td>
-                                                        </tr>
-                                                    ))
-                                                )}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-                                        <div className="so-fg">
-                                            <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Total Allocated Amount</label>
-                                            <input
-                                                type="text"
-                                                className="so-input"
-                                                readOnly
-                                                value={(formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0).toFixed(2)}
-                                            />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Unallocated Amount</label>
-                                            <input
-                                                type="text"
-                                                className="so-input"
-                                                readOnly
-                                                value={Math.max(
-                                                    0,
-                                                    Number(formData?.paid_amount || formData?.received_amount || 0) -
-                                                    (formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0)
-                                                ).toFixed(2)}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* 5. Accounting Dimensions */}
-                            {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
-                                <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">05</div>
-                                        <span className="so-card-title">
-                                            {paymentEntryCustom?.getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' })?.label || 'Accounting Dimensions'}
-                                        </span>
-                                    </div>
-                                    <div className="so-two-col">
-                                        {!paymentEntryCustom?.isFieldHidden('project') && (
-                                            <div className="so-fg" data-fieldname="project" data-fieldtype="Link" data-original-label="Project">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('project', { label: 'Project' })?.label || 'Project'}
-                                                    {paymentEntryCustom?.isFieldRequired('project', false) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <select className="so-select" name="project" value={formData.project} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('project')}>
-                                                    <option value="">Select Project...</option>
-                                                    {formData.project && formData.project !== "CREATE_NEW" && !projects.some(p => (p.project_name || p.name || p.id) === formData.project) && (
-                                                        <option value={formData.project}>{formData.project}</option>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('party') && (
+                                                <div className="so-fg" data-fieldname="party" data-fieldtype="Dynamic Link" data-original-label="Party">
+                                                    <div>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('party', { label: 'Party' })?.label || 'Party'}
+                                                            {paymentEntryCustom?.isFieldRequired('party', false) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            name="party"
+                                                            value={formData.party || ""}
+                                                            options={parties.map((p) => {
+                                                                const empFull = [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(" ");
+                                                                const pLabel = p.full_name || p.employee_name || empFull || p.customer_name || p.supplier_name || p.name || p.id;
+                                                                return { value: String(p.id), label: pLabel };
+                                                            })}
+                                                            onChange={(val) => handleChange({ target: { name: "party", value: val } })}
+                                                            placeholder="Select Party..."
+                                                            createLabel={formData.party_type || "Party"}
+                                                            onCreateNew={formData.party_type ? () => handleChange({ target: { name: "party", value: "CREATE_NEW" } }) : undefined}
+                                                            isReadOnly={isReadOnly || !formData.party_type || paymentEntryCustom?.isFieldReadOnly('party')}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('party_bank_account') && (
+                                                <div className="so-fg" data-fieldname="party_bank_account" data-fieldtype="Link" data-original-label="Party Bank Account">
+                                                    {formData.party && (
+                                                        <div>
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('party_bank_account', { label: 'Party Bank Account' })?.label || 'Party Bank Account'}
+                                                                {paymentEntryCustom?.isFieldRequired('party_bank_account', false) && <span className="so-star"> *</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                name="party_bank_account"
+                                                                value={formData.party_bank_account || ""}
+                                                                options={bankAccounts.map(acc => {
+                                                                    const accLabel = acc.account_name || acc.name || acc.id;
+                                                                    return { value: accLabel, label: accLabel };
+                                                                })}
+                                                                onChange={(val) => handleChange({ target: { name: "party_bank_account", value: val } })}
+                                                                placeholder="Select Party Bank Account..."
+                                                                createLabel="Bank Account"
+                                                                onCreateNew={() => {
+                                                                    sessionStorage.setItem('bankAccountTargetField', 'party_bank_account');
+                                                                    navigate("/bank-accounts/new", { state: { returnTo: location.pathname, returnUrl: location.pathname, targetField: "party_bank_account" } });
+                                                                }}
+                                                                isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_bank_account')}
+                                                            />
+                                                        </div>
                                                     )}
-                                                    {projects.map((item, index) => (
-                                                        <option key={item.id || index} value={item.project_name || item.name || item.id}>
-                                                            {item.project_name || item.name || item.id}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Project</option>
-                                                </select>
-                                            </div>
-                                        )}
-                                        {!paymentEntryCustom?.isFieldHidden('cost_center') && (
-                                            <div className="so-fg" data-fieldname="cost_center" data-fieldtype="Link" data-original-label="Cost Center">
-                                                <label className="so-label">
-                                                    {paymentEntryCustom?.getFieldProperty('cost_center', { label: 'Cost Center' })?.label || 'Cost Center'}
-                                                    {paymentEntryCustom?.isFieldRequired('cost_center', false) && <span className="so-star"> *</span>}
-                                                </label>
-                                                <select className="so-select" name="cost_center" value={formData.cost_center} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('cost_center')}>
-                                                    <option value="">Select Cost Center...</option>
-                                                    {formData.cost_center && formData.cost_center !== "CREATE_NEW" && !costCenters.some(c => (c.cost_center_name || c.costCenterName || c.id) === formData.cost_center) && (
-                                                        <option value={formData.cost_center}>{formData.cost_center}</option>
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('party_name') && (
+                                                <div className="so-fg" data-fieldname="party_name" data-fieldtype="Data" data-original-label="Party Name" data-readonly="true">
+                                                    {formData.party && (
+                                                        <div>
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('party_name', { label: 'Party Name' })?.label || 'Party Name'}
+                                                            </label>
+                                                            <input type="text" className="so-input" name="party_name" value={formData.party_name} onChange={handleChange} readOnly style={{ background: "#f8fafc" }} />
+                                                        </div>
                                                     )}
-                                                    {costCenters.map((item, index) => (
-                                                        <option key={item.id || index} value={item.cost_center_name || item.costCenterName || item.id}>
-                                                            {item.cost_center_name || item.costCenterName || item.id}
-                                                        </option>
-                                                    ))}
-                                                    <option value="CREATE_NEW" style={{ fontWeight: "bold", color: "#099268" }}>+ Create a new Cost Center</option>
-                                                </select>
-                                            </div>
-                                        )}
-                                        {renderCustomFieldsForSection('accounting_dimensions')}
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('contact') && (
+                                                <div className="so-fg" data-fieldname="contact" data-fieldtype="Link" data-original-label="Contact">
+                                                    {formData.party && (
+                                                        <div>
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('contact', { label: 'Contact' })?.label || 'Contact'}
+                                                                {paymentEntryCustom?.isFieldRequired('contact', false) && <span className="so-star"> *</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                name="contact"
+                                                                value={formData.contact || ""}
+                                                                options={contacts.map(c => {
+                                                                    const cName = c.first_name ? `${c.first_name} ${c.last_name || ""}`.trim() : c.name || c.id;
+                                                                    return { value: String(cName), label: String(cName) };
+                                                                })}
+                                                                onChange={(val) => handleChange({ target: { name: "contact", value: val } })}
+                                                                placeholder="Select Contact..."
+                                                                createLabel="Contact"
+                                                                onCreateNew={() => handleChange({ target: { name: "contact", value: "CREATE_NEW" } })}
+                                                                isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('contact')}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+                                            {renderCustomFieldsForSection('payment_from_to')}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                )}
 
-                            {/* Dynamic Custom Sections */}
-                            {paymentEntryCustom?.getCustomSections()?.map((sec, sIdx) => {
-                                if (paymentEntryCustom.isSectionHidden(sec.key)) return null;
-                                const secCustomFields = paymentEntryCustom.getSectionCustomFields(sec.key) || [];
-                                return (
-                                    <div key={sec.key} className="so-card" data-section={sec.key} style={{ order: paymentEntryCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
+                                {/* 3. Accounts */}
+                                {!paymentEntryCustom?.isSectionHidden('accounts') && (
+                                    <div className="so-card" data-section="accounts" style={{ order: paymentEntryCustom?.getSectionOrder('accounts', 3) }}>
                                         <div className="so-card-header">
-                                            <div className="so-section-badge">{String(6 + sIdx).padStart(2, '0')}</div>
-                                            <span className="so-card-title">{sec.label}</span>
+                                            <div className="so-section-badge">03</div>
+                                            <span className="so-card-title">
+                                                {paymentEntryCustom?.getSectionProperty('accounts', { label: 'Accounts' })?.label || 'Accounts'}
+                                            </span>
                                         </div>
                                         <div className="so-two-col">
-                                            {secCustomFields.map((cf, idx) => (
-                                                <div key={cf.fieldname} className="so-fg" style={{ order: paymentEntryCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
-                                                    <DynamicCustomField
-                                                        field={cf}
-                                                        value={formData.custom_fields?.[cf.fieldname]}
-                                                        onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                        disabled={isReadOnly || cf.read_only}
-                                                    />
-                                                </div>
-                                            ))}
+                                            <div className="so-fg">
+                                                {/* Party Balance - Always Left if Party is selected */}
+                                                {formData.party && !paymentEntryCustom?.isFieldHidden('party_balance') && (
+                                                    <div className="so-fg" data-fieldname="party_balance" data-fieldtype="Currency" data-original-label="Party Balance">
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('party_balance', { label: 'Party Balance' })?.label || 'Party Balance'}
+                                                        </label>
+                                                        <input type="text" className="so-input" name="party_balance" placeholder="0.00" value={formData.party_balance || ""} onChange={handleChange} onFocus={() => { if (Number(formData.party_balance) === 0) setFormData(prev => ({ ...prev, party_balance: "" })); }} onBlur={() => { if (formData.party_balance !== "" && !isNaN(Number(formData.party_balance))) setFormData(prev => ({ ...prev, party_balance: Number(prev.party_balance).toFixed(2) })); }} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('party_balance')} style={{ textAlign: "right" }} />
+                                                    </div>
+                                                )}
+
+                                                {/* Account Paid From - Always present */}
+                                                {!paymentEntryCustom?.isFieldHidden('account_paid_from') && (
+                                                    <div className="so-fg" data-fieldname="account_paid_from" data-fieldtype="Link" data-original-label="Account Paid From" data-required="true" style={{ marginBottom: formData.party && formData.payment_type === "Receive" ? '16px' : '0' }}>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('account_paid_from', { label: 'Account Paid From' })?.label || 'Account Paid From'}
+                                                            {paymentEntryCustom?.isFieldRequired('account_paid_from', true) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            name="account_paid_from"
+                                                            value={formData.account_paid_from || ""}
+                                                            options={accounts.map(acc => {
+                                                                const accLabel = acc.name || acc.account_name || acc.id;
+                                                                return { value: accLabel, label: accLabel };
+                                                            })}
+                                                            onChange={(val) => handleChange({ target: { name: "account_paid_from", value: val } })}
+                                                            placeholder="Select Account..."
+                                                            createLabel="Account"
+                                                            onCreateNew={() => {
+                                                                sessionStorage.setItem('accountTargetField', 'account_paid_from');
+                                                                handleChange({ target: { name: "account_paid_from", value: "CREATE_NEW" } });
+                                                            }}
+                                                            isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_from')}
+                                                        />
+                                                    </div>
+                                                )}
+
+                                                {/* Receive Specific fields on Left */}
+                                                {formData.party && formData.payment_type === "Receive" && (
+                                                    <>
+                                                        {!paymentEntryCustom?.isFieldHidden('account_currency') && (
+                                                            <div className="so-fg" data-fieldname="account_currency" data-fieldtype="Link" data-original-label="Account Currency" data-required="true">
+                                                                <label className="so-label">
+                                                                    {paymentEntryCustom?.getFieldProperty('account_currency', { label: 'Account Currency (From)' })?.label || 'Account Currency (From)'}
+                                                                    {paymentEntryCustom?.isFieldRequired('account_currency', true) && <span className="so-star"> *</span>}
+                                                                </label>
+                                                                <SearchableSelect
+                                                                    name="account_currency"
+                                                                    value={formData.account_currency || ""}
+                                                                    options={currencies.map(c => {
+                                                                        const code = c.name || c.currency_name || c.code || c.id;
+                                                                        return { value: code, label: code };
+                                                                    })}
+                                                                    onChange={(val) => {
+                                                                        handleChange({ target: { name: "account_currency", value: val } });
+                                                                    }}
+                                                                    placeholder="Select Currency..."
+                                                                    isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_currency')}
+                                                                />
+                                                            </div>
+                                                        )}
+                                                        {!paymentEntryCustom?.isFieldHidden('account_balance') && (
+                                                            <div className="so-fg" data-fieldname="account_balance" data-fieldtype="Currency" data-original-label="Account Balance">
+                                                                <label className="so-label">
+                                                                    {paymentEntryCustom?.getFieldProperty('account_balance', { label: 'Account Balance (From)' })?.label || 'Account Balance (From)'}
+                                                                </label>
+                                                                <input type="text" className="so-input" name="account_balance" placeholder="0.00" value={formData.account_balance || ""} onChange={handleChange} onFocus={() => { if (Number(formData.account_balance) === 0) setFormData(prev => ({ ...prev, account_balance: "" })); }} onBlur={() => { if (formData.account_balance !== "" && !isNaN(Number(formData.account_balance))) setFormData(prev => ({ ...prev, account_balance: Number(prev.account_balance).toFixed(2) })); }} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_balance')} style={{ textAlign: "right" }} />
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </div>
+                                            <div className="so-fg">
+                                                {/* Account Paid To - Always present */}
+                                                {!paymentEntryCustom?.isFieldHidden('account_paid_to') && (
+                                                    <div className="so-fg" data-fieldname="account_paid_to" data-fieldtype="Link" data-original-label="Account Paid To" data-required="true" style={{ marginBottom: formData.party && formData.payment_type === "Pay" ? '16px' : '0' }}>
+                                                        <label className="so-label">
+                                                            {paymentEntryCustom?.getFieldProperty('account_paid_to', { label: 'Account Paid To' })?.label || 'Account Paid To'}
+                                                            {paymentEntryCustom?.isFieldRequired('account_paid_to', true) && <span className="so-star"> *</span>}
+                                                        </label>
+                                                        <SearchableSelect
+                                                            name="account_paid_to"
+                                                            value={formData.account_paid_to || ""}
+                                                            options={accounts.map(acc => {
+                                                                const accLabel = acc.name || acc.account_name || acc.id;
+                                                                return { value: accLabel, label: accLabel };
+                                                            })}
+                                                            onChange={(val) => handleChange({ target: { name: "account_paid_to", value: val } })}
+                                                            placeholder="Select Account..."
+                                                            createLabel="Account"
+                                                            onCreateNew={() => {
+                                                                sessionStorage.setItem('accountTargetField', 'account_paid_to');
+                                                                handleChange({ target: { name: "account_paid_to", value: "CREATE_NEW" } });
+                                                            }}
+                                                            isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_paid_to')}
+                                                        />
+                                                    </div>
+                                                )}
+
+                                                {/* Pay Specific fields on Right */}
+                                                {formData.party && formData.payment_type === "Pay" && (
+                                                    <>
+                                                        {!paymentEntryCustom?.isFieldHidden('account_currency') && (
+                                                            <div className="so-fg" data-fieldname="account_currency" data-fieldtype="Data" data-original-label="Account Currency" data-required="true">
+                                                                <label className="so-label">
+                                                                    {paymentEntryCustom?.getFieldProperty('account_currency', { label: 'Account Currency (To)' })?.label || 'Account Currency (To)'}
+                                                                    {paymentEntryCustom?.isFieldRequired('account_currency', true) && <span className="so-star"> *</span>}
+                                                                </label>
+                                                                <input type="text" className="so-input" name="account_currency" value={formData.account_currency || ""} onChange={handleChange} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_currency')} />
+                                                            </div>
+                                                        )}
+                                                        {!paymentEntryCustom?.isFieldHidden('account_balance') && (
+                                                            <div className="so-fg" data-fieldname="account_balance" data-fieldtype="Currency" data-original-label="Account Balance">
+                                                                <label className="so-label">
+                                                                    {paymentEntryCustom?.getFieldProperty('account_balance', { label: 'Account Balance (To)' })?.label || 'Account Balance (To)'}
+                                                                </label>
+                                                                <input type="text" className="so-input" name="account_balance" placeholder="0.00" value={formData.account_balance || ""} onChange={handleChange} onFocus={() => { if (Number(formData.account_balance) === 0) setFormData(prev => ({ ...prev, account_balance: "" })); }} onBlur={() => { if (formData.account_balance !== "" && !isNaN(Number(formData.account_balance))) setFormData(prev => ({ ...prev, account_balance: Number(prev.account_balance).toFixed(2) })); }} disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('account_balance')} style={{ textAlign: "right" }} />
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </div>
+                                            {renderCustomFieldsForSection('accounts')}
                                         </div>
                                     </div>
-                                );
-                            })}
+                                )}
 
-                        </form>
-                </main>
+                                {/* 4. Taxes and Charges */}
+                                {formData.payment_type !== "Internal Transfer" && !paymentEntryCustom?.isSectionHidden('taxes_and_charges') && (
+                                    <div className="so-card" data-section="taxes_and_charges" style={{ order: paymentEntryCustom?.getSectionOrder('taxes_and_charges', 4) }}>
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">04</div>
+                                            <span className="so-card-title">
+                                                {paymentEntryCustom?.getSectionProperty('taxes_and_charges', { label: 'Taxes and Charges' })?.label || 'Taxes and Charges'}
+                                            </span>
+                                        </div>
+                                        <div className="so-two-col" style={{ marginBottom: "20px" }}>
+                                            {formData.payment_type === "Receive" && !paymentEntryCustom?.isFieldHidden('sales_taxes_template') && (
+                                                <div className="so-fg" data-fieldname="sales_taxes_template" data-fieldtype="Link" data-original-label="Sales Taxes and Charges Template">
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('sales_taxes_template', { label: 'Sales Taxes and Charges Template' })?.label || 'Sales Taxes and Charges Template'}
+                                                        {paymentEntryCustom?.isFieldRequired('sales_taxes_template', false) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="sales_taxes_template"
+                                                        value={formData.sales_taxes_template || ""}
+                                                        options={salesTaxesTemplates.map((item) => {
+                                                            const tLabel = item.title || item.name || item.id;
+                                                            return { value: tLabel, label: tLabel };
+                                                        })}
+                                                        onChange={(val) => {
+                                                            handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                                            fetchAndApplyTaxTemplate(val, salesTaxesTemplates, setAdvanceTaxes);
+                                                        }}
+                                                        placeholder="Select Sales Taxes Template..."
+                                                        createLabel="Sales Taxes Template"
+                                                        onCreateNew={() => navigate("/sales-taxes-templates/new", { state: { returnUrl: `/payment-entries/${id}` } })}
+                                                        isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('sales_taxes_template')}
+                                                    />
+                                                </div>
+                                            )}
+                                            {formData.payment_type === "Pay" && (
+                                                <>
+                                                    {!paymentEntryCustom?.isFieldHidden('purchase_taxes_template') && (
+                                                        <div className="so-fg" data-fieldname="purchase_taxes_template" data-fieldtype="Link" data-original-label="Purchase Taxes and Charges Template">
+                                                            <label className="so-label">
+                                                                {paymentEntryCustom?.getFieldProperty('purchase_taxes_template', { label: 'Purchase Taxes and Charges Template' })?.label || 'Purchase Taxes and Charges Template'}
+                                                                {paymentEntryCustom?.isFieldRequired('purchase_taxes_template', false) && <span className="so-star"> *</span>}
+                                                            </label>
+                                                            <SearchableSelect
+                                                                name="purchase_taxes_template"
+                                                                value={formData.purchase_taxes_template || ""}
+                                                                options={purchaseTaxesTemplates.map((item) => {
+                                                                    const tLabel = item.title || item.name || item.id;
+                                                                    return { value: tLabel, label: tLabel };
+                                                                })}
+                                                                onChange={(val) => {
+                                                                    handleChange({ target: { name: "purchase_taxes_template", value: val } });
+                                                                    fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setAdvanceTaxes, true);
+                                                                }}
+                                                                placeholder="Select Purchase Taxes Template..."
+                                                                createLabel="Purchase Taxes Template"
+                                                                onCreateNew={() => navigate("/purchase-taxes-templates/new", { state: { returnUrl: `/payment-entries/${id}` } })}
+                                                                isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('purchase_taxes_template')}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                    {!paymentEntryCustom?.isFieldHidden('apply_tax_withholding') && (
+                                                        <div className="so-fg" data-fieldname="apply_tax_withholding" data-fieldtype="Check" data-original-label="Apply Tax Withholding Amount">
+                                                            <div style={{ marginTop: "20px" }}>
+                                                                <ToggleSwitch
+                                                                    id="pe-detail-apply-tax-withholding"
+                                                                    checked={Boolean(formData.apply_tax_withholding)}
+                                                                    onChange={(e) => handleChange({ target: { name: "apply_tax_withholding", type: "checkbox", checked: e.target.checked } })}
+                                                                    disabled={isReadOnly || paymentEntryCustom?.isFieldReadOnly('apply_tax_withholding')}
+                                                                    label={paymentEntryCustom?.getFieldProperty('apply_tax_withholding', { label: 'Apply Tax Withholding Amount' })?.label || 'Apply Tax Withholding Amount'}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            )}
+                                            {renderCustomFieldsForSection('taxes_and_charges')}
+                                        </div>
 
-                <aside className="pe-summary-card">
-                    <div className="pe-summary-header">
-                        <span>Live Summary</span>
-                        <span className="pe-summary-pill">Payment Entry</span>
-                    </div>
+                                        {/* Advance Taxes Table */}
+                                        {!paymentEntryCustom?.isFieldHidden('advance_taxes') && (
+                                            <div data-fieldname="advance_taxes" data-fieldtype="Table" data-original-label="Advance Taxes and Charges">
+                                                <label className="so-label" style={{ display: "block", marginBottom: "10px", textTransform: "none" }}>
+                                                    {paymentEntryCustom?.getFieldProperty('advance_taxes', { label: 'Advance Taxes and Charges' })?.label || 'Advance Taxes and Charges'}
+                                                </label>
+                                                <SalesTaxTable
+                                                    taxes={advanceTaxes}
+                                                    accounts={accounts}
+                                                    navigate={navigate}
+                                                    onTableChange={handleTaxChange}
+                                                    onAddRow={handleAddTaxRow}
+                                                    onRemoveRow={handleRemoveTaxRow}
+                                                    isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('advance_taxes')}
+                                                />
+                                                <hr className="so-divider" />
+                                                <div className="so-totals-row">
+                                                    <div className="so-totals-panel">
+                                                        <div>
+                                                            <span className="so-sum-label">Total Taxes and Charges ({(formData?.account_currency || companyCurrency || '')})</span>
+                                                            <input
+                                                                className="so-sum-input"
+                                                                style={{ textAlign: 'right' }}
+                                                                value={`${(formData?.account_currency || companyCurrency || '')} ${advanceTaxes.reduce((sum, t) => sum + (Number(t.total) || 0), 0).toFixed(2)}`}
+                                                                readOnly
+                                                                disabled={isReadOnly}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
 
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
-                        <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#d1fae5", color: "#059669", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
-                            {(formData.party_name || formData.party || "P").charAt(0).toUpperCase()}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {formData.party_name || formData.party || "No Party Selected"}
-                            </div>
-                            <div style={{ fontSize: 11, color: "var(--clp-text-muted, #64748b)" }}>
-                                {(formData.series || `PE-${entryId}`)} · {formData.payment_type}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="pe-summary-acc">
-                        <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("financial")}>
-                            <span>Financial &amp; Totals</span>
-                            {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        </button>
-                        {openSummarySections.financial && (
-                            <div style={{ padding: "6px 0" }}>
-                                <div className="pe-summary-kv">
-                                    <span className="pe-summary-k">Paid Amount</span>
-                                    <span className="pe-summary-v">{(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}</span>
+                                {/* 4b. Amount & Reference */}
+                                <div className="so-card" data-section="amount_and_reference" style={{ order: 4 }}>
+                                    <div className="so-card-header">
+                                        <div className="so-section-badge">05</div>
+                                        <span className="so-card-title">Amount & Reference</span>
+                                    </div>
+                                    <div className="so-card-body">
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
+                                            <div className="so-fg">
+                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Paid Amount</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    readOnly
+                                                    style={{ textAlign: "right" }}
+                                                    value={Number(formData?.paid_amount || formData?.received_amount || 0).toFixed(2)}
+                                                />
+                                            </div>
+                                        </div>
+                                        <div style={{ overflowX: "auto", marginBottom: "12px" }}>
+                                            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                                                <thead>
+                                                    <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b" }}>
+                                                        <th style={{ padding: "8px" }}>Type</th>
+                                                        <th style={{ padding: "8px" }}>Name</th>
+                                                        <th style={{ padding: "8px", textAlign: "right" }}>Allocated</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {(!formData?.references || formData.references.length === 0) ? (
+                                                        <tr>
+                                                            <td colSpan={3} style={{ padding: "16px", textAlign: "center", color: "#94a3b8" }}>
+                                                                No rows
+                                                            </td>
+                                                        </tr>
+                                                    ) : (
+                                                        formData.references.map((r, idx) => (
+                                                            <tr key={r.id || idx} style={{ borderTop: "1px solid #f1f5f9" }}>
+                                                                <td style={{ padding: "8px" }}>{r.reference_doctype}</td>
+                                                                <td style={{ padding: "8px", fontWeight: 600 }}>{r.reference_name}</td>
+                                                                <td style={{ padding: "8px", textAlign: "right" }}>{Number(r.allocated_amount || 0).toFixed(2)}</td>
+                                                            </tr>
+                                                        ))
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                                            <div className="so-fg">
+                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Total Allocated Amount</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    style={{ textAlign: "right" }}
+                                                    readOnly
+                                                    value={(formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0).toFixed(2)}
+                                                />
+                                            </div>
+                                            <div className="so-fg">
+                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Unallocated Amount</label>
+                                                <input
+                                                    type="text"
+                                                    className="so-input"
+                                                    style={{ textAlign: "right" }}
+                                                    readOnly
+                                                    value={Math.max(
+                                                        0,
+                                                        Number(formData?.paid_amount || formData?.received_amount || 0) -
+                                                        (formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0)
+                                                    ).toFixed(2)}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="pe-summary-kv">
-                                    <span className="pe-summary-k">Mode</span>
-                                    <span className="pe-summary-v">{formData.mode_of_payment || "—"}</span>
+
+                                {/* 5. Accounting Dimensions */}
+                                {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
+                                    <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">05</div>
+                                            <span className="so-card-title">
+                                                {paymentEntryCustom?.getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' })?.label || 'Accounting Dimensions'}
+                                            </span>
+                                        </div>
+                                        <div className="so-two-col">
+                                            {!paymentEntryCustom?.isFieldHidden('project') && (
+                                                <div className="so-fg" data-fieldname="project" data-fieldtype="Link" data-original-label="Project">
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('project', { label: 'Project' })?.label || 'Project'}
+                                                        {paymentEntryCustom?.isFieldRequired('project', false) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="project"
+                                                        value={formData.project || ""}
+                                                        options={projects.map((item) => {
+                                                            const pLabel = item.project_name || item.name || item.id;
+                                                            return { value: pLabel, label: pLabel };
+                                                        })}
+                                                        onChange={(val) => handleChange({ target: { name: "project", value: val } })}
+                                                        placeholder="Select Project..."
+                                                        createLabel="Project"
+                                                        onCreateNew={() => handleChange({ target: { name: "project", value: "CREATE_NEW" } })}
+                                                        isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('project')}
+                                                    />
+                                                </div>
+                                            )}
+                                            {!paymentEntryCustom?.isFieldHidden('cost_center') && (
+                                                <div className="so-fg" data-fieldname="cost_center" data-fieldtype="Link" data-original-label="Cost Center">
+                                                    <label className="so-label">
+                                                        {paymentEntryCustom?.getFieldProperty('cost_center', { label: 'Cost Center' })?.label || 'Cost Center'}
+                                                        {paymentEntryCustom?.isFieldRequired('cost_center', false) && <span className="so-star"> *</span>}
+                                                    </label>
+                                                    <SearchableSelect
+                                                        name="cost_center"
+                                                        value={formData.cost_center || ""}
+                                                        options={costCenters.map((item) => {
+                                                            const cLabel = item.cost_center_name || item.costCenterName || item.id;
+                                                            return { value: cLabel, label: cLabel };
+                                                        })}
+                                                        onChange={(val) => handleChange({ target: { name: "cost_center", value: val } })}
+                                                        placeholder="Select Cost Center..."
+                                                        createLabel="Cost Center"
+                                                        onCreateNew={() => handleChange({ target: { name: "cost_center", value: "CREATE_NEW" } })}
+                                                        isReadOnly={isReadOnly || paymentEntryCustom?.isFieldReadOnly('cost_center')}
+                                                    />
+                                                </div>
+                                            )}
+                                            {renderCustomFieldsForSection('accounting_dimensions')}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Dynamic Custom Sections */}
+                                {paymentEntryCustom?.getCustomSections()?.map((sec, sIdx) => {
+                                    if (paymentEntryCustom.isSectionHidden(sec.key)) return null;
+                                    const secCustomFields = paymentEntryCustom.getSectionCustomFields(sec.key) || [];
+                                    return (
+                                        <div key={sec.key} className="so-card" data-section={sec.key} style={{ order: paymentEntryCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
+                                            <div className="so-card-header">
+                                                <div className="so-section-badge">{String(6 + sIdx).padStart(2, '0')}</div>
+                                                <span className="so-card-title">{sec.label}</span>
+                                            </div>
+                                            <div className="so-two-col">
+                                                {secCustomFields.map((cf, idx) => (
+                                                    <div key={cf.fieldname} className="so-fg" style={{ order: paymentEntryCustom.getFieldOrder(cf.fieldname, 100 + idx) }}>
+                                                        <DynamicCustomField
+                                                            field={cf}
+                                                            value={formData.custom_fields?.[cf.fieldname]}
+                                                            onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                            disabled={isReadOnly || cf.read_only}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+
+                            </form>
+                        </main>
+
+                        <aside className="pe-summary-card">
+                            <div className="pe-summary-header">
+                                <span>Live Summary</span>
+                                <span className="pe-summary-pill">Payment Entry</span>
+                            </div>
+
+                            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+                                <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#d1fae5", color: "#059669", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                                    {(formData.party_name || formData.party || "P").charAt(0).toUpperCase()}
+                                </div>
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                        {formData.party_name || formData.party || "No Party Selected"}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: "var(--clp-text-muted, #64748b)" }}>
+                                        {(formData.series || `PE-${entryId}`)} · {formData.payment_type}
+                                    </div>
                                 </div>
                             </div>
-                        )}
-                    </div>
 
-                    <div className="pe-summary-acc">
-                        <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("details")}>
-                            <span>Payment &amp; Party Details</span>
-                            {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        </button>
-                        {openSummarySections.details && (
-                            <div style={{ padding: "6px 0" }}>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Series</span><span className="pe-summary-v">{formData.series || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Posting Date</span><span className="pe-summary-v">{formData.posting_date || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Payment Type</span><span className="pe-summary-v">{formData.payment_type || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Party Type</span><span className="pe-summary-v">{formData.party_type || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Party</span><span className="pe-summary-v">{formData.party_name || formData.party || "—"}</span></div>
+                            <div className="pe-summary-acc">
+                                <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("financial")}>
+                                    <span>Financial &amp; Totals</span>
+                                    {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </button>
+                                {openSummarySections.financial && (
+                                    <div style={{ padding: "6px 0" }}>
+                                        <div className="pe-summary-kv">
+                                            <span className="pe-summary-k">Paid Amount</span>
+                                            <span className="pe-summary-v">{(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}</span>
+                                        </div>
+                                        <div className="pe-summary-kv">
+                                            <span className="pe-summary-k">Mode</span>
+                                            <span className="pe-summary-v">{formData.mode_of_payment || "—"}</span>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                        )}
-                    </div>
 
-                    <div className="pe-summary-acc">
-                        <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("accounts")}>
-                            <span>Accounts &amp; Dimensions</span>
-                            {openSummarySections.accounts ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        </button>
-                        {openSummarySections.accounts && (
-                            <div style={{ padding: "6px 0" }}>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Paid From</span><span className="pe-summary-v">{formData.account_paid_from || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Paid To</span><span className="pe-summary-v">{formData.account_paid_to || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Project</span><span className="pe-summary-v">{formData.project || "—"}</span></div>
-                                <div className="pe-summary-kv"><span className="pe-summary-k">Cost Center</span><span className="pe-summary-v">{formData.cost_center || "—"}</span></div>
+                            <div className="pe-summary-acc">
+                                <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("details")}>
+                                    <span>Payment &amp; Party Details</span>
+                                    {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </button>
+                                {openSummarySections.details && (
+                                    <div style={{ padding: "6px 0" }}>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Series</span><span className="pe-summary-v">{formData.series || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Posting Date</span><span className="pe-summary-v">{formData.posting_date || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Payment Type</span><span className="pe-summary-v">{formData.payment_type || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Party Type</span><span className="pe-summary-v">{formData.party_type || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Party</span><span className="pe-summary-v">{formData.party_name || formData.party || "—"}</span></div>
+                                    </div>
+                                )}
                             </div>
-                        )}
+
+                            <div className="pe-summary-acc">
+                                <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("accounts")}>
+                                    <span>Accounts &amp; Dimensions</span>
+                                    {openSummarySections.accounts ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </button>
+                                {openSummarySections.accounts && (
+                                    <div style={{ padding: "6px 0" }}>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Paid From</span><span className="pe-summary-v">{formData.account_paid_from || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Paid To</span><span className="pe-summary-v">{formData.account_paid_to || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Project</span><span className="pe-summary-v">{formData.project || "—"}</span></div>
+                                        <div className="pe-summary-kv"><span className="pe-summary-k">Cost Center</span><span className="pe-summary-v">{formData.cost_center || "—"}</span></div>
+                                    </div>
+                                )}
+                            </div>
+                        </aside>
                     </div>
-                </aside>
                 </div>
-            </div>
             </div>
 
             {/* Customization Modal */}
@@ -2111,7 +2189,6 @@ const DetailsPaymentEntry = () => {
 };
 
 export default DetailsPaymentEntry;
-
 
 
 

@@ -19,7 +19,7 @@ const navbarCss = `
   .navbar {
     position: sticky;
     top: 0;
-    z-index: 1200;
+    z-index: 100000;
     background: #0b0f19;
     border-bottom: 1px solid #1f2937;
     box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.4);
@@ -1181,7 +1181,7 @@ const navbarCss = `
       right: 12px;
       width: calc(100% - 24px);
       max-width: none;
-      z-index: 1200;
+      z-index: 100000;
     }
     .nav-search-container.mobile-expanded {
       display: block;
@@ -1295,7 +1295,7 @@ const navbarCss = `
       right: 10px;
       width: calc(100% - 20px);
       max-width: none;
-      z-index: 1200;
+      z-index: 100000;
     }
     .nav-search-container.mobile-expanded {
       display: block;
@@ -1422,7 +1422,7 @@ const navbarCss = `
       right: 8px;
       width: calc(100% - 16px);
       max-width: none;
-      z-index: 1200;
+      z-index: 100000;
     }
     .nav-search-container.mobile-expanded {
       display: block;

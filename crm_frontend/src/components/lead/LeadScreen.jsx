@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { mergeMetadata, isMatchingSection, matchesFieldname, toSnake, toCamel } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL, MEDIA_URL } from "../../config";
+import SearchableSelect from "../common/SearchableSelect";
 import DatePicker from "react-datepicker";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, Contact, MoreVertical, Menu, Plus,
@@ -3870,7 +3871,7 @@ input:checked + .slider:before { transform: translateX(14px); }
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: #eff6ff;
     color: #2563eb;
     border: 1px solid #bfdbfe;
@@ -5215,6 +5216,7 @@ function AdvancedSearchableDropdown({
   canNavigate = false,
   loading = false,
   disabled = false,
+  optionImages = null,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -5339,7 +5341,10 @@ function AdvancedSearchableDropdown({
                   fontSize: "12.5px",
                   fontWeight: 500,
                   color: "var(--clp-text-primary, #1E293B)",
-                  borderBottom: "1px solid var(--clp-border-subtle, #F1F5F9)"
+                  borderBottom: "1px solid var(--clp-border-subtle, #F1F5F9)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px"
                 }}
                 onClick={() => {
                   onChange(opt);
@@ -5347,7 +5352,14 @@ function AdvancedSearchableDropdown({
                   setSearchTerm("");
                 }}
               >
-                {opt}
+                {optionImages?.[opt] && (
+                  <img
+                    src={optionImages[opt]}
+                    alt=""
+                    style={{ width: "20px", height: "20px", borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
+                  />
+                )}
+                <span>{opt}</span>
               </div>
             ))
           ) : (
@@ -8613,8 +8625,22 @@ export default function LeadScreen() {
   const [salutationOptions, setSalutationOptions] = useState(DEFAULT_SALUTATIONS);
   const [salutationsLoading, setSalutationsLoading] = useState(false);
   const [genderOptions, setGenderOptions] = useState(DEFAULT_GENDERS);
+  const [salesStagesList, setSalesStagesList] = useState([]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    fetch(`${API_BASE_URL}/sales-stages`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        if (Array.isArray(data)) setSalesStagesList(data);
+      })
+      .catch(() => { });
+  }, []);
   const [gendersLoading, setGendersLoading] = useState(false);
   const [sourceOptions, setSourceOptions] = useState(DEFAULT_SOURCES);
+  const [sourceImages, setSourceImages] = useState({});
   const [sourcesLoading, setSourcesLoading] = useState(false);
   const [showCreateGenderModal, setShowCreateGenderModal] = useState(false);
   const [showCreateSalutationModal, setShowCreateSalutationModal] = useState(false);
@@ -9106,8 +9132,8 @@ export default function LeadScreen() {
     }
     const dedupedSteps = [];
     layout.forEach(s => {
-      const isDuplicate = dedupedSteps.some(existing => 
-        isMatchingSection(existing, s.key) || 
+      const isDuplicate = dedupedSteps.some(existing =>
+        isMatchingSection(existing, s.key) ||
         isMatchingSection(existing, s.label) ||
         String(existing.id || '').toLowerCase().replace(/[^a-z0-9]/g, '') === String(s.key || '').toLowerCase().replace(/[^a-z0-9]/g, '') ||
         String(existing.title || '').toLowerCase().replace(/[^a-z0-9]/g, '') === String(s.label || '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -10612,13 +10638,31 @@ export default function LeadScreen() {
     setSourcesLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/sources`, {
+      let response = await fetch(`${API_BASE_URL}/sources/details?is_active=true`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (!response.ok) {
+        response = await fetch(`${API_BASE_URL}/sources`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+      }
       if (response.ok) {
         const data = await response.json();
-        const list = Array.isArray(data) ? data.map(s => (typeof s === "string" ? s : s.source_name || s.name || s.source)).filter(Boolean) : [];
+        const list = [];
+        const imgMap = {};
+        if (Array.isArray(data)) {
+          data.forEach((s) => {
+            const name = typeof s === "string" ? s : s?.source_name || s?.name || s?.source;
+            if (name) {
+              list.push(name);
+              if (typeof s === "object" && s?.image) {
+                imgMap[name] = s.image;
+              }
+            }
+          });
+        }
         setSourceOptions(list.length > 0 ? list : DEFAULT_SOURCES);
+        setSourceImages(imgMap);
       } else {
         setSourceOptions(DEFAULT_SOURCES);
       }
@@ -10767,7 +10811,7 @@ export default function LeadScreen() {
       fetchGenderOptions();
       fetchSourceOptions();
       fetchUsers();
-    fetchContacts();
+      fetchContacts();
       fetchTerritoryOptions();
       fetchMarketSegmentOptions();
       fetchCountryOptions();
@@ -11008,6 +11052,8 @@ export default function LeadScreen() {
         stateProvince: raw.state_province || "",
         country: raw.country || "India",
         qualificationStatus: raw.qualification_status || "Unqualified",
+        sales_stage: raw.sales_stage || "",
+        probability: raw.probability ?? 0,
         qualifiedBy: raw.qualified_by || "",
         qualifiedOn: raw.qualified_on || "",
         campaignName: raw.campaign_name || "",
@@ -11239,6 +11285,8 @@ export default function LeadScreen() {
         state_province: form.stateProvince || null,
         country: form.country,
         qualification_status: form.qualificationStatus,
+        sales_stage: form.sales_stage || null,
+        probability: parseInt(form.probability, 10) || 0,
         qualified_by: form.qualifiedBy || null,
         qualified_on: form.qualifiedOn || null,
         campaign_name: form.campaignName || null,
@@ -11993,26 +12041,67 @@ export default function LeadScreen() {
         );
       case 'status':
         return (
-          <div className="clp-form-group clp-field-compact" key="status">
-            <label className="clp-label">
-              <span>{finalLabel} {finalRequired && <span className="clp-required-star">*</span>}</span>
-            </label>
-            <select
-              className="clp-select"
-              value={form.status}
-              title={!allowManualStatusChange ? "Lead status manual change is Inactive (Read-Only) in Lead Settings" : ""}
-              disabled={!allowManualStatusChange || finalReadOnly}
-              style={{
-                backgroundColor: !allowManualStatusChange ? 'var(--clp-bg-subtle, #f3f4f6)' : undefined,
-                cursor: !allowManualStatusChange ? 'not-allowed' : undefined,
-                opacity: !allowManualStatusChange ? 0.8 : 1,
-                ...(readOnlyInputStyle || {})
-              }}
-              onChange={e => handleChange('status', e.target.value)}
-            >
-              {STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
-            </select>
-          </div>
+          <>
+            <div className="clp-form-group clp-field-compact" key="status">
+              <label className="clp-label">
+                <span>{finalLabel} {finalRequired && <span className="clp-required-star">*</span>}</span>
+              </label>
+              <select
+                className="clp-select"
+                value={form.status}
+                title={!allowManualStatusChange ? "Lead status manual change is Inactive (Read-Only) in Lead Settings" : ""}
+                disabled={!allowManualStatusChange || finalReadOnly}
+                style={{
+                  backgroundColor: !allowManualStatusChange ? 'var(--clp-bg-subtle, #f3f4f6)' : undefined,
+                  cursor: !allowManualStatusChange ? 'not-allowed' : undefined,
+                  opacity: !allowManualStatusChange ? 0.8 : 1,
+                  ...(readOnlyInputStyle || {})
+                }}
+                onChange={e => handleChange('status', e.target.value)}
+              >
+                {STATUS_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
+              </select>
+            </div>
+            <div className="clp-form-group clp-field-compact" key="sales_stage">
+              <label className="clp-label"><span>Sales Stage</span></label>
+              <SearchableSelect
+                options={salesStagesList.length > 0 ? salesStagesList.map(s => s.name) : [
+                  "New Inquiry",
+                  "Qualification",
+                  "Demo / Sample / Site Survey",
+                  "Quotation / Proposal Sent",
+                  "Negotiation / Commercial Review",
+                  "Closed Won",
+                  "Closed Lost",
+                ]}
+                value={form.sales_stage || ""}
+                onChange={(val) => {
+                  handleChange('sales_stage', val);
+                  const found = salesStagesList.find(s => s.name === val);
+                  if (found && found.points !== undefined && found.points !== null) {
+                    handleChange('probability', found.points);
+                  }
+                }}
+                placeholder="Select sales stage..."
+                entityName="Sales Stage"
+                onCreateNew={() => navigate("/sales-stages/new", { state: { returnTo: window.location.pathname } })}
+                disabled={finalReadOnly}
+              />
+            </div>
+            <div className="clp-form-group clp-field-compact" key="probability">
+              <label className="clp-label"><span>Probability (Points)</span></label>
+              <input
+                type="number"
+                className="clp-input"
+                value={form.probability ?? ""}
+                onFocus={() => { if (Number(form.probability) === 0) handleChange('probability', ''); }}
+                onChange={e => handleChange('probability', e.target.value)}
+                disabled={finalReadOnly}
+                style={readOnlyInputStyle}
+                placeholder="0"
+              />
+            </div>
+          </>
         );
       case 'gender':
         return (
@@ -12049,6 +12138,7 @@ export default function LeadScreen() {
             </label>
             <AdvancedSearchableDropdown
               options={sourceOptions}
+              optionImages={sourceImages}
               value={form.source}
               onChange={(val) => handleChange('source', val)}
               placeholder="Select source..."
@@ -12999,6 +13089,17 @@ export default function LeadScreen() {
             <div className="details-grid">
               {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
               {renderField('status', 'Lead Status', form.status, 'select', STATUS_OPTIONS, true)}
+              {renderField('sales_stage', 'Sales Stage', form.sales_stage || '', 'select', [
+                '',
+                'New Inquiry',
+                'Qualification',
+                'Demo / Sample / Site Survey',
+                'Quotation / Proposal Sent',
+                'Negotiation / Commercial Review',
+                'Closed Won',
+                'Closed Lost',
+              ])}
+              {renderField('probability', 'Probability (Points)', form.probability ?? 0, 'number')}
               {renderField('leadCategory', 'Lead Category', form.leadCategory, 'select', LEAD_CATEGORY_OPTIONS)}
               {renderField('salutation', 'Salutation', form.salutation, 'select', salutationOptions)}
               {renderField('firstName', 'First Name', form.firstName, 'text', null, true)}
@@ -13276,7 +13377,7 @@ export default function LeadScreen() {
                     }
 
                     assignedContacts.forEach((ac, idx) => {
-                      const isDupOfPrimary = form.firstName && form.email && 
+                      const isDupOfPrimary = form.firstName && form.email &&
                         (ac.email && ac.email.toLowerCase() === form.email.toLowerCase()) &&
                         (ac.firstName && ac.firstName.toLowerCase() === form.firstName.toLowerCase());
                       if (!isDupOfPrimary) {
@@ -14677,1753 +14778,2143 @@ export default function LeadScreen() {
                 <div className="clp-lead-accordions-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', order: 99 }}>
                   {/* ── COLLAPSIBLE CONNECTIONS ACCORDION ── */}
                   <div className={`clp-section-card ${!isConnectionsExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsConnectionsExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge">
-                        <Link size={13} />
+                    <div
+                      className="clp-section-header"
+                      onClick={() => setIsConnectionsExpanded(prev => !prev)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">
+                          <Link size={13} />
+                        </div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                            Connections
+                          </h2>
+                          <p className="clp-section-desc">
+                            Linked customer ({customerCount}), quotation ({quotationCount}), and opportunity ({opportunityCount}) records
+                          </p>
+                        </div>
                       </div>
-                      <div className="clp-section-title-wrap">
-                        <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
-                          Connections
-                        </h2>
-                        <p className="clp-section-desc">
-                          Linked customer ({customerCount}), quotation ({quotationCount}), and opportunity ({opportunityCount}) records
-                        </p>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isConnectionsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
-                  </div>
 
-                  {isConnectionsExpanded && (
-                    <div className="clp-section-body" style={{ padding: '16px 20px' }}>
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                        gap: '12px'
-                      }}>
-                        {/* Customer Connection Card */}
-                        <div
-                          style={{
-                            background: 'var(--lp-bg-card-secondary)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '10px',
-                            padding: '12px 14px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            transition: 'all 0.15s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-                          }}
-                        >
+                    {isConnectionsExpanded && (
+                      <div className="clp-section-body" style={{ padding: '16px 20px' }}>
+                        <div style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                          gap: '12px'
+                        }}>
+                          {/* Customer Connection Card */}
                           <div
-                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
-                            onClick={() => {
-                              sessionStorage.setItem('returnToLeadScreen', 'true');
-                              navigate(`/customers?lead_id=${id}`);
-                            }}
-                            title="View linked customers"
-                          >
-                            <div style={{
-                              width: '34px',
-                              height: '34px',
-                              borderRadius: '8px',
-                              background: 'rgba(139, 92, 246, 0.12)',
-                              color: '#8b5cf6',
+                            style={{
+                              background: 'var(--lp-bg-card-secondary)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '10px',
+                              padding: '12px 14px',
                               display: 'flex',
                               alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
-                            }}>
-                              <User size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Customer</div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
-                                {customerCount} {customerCount === 1 ? 'record' : 'records'}
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              color: '#ffffff',
-                              background: '#8b5cf6',
-                              padding: '2px 8px',
-                              borderRadius: '10px',
-                              minWidth: '20px',
-                              textAlign: 'center'
-                            }}>
-                              {customerCount}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setShowCreateCustomerModal(true);
-                              }}
-                              style={{
-                                background: 'var(--lp-btn-secondary-bg)',
-                                border: '1px solid var(--lp-btn-secondary-border)',
-                                borderRadius: '6px',
-                                width: '28px',
-                                height: '28px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                color: 'var(--lp-text-secondary)',
-                                transition: 'all 0.15s'
-                              }}
-                              title="Create Customer from Lead"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Quotation Connection Card */}
-                        <div
-                          style={{
-                            background: 'var(--lp-bg-card-secondary)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '10px',
-                            padding: '12px 14px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            transition: 'all 0.15s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-                          }}
-                        >
-                          <div
-                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
-                            onClick={() => {
-                              sessionStorage.setItem('returnToLeadScreen', 'true');
-                              navigate(`/quotations?lead_id=${id}`);
+                              justifyContent: 'space-between',
+                              transition: 'all 0.15s ease',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                             }}
-                            title="View linked quotations"
                           >
-                            <div style={{
-                              width: '34px',
-                              height: '34px',
-                              borderRadius: '8px',
-                              background: 'rgba(37, 99, 235, 0.12)',
-                              color: '#2563eb',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
-                            }}>
-                              <FileText size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Quotation</div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
-                                {quotationCount} {quotationCount === 1 ? 'quote' : 'quotes'}
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              color: '#ffffff',
-                              background: '#2563eb',
-                              padding: '2px 8px',
-                              borderRadius: '10px',
-                              minWidth: '20px',
-                              textAlign: 'center'
-                            }}>
-                              {quotationCount}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const quotationData = {
-                                  lead_id: id,
-                                  party: fullName || form?.organizationName || form?.firstName,
-                                  customer_name: fullName || form?.organizationName || form?.firstName,
-                                  company: form?.organizationName || form?.company,
-                                  email: form?.email,
-                                  phone: form?.phone || form?.mobileNo,
-                                  mobile: form?.mobileNo,
-                                  address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
-                                  address_line_1: form?.addressLine1 || '',
-                                  address_line_2: form?.addressLine2 || '',
-                                  city: form?.city || '',
-                                  state: form?.stateProvince || '',
-                                  country: form?.country || '',
-                                  postal_code: form?.postalCode || '',
-                                  currency: form?.currency || companyCurrency || 'INR',
-                                  source: form?.source || '',
-                                  sales_person: form?.leadOwner || '',
-                                  territory: form?.territory || '',
-                                  industry: form?.industry || '',
-                                  website: form?.website || '',
-                                  notes: form?.notes || ''
-                                };
-                                sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
-                                saveCurrentState();
-                                navigate(`/quotations/new?lead_id=${id}`, { state: { returnTo: `/lead/${id}` } });
-                              }}
-                              style={{
-                                background: 'var(--lp-btn-secondary-bg)',
-                                border: '1px solid var(--lp-btn-secondary-border)',
-                                borderRadius: '6px',
-                                width: '28px',
-                                height: '28px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                color: 'var(--lp-text-secondary)',
-                                transition: 'all 0.15s'
-                              }}
-                              title="Create Quotation from Lead"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Opportunity Connection Card */}
-                        <div
-                          style={{
-                            background: 'var(--lp-bg-card-secondary)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '10px',
-                            padding: '12px 14px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            transition: 'all 0.15s ease',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
-                          }}
-                        >
-                          <div
-                            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
-                            onClick={() => {
-                              sessionStorage.setItem('returnToLeadScreen', 'true');
-                              navigate(`/opportunity?lead_id=${id}`);
-                            }}
-                            title="View linked opportunities"
-                          >
-                            <div style={{
-                              width: '34px',
-                              height: '34px',
-                              borderRadius: '8px',
-                              background: 'rgba(16, 185, 129, 0.12)',
-                              color: '#10b981',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0
-                            }}>
-                              <TrendingUp size={16} />
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Opportunity</div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
-                                {opportunityCount} {opportunityCount === 1 ? 'opp' : 'opps'}
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              color: '#ffffff',
-                              background: '#10b981',
-                              padding: '2px 8px',
-                              borderRadius: '10px',
-                              minWidth: '20px',
-                              textAlign: 'center'
-                            }}>
-                              {opportunityCount}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleConvertToOpportunity();
-                              }}
-                              style={{
-                                background: 'var(--lp-btn-secondary-bg)',
-                                border: '1px solid var(--lp-btn-secondary-border)',
-                                borderRadius: '6px',
-                                width: '28px',
-                                height: '28px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                color: 'var(--lp-text-secondary)',
-                                transition: 'all 0.15s'
-                              }}
-                              title="Create Opportunity from Lead"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* ── COLLAPSIBLE NOTES & TAGS ACCORDION ── */}
-                <div className={`clp-section-card ${!isNotesTagsExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsNotesTagsExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge">
-                        <MessageSquare size={13} />
-                      </div>
-                      <div className="clp-section-title-wrap">
-                        <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
-                          Notes & Tags
-                        </h2>
-                        <p className="clp-section-desc">
-                          Manage notes ({notes.length}) and lead tags ({tags.length})
-                        </p>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isNotesTagsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
-                  </div>
-
-                  {isNotesTagsExpanded && (
-                    <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                      {/* Tags Bar inside Accordion */}
-                      <div style={{ padding: '12px 14px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '10px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Tags ({tags.length})</span>
-                          <button
-                            onClick={() => setIsAddingTagInline(prev => !prev)}
-                            style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                          >
-                            + Add Tag
-                          </button>
-                        </div>
-                        {isAddingTagInline && (
-                          <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
-                            <input
-                              type="text"
-                              placeholder="Type tag & press Enter..."
-                              value={inlineTagInput}
-                              onChange={e => setInlineTagInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && inlineTagInput.trim()) {
-                                  e.preventDefault();
-                                  handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
-                                  setInlineTagInput('');
-                                  setIsAddingTagInline(false);
-                                }
-                              }}
-                              autoFocus
-                              style={{ flex: 1, padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--lp-accent-primary)', background: 'var(--lp-bg-card)', color: 'var(--lp-text-primary)', fontSize: '12px', outline: 'none' }}
-                            />
-                            <button
+                            <div
+                              style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
                               onClick={() => {
-                                if (inlineTagInput.trim()) {
-                                  handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
-                                  setInlineTagInput('');
-                                  setIsAddingTagInline(false);
-                                }
+                                sessionStorage.setItem('returnToLeadScreen', 'true');
+                                navigate(`/customers?lead_id=${id}`);
                               }}
-                              style={{ padding: '6px 12px', borderRadius: '6px', background: 'var(--lp-accent-primary)', color: '#fff', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                              title="View linked customers"
                             >
-                              Add
-                            </button>
-                          </div>
-                        )}
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                          {tags.length > 0 ? tags.map(tag => (
-                            <span key={tag.id || tag} style={{ padding: '3px 8px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--lp-border)', borderRadius: '12px', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                              {tag.tag_name || tag.name || tag}
-                              <button onClick={() => handleRemoveTag(tag.id || tag)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--lp-text-muted)', fontSize: '11px' }}>×</button>
-                            </span>
-                          )) : (
-                            <span style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>No tags added yet.</span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Notes Box inside Accordion */}
-                      <div style={{ border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-card)', overflow: 'hidden' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid var(--lp-border)' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Notes</span>
-                          {!isAddingNote && (
-                            <button
-                              onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
-                              style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
-                            >
-                              + New Note
-                            </button>
-                          )}
-                        </div>
-
-                        {isAddingNote && (
-                          <div style={{ padding: '16px', background: 'var(--lp-bg-card)' }}>
-                            <input
-                              type="text"
-                              autoFocus
-                              placeholder="Subject (e.g., Follow-up Call, Budget Discussion)..."
-                              value={noteSubject}
-                              onChange={(e) => setNoteSubject(e.target.value)}
-                              style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box', marginBottom: '10px', fontWeight: 600 }}
-                            />
-                            <textarea
-                              placeholder="Type your note here..."
-                              value={noteInput}
-                              onChange={(e) => setNoteInput(e.target.value)}
-                              style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '10px 14px', minHeight: '100px', fontSize: '13px', lineHeight: '1.5', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box' }}
-                            />
-                            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '10px' }}>
+                              <div style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '8px',
+                                background: 'rgba(139, 92, 246, 0.12)',
+                                color: '#8b5cf6',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0
+                              }}>
+                                <User size={16} />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Customer</div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                  {customerCount} {customerCount === 1 ? 'record' : 'records'}
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: '#ffffff',
+                                background: '#8b5cf6',
+                                padding: '2px 8px',
+                                borderRadius: '10px',
+                                minWidth: '20px',
+                                textAlign: 'center'
+                              }}>
+                                {customerCount}
+                              </span>
                               <button
-                                className="tb-btn"
-                                style={{
-                                  padding: '6px 14px',
-                                  fontSize: '12px',
-                                  background: 'var(--lp-btn-secondary-bg, #1B2634)',
-                                  color: 'var(--lp-text-primary, #F1F5F9)',
-                                  border: '1px solid var(--lp-border, #293646)',
-                                  borderRadius: '8px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer'
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setShowCreateCustomerModal(true);
                                 }}
-                                onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                className="save-btn"
                                 style={{
-                                  padding: '6px 18px',
-                                  fontSize: '12px',
-                                  background: 'var(--lp-accent-primary, #00A878)',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  borderRadius: '8px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer'
+                                  background: 'var(--lp-btn-secondary-bg)',
+                                  border: '1px solid var(--lp-btn-secondary-border)',
+                                  borderRadius: '6px',
+                                  width: '28px',
+                                  height: '28px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  color: 'var(--lp-text-secondary)',
+                                  transition: 'all 0.15s'
                                 }}
-                                onClick={handleSaveNote}
+                                title="Create Customer from Lead"
                               >
-                                {editingNoteId ? "Update Note" : "Save Note"}
+                                <Plus size={14} />
                               </button>
                             </div>
                           </div>
-                        )}
 
-                        {notes.length === 0 && !isAddingNote ? (
+                          {/* Quotation Connection Card */}
                           <div
-                            onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
-                            style={{ padding: '24px', cursor: 'pointer', textAlign: 'center', color: 'var(--lp-text-muted)', fontSize: '13px' }}
+                            style={{
+                              background: 'var(--lp-bg-card-secondary)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '10px',
+                              padding: '12px 14px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              transition: 'all 0.15s ease',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                            }}
                           >
-                            No notes yet. Click here to add a note.
-                          </div>
-                        ) : (
-                          !isAddingNote && (
-                            <div>
-                              {notes.map((note, index) => {
-                                const isExpanded = !!expandedNoteIds[note.id];
-                                const toggleExpand = () => {
-                                  setExpandedNoteIds(prev => ({
-                                    ...prev,
-                                    [note.id]: !prev[note.id]
-                                  }));
-                                };
-
-                                return (
-                                  <div key={note.id} style={{ display: 'flex', padding: '14px 16px', borderBottom: index === notes.length - 1 ? 'none' : '1px solid var(--lp-border-subtle)', alignItems: 'flex-start' }}>
-                                    <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--lp-accent-soft)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, marginRight: '12px', flexShrink: 0 }}>
-                                      {(note.user_email?.[0] || 'A').toUpperCase()}
-                                    </div>
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--lp-text-primary)' }}>{note.user_email || 'User'}</span>
-                                        <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{timeAgo(note.created_at)}</span>
-                                      </div>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <span
-                                          onClick={toggleExpand}
-                                          style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--lp-text-primary)', cursor: 'pointer' }}
-                                          title="Click to toggle note"
-                                        >
-                                          {note.subject || "Untitled Note"}
-                                        </span>
-                                      </div>
-                                      {isExpanded && (
-                                        <div
-                                          style={{
-                                            marginTop: '8px',
-                                            padding: '10px 12px',
-                                            borderRadius: '8px',
-                                            background: 'var(--lp-bg-input, rgba(0,0,0,0.03))',
-                                            border: '1px solid var(--lp-border-subtle, #e2e8f0)',
-                                            color: 'var(--lp-text-secondary)',
-                                            fontSize: '13px',
-                                            lineHeight: '1.5'
-                                          }}
-                                          dangerouslySetInnerHTML={{ __html: note.content }}
-                                        />
-                                      )}
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '12px' }}>
-                                      <button
-                                        onClick={toggleExpand}
-                                        title={isExpanded ? "Hide note details" : "View note details"}
-                                        style={{
-                                          background: isExpanded ? 'var(--lp-accent-soft, rgba(0, 168, 120, 0.1))' : 'none',
-                                          border: 'none',
-                                          cursor: 'pointer',
-                                          color: isExpanded ? 'var(--lp-accent-primary, #00A878)' : 'var(--lp-text-muted)',
-                                          padding: '4px 6px',
-                                          borderRadius: '6px',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          transition: 'all 0.2s'
-                                        }}
-                                      >
-                                        {isExpanded ? <EyeOff size={15} /> : <Eye size={15} />}
-                                      </button>
-                                      <button
-                                        onClick={() => deleteNote(note.id)}
-                                        title="Delete note"
-                                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '4px 6px' }}
-                                      >
-                                        <Trash2 size={14} />
-                                      </button>
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                            <div
+                              style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                              onClick={() => {
+                                sessionStorage.setItem('returnToLeadScreen', 'true');
+                                navigate(`/quotations?lead_id=${id}`);
+                              }}
+                              title="View linked quotations"
+                            >
+                              <div style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '8px',
+                                background: 'rgba(37, 99, 235, 0.12)',
+                                color: '#2563eb',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0
+                              }}>
+                                <FileText size={16} />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Quotation</div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                  {quotationCount} {quotationCount === 1 ? 'quote' : 'quotes'}
+                                </div>
+                              </div>
                             </div>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: '#ffffff',
+                                background: '#2563eb',
+                                padding: '2px 8px',
+                                borderRadius: '10px',
+                                minWidth: '20px',
+                                textAlign: 'center'
+                              }}>
+                                {quotationCount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const quotationData = {
+                                    lead_id: id,
+                                    party: fullName || form?.organizationName || form?.firstName,
+                                    customer_name: fullName || form?.organizationName || form?.firstName,
+                                    company: form?.organizationName || form?.company,
+                                    email: form?.email,
+                                    phone: form?.phone || form?.mobileNo,
+                                    mobile: form?.mobileNo,
+                                    address: form?.addressLine1 ? `${form.addressLine1}${form.city ? ', ' + form.city : ''}${form.stateProvince ? ', ' + form.stateProvince : ''}` : '',
+                                    address_line_1: form?.addressLine1 || '',
+                                    address_line_2: form?.addressLine2 || '',
+                                    city: form?.city || '',
+                                    state: form?.stateProvince || '',
+                                    country: form?.country || '',
+                                    postal_code: form?.postalCode || '',
+                                    currency: form?.currency || companyCurrency || 'INR',
+                                    source: form?.source || '',
+                                    sales_person: form?.leadOwner || '',
+                                    territory: form?.territory || '',
+                                    industry: form?.industry || '',
+                                    website: form?.website || '',
+                                    notes: form?.notes || ''
+                                  };
+                                  sessionStorage.setItem('quotationPrefillData', JSON.stringify(quotationData));
+                                  saveCurrentState();
+                                  navigate(`/quotations/new?lead_id=${id}`, { state: { returnTo: `/lead/${id}` } });
+                                }}
+                                style={{
+                                  background: 'var(--lp-btn-secondary-bg)',
+                                  border: '1px solid var(--lp-btn-secondary-border)',
+                                  borderRadius: '6px',
+                                  width: '28px',
+                                  height: '28px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  color: 'var(--lp-text-secondary)',
+                                  transition: 'all 0.15s'
+                                }}
+                                title="Create Quotation from Lead"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+                          </div>
 
-                {/* ── COLLAPSIBLE ACTIVITIES ACCORDION (REDESIGNED TO REFERENCES) ── */}
-                <div className={`clp-section-card ${!isActivitiesExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
-                  <div
-                    className="clp-section-header"
-                    onClick={() => setIsActivitiesExpanded(prev => !prev)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="clp-section-header-left">
-                      <div className="clp-section-number-badge">
-                        <Clock size={13} />
+                          {/* Opportunity Connection Card */}
+                          <div
+                            style={{
+                              background: 'var(--lp-bg-card-secondary)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '10px',
+                              padding: '12px 14px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              transition: 'all 0.15s ease',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                            }}
+                          >
+                            <div
+                              style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                              onClick={() => {
+                                sessionStorage.setItem('returnToLeadScreen', 'true');
+                                navigate(`/opportunity?lead_id=${id}`);
+                              }}
+                              title="View linked opportunities"
+                            >
+                              <div style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '8px',
+                                background: 'rgba(16, 185, 129, 0.12)',
+                                color: '#10b981',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0
+                              }}>
+                                <TrendingUp size={16} />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>Opportunity</div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-muted)', marginTop: '2px' }}>
+                                  {opportunityCount} {opportunityCount === 1 ? 'opp' : 'opps'}
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: '#ffffff',
+                                background: '#10b981',
+                                padding: '2px 8px',
+                                borderRadius: '10px',
+                                minWidth: '20px',
+                                textAlign: 'center'
+                              }}>
+                                {opportunityCount}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleConvertToOpportunity();
+                                }}
+                                style={{
+                                  background: 'var(--lp-btn-secondary-bg)',
+                                  border: '1px solid var(--lp-btn-secondary-border)',
+                                  borderRadius: '6px',
+                                  width: '28px',
+                                  height: '28px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  color: 'var(--lp-text-secondary)',
+                                  transition: 'all 0.15s'
+                                }}
+                                title="Create Opportunity from Lead"
+                              >
+                                <Plus size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="clp-section-title-wrap">
-                        <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
-                          Activities & Events
-                        </h2>
-                        <p className="clp-section-desc">
-                          Tasks ({tasks.length}), Events ({events.length}), and Audit log ({activities.length})
-                        </p>
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {isActivitiesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
-                    </div>
+                    )}
                   </div>
 
-                  {isActivitiesExpanded && (() => {
-                    const now = new Date();
+                  {/* ── COLLAPSIBLE NOTES & TAGS ACCORDION ── */}
+                  <div className={`clp-section-card ${!isNotesTagsExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
+                    <div
+                      className="clp-section-header"
+                      onClick={() => setIsNotesTagsExpanded(prev => !prev)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">
+                          <MessageSquare size={13} />
+                        </div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                            Notes & Tags
+                          </h2>
+                          <p className="clp-section-desc">
+                            Manage notes ({notes.length}) and lead tags ({tags.length})
+                          </p>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isNotesTagsExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                      </div>
+                    </div>
 
-                    // Compute metrics
-                    const liveNowEvents = events.filter(ev => {
-                      const start = new Date(ev.date || ev.start_time || ev.created_at);
-                      const end = ev.end_time ? new Date(ev.end_time) : new Date(start.getTime() + 60 * 60 * 1000);
-                      return start <= now && now <= end;
-                    });
-                    const liveNowCount = liveNowEvents.length;
+                    {isNotesTagsExpanded && (
+                      <div className="clp-section-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        {/* Tags Bar inside Accordion */}
+                        <div style={{ padding: '12px 14px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '10px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Tags ({tags.length})</span>
+                            <button
+                              onClick={() => setIsAddingTagInline(prev => !prev)}
+                              style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                            >
+                              + Add Tag
+                            </button>
+                          </div>
+                          {isAddingTagInline && (
+                            <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
+                              <input
+                                type="text"
+                                placeholder="Type tag & press Enter..."
+                                value={inlineTagInput}
+                                onChange={e => setInlineTagInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && inlineTagInput.trim()) {
+                                    e.preventDefault();
+                                    handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
+                                    setInlineTagInput('');
+                                    setIsAddingTagInline(false);
+                                  }
+                                }}
+                                autoFocus
+                                style={{ flex: 1, padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--lp-accent-primary)', background: 'var(--lp-bg-card)', color: 'var(--lp-text-primary)', fontSize: '12px', outline: 'none' }}
+                              />
+                              <button
+                                onClick={() => {
+                                  if (inlineTagInput.trim()) {
+                                    handleSaveTags(tags.map(t => t.name || t.tag_name || t).concat(inlineTagInput.trim()).join(', '));
+                                    setInlineTagInput('');
+                                    setIsAddingTagInline(false);
+                                  }
+                                }}
+                                style={{ padding: '6px 12px', borderRadius: '6px', background: 'var(--lp-accent-primary)', color: '#fff', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                              >
+                                Add
+                              </button>
+                            </div>
+                          )}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                            {tags.length > 0 ? tags.map(tag => (
+                              <span key={tag.id || tag} style={{ padding: '3px 8px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--lp-border)', borderRadius: '12px', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                {tag.tag_name || tag.name || tag}
+                                <button onClick={() => handleRemoveTag(tag.id || tag)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--lp-text-muted)', fontSize: '11px' }}>×</button>
+                              </span>
+                            )) : (
+                              <span style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>No tags added yet.</span>
+                            )}
+                          </div>
+                        </div>
 
-                    // Helper to safely parse task/event date
-                    const parseItemDate = (dateVal) => {
-                      if (!dateVal) return null;
-                      const d = new Date(dateVal);
-                      return isNaN(d.getTime()) ? null : d;
-                    };
-
-                    // Helper to get task due date string
-                    const getTaskDueDateStr = (t) => t.due_date || t.due || null;
-
-                    // Upcoming tasks: active tasks whose due date is in the future or not set
-                    const upcomingTasks = tasks.filter(t => {
-                      if (t.status === 'Completed') return false;
-                      const dStr = getTaskDueDateStr(t);
-                      if (!dStr) return true; // Keep undated tasks in upcoming
-                      const d = parseItemDate(dStr);
-                      return d ? d >= now : true;
-                    });
-
-                    const upcomingEvents = events.filter(ev => {
-                      const d = parseItemDate(ev.date || ev.start_time || ev.created_at);
-                      return d && d > now;
-                    });
-                    const upcomingCount = upcomingTasks.length + upcomingEvents.length;
-
-                    // Overdue tasks: non-completed tasks whose due date is strictly in the past
-                    const overdueTasks = tasks.filter(t => {
-                      if (t.status === 'Completed') return false;
-                      const dStr = getTaskDueDateStr(t);
-                      if (!dStr) return false;
-                      const d = parseItemDate(dStr);
-                      return d && d < now;
-                    });
-                    const overdueCount = overdueTasks.length;
-
-                    const completedTasks = tasks.filter(t => t.status === 'Completed');
-                    const completedEvents = events.filter(ev => {
-                      const end = ev.end_time ? parseItemDate(ev.end_time) : (parseItemDate(ev.date || ev.start_time || ev.created_at) ? new Date(parseItemDate(ev.date || ev.start_time || ev.created_at).getTime() + 60 * 60 * 1000) : null);
-                      return end && end < now;
-                    });
-                    const completedCount = completedTasks.length + completedEvents.length;
-
-                    const totalActivities = tasks.length + events.length;
-                    const completionPercentage = totalActivities > 0 ? Math.round((completedCount / totalActivities) * 100) : 0;
-
-                    // Helper to format date
-                    const formatActivityDateTime = (dateStr) => {
-                      if (!dateStr) return 'No date set';
-                      const d = parseItemDate(dateStr);
-                      if (!d) return 'No date set';
-                      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-                    };
-
-                    const getRelativeTimeText = (dateStr) => {
-                      if (!dateStr) return '';
-                      const d = parseItemDate(dateStr);
-                      if (!d) return '';
-                      const diffMs = d.getTime() - now.getTime();
-                      const diffHours = Math.round(diffMs / (1000 * 60 * 60));
-                      const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-                      if (diffMs > 0) {
-                        if (Math.abs(diffHours) < 24) return `in ${Math.max(1, diffHours)} ${diffHours === 1 ? 'hour' : 'hours'}`;
-                        return `in ${diffDays} ${diffDays === 1 ? 'day' : 'days'}`;
-                      } else {
-                        if (Math.abs(diffHours) < 24) return `${Math.max(1, Math.abs(diffHours))}h ago`;
-                        return `${Math.abs(diffDays)}d ago`;
-                      }
-                    };
-
-                    // Live and Upcoming unified list
-                    const liveUpcomingItems = [
-                      ...liveNowEvents.map(ev => ({ ...ev, itemType: 'event', isLive: true, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
-                      ...upcomingEvents.map(ev => ({ ...ev, itemType: 'event', isLive: false, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
-                      ...upcomingTasks.map(t => {
-                        const dStr = getTaskDueDateStr(t);
-                        return {
-                          ...t,
-                          itemType: 'task',
-                          isLive: false,
-                          itemDate: parseItemDate(dStr) || new Date(9999, 11, 31)
-                        };
-                      })
-                    ].sort((a, b) => a.itemDate - b.itemDate);
-
-                    // Past unified list
-                    const pastItems = [
-                      ...overdueTasks.map(t => {
-                        const dStr = getTaskDueDateStr(t);
-                        return {
-                          ...t,
-                          itemType: 'task',
-                          isOverdue: true,
-                          itemDate: parseItemDate(dStr || t.created_at) || now
-                        };
-                      }),
-                      ...completedTasks.map(t => {
-                        const dStr = getTaskDueDateStr(t);
-                        return {
-                          ...t,
-                          itemType: 'task',
-                          isCompleted: true,
-                          itemDate: parseItemDate(t.completed_at || t.updated_at || dStr || t.created_at) || now
-                        };
-                      }),
-                      ...completedEvents.map(ev => ({ ...ev, itemType: 'event', isCompleted: true, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
-                      ...activities.map(act => ({ ...act, itemType: 'audit', itemDate: parseItemDate(act.created_at) || now }))
-                    ].sort((a, b) => b.itemDate - a.itemDate);
-
-                    // Filter logic
-                    const shouldShowItem = (item) => {
-                      if (activityModeTab === 'events') {
-                        if (item.itemType !== 'event') return false;
-                      } else {
-                        // 'activities' mode shows tasks, emails, and audit history
-                        if (item.itemType === 'event') return false;
-                      }
-                      if (activityFilter === 'all') return true;
-                      if (activityFilter === 'live_upcoming') return false; // Handled at section level
-                      if (activityFilter === 'past') return false; // Handled at section level
-                      if (activityFilter === 'tasks') return item.itemType === 'task';
-                      if (activityFilter === 'events') return item.itemType === 'event';
-                      if (activityFilter === 'emails') return item.itemType === 'email' || item.category === 'EMAIL' || item.type === 'email' || item.title?.toLowerCase().includes('email');
-                      return true;
-                    };
-
-                    // Helper to group items by date
-                    const groupItemsByDate = (itemsList) => {
-                      const grouped = {};
-                      itemsList.forEach(item => {
-                        const itemD = item.itemDate;
-                        const isToday = itemD.toDateString() === now.toDateString();
-                        const yesterday = new Date(now);
-                        yesterday.setDate(now.getDate() - 1);
-                        const isYesterday = itemD.toDateString() === yesterday.toDateString();
-
-                        let label = '';
-                        if (isToday) label = 'TODAY';
-                        else if (isYesterday) label = 'YESTERDAY';
-                        else label = itemD.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
-
-                        if (!grouped[label]) {
-                          grouped[label] = [];
-                        }
-                        grouped[label].push(item);
-                      });
-                      return grouped;
-                    };
-
-                    const filteredLiveUpcomingItems = liveUpcomingItems.filter(shouldShowItem);
-                    const inlineLiveUpcomingItems = filteredLiveUpcomingItems.slice(0, 5);
-                    const modalLiveUpcomingItems = filteredLiveUpcomingItems.filter(item => {
-                      if (!liveModalSearchQuery.trim()) return true;
-                      const q = liveModalSearchQuery.toLowerCase();
-                      const title = (item.title || item.summary || item.description || '').toLowerCase();
-                      const type = (item.itemType || item.category || '').toLowerCase();
-                      return title.includes(q) || type.includes(q);
-                    });
-
-                    // Shared Live & Upcoming Card Renderer
-                    const renderLiveUpcomingCardItem = (item, idx) => {
-                      const isTask = item.itemType === 'task';
-                      const meetLink = !isTask ? (item.hangoutLink || item.hangout_link || item.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0]) : null;
-                      const taskDueDate = isTask ? (item.due_date || item.due) : null;
-                      const dateFormatted = formatActivityDateTime(isTask ? taskDueDate : (item.date || item.start_time));
-                      const relTime = getRelativeTimeText(isTask ? taskDueDate : (item.date || item.start_time));
-
-                      // Icon & palette by type
-                      let iconEl = <CalendarIcon size={14} />;
-                      let iconBg = 'rgba(99, 102, 241, 0.1)';
-                      let iconColor = '#6366f1';
-                      let typeLabel = isTask ? 'Task' : (item.category || 'Meeting');
-
-                      if (item.isLive) {
-                        typeLabel = 'Live Meeting';
-                        iconEl = <Radio size={14} />;
-                        iconBg = 'rgba(244, 63, 94, 0.12)';
-                        iconColor = '#f43f5e';
-                      } else if (isTask) {
-                        iconEl = <Clock size={14} />;
-                        iconBg = 'rgba(245, 158, 11, 0.12)';
-                        iconColor = '#f59e0b';
-                      } else if (meetLink) {
-                        iconEl = <Video size={14} />;
-                        iconBg = 'rgba(99, 102, 241, 0.12)';
-                        iconColor = '#6366f1';
-                      }
-
-                      return (
-                        <div
-                          key={item.id || idx}
-                          className="act-card-item"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: '10px',
-                            padding: '8px 12px',
-                            borderRadius: '8px',
-                            border: item.isLive ? '1.5px solid rgba(244, 63, 94, 0.4)' : '1px solid var(--lp-border)',
-                            background: item.isLive ? 'rgba(244, 63, 94, 0.02)' : 'var(--lp-bg-input)',
-                            transition: 'all 0.15s ease'
-                          }}
-                        >
-                          {/* Icon container */}
-                          <div style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '7px',
-                            background: iconBg,
-                            color: iconColor,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            marginTop: '1px'
-                          }}>
-                            {iconEl}
+                        {/* Notes Box inside Accordion */}
+                        <div style={{ border: '1px solid var(--lp-border)', borderRadius: '10px', background: 'var(--lp-bg-card)', overflow: 'hidden' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid var(--lp-border)' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Notes</span>
+                            {!isAddingNote && (
+                              <button
+                                onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteInput(""); }}
+                                style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                              >
+                                + New Note
+                              </button>
+                            )}
                           </div>
 
-                          {/* Body */}
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            {/* Badges line */}
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '3px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                                <span style={{
-                                  fontSize: '10px',
-                                  fontWeight: 700,
-                                  textTransform: 'uppercase',
-                                  padding: '1px 6px',
-                                  borderRadius: '4px',
-                                  background: iconBg,
-                                  color: iconColor
-                                }}>
-                                  {typeLabel}
-                                </span>
-                                <span style={{
-                                  fontSize: '10px',
-                                  fontWeight: 600,
-                                  padding: '1px 6px',
-                                  borderRadius: '4px',
-                                  background: 'rgba(59, 130, 246, 0.1)',
-                                  color: '#3b82f6'
-                                }}>
-                                  {item.status || (isTask ? 'Open' : 'Scheduled')}
-                                </span>
-                                {item.priority && (
+                          {isAddingNote && (
+                            <div style={{ padding: '16px', background: 'var(--lp-bg-card)' }}>
+                              <input
+                                type="text"
+                                autoFocus
+                                placeholder="Subject (e.g., Follow-up Call, Budget Discussion)..."
+                                value={noteSubject}
+                                onChange={(e) => setNoteSubject(e.target.value)}
+                                style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box', marginBottom: '10px', fontWeight: 600 }}
+                              />
+                              <textarea
+                                placeholder="Type your note here..."
+                                value={noteInput}
+                                onChange={(e) => setNoteInput(e.target.value)}
+                                style={{ width: '100%', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '10px 14px', minHeight: '100px', fontSize: '13px', lineHeight: '1.5', color: 'var(--lp-text-primary)', background: 'var(--lp-bg-input)', outline: 'none', boxSizing: 'border-box' }}
+                              />
+                              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '10px' }}>
+                                <button
+                                  className="tb-btn"
+                                  style={{
+                                    padding: '6px 14px',
+                                    fontSize: '12px',
+                                    background: 'var(--lp-btn-secondary-bg, #1B2634)',
+                                    color: 'var(--lp-text-primary, #F1F5F9)',
+                                    border: '1px solid var(--lp-border, #293646)',
+                                    borderRadius: '8px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                  }}
+                                  onClick={() => { setIsAddingNote(false); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  className="save-btn"
+                                  style={{
+                                    padding: '6px 18px',
+                                    fontSize: '12px',
+                                    background: 'var(--lp-accent-primary, #00A878)',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                  }}
+                                  onClick={handleSaveNote}
+                                >
+                                  {editingNoteId ? "Update Note" : "Save Note"}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {notes.length === 0 && !isAddingNote ? (
+                            <div
+                              onClick={() => { setIsAddingNote(true); setEditingNoteId(null); setNoteSubject(""); setNoteInput(""); }}
+                              style={{ padding: '24px', cursor: 'pointer', textAlign: 'center', color: 'var(--lp-text-muted)', fontSize: '13px' }}
+                            >
+                              No notes yet. Click here to add a note.
+                            </div>
+                          ) : (
+                            !isAddingNote && (
+                              <div>
+                                {notes.map((note, index) => {
+                                  const isExpanded = !!expandedNoteIds[note.id];
+                                  const toggleExpand = () => {
+                                    setExpandedNoteIds(prev => ({
+                                      ...prev,
+                                      [note.id]: !prev[note.id]
+                                    }));
+                                  };
+
+                                  return (
+                                    <div key={note.id} style={{ display: 'flex', padding: '14px 16px', borderBottom: index === notes.length - 1 ? 'none' : '1px solid var(--lp-border-subtle)', alignItems: 'flex-start' }}>
+                                      <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'var(--lp-accent-soft)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700, marginRight: '12px', flexShrink: 0 }}>
+                                        {(note.user_email?.[0] || 'A').toUpperCase()}
+                                      </div>
+                                      <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                          <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--lp-text-primary)' }}>{note.user_email || 'User'}</span>
+                                          <span style={{ fontSize: '11px', color: 'var(--lp-text-muted)' }}>{timeAgo(note.created_at)}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <span
+                                            onClick={toggleExpand}
+                                            style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--lp-text-primary)', cursor: 'pointer' }}
+                                            title="Click to toggle note"
+                                          >
+                                            {note.subject || "Untitled Note"}
+                                          </span>
+                                        </div>
+                                        {isExpanded && (
+                                          <div
+                                            style={{
+                                              marginTop: '8px',
+                                              padding: '10px 12px',
+                                              borderRadius: '8px',
+                                              background: 'var(--lp-bg-input, rgba(0,0,0,0.03))',
+                                              border: '1px solid var(--lp-border-subtle, #e2e8f0)',
+                                              color: 'var(--lp-text-secondary)',
+                                              fontSize: '13px',
+                                              lineHeight: '1.5'
+                                            }}
+                                            dangerouslySetInnerHTML={{ __html: note.content }}
+                                          />
+                                        )}
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '12px' }}>
+                                        <button
+                                          onClick={toggleExpand}
+                                          title={isExpanded ? "Hide note details" : "View note details"}
+                                          style={{
+                                            background: isExpanded ? 'var(--lp-accent-soft, rgba(0, 168, 120, 0.1))' : 'none',
+                                            border: 'none',
+                                            cursor: 'pointer',
+                                            color: isExpanded ? 'var(--lp-accent-primary, #00A878)' : 'var(--lp-text-muted)',
+                                            padding: '4px 6px',
+                                            borderRadius: '6px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            transition: 'all 0.2s'
+                                          }}
+                                        >
+                                          {isExpanded ? <EyeOff size={15} /> : <Eye size={15} />}
+                                        </button>
+                                        <button
+                                          onClick={() => deleteNote(note.id)}
+                                          title="Delete note"
+                                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '4px 6px' }}
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ── COLLAPSIBLE ACTIVITIES ACCORDION (REDESIGNED TO REFERENCES) ── */}
+                  <div className={`clp-section-card ${!isActivitiesExpanded ? 'is-collapsed' : ''}`} style={{ marginTop: '4px' }}>
+                    <div
+                      className="clp-section-header"
+                      onClick={() => setIsActivitiesExpanded(prev => !prev)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">
+                          <Clock size={13} />
+                        </div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title" style={{ fontSize: '14px' }}>
+                            Activities & Events
+                          </h2>
+                          <p className="clp-section-desc">
+                            Tasks ({tasks.length}), Events ({events.length}), and Audit log ({activities.length})
+                          </p>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {isActivitiesExpanded ? <ChevronDown size={18} color="var(--lp-text-secondary)" /> : <ChevronRight size={18} color="var(--lp-text-secondary)" />}
+                      </div>
+                    </div>
+
+                    {isActivitiesExpanded && (() => {
+                      const now = new Date();
+
+                      // Compute metrics
+                      const liveNowEvents = events.filter(ev => {
+                        const start = new Date(ev.date || ev.start_time || ev.created_at);
+                        const end = ev.end_time ? new Date(ev.end_time) : new Date(start.getTime() + 60 * 60 * 1000);
+                        return start <= now && now <= end;
+                      });
+                      const liveNowCount = liveNowEvents.length;
+
+                      // Helper to safely parse task/event date
+                      const parseItemDate = (dateVal) => {
+                        if (!dateVal) return null;
+                        const d = new Date(dateVal);
+                        return isNaN(d.getTime()) ? null : d;
+                      };
+
+                      // Helper to get task due date string
+                      const getTaskDueDateStr = (t) => t.due_date || t.due || null;
+
+                      // Upcoming tasks: active tasks whose due date is in the future or not set
+                      const upcomingTasks = tasks.filter(t => {
+                        if (t.status === 'Completed') return false;
+                        const dStr = getTaskDueDateStr(t);
+                        if (!dStr) return true; // Keep undated tasks in upcoming
+                        const d = parseItemDate(dStr);
+                        return d ? d >= now : true;
+                      });
+
+                      const upcomingEvents = events.filter(ev => {
+                        const d = parseItemDate(ev.date || ev.start_time || ev.created_at);
+                        return d && d > now;
+                      });
+                      const upcomingCount = upcomingTasks.length + upcomingEvents.length;
+
+                      // Overdue tasks: non-completed tasks whose due date is strictly in the past
+                      const overdueTasks = tasks.filter(t => {
+                        if (t.status === 'Completed') return false;
+                        const dStr = getTaskDueDateStr(t);
+                        if (!dStr) return false;
+                        const d = parseItemDate(dStr);
+                        return d && d < now;
+                      });
+                      const overdueCount = overdueTasks.length;
+
+                      const completedTasks = tasks.filter(t => t.status === 'Completed');
+                      const completedEvents = events.filter(ev => {
+                        const end = ev.end_time ? parseItemDate(ev.end_time) : (parseItemDate(ev.date || ev.start_time || ev.created_at) ? new Date(parseItemDate(ev.date || ev.start_time || ev.created_at).getTime() + 60 * 60 * 1000) : null);
+                        return end && end < now;
+                      });
+                      const completedCount = completedTasks.length + completedEvents.length;
+
+                      const totalActivities = tasks.length + events.length;
+                      const completionPercentage = totalActivities > 0 ? Math.round((completedCount / totalActivities) * 100) : 0;
+
+                      // Helper to format date
+                      const formatActivityDateTime = (dateStr) => {
+                        if (!dateStr) return 'No date set';
+                        const d = parseItemDate(dateStr);
+                        if (!d) return 'No date set';
+                        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                      };
+
+                      const getRelativeTimeText = (dateStr) => {
+                        if (!dateStr) return '';
+                        const d = parseItemDate(dateStr);
+                        if (!d) return '';
+                        const diffMs = d.getTime() - now.getTime();
+                        const diffHours = Math.round(diffMs / (1000 * 60 * 60));
+                        const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+                        if (diffMs > 0) {
+                          if (Math.abs(diffHours) < 24) return `in ${Math.max(1, diffHours)} ${diffHours === 1 ? 'hour' : 'hours'}`;
+                          return `in ${diffDays} ${diffDays === 1 ? 'day' : 'days'}`;
+                        } else {
+                          if (Math.abs(diffHours) < 24) return `${Math.max(1, Math.abs(diffHours))}h ago`;
+                          return `${Math.abs(diffDays)}d ago`;
+                        }
+                      };
+
+                      // Live and Upcoming unified list
+                      const liveUpcomingItems = [
+                        ...liveNowEvents.map(ev => ({ ...ev, itemType: 'event', isLive: true, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
+                        ...upcomingEvents.map(ev => ({ ...ev, itemType: 'event', isLive: false, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
+                        ...upcomingTasks.map(t => {
+                          const dStr = getTaskDueDateStr(t);
+                          return {
+                            ...t,
+                            itemType: 'task',
+                            isLive: false,
+                            itemDate: parseItemDate(dStr) || new Date(9999, 11, 31)
+                          };
+                        })
+                      ].sort((a, b) => a.itemDate - b.itemDate);
+
+                      // Past unified list
+                      const pastItems = [
+                        ...overdueTasks.map(t => {
+                          const dStr = getTaskDueDateStr(t);
+                          return {
+                            ...t,
+                            itemType: 'task',
+                            isOverdue: true,
+                            itemDate: parseItemDate(dStr || t.created_at) || now
+                          };
+                        }),
+                        ...completedTasks.map(t => {
+                          const dStr = getTaskDueDateStr(t);
+                          return {
+                            ...t,
+                            itemType: 'task',
+                            isCompleted: true,
+                            itemDate: parseItemDate(t.completed_at || t.updated_at || dStr || t.created_at) || now
+                          };
+                        }),
+                        ...completedEvents.map(ev => ({ ...ev, itemType: 'event', isCompleted: true, itemDate: parseItemDate(ev.date || ev.start_time || ev.created_at) || now })),
+                        ...activities.map(act => ({ ...act, itemType: 'audit', itemDate: parseItemDate(act.created_at) || now }))
+                      ].sort((a, b) => b.itemDate - a.itemDate);
+
+                      // Filter logic
+                      const shouldShowItem = (item) => {
+                        if (activityModeTab === 'events') {
+                          if (item.itemType !== 'event') return false;
+                        } else {
+                          // 'activities' mode shows tasks, emails, and audit history
+                          if (item.itemType === 'event') return false;
+                        }
+                        if (activityFilter === 'all') return true;
+                        if (activityFilter === 'live_upcoming') return false; // Handled at section level
+                        if (activityFilter === 'past') return false; // Handled at section level
+                        if (activityFilter === 'tasks') return item.itemType === 'task';
+                        if (activityFilter === 'events') return item.itemType === 'event';
+                        if (activityFilter === 'emails') return item.itemType === 'email' || item.category === 'EMAIL' || item.type === 'email' || item.title?.toLowerCase().includes('email');
+                        return true;
+                      };
+
+                      // Helper to group items by date
+                      const groupItemsByDate = (itemsList) => {
+                        const grouped = {};
+                        itemsList.forEach(item => {
+                          const itemD = item.itemDate;
+                          const isToday = itemD.toDateString() === now.toDateString();
+                          const yesterday = new Date(now);
+                          yesterday.setDate(now.getDate() - 1);
+                          const isYesterday = itemD.toDateString() === yesterday.toDateString();
+
+                          let label = '';
+                          if (isToday) label = 'TODAY';
+                          else if (isYesterday) label = 'YESTERDAY';
+                          else label = itemD.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+
+                          if (!grouped[label]) {
+                            grouped[label] = [];
+                          }
+                          grouped[label].push(item);
+                        });
+                        return grouped;
+                      };
+
+                      const filteredLiveUpcomingItems = liveUpcomingItems.filter(shouldShowItem);
+                      const inlineLiveUpcomingItems = filteredLiveUpcomingItems.slice(0, 5);
+                      const modalLiveUpcomingItems = filteredLiveUpcomingItems.filter(item => {
+                        if (!liveModalSearchQuery.trim()) return true;
+                        const q = liveModalSearchQuery.toLowerCase();
+                        const title = (item.title || item.summary || item.description || '').toLowerCase();
+                        const type = (item.itemType || item.category || '').toLowerCase();
+                        return title.includes(q) || type.includes(q);
+                      });
+
+                      // Shared Live & Upcoming Card Renderer
+                      const renderLiveUpcomingCardItem = (item, idx) => {
+                        const isTask = item.itemType === 'task';
+                        const meetLink = !isTask ? (item.hangoutLink || item.hangout_link || item.description?.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0]) : null;
+                        const taskDueDate = isTask ? (item.due_date || item.due) : null;
+                        const dateFormatted = formatActivityDateTime(isTask ? taskDueDate : (item.date || item.start_time));
+                        const relTime = getRelativeTimeText(isTask ? taskDueDate : (item.date || item.start_time));
+
+                        // Icon & palette by type
+                        let iconEl = <CalendarIcon size={14} />;
+                        let iconBg = 'rgba(99, 102, 241, 0.1)';
+                        let iconColor = '#6366f1';
+                        let typeLabel = isTask ? 'Task' : (item.category || 'Meeting');
+
+                        if (item.isLive) {
+                          typeLabel = 'Live Meeting';
+                          iconEl = <Radio size={14} />;
+                          iconBg = 'rgba(244, 63, 94, 0.12)';
+                          iconColor = '#f43f5e';
+                        } else if (isTask) {
+                          iconEl = <Clock size={14} />;
+                          iconBg = 'rgba(245, 158, 11, 0.12)';
+                          iconColor = '#f59e0b';
+                        } else if (meetLink) {
+                          iconEl = <Video size={14} />;
+                          iconBg = 'rgba(99, 102, 241, 0.12)';
+                          iconColor = '#6366f1';
+                        }
+
+                        return (
+                          <div
+                            key={item.id || idx}
+                            className="act-card-item"
+                            style={{
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '10px',
+                              padding: '8px 12px',
+                              borderRadius: '8px',
+                              border: item.isLive ? '1.5px solid rgba(244, 63, 94, 0.4)' : '1px solid var(--lp-border)',
+                              background: item.isLive ? 'rgba(244, 63, 94, 0.02)' : 'var(--lp-bg-input)',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            {/* Icon container */}
+                            <div style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '7px',
+                              background: iconBg,
+                              color: iconColor,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              marginTop: '1px'
+                            }}>
+                              {iconEl}
+                            </div>
+
+                            {/* Body */}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              {/* Badges line */}
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '3px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                                  <span style={{
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    textTransform: 'uppercase',
+                                    padding: '1px 6px',
+                                    borderRadius: '4px',
+                                    background: iconBg,
+                                    color: iconColor
+                                  }}>
+                                    {typeLabel}
+                                  </span>
                                   <span style={{
                                     fontSize: '10px',
                                     fontWeight: 600,
                                     padding: '1px 6px',
                                     borderRadius: '4px',
-                                    background: item.priority === 'High' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                                    color: item.priority === 'High' ? '#ef4444' : 'var(--lp-text-secondary)'
+                                    background: 'rgba(59, 130, 246, 0.1)',
+                                    color: '#3b82f6'
                                   }}>
-                                    {item.priority}
+                                    {item.status || (isTask ? 'Open' : 'Scheduled')}
+                                  </span>
+                                  {item.priority && (
+                                    <span style={{
+                                      fontSize: '10px',
+                                      fontWeight: 600,
+                                      padding: '1px 6px',
+                                      borderRadius: '4px',
+                                      background: item.priority === 'High' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                                      color: item.priority === 'High' ? '#ef4444' : 'var(--lp-text-secondary)'
+                                    }}>
+                                      {item.priority}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Action button */}
+                                <button
+                                  onClick={() => {
+                                    if (isTask) deleteTask(item.id);
+                                    else deleteEvent(item);
+                                  }}
+                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '1px' }}
+                                  title="Delete"
+                                >
+                                  <Trash2 size={12} onMouseEnter={e => e.currentTarget.style.color = '#ef4444'} onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'} />
+                                </button>
+                              </div>
+
+                              {/* Title */}
+                              <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--lp-text-primary)', marginBottom: '2px', lineHeight: 1.3 }}>
+                                {item.title || item.summary || 'Scheduled Activity'}
+                              </div>
+
+                              {/* Description */}
+                              {item.description && (
+                                <div style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)', marginBottom: '3px', lineHeight: 1.3 }}>
+                                  {item.description}
+                                </div>
+                              )}
+
+                              {/* Date & relative badge */}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--lp-text-secondary)', flexWrap: 'wrap' }}>
+                                <span>{dateFormatted}</span>
+                                {relTime && (
+                                  <span style={{
+                                    fontSize: '10px',
+                                    fontWeight: 600,
+                                    color: item.isLive ? '#f43f5e' : 'var(--lp-accent-primary)',
+                                    background: item.isLive ? 'rgba(244, 63, 94, 0.1)' : 'rgba(99, 102, 241, 0.08)',
+                                    padding: '1px 5px',
+                                    borderRadius: '4px'
+                                  }}>
+                                    {item.isLive ? 'Live now' : `· ${relTime}`}
                                   </span>
                                 )}
                               </div>
 
-                              {/* Action button */}
-                              <button
-                                onClick={() => {
-                                  if (isTask) deleteTask(item.id);
-                                  else deleteEvent(item);
-                                }}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '1px' }}
-                                title="Delete"
-                              >
-                                <Trash2 size={12} onMouseEnter={e => e.currentTarget.style.color = '#ef4444'} onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'} />
-                              </button>
-                            </div>
+                              {/* Footer: Google Meet Link & Attendees */}
+                              {meetLink && (
+                                <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid var(--lp-border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                                  <a
+                                    href={meetLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '5px',
+                                      padding: '3px 9px',
+                                      background: '#00832d',
+                                      color: '#ffffff',
+                                      borderRadius: '5px',
+                                      fontSize: '11px',
+                                      fontWeight: 600,
+                                      textDecoration: 'none'
+                                    }}
+                                  >
+                                    <Video size={12} />
+                                    <span>Join Google Meet</span>
+                                  </a>
 
-                            {/* Title */}
-                            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--lp-text-primary)', marginBottom: '2px', lineHeight: 1.3 }}>
-                              {item.title || item.summary || 'Scheduled Activity'}
-                            </div>
-
-                            {/* Description */}
-                            {item.description && (
-                              <div style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)', marginBottom: '3px', lineHeight: 1.3 }}>
-                                {item.description}
-                              </div>
-                            )}
-
-                            {/* Date & relative badge */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--lp-text-secondary)', flexWrap: 'wrap' }}>
-                              <span>{dateFormatted}</span>
-                              {relTime && (
-                                <span style={{
-                                  fontSize: '10px',
-                                  fontWeight: 600,
-                                  color: item.isLive ? '#f43f5e' : 'var(--lp-accent-primary)',
-                                  background: item.isLive ? 'rgba(244, 63, 94, 0.1)' : 'rgba(99, 102, 241, 0.08)',
-                                  padding: '1px 5px',
-                                  borderRadius: '4px'
-                                }}>
-                                  {item.isLive ? 'Live now' : `· ${relTime}`}
-                                </span>
+                                  <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                    <Users size={11} />
+                                    <span>{Array.isArray(item.attendees) ? `${item.attendees.length} attendees` : '1 attendee'}</span>
+                                  </div>
+                                </div>
                               )}
                             </div>
-
-                            {/* Footer: Google Meet Link & Attendees */}
-                            {meetLink && (
-                              <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid var(--lp-border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                                <a
-                                  href={meetLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '5px',
-                                    padding: '3px 9px',
-                                    background: '#00832d',
-                                    color: '#ffffff',
-                                    borderRadius: '5px',
-                                    fontSize: '11px',
-                                    fontWeight: 600,
-                                    textDecoration: 'none'
-                                  }}
-                                >
-                                  <Video size={12} />
-                                  <span>Join Google Meet</span>
-                                </a>
-
-                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                  <Users size={11} />
-                                  <span>{Array.isArray(item.attendees) ? `${item.attendees.length} attendees` : '1 attendee'}</span>
-                                </div>
-                              </div>
-                            )}
                           </div>
-                        </div>
-                      );
-                    };
+                        );
+                      };
 
-                    const filteredPastItems = pastItems.filter(shouldShowItem);
-                    // Inline section shows at most 5 items
-                    const inlinePastItems = filteredPastItems.slice(0, 5);
-                    const inlinePastGroupedByDate = groupItemsByDate(inlinePastItems);
+                      const filteredPastItems = pastItems.filter(shouldShowItem);
+                      // Inline section shows at most 5 items
+                      const inlinePastItems = filteredPastItems.slice(0, 5);
+                      const inlinePastGroupedByDate = groupItemsByDate(inlinePastItems);
 
-                    // Grouped map for modal (with search filtering)
-                    const modalPastItems = filteredPastItems.filter(item => {
-                      if (!pastModalSearchQuery.trim()) return true;
-                      const q = pastModalSearchQuery.toLowerCase();
-                      const title = (item.title || item.summary || item.description || item.action || '').toLowerCase();
-                      const user = (item.user_email || '').toLowerCase();
-                      const type = (item.itemType || item.category || '').toLowerCase();
-                      return title.includes(q) || user.includes(q) || type.includes(q);
-                    });
-                    const modalPastGroupedByDate = groupItemsByDate(modalPastItems);
+                      // Grouped map for modal (with search filtering)
+                      const modalPastItems = filteredPastItems.filter(item => {
+                        if (!pastModalSearchQuery.trim()) return true;
+                        const q = pastModalSearchQuery.toLowerCase();
+                        const title = (item.title || item.summary || item.description || item.action || '').toLowerCase();
+                        const user = (item.user_email || '').toLowerCase();
+                        const type = (item.itemType || item.category || '').toLowerCase();
+                        return title.includes(q) || user.includes(q) || type.includes(q);
+                      });
+                      const modalPastGroupedByDate = groupItemsByDate(modalPastItems);
 
-                    // Shared Past Activity Card Renderer
-                    const renderPastActivityItem = (item, iIdx) => {
-                      const isAudit = item.itemType === 'audit';
-                      const isTask = item.itemType === 'task';
-                      const isOverdue = item.isOverdue;
-                      const isCompleted = item.isCompleted || (!isOverdue && !isAudit);
+                      // Shared Past Activity Card Renderer
+                      const renderPastActivityItem = (item, iIdx) => {
+                        const isAudit = item.itemType === 'audit';
+                        const isTask = item.itemType === 'task';
+                        const isOverdue = item.isOverdue;
+                        const isCompleted = item.isCompleted || (!isOverdue && !isAudit);
 
-                      let typeName = isAudit ? 'Audit Log' : (isTask ? 'Task' : (item.category || 'Event'));
-                      if (!isAudit && !isTask && item.category?.toLowerCase() === 'meeting') typeName = 'Meeting';
-                      if (!isAudit && (item.category?.toLowerCase() === 'follow-up' || item.title?.toLowerCase().includes('follow-up') || item.title?.toLowerCase().includes('follow up'))) typeName = 'Follow-up';
+                        let typeName = isAudit ? 'Audit Log' : (isTask ? 'Task' : (item.category || 'Event'));
+                        if (!isAudit && !isTask && item.category?.toLowerCase() === 'meeting') typeName = 'Meeting';
+                        if (!isAudit && (item.category?.toLowerCase() === 'follow-up' || item.title?.toLowerCase().includes('follow-up') || item.title?.toLowerCase().includes('follow up'))) typeName = 'Follow-up';
 
-                      let itemIcon = <CalendarIcon size={16} />;
-                      let iconBg = 'rgba(139, 92, 246, 0.12)';
-                      let iconColor = '#8b5cf6';
-                      let badgeBg = 'rgba(139, 92, 246, 0.12)';
-                      let badgeColor = '#8b5cf6';
+                        let itemIcon = <CalendarIcon size={16} />;
+                        let iconBg = 'rgba(139, 92, 246, 0.12)';
+                        let iconColor = '#8b5cf6';
+                        let badgeBg = 'rgba(139, 92, 246, 0.12)';
+                        let badgeColor = '#8b5cf6';
 
-                      if (typeName === 'Follow-up') {
-                        itemIcon = <Repeat size={16} />;
-                        iconBg = 'rgba(236, 72, 153, 0.12)';
-                        iconColor = '#ec4899';
-                        badgeBg = 'rgba(236, 72, 153, 0.12)';
-                        badgeColor = '#ec4899';
-                      } else if (typeName === 'Meeting') {
-                        itemIcon = <Users size={16} />;
-                        iconBg = 'rgba(99, 102, 241, 0.12)';
-                        iconColor = '#6366f1';
-                        badgeBg = 'rgba(99, 102, 241, 0.12)';
-                        badgeColor = '#6366f1';
-                      } else if (isTask) {
-                        itemIcon = <Clock size={16} />;
-                        iconBg = 'rgba(245, 158, 11, 0.12)';
-                        iconColor = '#f59e0b';
-                        badgeBg = 'rgba(245, 158, 11, 0.12)';
-                        badgeColor = '#f59e0b';
-                      } else if (isAudit) {
-                        itemIcon = <History size={16} />;
-                        iconBg = 'rgba(100, 116, 139, 0.12)';
-                        iconColor = '#64748b';
-                        badgeBg = 'rgba(100, 116, 139, 0.12)';
-                        badgeColor = '#64748b';
-                      }
+                        if (typeName === 'Follow-up') {
+                          itemIcon = <Repeat size={16} />;
+                          iconBg = 'rgba(236, 72, 153, 0.12)';
+                          iconColor = '#ec4899';
+                          badgeBg = 'rgba(236, 72, 153, 0.12)';
+                          badgeColor = '#ec4899';
+                        } else if (typeName === 'Meeting') {
+                          itemIcon = <Users size={16} />;
+                          iconBg = 'rgba(99, 102, 241, 0.12)';
+                          iconColor = '#6366f1';
+                          badgeBg = 'rgba(99, 102, 241, 0.12)';
+                          badgeColor = '#6366f1';
+                        } else if (isTask) {
+                          itemIcon = <Clock size={16} />;
+                          iconBg = 'rgba(245, 158, 11, 0.12)';
+                          iconColor = '#f59e0b';
+                          badgeBg = 'rgba(245, 158, 11, 0.12)';
+                          badgeColor = '#f59e0b';
+                        } else if (isAudit) {
+                          itemIcon = <History size={16} />;
+                          iconBg = 'rgba(100, 116, 139, 0.12)';
+                          iconColor = '#64748b';
+                          badgeBg = 'rgba(100, 116, 139, 0.12)';
+                          badgeColor = '#64748b';
+                        }
 
-                      const dateObj = new Date(item.itemDate);
-                      const formattedDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                      const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-                      const fullDateTime = `${formattedDate} · ${formattedTime}`;
-                      const relTime = timeAgo(dateObj);
+                        const dateObj = new Date(item.itemDate);
+                        const formattedDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        const formattedTime = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                        const fullDateTime = `${formattedDate} · ${formattedTime}`;
+                        const relTime = timeAgo(dateObj);
 
-                      const attendeeCount = Array.isArray(item.attendees) ? item.attendees.length : (item.attendee_count || (typeName === 'Meeting' ? 2 : 0));
+                        const attendeeCount = Array.isArray(item.attendees) ? item.attendees.length : (item.attendee_count || (typeName === 'Meeting' ? 2 : 0));
 
-                      return (
-                        <div
-                          key={item.id || iIdx}
-                          className="act-card-item"
-                          style={{
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            background: 'var(--lp-bg-card)',
-                            padding: '8px 12px',
-                            display: 'flex',
-                            alignItems: 'flex-start',
-                            gap: '10px',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}
-                        >
-                          <div style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '7px',
-                            background: iconBg,
-                            color: iconColor,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            flexShrink: 0,
-                            marginTop: '1px'
-                          }}>
-                            {itemIcon}
-                          </div>
+                        return (
+                          <div
+                            key={item.id || iIdx}
+                            className="act-card-item"
+                            style={{
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '8px',
+                              background: 'var(--lp-bg-card)',
+                              padding: '8px 12px',
+                              display: 'flex',
+                              alignItems: 'flex-start',
+                              gap: '10px',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}
+                          >
+                            <div style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '7px',
+                              background: iconBg,
+                              color: iconColor,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              marginTop: '1px'
+                            }}>
+                              {itemIcon}
+                            </div>
 
-                          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                                <span style={{
-                                  fontSize: '10px',
-                                  fontWeight: 700,
-                                  padding: '1px 6px',
-                                  borderRadius: '4px',
-                                  background: badgeBg,
-                                  color: badgeColor
-                                }}>
-                                  {typeName}
-                                </span>
-
-                                {isOverdue ? (
-                                  <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>
-                                    Overdue
-                                  </span>
-                                ) : isCompleted ? (
-                                  <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', gap: '3px' }}>
-                                    Completed
-                                  </span>
-                                ) : null}
-
-                                {item.priority && (
+                            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
                                   <span style={{
                                     fontSize: '10px',
                                     fontWeight: 700,
                                     padding: '1px 6px',
                                     borderRadius: '4px',
-                                    background: item.priority === 'High' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                                    color: item.priority === 'High' ? '#ef4444' : 'var(--lp-text-secondary)'
+                                    background: badgeBg,
+                                    color: badgeColor
                                   }}>
-                                    {item.priority}
+                                    {typeName}
                                   </span>
-                                )}
-                              </div>
 
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                {!isAudit && (
-                                  <button
-                                    onClick={() => {
-                                      if (isTask) deleteTask(item.id);
-                                      else deleteEvent(item);
-                                    }}
-                                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}
-                                    title="Delete"
-                                  >
-                                    <Trash2 size={13} onMouseEnter={e => e.currentTarget.style.color = '#ef4444'} onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'} />
+                                  {isOverdue ? (
+                                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444' }}>
+                                      Overdue
+                                    </span>
+                                  ) : isCompleted ? (
+                                    <span style={{ fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', gap: '3px' }}>
+                                      Completed
+                                    </span>
+                                  ) : null}
+
+                                  {item.priority && (
+                                    <span style={{
+                                      fontSize: '10px',
+                                      fontWeight: 700,
+                                      padding: '1px 6px',
+                                      borderRadius: '4px',
+                                      background: item.priority === 'High' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
+                                      color: item.priority === 'High' ? '#ef4444' : 'var(--lp-text-secondary)'
+                                    }}>
+                                      {item.priority}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  {!isAudit && (
+                                    <button
+                                      onClick={() => {
+                                        if (isTask) deleteTask(item.id);
+                                        else deleteEvent(item);
+                                      }}
+                                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--lp-text-muted)', padding: '2px' }}
+                                      title="Delete"
+                                    >
+                                      <Trash2 size={13} onMouseEnter={e => e.currentTarget.style.color = '#ef4444'} onMouseLeave={e => e.currentTarget.style.color = 'var(--lp-text-muted)'} />
+                                    </button>
+                                  )}
+                                  <button style={{ background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px' }}>
+                                    <MoreHorizontal size={15} />
                                   </button>
-                                )}
-                                <button style={{ background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px' }}>
-                                  <MoreHorizontal size={15} />
-                                </button>
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="act-card-title" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.3 }}>
-                              {isAudit ? (
-                                <>
-                                  <span style={{ fontWeight: 700 }}>{item.user_email === currentUserEmail ? 'You' : item.user_email}</span>{' '}
-                                  <span style={{ fontWeight: 400, color: 'var(--lp-text-secondary)' }}>{item.description || item.action || 'updated lead'}</span>
-                                </>
-                              ) : (
-                                item.title || item.summary || 'Completed Activity'
-                              )}
-                            </div>
-
-                            {!isAudit && item.description && (
-                              <div className="act-card-desc" style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.35 }}>
-                                {item.description}
-                              </div>
-                            )}
-
-                            <div className="act-card-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--lp-text-secondary)', marginTop: '1px', flexWrap: 'wrap' }}>
-                              <Clock size={11} color="var(--lp-text-muted)" />
-                              <span style={{ fontWeight: 600, color: 'var(--lp-text-primary)' }}>{fullDateTime}</span>
-                              <span>·</span>
-                              <span style={{ color: 'var(--lp-text-muted)' }}>{relTime}</span>
-                              {item.duration && (
-                                <>
-                                  <span>·</span>
-                                  <span style={{ color: 'var(--lp-text-muted)' }}>{item.duration}</span>
-                                </>
-                              )}
-                            </div>
-
-                            {(item.location || attendeeCount > 0) && (
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '2px', flexWrap: 'wrap' }}>
-                                {item.location && (
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>
-                                    <MapPin size={11} color="var(--lp-text-muted)" />
-                                    <span>{item.location}</span>
-                                  </div>
+                              <div className="act-card-title" style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.3 }}>
+                                {isAudit ? (
+                                  <>
+                                    <span style={{ fontWeight: 700 }}>{item.user_email === currentUserEmail ? 'You' : item.user_email}</span>{' '}
+                                    <span style={{ fontWeight: 400, color: 'var(--lp-text-secondary)' }}>{item.description || item.action || 'updated lead'}</span>
+                                  </>
+                                ) : (
+                                  item.title || item.summary || 'Completed Activity'
                                 )}
-                                {attendeeCount > 0 && (
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                                      <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#6366f1', color: '#fff', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyItems: 'center', border: '1.5px solid var(--lp-bg-card)' }}>M</div>
-                                      <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#8b5cf6', color: '#fff', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyItems: 'center', border: '1.5px solid var(--lp-bg-card)', marginLeft: '-5px' }}>P</div>
+                              </div>
+
+                              {!isAudit && item.description && (
+                                <div className="act-card-desc" style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.35 }}>
+                                  {item.description}
+                                </div>
+                              )}
+
+                              <div className="act-card-meta" style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--lp-text-secondary)', marginTop: '1px', flexWrap: 'wrap' }}>
+                                <Clock size={11} color="var(--lp-text-muted)" />
+                                <span style={{ fontWeight: 600, color: 'var(--lp-text-primary)' }}>{fullDateTime}</span>
+                                <span>·</span>
+                                <span style={{ color: 'var(--lp-text-muted)' }}>{relTime}</span>
+                                {item.duration && (
+                                  <>
+                                    <span>·</span>
+                                    <span style={{ color: 'var(--lp-text-muted)' }}>{item.duration}</span>
+                                  </>
+                                )}
+                              </div>
+
+                              {(item.location || attendeeCount > 0) && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '2px', flexWrap: 'wrap' }}>
+                                  {item.location && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>
+                                      <MapPin size={11} color="var(--lp-text-muted)" />
+                                      <span>{item.location}</span>
                                     </div>
-                                    <span style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>{attendeeCount} attendees</span>
-                                  </div>
-                                )}
-                              </div>
-                            )}
+                                  )}
+                                  {attendeeCount > 0 && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                                        <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#6366f1', color: '#fff', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyItems: 'center', border: '1.5px solid var(--lp-bg-card)' }}>M</div>
+                                        <div style={{ width: '18px', height: '18px', borderRadius: '50%', background: '#8b5cf6', color: '#fff', fontSize: '9px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyItems: 'center', border: '1.5px solid var(--lp-bg-card)', marginLeft: '-5px' }}>P</div>
+                                      </div>
+                                      <span style={{ fontSize: '11.5px', color: 'var(--lp-text-secondary)' }}>{attendeeCount} attendees</span>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
 
-                            {(item.outcome || (item.notes && item.notes.length > 0)) && (
-                              <div style={{
-                                marginTop: '4px',
-                                padding: '6px 10px',
-                                background: 'rgba(16, 185, 129, 0.07)',
-                                border: '1px solid rgba(16, 185, 129, 0.25)',
-                                borderRadius: '6px',
-                                fontSize: '11.5px',
-                                color: '#065f46',
-                                lineHeight: 1.35
-                              }}>
-                                <strong>Outcome:</strong> {item.outcome || (Array.isArray(item.notes) ? item.notes[0]?.note : item.notes)}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    };
-
-                    return (
-                      <div className="clp-section-body act-section-wrap" style={{ display: 'flex', flexDirection: 'column', gap: '24px', padding: '20px' }}>
-
-                        {/* ── 1. TOP SUMMARY CARDS (REFERENCE 1) ── */}
-                        <div className="act-summary-grid">
-                          {/* Card 1: Live now */}
-                          <div className="act-summary-card" style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '6px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}>
-                            <div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Live now</div>
-                              <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{liveNowCount}</div>
-                            </div>
-                            <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(244, 63, 94, 0.1)', color: '#f43f5e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <Radio size={14} />
-                            </div>
-                          </div>
-
-                          {/* Card 2: Upcoming */}
-                          <div className="act-summary-card" style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '6px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}>
-                            <div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Upcoming</div>
-                              <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{upcomingCount}</div>
-                            </div>
-                            <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <CalendarIcon size={14} />
-                            </div>
-                          </div>
-
-                          {/* Card 3: Overdue */}
-                          <div className="act-summary-card" style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '6px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}>
-                            <div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Overdue</div>
-                              <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{overdueCount}</div>
-                            </div>
-                            <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <AlertTriangle size={14} />
-                            </div>
-                          </div>
-
-                          {/* Card 4: Completed */}
-                          <div className="act-summary-card" style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '6px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}>
-                            <div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Completed</div>
-                              <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{completedCount}</div>
-                            </div>
-                            <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <CheckCircle2 size={14} />
-                            </div>
-                          </div>
-
-                          {/* Card 5: Completion percentage */}
-                          <div className="act-summary-card" style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '8px',
-                            padding: '6px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-                          }}>
-                            <div>
-                              <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Completion</div>
-                              <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{completionPercentage}%</div>
-                            </div>
-                            <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.1)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <TrendingUp size={14} />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* ── 2. ACTIVITIES & EVENTS HEADER ACTIONS (REFERENCE 1) ── */}
-                        <div className="act-header-row">
-                          <div>
-                            <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>
-                              Activities & Events
-                            </h3>
-                            <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0 }}>
-                              Tasks ({tasks.length}), Events ({events.length}), and Audit log ({activities.length})
-                            </p>
-                          </div>
-
-                          <div className="act-header-btns">
-                            {/* AI Summary Button */}
-                            <button
-                              onClick={() => setShowAiSummaryModal(true)}
-                              className="act-action-btn"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px',
-                                padding: '4px 10px',
-                                height: '28px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: '#5d55fa',
-                                color: '#ffffff',
-                                fontSize: '11.5px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
-                                transition: 'all 0.15s ease'
-                              }}
-                              onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
-                              onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
-                            >
-                              <Sparkles size={12} />
-                              AI Summary
-                            </button>
-
-                            {/* Google Calendar Status / Sync */}
-                            {(gcalStatus?.connected || gcalStatus?.is_connected || gcalStatus?.email || gcalStatus?.gcal_email) ? (
-                              <div
-                                className="act-action-btn"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  padding: '4px 9px',
-                                  height: '28px',
+                              {(item.outcome || (item.notes && item.notes.length > 0)) && (
+                                <div style={{
+                                  marginTop: '4px',
+                                  padding: '6px 10px',
+                                  background: 'rgba(16, 185, 129, 0.07)',
+                                  border: '1px solid rgba(16, 185, 129, 0.25)',
                                   borderRadius: '6px',
-                                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                                  background: 'rgba(16, 185, 129, 0.08)',
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  color: '#059669'
-                                }}
-                                title={gcalStatus?.gcal_email || gcalStatus?.email || 'Google Calendar connected'}
-                              >
-                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="12" />
-                                <span>✓ Connected</span>
+                                  fontSize: '11.5px',
+                                  color: '#065f46',
+                                  lineHeight: 1.35
+                                }}>
+                                  <strong>Outcome:</strong> {item.outcome || (Array.isArray(item.notes) ? item.notes[0]?.note : item.notes)}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      };
+
+                      return (
+                        <div className="clp-section-body act-section-wrap" style={{ display: 'flex', flexDirection: 'column', gap: '24px', padding: '20px' }}>
+
+                          {/* ── 1. TOP SUMMARY CARDS (REFERENCE 1) ── */}
+                          <div className="act-summary-grid">
+                            {/* Card 1: Live now */}
+                            <div className="act-summary-card" style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}>
+                              <div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Live now</div>
+                                <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{liveNowCount}</div>
                               </div>
-                            ) : (
+                              <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(244, 63, 94, 0.1)', color: '#f43f5e', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <Radio size={14} />
+                              </div>
+                            </div>
+
+                            {/* Card 2: Upcoming */}
+                            <div className="act-summary-card" style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}>
+                              <div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Upcoming</div>
+                                <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{upcomingCount}</div>
+                              </div>
+                              <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <CalendarIcon size={14} />
+                              </div>
+                            </div>
+
+                            {/* Card 3: Overdue */}
+                            <div className="act-summary-card" style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}>
+                              <div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Overdue</div>
+                                <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{overdueCount}</div>
+                              </div>
+                              <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <AlertTriangle size={14} />
+                              </div>
+                            </div>
+
+                            {/* Card 4: Completed */}
+                            <div className="act-summary-card" style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}>
+                              <div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Completed</div>
+                                <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{completedCount}</div>
+                              </div>
+                              <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <CheckCircle2 size={14} />
+                              </div>
+                            </div>
+
+                            {/* Card 5: Completion percentage */}
+                            <div className="act-summary-card" style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '8px',
+                              padding: '6px 12px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}>
+                              <div>
+                                <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', fontWeight: 500, marginBottom: '1px' }}>Completion</div>
+                                <div className="act-summary-val" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', lineHeight: 1.15 }}>{completionPercentage}%</div>
+                              </div>
+                              <div style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(139, 92, 246, 0.1)', color: '#8b5cf6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <TrendingUp size={14} />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* ── 2. ACTIVITIES & EVENTS HEADER ACTIONS (REFERENCE 1) ── */}
+                          <div className="act-header-row">
+                            <div>
+                              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 4px 0' }}>
+                                Activities & Events
+                              </h3>
+                              <p style={{ fontSize: '12.5px', color: 'var(--lp-text-secondary)', margin: 0 }}>
+                                Tasks ({tasks.length}), Events ({events.length}), and Audit log ({activities.length})
+                              </p>
+                            </div>
+
+                            <div className="act-header-btns">
+                              {/* AI Summary Button */}
                               <button
-                                onClick={() => googleLogin()}
+                                onClick={() => setShowAiSummaryModal(true)}
                                 className="act-action-btn"
                                 style={{
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '5px',
-                                  padding: '4px 9px',
+                                  padding: '4px 10px',
                                   height: '28px',
                                   borderRadius: '6px',
-                                  border: '1px solid var(--lp-border)',
-                                  background: 'var(--lp-btn-secondary-bg)',
-                                  fontSize: '11px',
+                                  border: 'none',
+                                  background: '#5d55fa',
+                                  color: '#ffffff',
+                                  fontSize: '11.5px',
                                   fontWeight: 600,
-                                  color: 'var(--lp-text-primary)',
-                                  cursor: 'pointer'
+                                  cursor: 'pointer',
+                                  boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                  transition: 'all 0.15s ease'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                              >
+                                <Sparkles size={12} />
+                                AI Summary
+                              </button>
+
+                              {/* Google Calendar Status / Sync */}
+                              {(gcalStatus?.connected || gcalStatus?.is_connected || gcalStatus?.email || gcalStatus?.gcal_email) ? (
+                                <div
+                                  className="act-action-btn"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    padding: '4px 9px',
+                                    height: '28px',
+                                    borderRadius: '6px',
+                                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                                    background: 'rgba(16, 185, 129, 0.08)',
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    color: '#059669'
+                                  }}
+                                  title={gcalStatus?.gcal_email || gcalStatus?.email || 'Google Calendar connected'}
+                                >
+                                  <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="12" />
+                                  <span>✓ Connected</span>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => googleLogin()}
+                                  className="act-action-btn"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    padding: '4px 9px',
+                                    height: '28px',
+                                    borderRadius: '6px',
+                                    border: '1px solid var(--lp-border)',
+                                    background: 'var(--lp-btn-secondary-bg)',
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    color: 'var(--lp-text-primary)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="12" /> Sync GCal
+                                </button>
+                              )}
+
+                              {/* + Task */}
+                              <button
+                                onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewTaskModal(true); }}
+                                className="act-action-btn"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 10px',
+                                  height: '28px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: '#5d55fa',
+                                  color: '#ffffff',
+                                  fontSize: '11.5px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                  transition: 'all 0.15s ease'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                              >
+                                <Plus size={13} /> Task
+                              </button>
+
+                              {/* Event */}
+                              <button
+                                onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewEventModal(true); }}
+                                className="act-action-btn"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 10px',
+                                  height: '28px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: '#5d55fa',
+                                  color: '#ffffff',
+                                  fontSize: '11.5px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                  transition: 'all 0.15s ease'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                              >
+                                <CalendarPlus size={13} /> Event
+                              </button>
+
+                              {/* Email */}
+                              <button
+                                onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowEmailDrawer(true); }}
+                                className="act-action-btn"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  padding: '4px 10px',
+                                  height: '28px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: '#5d55fa',
+                                  color: '#ffffff',
+                                  fontSize: '11.5px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
+                                  transition: 'all 0.15s ease'
+                                }}
+                                onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
+                                onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
+                              >
+                                <Mail size={13} /> Email
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* ── 3. MODE TABS & SUB-FILTER BAR ── */}
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', padding: '4px 0' }}>
+                            {/* Segmented Mode Toggle: Activities vs Events */}
+                            <div style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              background: 'var(--lp-bg-input)',
+                              padding: '3px',
+                              borderRadius: '10px',
+                              border: '1px solid var(--lp-border)'
+                            }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActivityModeTab('activities');
+                                  if (activityFilter === 'events') setActivityFilter('all');
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '5px 14px',
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  background: activityModeTab === 'activities' ? 'var(--lp-bg-card)' : 'transparent',
+                                  color: activityModeTab === 'activities' ? 'var(--lp-accent-primary)' : 'var(--lp-text-secondary)',
+                                  boxShadow: activityModeTab === 'activities' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                                  transition: 'all 0.15s ease'
                                 }}
                               >
-                                <img src="https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg" alt="" width="12" /> Sync GCal
+                                <CheckCircle2 size={13} />
+                                <span>Activities ({tasks.length + activities.length})</span>
                               </button>
-                            )}
-
-                            {/* + Task */}
-                            <button
-                              onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewTaskModal(true); }}
-                              className="act-action-btn"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 10px',
-                                height: '28px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: '#5d55fa',
-                                color: '#ffffff',
-                                fontSize: '11.5px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
-                                transition: 'all 0.15s ease'
-                              }}
-                              onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
-                              onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
-                            >
-                              <Plus size={13} /> Task
-                            </button>
-
-                            {/* Event */}
-                            <button
-                              onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowNewEventModal(true); }}
-                              className="act-action-btn"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 10px',
-                                height: '28px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: '#5d55fa',
-                                color: '#ffffff',
-                                fontSize: '11.5px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
-                                transition: 'all 0.15s ease'
-                              }}
-                              onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
-                              onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
-                            >
-                              <CalendarPlus size={13} /> Event
-                            </button>
-
-                            {/* Email */}
-                            <button
-                              onClick={() => { window.dispatchEvent(new Event("closeAllDropdowns")); setShowEmailDrawer(true); }}
-                              className="act-action-btn"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                padding: '4px 10px',
-                                height: '28px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: '#5d55fa',
-                                color: '#ffffff',
-                                fontSize: '11.5px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                boxShadow: '0 1px 2px rgba(93, 85, 250, 0.2)',
-                                transition: 'all 0.15s ease'
-                              }}
-                              onMouseEnter={e => e.currentTarget.style.background = '#4e45f8'}
-                              onMouseLeave={e => e.currentTarget.style.background = '#5d55fa'}
-                            >
-                              <Mail size={13} /> Email
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* ── 3. MODE TABS & SUB-FILTER BAR ── */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', padding: '4px 0' }}>
-                          {/* Segmented Mode Toggle: Activities vs Events */}
-                          <div style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            background: 'var(--lp-bg-input)',
-                            padding: '3px',
-                            borderRadius: '10px',
-                            border: '1px solid var(--lp-border)'
-                          }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActivityModeTab('activities');
-                                if (activityFilter === 'events') setActivityFilter('all');
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '5px 14px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                background: activityModeTab === 'activities' ? 'var(--lp-bg-card)' : 'transparent',
-                                color: activityModeTab === 'activities' ? 'var(--lp-accent-primary)' : 'var(--lp-text-secondary)',
-                                boxShadow: activityModeTab === 'activities' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-                                transition: 'all 0.15s ease'
-                              }}
-                            >
-                              <CheckCircle2 size={13} />
-                              <span>Activities ({tasks.length + activities.length})</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActivityModeTab('events');
-                                if (activityFilter === 'tasks' || activityFilter === 'emails') setActivityFilter('all');
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '5px 14px',
-                                borderRadius: '8px',
-                                border: 'none',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                background: activityModeTab === 'events' ? 'var(--lp-bg-card)' : 'transparent',
-                                color: activityModeTab === 'events' ? '#8b5cf6' : 'var(--lp-text-secondary)',
-                                boxShadow: activityModeTab === 'events' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-                                transition: 'all 0.15s ease'
-                              }}
-                            >
-                              <Calendar size={13} />
-                              <span>Events ({events.length})</span>
-                            </button>
-                          </div>
-
-                          {/* Sub-Filter Bar */}
-                          <div className="act-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--lp-text-secondary)', fontSize: '11px', fontWeight: 600, marginRight: '2px', flexShrink: 0 }}>
-                              <Filter size={11} />
-                              <span>Filter:</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActivityModeTab('events');
+                                  if (activityFilter === 'tasks' || activityFilter === 'emails') setActivityFilter('all');
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '5px 14px',
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  background: activityModeTab === 'events' ? 'var(--lp-bg-card)' : 'transparent',
+                                  color: activityModeTab === 'events' ? '#8b5cf6' : 'var(--lp-text-secondary)',
+                                  boxShadow: activityModeTab === 'events' ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                                  transition: 'all 0.15s ease'
+                                }}
+                              >
+                                <Calendar size={13} />
+                                <span>Events ({events.length})</span>
+                              </button>
                             </div>
 
-                            {(activityModeTab === 'events'
-                              ? [
+                            {/* Sub-Filter Bar */}
+                            <div className="act-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--lp-text-secondary)', fontSize: '11px', fontWeight: 600, marginRight: '2px', flexShrink: 0 }}>
+                                <Filter size={11} />
+                                <span>Filter:</span>
+                              </div>
+
+                              {(activityModeTab === 'events'
+                                ? [
                                   { id: 'all', label: 'All Events' },
                                   { id: 'live_upcoming', label: 'Upcoming' },
                                   { id: 'past', label: 'Past Events' }
                                 ]
-                              : [
+                                : [
                                   { id: 'all', label: 'All' },
                                   { id: 'live_upcoming', label: 'Upcoming Tasks' },
                                   { id: 'past', label: 'Past & Audit' },
                                   { id: 'tasks', label: 'Tasks' },
                                   { id: 'emails', label: 'Emails' }
                                 ]
-                            ).map(tab => {
-                              const active = activityFilter === tab.id;
-                              return (
-                                <button
-                                  key={tab.id}
-                                  onClick={() => setActivityFilter(tab.id)}
-                                  className="act-filter-btn"
-                                  style={{
-                                    padding: '3px 10px',
-                                    height: '24px',
-                                    borderRadius: '12px',
+                              ).map(tab => {
+                                const active = activityFilter === tab.id;
+                                return (
+                                  <button
+                                    key={tab.id}
+                                    onClick={() => setActivityFilter(tab.id)}
+                                    className="act-filter-btn"
+                                    style={{
+                                      padding: '3px 10px',
+                                      height: '24px',
+                                      borderRadius: '12px',
+                                      fontSize: '11px',
+                                      fontWeight: active ? 600 : 500,
+                                      border: active ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border)',
+                                      background: active ? 'var(--lp-accent-primary)' : 'var(--lp-bg-input)',
+                                      color: active ? '#ffffff' : 'var(--lp-text-secondary)',
+                                      cursor: 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      lineHeight: 1,
+                                      transition: 'all 0.15s ease'
+                                    }}
+                                  >
+                                    {tab.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* ── 4. LIVE & UPCOMING SECTION (REFERENCE 2) ── */}
+                          {(activityFilter === 'all' || activityFilter === 'live_upcoming' || activityFilter === 'tasks' || activityFilter === 'events' || activityFilter === 'emails') && (
+                            <div style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '12px',
+                              overflow: 'hidden',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+                            }}>
+                              {/* Section Header with badge & Hide/Reveal button */}
+                              <div
+                                style={{
+                                  padding: '14px 18px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  borderBottom: isLiveUpcomingExpanded ? '1px solid var(--lp-border-subtle)' : 'none',
+                                  background: 'var(--lp-bg-card)'
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  <div style={{
+                                    width: '28px',
+                                    height: '28px',
+                                    borderRadius: '8px',
+                                    background: 'rgba(244, 63, 94, 0.1)',
+                                    color: '#f43f5e',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}>
+                                    <Radio size={16} />
+                                  </div>
+                                  <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>
+                                    Live & Upcoming
+                                  </span>
+                                  <span style={{
                                     fontSize: '11px',
-                                    fontWeight: active ? 600 : 500,
-                                    border: active ? '1px solid var(--lp-accent-primary)' : '1px solid var(--lp-border)',
-                                    background: active ? 'var(--lp-accent-primary)' : 'var(--lp-bg-input)',
-                                    color: active ? '#ffffff' : 'var(--lp-text-secondary)',
-                                    cursor: 'pointer',
+                                    fontWeight: 600,
+                                    padding: '2px 8px',
+                                    borderRadius: '12px',
+                                    background: 'var(--lp-bg-input)',
+                                    color: 'var(--lp-text-secondary)',
+                                    border: '1px solid var(--lp-border)'
+                                  }}>
+                                    {liveUpcomingItems.filter(shouldShowItem).length} {liveUpcomingItems.filter(shouldShowItem).length === 1 ? 'item' : 'items'}
+                                  </span>
+                                </div>
+
+                                <button
+                                  onClick={() => setIsLiveUpcomingExpanded(prev => !prev)}
+                                  style={{
                                     display: 'inline-flex',
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                    lineHeight: 1,
-                                    transition: 'all 0.15s ease'
+                                    gap: '5px',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    color: 'var(--lp-text-secondary)',
+                                    fontSize: '12px',
+                                    fontWeight: 500,
+                                    cursor: 'pointer'
                                   }}
                                 >
-                                  {tab.label}
+                                  {isLiveUpcomingExpanded ? (
+                                    <>
+                                      <EyeOff size={13} />
+                                      <span>Hide</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye size={13} />
+                                      <span>Reveal</span>
+                                    </>
+                                  )}
                                 </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* ── 4. LIVE & UPCOMING SECTION (REFERENCE 2) ── */}
-                        {(activityFilter === 'all' || activityFilter === 'live_upcoming' || activityFilter === 'tasks' || activityFilter === 'events' || activityFilter === 'emails') && (
-                          <div style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '12px',
-                            overflow: 'hidden',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
-                          }}>
-                            {/* Section Header with badge & Hide/Reveal button */}
-                            <div
-                              style={{
-                                padding: '14px 18px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                borderBottom: isLiveUpcomingExpanded ? '1px solid var(--lp-border-subtle)' : 'none',
-                                background: 'var(--lp-bg-card)'
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <div style={{
-                                  width: '28px',
-                                  height: '28px',
-                                  borderRadius: '8px',
-                                  background: 'rgba(244, 63, 94, 0.1)',
-                                  color: '#f43f5e',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center'
-                                }}>
-                                  <Radio size={16} />
-                                </div>
-                                <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>
-                                  Live & Upcoming
-                                </span>
-                                <span style={{
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  padding: '2px 8px',
-                                  borderRadius: '12px',
-                                  background: 'var(--lp-bg-input)',
-                                  color: 'var(--lp-text-secondary)',
-                                  border: '1px solid var(--lp-border)'
-                                }}>
-                                  {liveUpcomingItems.filter(shouldShowItem).length} {liveUpcomingItems.filter(shouldShowItem).length === 1 ? 'item' : 'items'}
-                                </span>
                               </div>
 
-                              <button
-                                onClick={() => setIsLiveUpcomingExpanded(prev => !prev)}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: 'var(--lp-text-secondary)',
-                                  fontSize: '12px',
-                                  fontWeight: 500,
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                {isLiveUpcomingExpanded ? (
-                                  <>
-                                    <EyeOff size={13} />
-                                    <span>Hide</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Eye size={13} />
-                                    <span>Reveal</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
+                              {/* Expanded cards */}
+                              {isLiveUpcomingExpanded && (
+                                <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                  {filteredLiveUpcomingItems.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '18px 0', color: 'var(--lp-text-muted)', fontSize: '12.5px' }}>
+                                      No live or upcoming activities scheduled.
+                                    </div>
+                                  ) : (
+                                    <>
+                                      {inlineLiveUpcomingItems.map((item, idx) => renderLiveUpcomingCardItem(item, idx))}
 
-                            {/* Expanded cards */}
-                            {isLiveUpcomingExpanded && (
-                              <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                {filteredLiveUpcomingItems.length === 0 ? (
-                                  <div style={{ textAlign: 'center', padding: '18px 0', color: 'var(--lp-text-muted)', fontSize: '12.5px' }}>
-                                    No live or upcoming activities scheduled.
-                                  </div>
-                                ) : (
-                                  <>
-                                    {inlineLiveUpcomingItems.map((item, idx) => renderLiveUpcomingCardItem(item, idx))}
-
-                                    {/* Show More Button if more than 5 items */}
-                                    {filteredLiveUpcomingItems.length > 5 && (
-                                      <div style={{
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px',
-                                        paddingTop: '10px',
-                                        borderTop: '1px dashed var(--lp-border)',
-                                        marginTop: '4px'
-                                      }}>
-                                        <div style={{ fontSize: '11.5px', color: 'var(--lp-text-muted)' }}>
-                                          Showing 5 of {filteredLiveUpcomingItems.length} live & upcoming activities
+                                      {/* Show More Button if more than 5 items */}
+                                      {filteredLiveUpcomingItems.length > 5 && (
+                                        <div style={{
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '6px',
+                                          paddingTop: '10px',
+                                          borderTop: '1px dashed var(--lp-border)',
+                                          marginTop: '4px'
+                                        }}>
+                                          <div style={{ fontSize: '11.5px', color: 'var(--lp-text-muted)' }}>
+                                            Showing 5 of {filteredLiveUpcomingItems.length} live & upcoming activities
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => setShowAllLiveModal(true)}
+                                            className="past-show-more-btn"
+                                          >
+                                            <Radio size={14} />
+                                            <span>View All Live & Upcoming ({filteredLiveUpcomingItems.length})</span>
+                                          </button>
                                         </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setShowAllLiveModal(true)}
-                                          className="past-show-more-btn"
-                                        >
-                                          <Radio size={14} />
-                                          <span>View All Live & Upcoming ({filteredLiveUpcomingItems.length})</span>
-                                        </button>
-                                      </div>
-                                    )}
-                                  </>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
 
-                        {/* ── 5. PAST TIMELINE SECTION (REFERENCE 3) ── */}
-                        {(activityFilter === 'all' || activityFilter === 'past' || activityFilter === 'tasks' || activityFilter === 'events') && (
-                          <div style={{
-                            background: 'var(--lp-bg-card)',
-                            border: '1px solid var(--lp-border)',
-                            borderRadius: '12px',
-                            overflow: 'hidden',
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
-                          }}>
-                            {/* Header with badge & Hide/Reveal */}
-                            <div
-                              className="past-section-header"
-                              style={{
-                                padding: '14px 18px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                borderBottom: isPastExpanded ? '1px solid var(--lp-border-subtle)' : 'none',
-                                background: 'var(--lp-bg-card)'
-                              }}
-                            >
-                              <div className="past-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                <div className="past-section-icon" style={{
-                                  width: '28px',
-                                  height: '28px',
-                                  borderRadius: '8px',
-                                  background: 'rgba(100, 116, 139, 0.12)',
-                                  color: 'var(--lp-text-secondary)',
+                          {/* ── 5. PAST TIMELINE SECTION (REFERENCE 3) ── */}
+                          {(activityFilter === 'all' || activityFilter === 'past' || activityFilter === 'tasks' || activityFilter === 'events') && (
+                            <div style={{
+                              background: 'var(--lp-bg-card)',
+                              border: '1px solid var(--lp-border)',
+                              borderRadius: '12px',
+                              overflow: 'hidden',
+                              boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
+                            }}>
+                              {/* Header with badge & Hide/Reveal */}
+                              <div
+                                className="past-section-header"
+                                style={{
+                                  padding: '14px 18px',
                                   display: 'flex',
                                   alignItems: 'center',
-                                  justifyContent: 'center'
-                                }}>
-                                  <History size={16} />
-                                </div>
-                                <span className="past-section-title" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>
-                                  Past
-                                </span>
-                                <span className="past-section-badge" style={{
-                                  fontSize: '11px',
-                                  fontWeight: 600,
-                                  padding: '2px 8px',
-                                  borderRadius: '12px',
-                                  background: 'var(--lp-bg-input)',
-                                  color: 'var(--lp-text-secondary)',
-                                  border: '1px solid var(--lp-border)'
-                                }}>
-                                  {pastItems.filter(shouldShowItem).length} {pastItems.filter(shouldShowItem).length === 1 ? 'item' : 'items'}
-                                </span>
-                              </div>
-
-                              <button
-                                onClick={() => setIsPastExpanded(prev => !prev)}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '5px',
-                                  background: 'transparent',
-                                  border: 'none',
-                                  color: 'var(--lp-text-secondary)',
-                                  fontSize: '12px',
-                                  fontWeight: 500,
-                                  cursor: 'pointer'
+                                  justifyContent: 'space-between',
+                                  borderBottom: isPastExpanded ? '1px solid var(--lp-border-subtle)' : 'none',
+                                  background: 'var(--lp-bg-card)'
                                 }}
                               >
-                                {isPastExpanded ? (
-                                  <>
-                                    <EyeOff size={13} />
-                                    <span>Hide</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Eye size={13} />
-                                    <span>Reveal</span>
-                                  </>
-                                )}
-                              </button>
+                                <div className="past-section-header-left" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                  <div className="past-section-icon" style={{
+                                    width: '28px',
+                                    height: '28px',
+                                    borderRadius: '8px',
+                                    background: 'rgba(100, 116, 139, 0.12)',
+                                    color: 'var(--lp-text-secondary)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}>
+                                    <History size={16} />
+                                  </div>
+                                  <span className="past-section-title" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>
+                                    Past
+                                  </span>
+                                  <span className="past-section-badge" style={{
+                                    fontSize: '11px',
+                                    fontWeight: 600,
+                                    padding: '2px 8px',
+                                    borderRadius: '12px',
+                                    background: 'var(--lp-bg-input)',
+                                    color: 'var(--lp-text-secondary)',
+                                    border: '1px solid var(--lp-border)'
+                                  }}>
+                                    {pastItems.filter(shouldShowItem).length} {pastItems.filter(shouldShowItem).length === 1 ? 'item' : 'items'}
+                                  </span>
+                                </div>
+
+                                <button
+                                  onClick={() => setIsPastExpanded(prev => !prev)}
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '5px',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    color: 'var(--lp-text-secondary)',
+                                    fontSize: '12px',
+                                    fontWeight: 500,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  {isPastExpanded ? (
+                                    <>
+                                      <EyeOff size={13} />
+                                      <span>Hide</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Eye size={13} />
+                                      <span>Reveal</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+
+                              {/* Expanded Date-Grouped Timeline */}
+                              {isPastExpanded && (
+                                <div style={{ padding: '12px 14px', position: 'relative' }}>
+                                  {Object.keys(inlinePastGroupedByDate).length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--lp-text-muted)', fontSize: '13px' }}>
+                                      No past activities or history recorded yet.
+                                    </div>
+                                  ) : (
+                                    <div style={{ position: 'relative' }}>
+                                      {/* Vertical timeline line */}
+                                      <div style={{
+                                        position: 'absolute',
+                                        top: '8px',
+                                        bottom: '8px',
+                                        left: '11px',
+                                        width: '2px',
+                                        background: 'var(--lp-border-subtle)',
+                                        zIndex: 1
+                                      }} />
+
+                                      {Object.entries(inlinePastGroupedByDate).map(([dateLabel, groupItems], gIdx) => {
+                                        return (
+                                          <div key={dateLabel + gIdx} style={{ marginBottom: '16px', position: 'relative', zIndex: 2 }}>
+                                            {/* Group Header Date pill */}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                                              <div style={{
+                                                width: '20px',
+                                                height: '20px',
+                                                borderRadius: '50%',
+                                                background: 'var(--lp-bg-card)',
+                                                border: '2px solid var(--lp-accent-primary)',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                flexShrink: 0
+                                              }}>
+                                                <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--lp-accent-primary)' }} />
+                                              </div>
+                                              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-secondary)', letterSpacing: '0.4px' }}>
+                                                {dateLabel} · <span style={{ fontWeight: 500, color: 'var(--lp-text-muted)' }}>{groupItems.length} {groupItems.length === 1 ? 'item' : 'items'}</span>
+                                              </div>
+                                            </div>
+
+                                            {/* Group Items list */}
+                                            <div className="act-timeline-date-body" style={{ marginLeft: '28px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                              {groupItems.map((item, iIdx) => renderPastActivityItem(item, iIdx))}
+                                            </div>
+                                          </div>
+                                        );
+                                      })}
+
+                                      {/* Show More Button if more than 5 items */}
+                                      {filteredPastItems.length > 5 && (
+                                        <div style={{
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: '8px',
+                                          paddingTop: '12px',
+                                          borderTop: '1px dashed var(--lp-border)',
+                                          marginTop: '8px'
+                                        }}>
+                                          <div style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                                            Showing 5 of {filteredPastItems.length} past activities
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() => setShowAllPastModal(true)}
+                                            className="past-show-more-btn"
+                                          >
+                                            <History size={15} />
+                                            <span>View All Past Activities ({filteredPastItems.length})</span>
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* ── 6. TEAM ON THIS LEAD & PRIMARY CONTACT (PRESERVED) ── */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '6px' }}>
+                            {/* Team on this lead card */}
+                            <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '10px 14px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                                <div>
+                                  <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 1px 0', lineHeight: 1.2 }}>Team on this lead</h4>
+                                  <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>Assign colleagues for follow-up.</p>
+                                </div>
+                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer', marginRight: '4px' }} onClick={() => setShowShareModal(true)}>
+                                    <Share2 size={13} color="var(--lp-text-secondary)" />
+                                    <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--lp-text-secondary)' }}>Share</span>
+                                  </div>
+                                  <button
+                                    onClick={() => setShowAssignColleagueModal(true)}
+                                    style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '11.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                                    <Plus size={13} /> Assign colleague
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div style={{ border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)', overflow: 'visible' }}>
+                                {(() => {
+                                  const teamList = [];
+                                  if (form?.leadOwner) {
+                                    teamList.push({ email: form.leadOwner, role: 'Owner' });
+                                  }
+                                  if (Array.isArray(form?.custom_fields?.team)) {
+                                    form.custom_fields.team.forEach(t => {
+                                      if (t.email !== form.leadOwner) teamList.push(t);
+                                    });
+                                  }
+
+                                  if (teamList.length === 0) {
+                                    return (
+                                      <div style={{ padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center' }}>
+                                        No colleagues assigned.
+                                      </div>
+                                    );
+                                  }
+
+                                  return teamList.map((tm, idx) => {
+                                    const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
+                                    const isOwner = tm.role === 'Owner';
+                                    return (
+                                      <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', borderBottom: idx === teamList.length - 1 ? 'none' : '1px solid var(--lp-border)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                          <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
+                                            {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
+                                          </div>
+                                          <div>
+                                            <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{ownerUser.first_name} {ownerUser.last_name}</div>
+                                            <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
+                                          </div>
+                                        </div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
+                                          <button
+                                            onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
+                                            style={{ display: 'flex', alignItems: 'center', gap: '4px', height: '24px', padding: '0 8px', borderRadius: '14px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11px', fontWeight: 500, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer' }}>
+                                            {tm.role} <ChevronDown size={11} />
+                                          </button>
+
+                                          {showTeamRoleDropdown === tm.email && (
+                                            <div style={{
+                                              position: 'absolute', top: '100%', right: '0px', width: '140px', zIndex: 50,
+                                              background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '8px',
+                                              marginTop: '4px', boxShadow: 'var(--lp-card-shadow)',
+                                              padding: '4px 0'
+                                            }}>
+                                              <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase' }}>Change Role</div>
+                                              {['Editor', 'Viewer'].map(roleOption => (
+                                                <div
+                                                  key={roleOption}
+                                                  onClick={() => {
+                                                    if (!isOwner) {
+                                                      const newTeam = [...(form.custom_fields?.team || [])];
+                                                      const memberIndex = newTeam.findIndex(t => t.email === tm.email);
+                                                      if (memberIndex > -1) {
+                                                        newTeam[memberIndex].role = roleOption;
+                                                        handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                                      }
+                                                    } else {
+                                                      alert('Cannot change role of Lead Owner here. Change Lead Owner first.');
+                                                    }
+                                                    setShowTeamRoleDropdown(null);
+                                                  }}
+                                                  style={{ padding: '5px 10px', fontSize: '11.5px', color: tm.role === roleOption ? 'var(--lp-accent-primary)' : 'var(--lp-dropdown-text)', background: tm.role === roleOption ? 'var(--lp-dropdown-hover)' : 'transparent', cursor: 'pointer' }}
+                                                >
+                                                  {roleOption}
+                                                </div>
+                                              ))}
+                                              {!isOwner && (
+                                                <>
+                                                  <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
+                                                  <div
+                                                    onClick={() => {
+                                                      const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
+                                                      handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
+                                                      setShowTeamRoleDropdown(null);
+                                                    }}
+                                                    style={{ padding: '5px 10px', fontSize: '11.5px', color: '#ef4444', cursor: 'pointer' }}
+                                                  >
+                                                    Remove access
+                                                  </div>
+                                                </>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    );
+                                  });
+                                })()}
+                              </div>
                             </div>
 
-                            {/* Expanded Date-Grouped Timeline */}
-                            {isPastExpanded && (
-                              <div style={{ padding: '12px 14px', position: 'relative' }}>
-                                {Object.keys(inlinePastGroupedByDate).length === 0 ? (
-                                  <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--lp-text-muted)', fontSize: '13px' }}>
-                                    No past activities or history recorded yet.
-                                  </div>
-                                ) : (
-                                  <div style={{ position: 'relative' }}>
-                                    {/* Vertical timeline line */}
-                                    <div style={{
-                                      position: 'absolute',
-                                      top: '8px',
-                                      bottom: '8px',
-                                      left: '11px',
-                                      width: '2px',
-                                      background: 'var(--lp-border-subtle)',
-                                      zIndex: 1
-                                    }} />
+                            {/* Primary customer contact card */}
+                            <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '10px 14px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                                <div>
+                                  <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 1px 0', lineHeight: 1.2 }}>Primary contact</h4>
+                                  <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>The main contact person for this lead.</p>
+                                </div>
+                                <button
+                                  onClick={() => { fetchContacts(); setShowAssignContactModal(true); }}
+                                  style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11.5px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                                  <Plus size={13} /> Add contact
+                                </button>
+                              </div>
 
-                                    {Object.entries(inlinePastGroupedByDate).map(([dateLabel, groupItems], gIdx) => {
-                                      return (
-                                        <div key={dateLabel + gIdx} style={{ marginBottom: '16px', position: 'relative', zIndex: 2 }}>
-                                          {/* Group Header Date pill */}
-                                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                                            <div style={{
-                                              width: '20px',
-                                              height: '20px',
+                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                {(() => {
+                                  const assignedContacts = Array.isArray(form?.custom_fields?.assigned_contacts) ? form.custom_fields.assigned_contacts : [];
+                                  const allCards = [];
+
+                                  if (form?.firstName) {
+                                    allCards.push({
+                                      isPrimary: true,
+                                      firstName: form.firstName,
+                                      lastName: form.lastName,
+                                      jobTitle: form.jobTitle,
+                                      email: form.email,
+                                      mobileNo: form.mobileNo
+                                    });
+                                  }
+
+                                  assignedContacts.forEach((ac, idx) => {
+                                    const isDupOfPrimary = form.firstName && form.email &&
+                                      (ac.email && ac.email.toLowerCase() === form.email.toLowerCase()) &&
+                                      (ac.firstName && ac.firstName.toLowerCase() === form.firstName.toLowerCase());
+                                    if (!isDupOfPrimary) {
+                                      allCards.push({
+                                        isPrimary: false,
+                                        index: idx,
+                                        firstName: ac.firstName || (ac.name ? ac.name.split(' ')[0] : 'Contact'),
+                                        lastName: ac.lastName || (ac.name ? ac.name.split(' ').slice(1).join(' ') : ''),
+                                        jobTitle: ac.jobTitle || ac.designation,
+                                        email: ac.email,
+                                        mobileNo: ac.phone || ac.mobileNo
+                                      });
+                                    }
+                                  });
+
+                                  if (allCards.length === 0) {
+                                    return (
+                                      <div style={{ width: '100%', padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)' }}>
+                                        No contact details provided yet.
+                                      </div>
+                                    );
+                                  }
+
+                                  return allCards.map((c, i) => (
+                                    <div key={i} style={{ flex: '1 1 calc(50% - 8px)', minWidth: '240px', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '6px 12px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                        <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
+                                          {c.firstName?.[0]}{c.lastName?.[0]}
+                                        </div>
+                                        <div>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                            <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{c.firstName} {c.lastName}</span>
+                                            {c.isPrimary && (
+                                              <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--lp-accent-primary)', background: 'var(--lp-metric-icon-bg-green)', padding: '1px 5px', borderRadius: '3px' }}>
+                                                Primary
+                                              </span>
+                                            )}
+                                          </div>
+                                          {c.jobTitle && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{c.jobTitle}</div>}
+                                          {c.email && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{c.email}</div>}
+                                        </div>
+                                      </div>
+                                      <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
+                                        {c.email && <Mail size={13} cursor="pointer" onClick={() => window.open(`mailto:${c.email}`)} />}
+                                        {c.mobileNo && <Phone size={13} cursor="pointer" onClick={() => window.open(`tel:${c.mobileNo}`)} />}
+                                      </div>
+                                    </div>
+                                  ));
+                                })()}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* ── ALL PAST ACTIVITIES MODAL (CLEAN, NEAT & FULLY RESPONSIVE) ── */}
+                          {showAllPastModal && (
+                            <div className="past-modal-overlay" onClick={() => setShowAllPastModal(false)}>
+                              <div className="past-modal-card" onClick={(e) => e.stopPropagation()}>
+                                {/* Header */}
+                                <div className="past-modal-header">
+                                  <div className="past-modal-header-info" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <div className="past-modal-header-icon" style={{
+                                      width: '36px',
+                                      height: '36px',
+                                      borderRadius: '10px',
+                                      background: 'rgba(100, 116, 139, 0.12)',
+                                      color: 'var(--lp-text-secondary)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexShrink: 0
+                                    }}>
+                                      <History size={18} />
+                                    </div>
+                                    <div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <h3 className="past-modal-title" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>
+                                          All Past Activities
+                                        </h3>
+                                        <span className="past-modal-count-badge" style={{
+                                          fontSize: '11px',
+                                          fontWeight: 600,
+                                          padding: '2px 8px',
+                                          borderRadius: '12px',
+                                          background: 'var(--lp-bg-input)',
+                                          color: 'var(--lp-text-secondary)',
+                                          border: '1px solid var(--lp-border)'
+                                        }}>
+                                          {filteredPastItems.length} items
+                                        </span>
+                                      </div>
+                                      <p className="past-modal-subtitle" style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: '2px 0 0 0' }}>
+                                        Complete historical timeline of tasks, events, and audit actions for this lead.
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {/* Search bar inside header */}
+                                  <div className="past-modal-search">
+                                    <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--lp-text-muted)', pointerEvents: 'none' }} />
+                                    <input
+                                      type="text"
+                                      placeholder="Search past activities..."
+                                      value={pastModalSearchQuery}
+                                      onChange={(e) => setPastModalSearchQuery(e.target.value)}
+                                      style={{
+                                        width: '100%',
+                                        padding: '7px 12px 7px 32px',
+                                        fontSize: '12.5px',
+                                        background: 'var(--lp-bg-input)',
+                                        border: '1px solid var(--lp-border)',
+                                        borderRadius: '8px',
+                                        color: 'var(--lp-text-primary)',
+                                        outline: 'none',
+                                        transition: 'border-color 0.2s ease'
+                                      }}
+                                      onFocus={(e) => e.target.style.borderColor = 'var(--lp-accent-primary)'}
+                                      onBlur={(e) => e.target.style.borderColor = 'var(--lp-border)'}
+                                    />
+                                    {pastModalSearchQuery && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setPastModalSearchQuery('')}
+                                        style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
+                                      >
+                                        <X size={13} />
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {/* Close Button */}
+                                  <button
+                                    type="button"
+                                    className="past-modal-close-btn"
+                                    onClick={() => setShowAllPastModal(false)}
+                                    style={{
+                                      width: '32px',
+                                      height: '32px',
+                                      borderRadius: '8px',
+                                      border: '1px solid var(--lp-border)',
+                                      background: 'var(--lp-bg-input)',
+                                      color: 'var(--lp-text-secondary)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      cursor: 'pointer',
+                                      transition: 'all 0.15s ease'
+                                    }}
+                                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; }}
+                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--lp-bg-input)'; e.currentTarget.style.color = 'var(--lp-text-secondary)'; }}
+                                  >
+                                    <X size={16} />
+                                  </button>
+                                </div>
+
+                                {/* Modal Body: Scrollable Timeline */}
+                                <div className="past-modal-body">
+                                  {Object.keys(modalPastGroupedByDate).length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--lp-text-muted)' }}>
+                                      <History size={32} style={{ opacity: 0.4, marginBottom: '10px' }} />
+                                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                        No matching past activities found
+                                      </div>
+                                      <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                                        {pastModalSearchQuery ? 'Try clearing your search term.' : 'No past activity history recorded yet.'}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div style={{ position: 'relative' }}>
+                                      {/* Vertical timeline line */}
+                                      <div style={{
+                                        position: 'absolute',
+                                        top: '8px',
+                                        bottom: '8px',
+                                        left: '11px',
+                                        width: '2px',
+                                        background: 'var(--lp-border-subtle)',
+                                        zIndex: 1
+                                      }} />
+
+                                      {Object.entries(modalPastGroupedByDate).map(([dateLabel, groupItems], gIdx) => (
+                                        <div key={dateLabel + gIdx} style={{ marginBottom: '24px', position: 'relative', zIndex: 2 }}>
+                                          {/* Date pill */}
+                                          <div className="past-modal-date-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                                            <div className="past-modal-date-dot" style={{
+                                              width: '24px',
+                                              height: '24px',
                                               borderRadius: '50%',
                                               background: 'var(--lp-bg-card)',
                                               border: '2px solid var(--lp-accent-primary)',
@@ -16432,607 +16923,217 @@ export default function LeadScreen() {
                                               justifyContent: 'center',
                                               flexShrink: 0
                                             }}>
-                                              <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'var(--lp-accent-primary)' }} />
+                                              <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--lp-accent-primary)' }} />
                                             </div>
-                                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--lp-text-secondary)', letterSpacing: '0.4px' }}>
+                                            <div className="past-modal-date-text" style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--lp-text-secondary)', letterSpacing: '0.5px' }}>
                                               {dateLabel} · <span style={{ fontWeight: 500, color: 'var(--lp-text-muted)' }}>{groupItems.length} {groupItems.length === 1 ? 'item' : 'items'}</span>
                                             </div>
                                           </div>
 
-                                          {/* Group Items list */}
-                                          <div className="act-timeline-date-body" style={{ marginLeft: '28px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                          {/* Group items */}
+                                          <div className="act-timeline-date-body past-modal-date-body" style={{ marginLeft: '34px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                                             {groupItems.map((item, iIdx) => renderPastActivityItem(item, iIdx))}
                                           </div>
                                         </div>
-                                      );
-                                    })}
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
 
-                                    {/* Show More Button if more than 5 items */}
-                                    {filteredPastItems.length > 5 && (
-                                      <div style={{
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '8px',
-                                        paddingTop: '12px',
-                                        borderTop: '1px dashed var(--lp-border)',
-                                        marginTop: '8px'
-                                      }}>
-                                        <div style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
-                                          Showing 5 of {filteredPastItems.length} past activities
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setShowAllPastModal(true)}
-                                          className="past-show-more-btn"
-                                        >
-                                          <History size={15} />
-                                          <span>View All Past Activities ({filteredPastItems.length})</span>
-                                        </button>
+                                {/* Footer */}
+                                <div className="past-modal-footer" style={{
+                                  padding: '12px 24px',
+                                  borderTop: '1px solid var(--lp-border-subtle)',
+                                  background: 'var(--lp-bg-input)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  flexWrap: 'wrap',
+                                  gap: '10px'
+                                }}>
+                                  <span className="past-modal-footer-count" style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                                    Showing {modalPastItems.length} of {filteredPastItems.length} past items
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="past-modal-footer-btn"
+                                    onClick={() => setShowAllPastModal(false)}
+                                    style={{
+                                      padding: '7px 18px',
+                                      borderRadius: '8px',
+                                      border: '1px solid var(--lp-border)',
+                                      background: 'var(--lp-bg-card)',
+                                      color: 'var(--lp-text-primary)',
+                                      fontSize: '12.5px',
+                                      fontWeight: 600,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Close
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* ── ALL LIVE & UPCOMING ACTIVITIES MODAL ── */}
+                          {showAllLiveModal && (
+                            <div className="past-modal-overlay" onClick={() => setShowAllLiveModal(false)}>
+                              <div className="past-modal-card" onClick={(e) => e.stopPropagation()}>
+                                {/* Header */}
+                                <div className="past-modal-header">
+                                  <div className="past-modal-header-info" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                    <div className="past-modal-header-icon" style={{
+                                      width: '36px',
+                                      height: '36px',
+                                      borderRadius: '10px',
+                                      background: 'rgba(244, 63, 94, 0.12)',
+                                      color: '#f43f5e',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexShrink: 0
+                                    }}>
+                                      <Radio size={18} />
+                                    </div>
+                                    <div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <h3 className="past-modal-title" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>
+                                          All Live & Upcoming Activities
+                                        </h3>
+                                        <span className="past-modal-count-badge" style={{
+                                          fontSize: '11px',
+                                          fontWeight: 600,
+                                          padding: '2px 8px',
+                                          borderRadius: '12px',
+                                          background: 'var(--lp-bg-input)',
+                                          color: 'var(--lp-text-secondary)',
+                                          border: '1px solid var(--lp-border)'
+                                        }}>
+                                          {filteredLiveUpcomingItems.length} items
+                                        </span>
                                       </div>
+                                      <p className="past-modal-subtitle" style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: '2px 0 0 0' }}>
+                                        All active live sessions and scheduled upcoming tasks & events for this lead.
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {/* Search bar inside header */}
+                                  <div className="past-modal-search">
+                                    <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--lp-text-muted)', pointerEvents: 'none' }} />
+                                    <input
+                                      type="text"
+                                      placeholder="Search live & upcoming..."
+                                      value={liveModalSearchQuery}
+                                      onChange={(e) => setLiveModalSearchQuery(e.target.value)}
+                                      style={{
+                                        width: '100%',
+                                        padding: '7px 12px 7px 32px',
+                                        fontSize: '12.5px',
+                                        background: 'var(--lp-bg-input)',
+                                        border: '1px solid var(--lp-border)',
+                                        borderRadius: '8px',
+                                        color: 'var(--lp-text-primary)',
+                                        outline: 'none',
+                                        transition: 'border-color 0.2s ease'
+                                      }}
+                                      onFocus={(e) => e.target.style.borderColor = 'var(--lp-accent-primary)'}
+                                      onBlur={(e) => e.target.style.borderColor = 'var(--lp-border)'}
+                                    />
+                                    {liveModalSearchQuery && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setLiveModalSearchQuery('')}
+                                        style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
+                                      >
+                                        <X size={13} />
+                                      </button>
                                     )}
                                   </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
 
-                        {/* ── 6. TEAM ON THIS LEAD & PRIMARY CONTACT (PRESERVED) ── */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '6px' }}>
-                          {/* Team on this lead card */}
-                          <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '10px 14px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
-                              <div>
-                                <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 1px 0', lineHeight: 1.2 }}>Team on this lead</h4>
-                                <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>Assign colleagues for follow-up.</p>
-                              </div>
-                              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer', marginRight: '4px' }} onClick={() => setShowShareModal(true)}>
-                                  <Share2 size={13} color="var(--lp-text-secondary)" />
-                                  <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--lp-text-secondary)' }}>Share</span>
+                                  {/* Close Button */}
+                                  <button
+                                    type="button"
+                                    className="past-modal-close-btn"
+                                    onClick={() => setShowAllLiveModal(false)}
+                                    style={{
+                                      width: '32px',
+                                      height: '32px',
+                                      borderRadius: '8px',
+                                      border: '1px solid var(--lp-border)',
+                                      background: 'var(--lp-bg-input)',
+                                      color: 'var(--lp-text-secondary)',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      cursor: 'pointer',
+                                      transition: 'all 0.15s ease'
+                                    }}
+                                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; }}
+                                    onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--lp-bg-input)'; e.currentTarget.style.color = 'var(--lp-text-secondary)'; }}
+                                  >
+                                    <X size={16} />
+                                  </button>
                                 </div>
-                                <button
-                                  onClick={() => setShowAssignColleagueModal(true)}
-                                  style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: 'none', background: 'var(--lp-accent-primary)', color: '#fff', fontSize: '11.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                                  <Plus size={13} /> Assign colleague
-                                </button>
+
+                                {/* Modal Body: Scrollable Cards */}
+                                <div className="past-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px 20px' }}>
+                                  {modalLiveUpcomingItems.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--lp-text-muted)' }}>
+                                      <Radio size={32} style={{ opacity: 0.4, marginBottom: '10px' }} />
+                                      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
+                                        No matching live or upcoming activities found
+                                      </div>
+                                      <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                                        {liveModalSearchQuery ? 'Try clearing your search term.' : 'No live or upcoming activities scheduled.'}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    modalLiveUpcomingItems.map((item, idx) => renderLiveUpcomingCardItem(item, idx))
+                                  )}
+                                </div>
+
+                                {/* Footer */}
+                                <div className="past-modal-footer" style={{
+                                  padding: '12px 24px',
+                                  borderTop: '1px solid var(--lp-border-subtle)',
+                                  background: 'var(--lp-bg-input)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  flexWrap: 'wrap',
+                                  gap: '10px'
+                                }}>
+                                  <span className="past-modal-footer-count" style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
+                                    Showing {modalLiveUpcomingItems.length} of {filteredLiveUpcomingItems.length} live & upcoming items
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="past-modal-footer-btn"
+                                    onClick={() => setShowAllLiveModal(false)}
+                                    style={{
+                                      padding: '7px 18px',
+                                      borderRadius: '8px',
+                                      border: '1px solid var(--lp-border)',
+                                      background: 'var(--lp-bg-card)',
+                                      color: 'var(--lp-text-primary)',
+                                      fontSize: '12.5px',
+                                      fontWeight: 600,
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    Close
+                                  </button>
+                                </div>
                               </div>
                             </div>
+                          )}
 
-                            <div style={{ border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)', overflow: 'visible' }}>
-                              {(() => {
-                                const teamList = [];
-                                if (form?.leadOwner) {
-                                  teamList.push({ email: form.leadOwner, role: 'Owner' });
-                                }
-                                if (Array.isArray(form?.custom_fields?.team)) {
-                                  form.custom_fields.team.forEach(t => {
-                                    if (t.email !== form.leadOwner) teamList.push(t);
-                                  });
-                                }
-
-                                if (teamList.length === 0) {
-                                  return (
-                                    <div style={{ padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center' }}>
-                                      No colleagues assigned.
-                                    </div>
-                                  );
-                                }
-
-                                return teamList.map((tm, idx) => {
-                                  const ownerUser = users.find(u => u.email === tm.email) || { email: tm.email, first_name: tm.email.split('@')[0], last_name: '' };
-                                  const isOwner = tm.role === 'Owner';
-                                  return (
-                                    <div key={tm.email + idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 12px', borderBottom: idx === teamList.length - 1 ? 'none' : '1px solid var(--lp-border)' }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                        <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-green)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
-                                          {ownerUser.first_name?.[0] || 'U'}{ownerUser.last_name?.[0] || ''}
-                                        </div>
-                                        <div>
-                                          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{ownerUser.first_name} {ownerUser.last_name}</div>
-                                          <div style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{isOwner ? 'Lead owner' : 'Team member'} · {ownerUser.email}</div>
-                                        </div>
-                                      </div>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
-                                        <button
-                                          onClick={() => setShowTeamRoleDropdown(showTeamRoleDropdown === tm.email ? null : tm.email)}
-                                          style={{ display: 'flex', alignItems: 'center', gap: '4px', height: '24px', padding: '0 8px', borderRadius: '14px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11px', fontWeight: 500, color: 'var(--lp-btn-secondary-text)', cursor: 'pointer' }}>
-                                          {tm.role} <ChevronDown size={11} />
-                                        </button>
-
-                                        {showTeamRoleDropdown === tm.email && (
-                                          <div style={{
-                                            position: 'absolute', top: '100%', right: '0px', width: '140px', zIndex: 50,
-                                            background: 'var(--lp-dropdown-bg)', border: '1px solid var(--lp-dropdown-border)', borderRadius: '8px',
-                                            marginTop: '4px', boxShadow: 'var(--lp-card-shadow)',
-                                            padding: '4px 0'
-                                          }}>
-                                            <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: 700, color: 'var(--lp-text-muted)', textTransform: 'uppercase' }}>Change Role</div>
-                                            {['Editor', 'Viewer'].map(roleOption => (
-                                              <div
-                                                key={roleOption}
-                                                onClick={() => {
-                                                  if (!isOwner) {
-                                                    const newTeam = [...(form.custom_fields?.team || [])];
-                                                    const memberIndex = newTeam.findIndex(t => t.email === tm.email);
-                                                    if (memberIndex > -1) {
-                                                      newTeam[memberIndex].role = roleOption;
-                                                      handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
-                                                    }
-                                                  } else {
-                                                    alert('Cannot change role of Lead Owner here. Change Lead Owner first.');
-                                                  }
-                                                  setShowTeamRoleDropdown(null);
-                                                }}
-                                                style={{ padding: '5px 10px', fontSize: '11.5px', color: tm.role === roleOption ? 'var(--lp-accent-primary)' : 'var(--lp-dropdown-text)', background: tm.role === roleOption ? 'var(--lp-dropdown-hover)' : 'transparent', cursor: 'pointer' }}
-                                              >
-                                                {roleOption}
-                                              </div>
-                                            ))}
-                                            {!isOwner && (
-                                              <>
-                                                <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
-                                                <div
-                                                  onClick={() => {
-                                                    const newTeam = (form.custom_fields?.team || []).filter(t => t.email !== tm.email);
-                                                    handleChange('custom_fields', { ...(form.custom_fields || {}), team: newTeam });
-                                                    setShowTeamRoleDropdown(null);
-                                                  }}
-                                                  style={{ padding: '5px 10px', fontSize: '11.5px', color: '#ef4444', cursor: 'pointer' }}
-                                                >
-                                                  Remove access
-                                                </div>
-                                              </>
-                                            )}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  );
-                                });
-                              })()}
-                            </div>
-                          </div>
-
-                          {/* Primary customer contact card */}
-                          <div style={{ background: 'var(--lp-bg-card)', border: '1px solid var(--lp-border)', borderRadius: '10px', padding: '10px 14px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
-                              <div>
-                                <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: '0 0 1px 0', lineHeight: 1.2 }}>Primary contact</h4>
-                                <p style={{ fontSize: '11px', color: 'var(--lp-text-secondary)', margin: 0, lineHeight: 1.2 }}>The main contact person for this lead.</p>
-                              </div>
-                              <button
-                                onClick={() => { fetchContacts(); setShowAssignContactModal(true); }}
-                                style={{ height: '28px', padding: '0 10px', borderRadius: '6px', border: '1px solid var(--lp-border)', background: 'var(--lp-btn-secondary-bg)', fontSize: '11.5px', fontWeight: 600, color: 'var(--lp-btn-secondary-text)', display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                                <Plus size={13} /> Add contact
-                              </button>
-                            </div>
-
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                              {(() => {
-                                const assignedContacts = Array.isArray(form?.custom_fields?.assigned_contacts) ? form.custom_fields.assigned_contacts : [];
-                                const allCards = [];
-
-                                if (form?.firstName) {
-                                  allCards.push({
-                                    isPrimary: true,
-                                    firstName: form.firstName,
-                                    lastName: form.lastName,
-                                    jobTitle: form.jobTitle,
-                                    email: form.email,
-                                    mobileNo: form.mobileNo
-                                  });
-                                }
-
-                                assignedContacts.forEach((ac, idx) => {
-                                  const isDupOfPrimary = form.firstName && form.email &&
-                                    (ac.email && ac.email.toLowerCase() === form.email.toLowerCase()) &&
-                                    (ac.firstName && ac.firstName.toLowerCase() === form.firstName.toLowerCase());
-                                  if (!isDupOfPrimary) {
-                                    allCards.push({
-                                      isPrimary: false,
-                                      index: idx,
-                                      firstName: ac.firstName || (ac.name ? ac.name.split(' ')[0] : 'Contact'),
-                                      lastName: ac.lastName || (ac.name ? ac.name.split(' ').slice(1).join(' ') : ''),
-                                      jobTitle: ac.jobTitle || ac.designation,
-                                      email: ac.email,
-                                      mobileNo: ac.phone || ac.mobileNo
-                                    });
-                                  }
-                                });
-
-                                if (allCards.length === 0) {
-                                  return (
-                                    <div style={{ width: '100%', padding: '8px 12px', color: 'var(--lp-text-secondary)', fontSize: '11.5px', textAlign: 'center', border: '1px solid var(--lp-border)', borderRadius: '8px', background: 'var(--lp-bg-input)' }}>
-                                      No contact details provided yet.
-                                    </div>
-                                  );
-                                }
-
-                                return allCards.map((c, i) => (
-                                  <div key={i} style={{ flex: '1 1 calc(50% - 8px)', minWidth: '240px', border: '1px solid var(--lp-border)', borderRadius: '8px', padding: '6px 12px', background: 'var(--lp-bg-input)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                      <div style={{ width: '26px', height: '26px', minWidth: '26px', borderRadius: '50%', background: 'var(--lp-metric-icon-bg-slate)', color: 'var(--lp-accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700 }}>
-                                        {c.firstName?.[0]}{c.lastName?.[0]}
-                                      </div>
-                                      <div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--lp-text-primary)', lineHeight: 1.2 }}>{c.firstName} {c.lastName}</span>
-                                          {c.isPrimary && (
-                                            <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--lp-accent-primary)', background: 'var(--lp-metric-icon-bg-green)', padding: '1px 5px', borderRadius: '3px' }}>
-                                              Primary
-                                            </span>
-                                          )}
-                                        </div>
-                                        {c.jobTitle && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{c.jobTitle}</div>}
-                                        {c.email && <div style={{ fontSize: '10.5px', color: 'var(--lp-text-secondary)', lineHeight: 1.2 }}>{c.email}</div>}
-                                      </div>
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '8px', color: 'var(--lp-text-secondary)' }}>
-                                      {c.email && <Mail size={13} cursor="pointer" onClick={() => window.open(`mailto:${c.email}`)} />}
-                                      {c.mobileNo && <Phone size={13} cursor="pointer" onClick={() => window.open(`tel:${c.mobileNo}`)} />}
-                                    </div>
-                                  </div>
-                                ));
-                              })()}
-                            </div>
-                          </div>
                         </div>
-
-                        {/* ── ALL PAST ACTIVITIES MODAL (CLEAN, NEAT & FULLY RESPONSIVE) ── */}
-                        {showAllPastModal && (
-                          <div className="past-modal-overlay" onClick={() => setShowAllPastModal(false)}>
-                            <div className="past-modal-card" onClick={(e) => e.stopPropagation()}>
-                              {/* Header */}
-                              <div className="past-modal-header">
-                                <div className="past-modal-header-info" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <div className="past-modal-header-icon" style={{
-                                    width: '36px',
-                                    height: '36px',
-                                    borderRadius: '10px',
-                                    background: 'rgba(100, 116, 139, 0.12)',
-                                    color: 'var(--lp-text-secondary)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    flexShrink: 0
-                                  }}>
-                                    <History size={18} />
-                                  </div>
-                                  <div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                      <h3 className="past-modal-title" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>
-                                        All Past Activities
-                                      </h3>
-                                      <span className="past-modal-count-badge" style={{
-                                        fontSize: '11px',
-                                        fontWeight: 600,
-                                        padding: '2px 8px',
-                                        borderRadius: '12px',
-                                        background: 'var(--lp-bg-input)',
-                                        color: 'var(--lp-text-secondary)',
-                                        border: '1px solid var(--lp-border)'
-                                      }}>
-                                        {filteredPastItems.length} items
-                                      </span>
-                                    </div>
-                                    <p className="past-modal-subtitle" style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: '2px 0 0 0' }}>
-                                      Complete historical timeline of tasks, events, and audit actions for this lead.
-                                    </p>
-                                  </div>
-                                </div>
-
-                                {/* Search bar inside header */}
-                                <div className="past-modal-search">
-                                  <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--lp-text-muted)', pointerEvents: 'none' }} />
-                                  <input
-                                    type="text"
-                                    placeholder="Search past activities..."
-                                    value={pastModalSearchQuery}
-                                    onChange={(e) => setPastModalSearchQuery(e.target.value)}
-                                    style={{
-                                      width: '100%',
-                                      padding: '7px 12px 7px 32px',
-                                      fontSize: '12.5px',
-                                      background: 'var(--lp-bg-input)',
-                                      border: '1px solid var(--lp-border)',
-                                      borderRadius: '8px',
-                                      color: 'var(--lp-text-primary)',
-                                      outline: 'none',
-                                      transition: 'border-color 0.2s ease'
-                                    }}
-                                    onFocus={(e) => e.target.style.borderColor = 'var(--lp-accent-primary)'}
-                                    onBlur={(e) => e.target.style.borderColor = 'var(--lp-border)'}
-                                  />
-                                  {pastModalSearchQuery && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setPastModalSearchQuery('')}
-                                      style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
-                                    >
-                                      <X size={13} />
-                                    </button>
-                                  )}
-                                </div>
-
-                                {/* Close Button */}
-                                <button
-                                  type="button"
-                                  className="past-modal-close-btn"
-                                  onClick={() => setShowAllPastModal(false)}
-                                  style={{
-                                    width: '32px',
-                                    height: '32px',
-                                    borderRadius: '8px',
-                                    border: '1px solid var(--lp-border)',
-                                    background: 'var(--lp-bg-input)',
-                                    color: 'var(--lp-text-secondary)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease'
-                                  }}
-                                  onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; }}
-                                  onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--lp-bg-input)'; e.currentTarget.style.color = 'var(--lp-text-secondary)'; }}
-                                >
-                                  <X size={16} />
-                                </button>
-                              </div>
-
-                              {/* Modal Body: Scrollable Timeline */}
-                              <div className="past-modal-body">
-                                {Object.keys(modalPastGroupedByDate).length === 0 ? (
-                                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--lp-text-muted)' }}>
-                                    <History size={32} style={{ opacity: 0.4, marginBottom: '10px' }} />
-                                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
-                                      No matching past activities found
-                                    </div>
-                                    <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                                      {pastModalSearchQuery ? 'Try clearing your search term.' : 'No past activity history recorded yet.'}
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div style={{ position: 'relative' }}>
-                                    {/* Vertical timeline line */}
-                                    <div style={{
-                                      position: 'absolute',
-                                      top: '8px',
-                                      bottom: '8px',
-                                      left: '11px',
-                                      width: '2px',
-                                      background: 'var(--lp-border-subtle)',
-                                      zIndex: 1
-                                    }} />
-
-                                    {Object.entries(modalPastGroupedByDate).map(([dateLabel, groupItems], gIdx) => (
-                                      <div key={dateLabel + gIdx} style={{ marginBottom: '24px', position: 'relative', zIndex: 2 }}>
-                                        {/* Date pill */}
-                                        <div className="past-modal-date-row" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                                          <div className="past-modal-date-dot" style={{
-                                            width: '24px',
-                                            height: '24px',
-                                            borderRadius: '50%',
-                                            background: 'var(--lp-bg-card)',
-                                            border: '2px solid var(--lp-accent-primary)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            flexShrink: 0
-                                          }}>
-                                            <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--lp-accent-primary)' }} />
-                                          </div>
-                                          <div className="past-modal-date-text" style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--lp-text-secondary)', letterSpacing: '0.5px' }}>
-                                            {dateLabel} · <span style={{ fontWeight: 500, color: 'var(--lp-text-muted)' }}>{groupItems.length} {groupItems.length === 1 ? 'item' : 'items'}</span>
-                                          </div>
-                                        </div>
-
-                                        {/* Group items */}
-                                        <div className="act-timeline-date-body past-modal-date-body" style={{ marginLeft: '34px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                          {groupItems.map((item, iIdx) => renderPastActivityItem(item, iIdx))}
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Footer */}
-                              <div className="past-modal-footer" style={{
-                                padding: '12px 24px',
-                                borderTop: '1px solid var(--lp-border-subtle)',
-                                background: 'var(--lp-bg-input)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                flexWrap: 'wrap',
-                                gap: '10px'
-                              }}>
-                                <span className="past-modal-footer-count" style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
-                                  Showing {modalPastItems.length} of {filteredPastItems.length} past items
-                                </span>
-                                <button
-                                  type="button"
-                                  className="past-modal-footer-btn"
-                                  onClick={() => setShowAllPastModal(false)}
-                                  style={{
-                                    padding: '7px 18px',
-                                    borderRadius: '8px',
-                                    border: '1px solid var(--lp-border)',
-                                    background: 'var(--lp-bg-card)',
-                                    color: 'var(--lp-text-primary)',
-                                    fontSize: '12.5px',
-                                    fontWeight: 600,
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  Close
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ── ALL LIVE & UPCOMING ACTIVITIES MODAL ── */}
-                        {showAllLiveModal && (
-                          <div className="past-modal-overlay" onClick={() => setShowAllLiveModal(false)}>
-                            <div className="past-modal-card" onClick={(e) => e.stopPropagation()}>
-                              {/* Header */}
-                              <div className="past-modal-header">
-                                <div className="past-modal-header-info" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                                  <div className="past-modal-header-icon" style={{
-                                    width: '36px',
-                                    height: '36px',
-                                    borderRadius: '10px',
-                                    background: 'rgba(244, 63, 94, 0.12)',
-                                    color: '#f43f5e',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    flexShrink: 0
-                                  }}>
-                                    <Radio size={18} />
-                                  </div>
-                                  <div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                      <h3 className="past-modal-title" style={{ fontSize: '16px', fontWeight: 700, color: 'var(--lp-text-primary)', margin: 0 }}>
-                                        All Live & Upcoming Activities
-                                      </h3>
-                                      <span className="past-modal-count-badge" style={{
-                                        fontSize: '11px',
-                                        fontWeight: 600,
-                                        padding: '2px 8px',
-                                        borderRadius: '12px',
-                                        background: 'var(--lp-bg-input)',
-                                        color: 'var(--lp-text-secondary)',
-                                        border: '1px solid var(--lp-border)'
-                                      }}>
-                                        {filteredLiveUpcomingItems.length} items
-                                      </span>
-                                    </div>
-                                    <p className="past-modal-subtitle" style={{ fontSize: '12px', color: 'var(--lp-text-secondary)', margin: '2px 0 0 0' }}>
-                                      All active live sessions and scheduled upcoming tasks & events for this lead.
-                                    </p>
-                                  </div>
-                                </div>
-
-                                {/* Search bar inside header */}
-                                <div className="past-modal-search">
-                                  <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--lp-text-muted)', pointerEvents: 'none' }} />
-                                  <input
-                                    type="text"
-                                    placeholder="Search live & upcoming..."
-                                    value={liveModalSearchQuery}
-                                    onChange={(e) => setLiveModalSearchQuery(e.target.value)}
-                                    style={{
-                                      width: '100%',
-                                      padding: '7px 12px 7px 32px',
-                                      fontSize: '12.5px',
-                                      background: 'var(--lp-bg-input)',
-                                      border: '1px solid var(--lp-border)',
-                                      borderRadius: '8px',
-                                      color: 'var(--lp-text-primary)',
-                                      outline: 'none',
-                                      transition: 'border-color 0.2s ease'
-                                    }}
-                                    onFocus={(e) => e.target.style.borderColor = 'var(--lp-accent-primary)'}
-                                    onBlur={(e) => e.target.style.borderColor = 'var(--lp-border)'}
-                                  />
-                                  {liveModalSearchQuery && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setLiveModalSearchQuery('')}
-                                      style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--lp-text-muted)', cursor: 'pointer', padding: '2px', display: 'flex' }}
-                                    >
-                                      <X size={13} />
-                                    </button>
-                                  )}
-                                </div>
-
-                                {/* Close Button */}
-                                <button
-                                  type="button"
-                                  className="past-modal-close-btn"
-                                  onClick={() => setShowAllLiveModal(false)}
-                                  style={{
-                                    width: '32px',
-                                    height: '32px',
-                                    borderRadius: '8px',
-                                    border: '1px solid var(--lp-border)',
-                                    background: 'var(--lp-bg-input)',
-                                    color: 'var(--lp-text-secondary)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.15s ease'
-                                  }}
-                                  onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#ef4444'; }}
-                                  onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--lp-bg-input)'; e.currentTarget.style.color = 'var(--lp-text-secondary)'; }}
-                                >
-                                  <X size={16} />
-                                </button>
-                              </div>
-
-                              {/* Modal Body: Scrollable Cards */}
-                              <div className="past-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px 20px' }}>
-                                {modalLiveUpcomingItems.length === 0 ? (
-                                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--lp-text-muted)' }}>
-                                    <Radio size={32} style={{ opacity: 0.4, marginBottom: '10px' }} />
-                                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>
-                                      No matching live or upcoming activities found
-                                    </div>
-                                    <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                                      {liveModalSearchQuery ? 'Try clearing your search term.' : 'No live or upcoming activities scheduled.'}
-                                    </div>
-                                  </div>
-                                ) : (
-                                  modalLiveUpcomingItems.map((item, idx) => renderLiveUpcomingCardItem(item, idx))
-                                )}
-                              </div>
-
-                              {/* Footer */}
-                              <div className="past-modal-footer" style={{
-                                padding: '12px 24px',
-                                borderTop: '1px solid var(--lp-border-subtle)',
-                                background: 'var(--lp-bg-input)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                flexWrap: 'wrap',
-                                gap: '10px'
-                              }}>
-                                <span className="past-modal-footer-count" style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>
-                                  Showing {modalLiveUpcomingItems.length} of {filteredLiveUpcomingItems.length} live & upcoming items
-                                </span>
-                                <button
-                                  type="button"
-                                  className="past-modal-footer-btn"
-                                  onClick={() => setShowAllLiveModal(false)}
-                                  style={{
-                                    padding: '7px 18px',
-                                    borderRadius: '8px',
-                                    border: '1px solid var(--lp-border)',
-                                    background: 'var(--lp-bg-card)',
-                                    color: 'var(--lp-text-primary)',
-                                    fontSize: '12.5px',
-                                    fontWeight: 600,
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  Close
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                      </div>
-                    );
-                  })()}
-                </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
               </div>
@@ -18180,13 +18281,13 @@ export default function LeadScreen() {
                   const assignedContacts = Array.isArray(form?.custom_fields?.assigned_contacts) ? form.custom_fields.assigned_contacts : [];
                   const isPrimary = (form.email && form.email.toLowerCase() === contactEmail.toLowerCase()) ||
                     (form.firstName && form.firstName.toLowerCase() === (c.first_name || '').toLowerCase() &&
-                     form.lastName && form.lastName.toLowerCase() === (c.last_name || '').toLowerCase());
-                  const isAssigned = isPrimary || assignedContacts.some(ac => 
+                      form.lastName && form.lastName.toLowerCase() === (c.last_name || '').toLowerCase());
+                  const isAssigned = isPrimary || assignedContacts.some(ac =>
                     (ac.email && contactEmail && ac.email.toLowerCase() === contactEmail.toLowerCase()) ||
                     (ac.id && c.id && ac.id === c.id) ||
                     (ac.name && fullName && ac.name.toLowerCase() === fullName.toLowerCase())
                   );
-                  
+
                   return (
                     <div
                       key={c.id}
@@ -18206,13 +18307,13 @@ export default function LeadScreen() {
 
                         if (isAssigned) {
                           // Unselect: remove from assigned_contacts list
-                          const updatedList = assignedContacts.filter(ac => 
+                          const updatedList = assignedContacts.filter(ac =>
                             (ac.email && contactEmail ? ac.email.toLowerCase() !== contactEmail.toLowerCase() : true) &&
                             (ac.id && c.id ? ac.id !== c.id : true) &&
                             (ac.name && fullName ? ac.name.toLowerCase() !== fullName.toLowerCase() : true)
                           );
                           const newCustomFields = { ...(form.custom_fields || {}), assigned_contacts: updatedList };
-                          
+
                           // If unselecting the primary contact, shift primary to the next assigned contact if available
                           if (isPrimary) {
                             if (updatedList.length > 0) {
@@ -18237,7 +18338,7 @@ export default function LeadScreen() {
                           // Select: add to assigned_contacts list
                           const updatedList = [...assignedContacts, newContactObj];
                           const newCustomFields = { ...(form.custom_fields || {}), assigned_contacts: updatedList };
-                          
+
                           // If lead doesn't have a primary contact yet, set this one as primary too
                           if (!form.firstName && !form.email) {
                             setForm(prev => ({
@@ -18655,7 +18756,7 @@ export default function LeadScreen() {
           }}
         />
       )}
-{/* New Task Modal */}
+      {/* New Task Modal */}
       {showNewTaskModal && (
         <NewTaskModal
           onClose={() => setShowNewTaskModal(false)}

@@ -1127,7 +1127,7 @@ const pageCss = `
     font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: #eff6ff;
     color: #2563eb;
     border: 1px solid #bfdbfe;

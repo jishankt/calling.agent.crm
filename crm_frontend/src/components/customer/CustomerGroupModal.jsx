@@ -2144,7 +2144,7 @@ export default function CustomerGroupModal({
                     onChange={e => handleChange("is_group", e.target.checked)}
                   />
                   <div className="pl-checkbox-content">
-                    <span className="pl-checkbox-title">Is Group (Folder)</span>
+                    <span className="pl-checkbox-title">Is Group</span>
                     <span className="pl-checkbox-hint">
                       Check this if this group will contain other customer sub-groups. Only leaf nodes (non-group) can be assigned directly to customer records.
                     </span>
@@ -2155,7 +2155,7 @@ export default function CustomerGroupModal({
               {/* Section 2: Credit Limits */}
             </div>
           </div>
-          <div className="clp-section-card">
+          <div className="clp-section-card" style={{ display: "none" }}>
             <div className="clp-section-header">
               <div className="clp-section-header-left">
                 <div className="clp-section-number-badge">02</div>

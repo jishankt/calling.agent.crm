@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    Plus,
-    Search,
-    X,
-    Trash2,
-    ChevronRight,
-    RefreshCw,
-    MoreHorizontal,
-    SlidersHorizontal,
-    Layers,
-    Building2,
-    CheckCircle2,
-    XCircle,
-    Briefcase
+  Plus,
+  Search,
+  X,
+  Trash2,
+  ChevronRight,
+  RefreshCw,
+  MoreHorizontal,
+  SlidersHorizontal,
+  Layers,
+  Building2,
+  CheckCircle2,
+  XCircle,
+  Briefcase
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
@@ -21,160 +21,197 @@ import PageSizeSelector from "../../components/common/PageSizeSelector";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 
 function FilterDropdown({ value, options, onChange, minWidth = "130px", align = "left", className = "" }) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
-    useEffect(() => {
-        const handler = (e) => {
-            if (ref.current && !ref.current.contains(e.target)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener("mousedown", handler);
-        return () => document.removeEventListener("mousedown", handler);
-    }, []);
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
-    const selected = options.find((o) => o.value === value) || options[0] || { label: value, value };
+  const selected = options.find((o) => o.value === value) || options[0] || { label: value, value };
 
-    return (
-        <div ref={ref} className={`filter-dropdown-wrapper ${className}`} style={{ position: "relative", minWidth }}>
+  return (
+    <div ref={ref} className={`filter-dropdown-wrapper ${className}`} style={{ position: "relative", minWidth }}>
+      <div
+        onClick={() => setOpen((v) => !v)}
+        className={`status-dropdown-trigger ${open ? "open" : ""}`}
+      >
+        <span className="status-dropdown-text">{selected.label}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+      {open && (
+        <div
+          className="status-dropdown-menu"
+          style={align === "right" ? { right: 0, left: "auto" } : { left: 0, right: "auto" }}
+        >
+          {options.map((o) => (
             <div
-                onClick={() => setOpen((v) => !v)}
-                className={`status-dropdown-trigger ${open ? "open" : ""}`}
+              key={o.value}
+              onClick={() => {
+                onChange(o.value);
+                setOpen(false);
+              }}
+              className={`status-dropdown-option ${o.value === value ? "selected" : ""}`}
             >
-                <span className="status-dropdown-text">{selected.label}</span>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m6 9 6 6 6-6" />
-                </svg>
+              {o.label}
             </div>
-            {open && (
-                <div
-                    className="status-dropdown-menu"
-                    style={align === "right" ? { right: 0, left: "auto" } : { left: 0, right: "auto" }}
-                >
-                    {options.map((o) => (
-                        <div
-                            key={o.value}
-                            onClick={() => {
-                                onChange(o.value);
-                                setOpen(false);
-                            }}
-                            className={`status-dropdown-option ${o.value === value ? "selected" : ""}`}
-                        >
-                            {o.label}
-                        </div>
-                    ))}
-                </div>
-            )}
+          ))}
         </div>
-    );
+      )}
+    </div>
+  );
 }
 
 export default function CostCenterList() {
-    const navigate = useNavigate();
-    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+  const navigate = useNavigate();
+  const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-    const [costCenters, setCostCenters] = useState([]);
-    const [companiesData, setCompaniesData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [currentPage, setCurrentPage] = useState(1);
-    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-    const [statusFilter, setStatusFilter] = useState("All Status");
-    const [companyFilter, setCompanyFilter] = useState("All Companies");
-    const [viewMode, setViewMode] = useState("table");
+  const [costCenters, setCostCenters] = useState([]);
+  const [companiesData, setCompaniesData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [companyFilter, setCompanyFilter] = useState("All Companies");
+  const [viewMode, setViewMode] = useState("table");
+  const [selectedIds, setSelectedIds] = useState([]);
 
-    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
 
-    const fetchCompanies = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/companies?limit=500`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                const dataArray = Array.isArray(data) ? data : data.data || [];
-                setCompaniesData(dataArray);
-            }
-        } catch (e) {
-            console.error("Failed to fetch companies:", e);
-        }
-    };
+  const fetchCompanies = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/companies?limit=500`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const dataArray = Array.isArray(data) ? data : data.data || [];
+        setCompaniesData(dataArray);
+      }
+    } catch (e) {
+      console.error("Failed to fetch companies:", e);
+    }
+  };
 
-    const fetchCostCenters = async () => {
-        setLoading(true);
-        try {
-            const res = await fetch(`${API_BASE_URL}/cost-centers?limit=500`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setCostCenters(Array.isArray(data) ? data : []);
-            }
-        } catch (err) {
-            console.error("Failed to fetch cost centers:", err);
-        } finally {
-            setLoading(false);
-        }
-    };
+  const fetchCostCenters = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/cost-centers?limit=500`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCostCenters(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch cost centers:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    useEffect(() => {
-        fetchCompanies();
+  useEffect(() => {
+    fetchCompanies();
+    fetchCostCenters();
+  }, []);
+
+  const handleDelete = async (id, name, e) => {
+    if (e) e.stopPropagation();
+    if (!window.confirm(`Permanently dissolve cost center "${name}"?`)) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/cost-centers/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
         fetchCostCenters();
-    }, []);
+      } else {
+        alert("Failed to delete cost center.");
+      }
+    } catch (err) {
+      console.error("Delete cost center error:", err);
+    }
+  };
 
-    const handleDelete = async (id, name, e) => {
-        if (e) e.stopPropagation();
-        if (!window.confirm(`Permanently dissolve cost center "${name}"?`)) return;
-        try {
-            const res = await fetch(`${API_BASE_URL}/cost-centers/${id}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                fetchCostCenters();
-            } else {
-                alert("Failed to delete cost center.");
-            }
-        } catch (err) {
-            console.error("Delete cost center error:", err);
-        }
-    };
+  const toggleSelectAll = () => {
+    if (currentItems.length > 0 && currentItems.every(cc => selectedIds.includes(cc.id))) {
+      setSelectedIds(prev => prev.filter(id => !currentItems.some(cc => cc.id === id)));
+    } else {
+      const newIds = currentItems.map(cc => cc.id);
+      setSelectedIds(prev => Array.from(new Set([...prev, ...newIds])));
+    }
+  };
 
-    // Filter Logic
-    const filteredCostCenters = costCenters.filter((cc) => {
-        const term = searchTerm.toLowerCase();
-        const nameMatch = cc.cost_center_name?.toLowerCase().includes(term);
-        const idMatch = (cc.cost_center_number || cc.id)?.toString().toLowerCase().includes(term);
-        const resolvedCompany = companiesData.find((c) => c.id === cc.company_id)?.company_name || "";
-        const companySearchMatch = resolvedCompany.toLowerCase().includes(term);
+  const toggleSelectRow = (id, e) => {
+    if (e) e.stopPropagation();
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    );
+  };
 
-        const matchesSearch = !searchTerm || nameMatch || idMatch || companySearchMatch;
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected cost center(s)?`)) return;
+    try {
+      await Promise.all(
+        selectedIds.map(id =>
+          fetch(`${API_BASE_URL}/cost-centers/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` }
+          })
+        )
+      );
+      setSelectedIds([]);
+      fetchCostCenters();
+    } catch (err) {
+      console.error("Bulk delete cost center error:", err);
+      alert("Failed to delete some cost centers.");
+    }
+  };
 
-        let matchesStatus = true;
-        if (statusFilter === "Active") matchesStatus = !cc.disabled;
-        else if (statusFilter === "Disabled") matchesStatus = cc.disabled;
-        else if (statusFilter === "Group") matchesStatus = cc.is_group;
-        else if (statusFilter === "Leaf") matchesStatus = !cc.is_group;
+  // Filter Logic
+  const filteredCostCenters = costCenters.filter((cc) => {
+    const term = searchTerm.toLowerCase();
+    const nameMatch = cc.cost_center_name?.toLowerCase().includes(term);
+    const idMatch = (cc.cost_center_number || cc.id)?.toString().toLowerCase().includes(term);
+    const resolvedCompany = companiesData.find((c) => c.id === cc.company_id)?.company_name || "";
+    const companySearchMatch = resolvedCompany.toLowerCase().includes(term);
 
-        let matchesCompany = true;
-        if (companyFilter !== "All Companies") {
-            matchesCompany = cc.company_id === companyFilter;
-        }
+    const matchesSearch = !searchTerm || nameMatch || idMatch || companySearchMatch;
 
-        return matchesSearch && matchesStatus && matchesCompany;
-    });
+    let matchesStatus = true;
+    if (statusFilter === "Active") matchesStatus = !cc.disabled;
+    else if (statusFilter === "Disabled") matchesStatus = cc.disabled;
+    else if (statusFilter === "Group") matchesStatus = cc.is_group;
+    else if (statusFilter === "Leaf") matchesStatus = !cc.is_group;
 
-    const totalPages = Math.ceil(filteredCostCenters.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const currentItems = filteredCostCenters.slice(startIndex, startIndex + itemsPerPage);
+    let matchesCompany = true;
+    if (companyFilter !== "All Companies") {
+      matchesCompany = cc.company_id === companyFilter;
+    }
 
-    const getCompanyDisplayName = (cc) => {
-        const comp = companiesData.find((c) => c.id === cc.company_id);
-        return comp?.company_name || cc.parent_cost_center || "Unassigned";
-    };
+    return matchesSearch && matchesStatus && matchesCompany;
+  });
 
-    const css = `
+  const totalPages = Math.ceil(filteredCostCenters.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentItems = filteredCostCenters.slice(startIndex, startIndex + itemsPerPage);
+
+  const getCompanyDisplayName = (cc) => {
+    const comp = companiesData.find((c) => c.id === cc.company_id);
+    return comp?.company_name || cc.parent_cost_center || "Unassigned";
+  };
+
+  const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
 
   /* --- KyleCRM Dark Theme Default --- */
@@ -997,6 +1034,35 @@ export default function CostCenterList() {
     background: #1e293b;
     color: #ffffff;
   }
+
+  .cc-row-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    vertical-align: middle;
+    transition: all 0.15s ease;
+  }
+  .cc-row-checkbox:checked {
+    background: #2563eb;
+    border-color: #2563eb;
+  }
+  .cc-row-checkbox:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 8px;
+    border: solid #ffffff;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
   .action-btn-delete:hover {
     background: rgba(239, 68, 68, 0.15);
     color: #ef4444;
@@ -1454,381 +1520,419 @@ export default function CostCenterList() {
   }
 `;
 
-    return (
-        <div className="app-container">
-            <style>{css}</style>
+  return (
+    <div className="app-container">
+      <style>{css}</style>
 
-            <div className="main-content">
-                {/* Header Action Bar */}
-                <div className="page-action-bar">
-                    <div className="header-titles">
-                        <h1 className="page-title">{pluralize(getDoctypeAlias("Cost Center"))}</h1>
-                        <span className="page-subtitle">Hierarchical management of operational and financial cost sectors</span>
-                    </div>
+      <div className="main-content">
+        {/* Header Action Bar */}
+        <div className="page-action-bar">
+          <div className="header-titles">
+            <h1 className="page-title">{pluralize(getDoctypeAlias("Cost Center"))}</h1>
+            <span className="page-subtitle">Hierarchical management of operational and financial cost sectors</span>
+          </div>
 
-                    <div className="action-group">
-                        <button
-                            className="icon-btn"
-                            onClick={fetchCostCenters}
-                            title="Refresh"
-                        >
-                            <RefreshCw size={14} />
-                        </button>
+          <div className="action-group">
+            <button
+              className="icon-btn"
+              onClick={fetchCostCenters}
+              title="Refresh"
+            >
+              <RefreshCw size={14} />
+            </button>
 
-                        <select
-                            className="view-dropdown"
-                            value={viewMode}
-                            onChange={(e) => setViewMode(e.target.value)}
-                        >
-                            <option value="table">List View</option>
-                            <option value="card">Card View</option>
-                            <option value="kanban">Kanban View</option>
-                            <option value="report">Report View</option>
-                        </select>
+            <select
+              className="view-dropdown"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+            >
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
 
-                        <button className="primary-btn-3d" onClick={() => navigate("/cost-centers/new")}>
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <Plus size={13} strokeWidth={3} />
-                                        Add Cost Center
-                                    </span>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
+            {selectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  border: "none",
+                  background: "#ef4444",
+                  color: "#ffffff",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer"
+                }}
+              >
+                <Trash2 size={13} /> Delete ({selectedIds.length})
+              </button>
+            )}
+
+            <button className="primary-btn-3d" onClick={() => navigate("/cost-centers/new")}>
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Plus size={13} strokeWidth={3} />
+                    Add Cost Center
+                  </span>
                 </div>
-
-                {/* Filter Bar */}
-                <div className="filter-bar">
-                    <div className="filter-group-left">
-                        <input
-                            type="text"
-                            className="filter-input"
-                            placeholder="Name"
-                            value={searchTerm}
-                            onChange={(e) => {
-                                setSearchTerm(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                        />
-
-                        <select
-                            className="filter-dropdown-select"
-                            value={companyFilter}
-                            onChange={(e) => {
-                                setCompanyFilter(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                        >
-                            <option value="All Companies">All Companies</option>
-                            {companiesData.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.company_name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    <div className="filter-group-right">
-                        <FilterDropdown
-                            value={statusFilter}
-                            onChange={(val) => {
-                                setStatusFilter(val);
-                                setCurrentPage(1);
-                            }}
-                            minWidth="130px"
-                            align="right"
-                            className="status-dropdown"
-                            options={[
-                                { label: "All Status", value: "All Status" },
-                                { label: "Active", value: "Active" },
-                                { label: "Disabled", value: "Disabled" }
-                            ]}
-                        />
-                    </div>
-                </div>
-
-                {/* Table Card */}
-                <div className="table-wrapper">
-                    <div className="table-card">
-                        {loading ? (
-                            <div className="loading-container">
-                                <div className="spinner" />
-                                <span>Retrieving financial sector data...</span>
-                            </div>
-                        ) : (
-                            <>
-                                {viewMode === "table" && (
-                                    <div className="table-scroll-container">
-                                        <table className="data-table">
-                                            <thead>
-                                                <tr>
-                                                    <th>Cost Center Identifier</th>
-                                                    <th>Company / Sector</th>
-                                                    <th>Classification</th>
-                                                    <th>Status</th>
-                                                    <th style={{ textAlign: "right" }}>Actions</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {currentItems.map((cc) => (
-                                                    <tr key={cc.id} onClick={() => navigate(`/cost-centers/${cc.id}`)}>
-                                                        <td>
-                                                            <div className="cc-cell">
-                                                                <div className="cc-icon-box">
-                                                                    {cc.is_group ? <Layers size={15} /> : <Briefcase size={15} />}
-                                                                </div>
-                                                                <div className="cc-name-container">
-                                                                    <span className="cc-name">{cc.cost_center_name}</span>
-                                                                    {cc.cost_center_number && (
-                                                                        <span className="cc-number-sub">{cc.cost_center_number}</span>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <span className="company-cell">
-                                                                {getCompanyDisplayName(cc)}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <span className={`status-badge ${cc.is_group ? "status-group" : "status-leaf"}`}>
-                                                                {cc.is_group ? "Sector Group" : "Unit Center"}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            {!cc.disabled ? (
-                                                                <span className="status-badge status-active">
-                                                                    <CheckCircle2 size={11} />
-                                                                    OPERATIONAL
-                                                                </span>
-                                                            ) : (
-                                                                <span className="status-badge status-disabled">
-                                                                    <XCircle size={11} />
-                                                                    DECOMMISSIONED
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                        <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
-                                                            <div className="action-cell">
-                                                                <button
-                                                                    type="button"
-                                                                    className="action-btn action-btn-delete"
-                                                                    title="Delete Cost Center"
-                                                                    onClick={(e) => handleDelete(cc.id, cc.cost_center_name, e)}
-                                                                >
-                                                                    <Trash2 size={15} />
-                                                                </button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-
-                                        {currentItems.length === 0 && (
-                                            <div className="empty-state">
-                                                <Building2 className="empty-icon" />
-                                                <div className="empty-title">No sector identifiers found</div>
-                                                <div className="empty-subtitle">
-                                                    {searchTerm || statusFilter !== "All Status" || companyFilter !== "All Companies"
-                                                        ? "No cost centers match the search criteria."
-                                                        : "Create your first cost center to get started."}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-
-                                {viewMode === "card" && (
-                                    filteredCostCenters.length === 0 ? (
-                                        <div className="empty-state">
-                                            <Building2 className="empty-icon" />
-                                            <div className="empty-title">No sector identifiers found</div>
-                                            <div className="empty-subtitle">No cost centers match the search criteria.</div>
-                                        </div>
-                                    ) : (
-                                        <div className="card-view-grid">
-                                            {filteredCostCenters.map((cc) => (
-                                                <div
-                                                    key={cc.id}
-                                                    className="order-card"
-                                                    onClick={() => navigate(`/cost-centers/${cc.id}`)}
-                                                >
-                                                    <div className="order-card-header">
-                                                        <div>
-                                                            <div className="order-card-id">{cc.cost_center_name}</div>
-                                                            {cc.cost_center_number && (
-                                                                <div className="order-card-customer">{cc.cost_center_number}</div>
-                                                            )}
-                                                        </div>
-                                                        <span className={`status-badge ${!cc.disabled ? "status-active" : "status-disabled"}`}>
-                                                            {!cc.disabled ? "Active" : "Disabled"}
-                                                        </span>
-                                                    </div>
-                                                    <div className="order-card-detail">
-                                                        <span>Company:</span>
-                                                        <span style={{ fontWeight: 600 }}>{getCompanyDisplayName(cc)}</span>
-                                                    </div>
-                                                    <div className="order-card-detail">
-                                                        <span>Classification:</span>
-                                                        <span>{cc.is_group ? "Sector Group" : "Unit Center"}</span>
-                                                    </div>
-                                                    <div className="order-card-footer">
-                                                        <span className={`status-badge ${cc.is_group ? "status-group" : "status-leaf"}`}>
-                                                            {cc.is_group ? "Sector Group" : "Unit Center"}
-                                                        </span>
-                                                        <button
-                                                            type="button"
-                                                            className="action-btn action-btn-delete"
-                                                            title="Delete Cost Center"
-                                                            onClick={(e) => handleDelete(cc.id, cc.cost_center_name, e)}
-                                                        >
-                                                            <Trash2 size={15} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )
-                                )}
-
-                                {viewMode === "kanban" && (
-                                    filteredCostCenters.length === 0 ? (
-                                        <div className="empty-state">
-                                            <Building2 className="empty-icon" />
-                                            <div className="empty-title">No sector identifiers found</div>
-                                            <div className="empty-subtitle">No cost centers match the search criteria.</div>
-                                        </div>
-                                    ) : (
-                                        <div className="kanban-board">
-                                            {[
-                                                { title: "Active", items: filteredCostCenters.filter(cc => !cc.disabled) },
-                                                { title: "Disabled", items: filteredCostCenters.filter(cc => cc.disabled) }
-                                            ].map((col) => (
-                                                <div key={col.title} className="kanban-column">
-                                                    <div className="column-header">
-                                                        <span>{col.title}</span>
-                                                        <span className="column-count">{col.items.length}</span>
-                                                    </div>
-                                                    <div className="column-cards">
-                                                        {col.items.map((cc) => (
-                                                            <div
-                                                                key={cc.id}
-                                                                className="kanban-card"
-                                                                onClick={() => navigate(`/cost-centers/${cc.id}`)}
-                                                            >
-                                                                <div className="kanban-card-header">
-                                                                    <div>
-                                                                        <div className="kanban-card-title">{cc.cost_center_name}</div>
-                                                                        <div className="kanban-card-company">{getCompanyDisplayName(cc)}</div>
-                                                                        <div className="kanban-card-value">
-                                                                            {cc.is_group ? "Sector Group" : "Unit Center"}
-                                                                            {cc.cost_center_number ? ` · ${cc.cost_center_number}` : ""}
-                                                                        </div>
-                                                                    </div>
-                                                                    <button
-                                                                        type="button"
-                                                                        className="action-btn action-btn-delete"
-                                                                        title="Delete Cost Center"
-                                                                        onClick={(e) => handleDelete(cc.id, cc.cost_center_name, e)}
-                                                                    >
-                                                                        <Trash2 size={14} />
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )
-                                )}
-
-                                {viewMode === "report" && (
-                                    filteredCostCenters.length === 0 ? (
-                                        <div className="empty-state">
-                                            <Building2 className="empty-icon" />
-                                            <div className="empty-title">No sector identifiers found</div>
-                                            <div className="empty-subtitle">No cost centers match the search criteria.</div>
-                                        </div>
-                                    ) : (
-                                        <div className="report-view-container">
-                                            <table className="report-table">
-                                                <thead>
-                                                    <tr>
-                                                        <th>ID</th>
-                                                        <th>Cost Center Name</th>
-                                                        <th>Number</th>
-                                                        <th>Company</th>
-                                                        <th>Classification</th>
-                                                        <th>Status</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filteredCostCenters.map((cc) => (
-                                                        <tr
-                                                            key={cc.id}
-                                                            onClick={() => navigate(`/cost-centers/${cc.id}`)}
-                                                            style={{ cursor: "pointer" }}
-                                                        >
-                                                            <td>{cc.id}</td>
-                                                            <td style={{ fontWeight: 600 }}>{cc.cost_center_name}</td>
-                                                            <td>{cc.cost_center_number || "—"}</td>
-                                                            <td>{getCompanyDisplayName(cc)}</td>
-                                                            <td>{cc.is_group ? "Sector Group" : "Unit Center"}</td>
-                                                            <td>
-                                                                <span className={`status-badge ${!cc.disabled ? "status-active" : "status-disabled"}`}>
-                                                                    {!cc.disabled ? "Active" : "Disabled"}
-                                                                </span>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    )
-                                )}
-
-                                {viewMode === "table" && filteredCostCenters.length > 0 && (
-                                    <div className="pagination">
-                                        <PageSizeSelector
-                                            value={itemsPerPage}
-                                            onChange={setItemsPerPage}
-                                            onPageReset={() => setCurrentPage(1)}
-                                        />
-                                        <span>
-                                            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCostCenters.length)} of{" "}
-                                            {filteredCostCenters.length} entries
-                                        </span>
-                                        {totalPages > 1 && (
-                                            <div className="pagination-controls">
-                                                <button
-                                                    type="button"
-                                                    className="pagination-btn"
-                                                    disabled={currentPage === 1}
-                                                    onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                                                >
-                                                    Previous
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="pagination-btn"
-                                                    disabled={currentPage === totalPages}
-                                                    onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                                                >
-                                                    Next
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
-                </div>
-            </div>
+              </div>
+            </button>
+          </div>
         </div>
-    );
+
+        {/* Filter Bar */}
+        <div className="filter-bar">
+          <div className="filter-group-left">
+            <input
+              type="text"
+              className="filter-input"
+              placeholder="Name"
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+
+            <select
+              className="filter-dropdown-select"
+              value={companyFilter}
+              onChange={(e) => {
+                setCompanyFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+            >
+              <option value="All Companies">All Companies</option>
+              {companiesData.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.company_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="filter-group-right">
+            <FilterDropdown
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setCurrentPage(1);
+              }}
+              minWidth="130px"
+              align="right"
+              className="status-dropdown"
+              options={[
+                { label: "All Status", value: "All Status" },
+                { label: "Active", value: "Active" },
+                { label: "Disabled", value: "Disabled" }
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* Table Card */}
+        <div className="table-wrapper">
+          <div className="table-card">
+            {loading ? (
+              <div className="loading-container">
+                <div className="spinner" />
+                <span>Retrieving financial sector data...</span>
+              </div>
+            ) : (
+              <>
+                {viewMode === "table" && (
+                  <div className="table-scroll-container">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 40, textAlign: "center" }}>
+                            <input
+                              type="checkbox"
+                              className="cc-row-checkbox"
+                              checked={currentItems.length > 0 && currentItems.every(cc => selectedIds.includes(cc.id))}
+                              onChange={toggleSelectAll}
+                            />
+                          </th>
+                          <th>Cost Center Identifier</th>
+                          <th>Company / Sector</th>
+                          <th>Classification</th>
+                          <th>Status</th>
+                          <th style={{ textAlign: "right" }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {currentItems.map((cc) => (
+                          <tr key={cc.id} onClick={() => navigate(`/cost-centers/${cc.id}`)}>
+                            <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                className="cc-row-checkbox"
+                                checked={selectedIds.includes(cc.id)}
+                                onChange={(e) => toggleSelectRow(cc.id, e)}
+                              />
+                            </td>
+                            <td>
+                              <div className="cc-cell">
+                                <div className="cc-icon-box">
+                                  {cc.is_group ? <Layers size={15} /> : <Briefcase size={15} />}
+                                </div>
+                                <div className="cc-name-container">
+                                  <span className="cc-name">{cc.cost_center_name}</span>
+                                  {cc.cost_center_number && (
+                                    <span className="cc-number-sub">{cc.cost_center_number}</span>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="company-cell">
+                                {getCompanyDisplayName(cc)}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`status-badge ${cc.is_group ? "status-group" : "status-leaf"}`}>
+                                {cc.is_group ? "Sector Group" : "Unit Center"}
+                              </span>
+                            </td>
+                            <td>
+                              {!cc.disabled ? (
+                                <span className="status-badge status-active">
+                                  <CheckCircle2 size={11} />
+                                  OPERATIONAL
+                                </span>
+                              ) : (
+                                <span className="status-badge status-disabled">
+                                  <XCircle size={11} />
+                                  DECOMMISSIONED
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                              <div className="action-cell">
+                                <button
+                                  type="button"
+                                  className="action-btn action-btn-delete"
+                                  title="Delete Cost Center"
+                                  onClick={(e) => handleDelete(cc.id, cc.cost_center_name, e)}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    {currentItems.length === 0 && (
+                      <div className="empty-state">
+                        <Building2 className="empty-icon" />
+                        <div className="empty-title">No sector identifiers found</div>
+                        <div className="empty-subtitle">
+                          {searchTerm || statusFilter !== "All Status" || companyFilter !== "All Companies"
+                            ? "No cost centers match the search criteria."
+                            : "Create your first cost center to get started."}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {viewMode === "card" && (
+                  filteredCostCenters.length === 0 ? (
+                    <div className="empty-state">
+                      <Building2 className="empty-icon" />
+                      <div className="empty-title">No sector identifiers found</div>
+                      <div className="empty-subtitle">No cost centers match the search criteria.</div>
+                    </div>
+                  ) : (
+                    <div className="card-view-grid">
+                      {filteredCostCenters.map((cc) => (
+                        <div
+                          key={cc.id}
+                          className="order-card"
+                          onClick={() => navigate(`/cost-centers/${cc.id}`)}
+                        >
+                          <div className="order-card-header">
+                            <div>
+                              <div className="order-card-id">{cc.cost_center_name}</div>
+                              {cc.cost_center_number && (
+                                <div className="order-card-customer">{cc.cost_center_number}</div>
+                              )}
+                            </div>
+                            <span className={`status-badge ${!cc.disabled ? "status-active" : "status-disabled"}`}>
+                              {!cc.disabled ? "Active" : "Disabled"}
+                            </span>
+                          </div>
+                          <div className="order-card-detail">
+                            <span>Company:</span>
+                            <span style={{ fontWeight: 600 }}>{getCompanyDisplayName(cc)}</span>
+                          </div>
+                          <div className="order-card-detail">
+                            <span>Classification:</span>
+                            <span>{cc.is_group ? "Sector Group" : "Unit Center"}</span>
+                          </div>
+                          <div className="order-card-footer">
+                            <span className={`status-badge ${cc.is_group ? "status-group" : "status-leaf"}`}>
+                              {cc.is_group ? "Sector Group" : "Unit Center"}
+                            </span>
+                            <button
+                              type="button"
+                              className="action-btn action-btn-delete"
+                              title="Delete Cost Center"
+                              onClick={(e) => handleDelete(cc.id, cc.cost_center_name, e)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+
+                {viewMode === "kanban" && (
+                  filteredCostCenters.length === 0 ? (
+                    <div className="empty-state">
+                      <Building2 className="empty-icon" />
+                      <div className="empty-title">No sector identifiers found</div>
+                      <div className="empty-subtitle">No cost centers match the search criteria.</div>
+                    </div>
+                  ) : (
+                    <div className="kanban-board">
+                      {[
+                        { title: "Active", items: filteredCostCenters.filter(cc => !cc.disabled) },
+                        { title: "Disabled", items: filteredCostCenters.filter(cc => cc.disabled) }
+                      ].map((col) => (
+                        <div key={col.title} className="kanban-column">
+                          <div className="column-header">
+                            <span>{col.title}</span>
+                            <span className="column-count">{col.items.length}</span>
+                          </div>
+                          <div className="column-cards">
+                            {col.items.map((cc) => (
+                              <div
+                                key={cc.id}
+                                className="kanban-card"
+                                onClick={() => navigate(`/cost-centers/${cc.id}`)}
+                              >
+                                <div className="kanban-card-header">
+                                  <div>
+                                    <div className="kanban-card-title">{cc.cost_center_name}</div>
+                                    <div className="kanban-card-company">{getCompanyDisplayName(cc)}</div>
+                                    <div className="kanban-card-value">
+                                      {cc.is_group ? "Sector Group" : "Unit Center"}
+                                      {cc.cost_center_number ? ` · ${cc.cost_center_number}` : ""}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="action-btn action-btn-delete"
+                                    title="Delete Cost Center"
+                                    onClick={(e) => handleDelete(cc.id, cc.cost_center_name, e)}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+
+                {viewMode === "report" && (
+                  filteredCostCenters.length === 0 ? (
+                    <div className="empty-state">
+                      <Building2 className="empty-icon" />
+                      <div className="empty-title">No sector identifiers found</div>
+                      <div className="empty-subtitle">No cost centers match the search criteria.</div>
+                    </div>
+                  ) : (
+                    <div className="report-view-container">
+                      <table className="report-table">
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Cost Center Name</th>
+                            <th>Number</th>
+                            <th>Company</th>
+                            <th>Classification</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredCostCenters.map((cc) => (
+                            <tr
+                              key={cc.id}
+                              onClick={() => navigate(`/cost-centers/${cc.id}`)}
+                              style={{ cursor: "pointer" }}
+                            >
+                              <td>{cc.id}</td>
+                              <td style={{ fontWeight: 600 }}>{cc.cost_center_name}</td>
+                              <td>{cc.cost_center_number || "—"}</td>
+                              <td>{getCompanyDisplayName(cc)}</td>
+                              <td>{cc.is_group ? "Sector Group" : "Unit Center"}</td>
+                              <td>
+                                <span className={`status-badge ${!cc.disabled ? "status-active" : "status-disabled"}`}>
+                                  {!cc.disabled ? "Active" : "Disabled"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )
+                )}
+
+                {viewMode === "table" && filteredCostCenters.length > 0 && (
+                  <div className="pagination">
+                    <PageSizeSelector
+                      value={itemsPerPage}
+                      onChange={setItemsPerPage}
+                      onPageReset={() => setCurrentPage(1)}
+                    />
+                    <span>
+                      Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCostCenters.length)} of{" "}
+                      {filteredCostCenters.length} entries
+                    </span>
+                    {totalPages > 1 && (
+                      <div className="pagination-controls">
+                        <button
+                          type="button"
+                          className="pagination-btn"
+                          disabled={currentPage === 1}
+                          onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                        >
+                          Previous
+                        </button>
+                        <button
+                          type="button"
+                          className="pagination-btn"
+                          disabled={currentPage === totalPages}
+                          onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

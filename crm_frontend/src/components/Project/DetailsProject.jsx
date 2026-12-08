@@ -123,6 +123,21 @@ const DetailProject = () => {
   // Loading & Submitting States
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState("details");
+  const [connections, setConnections] = useState({});
+
+  useEffect(() => {
+    if (!id) return;
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    fetch(`${API_BASE_URL}/projects/${id}/connections`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.connections) setConnections(data.connections);
+      })
+      .catch(() => {});
+  }, [id]);
 
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [actionMenuOpen, setActionMenuOpen] = useState(false);
@@ -490,7 +505,41 @@ const DetailProject = () => {
 
         {/* Form Body */}
         <div className="prj-form-area">
-          <form onSubmit={handleUpdate}>
+          <div style={{ display: "flex", gap: 8, borderBottom: "1px solid #e2e8f0", marginBottom: 16 }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab("details")}
+              style={{
+                padding: "10px 16px",
+                border: "none",
+                borderBottom: activeTab === "details" ? "2px solid #2563eb" : "2px solid transparent",
+                background: "transparent",
+                color: activeTab === "details" ? "#2563eb" : "#64748b",
+                fontWeight: 600,
+                fontSize: 13.5,
+                cursor: "pointer",
+              }}
+            >
+              Details
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("connections")}
+              style={{
+                padding: "10px 16px",
+                border: "none",
+                borderBottom: activeTab === "connections" ? "2px solid #2563eb" : "2px solid transparent",
+                background: "transparent",
+                color: activeTab === "connections" ? "#2563eb" : "#64748b",
+                fontWeight: 600,
+                fontSize: 13.5,
+                cursor: "pointer",
+              }}
+            >
+              Connections
+            </button>
+          </div>
+          <form onSubmit={handleUpdate} style={{ display: activeTab === "details" ? undefined : "none" }}>
             {/* General Fields / Project Information */}
             {projectCustom?.isSectionVisible('project_information', true) && (
               <div data-section="project_information" style={{ marginBottom: '24px' }}>
@@ -1032,6 +1081,85 @@ const DetailProject = () => {
             {/* Custom Sections */}
             {projectCustom?.getCustomSections?.()?.map(renderCustomSection)}
           </form>
+
+          {/* Project Connections */}
+          {activeTab === "connections" && (
+          <div style={{ marginTop: 4, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: "16px 20px" }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>Connections</div>
+            <div style={{ fontSize: 12, color: "#64748b", marginBottom: 14 }}>Linked vouchers and transactions for this project</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+              {[
+                {
+                  group: "Sales",
+                  items: [
+                    { key: "sales_orders", label: "Sales Orders", listPath: "/sales-orders", createPath: "/sales-orders/new", color: "#2563eb" },
+                    { key: "delivery_notes", label: "Delivery Notes", listPath: "/delivery-notes", createPath: "/delivery-notes/new", color: "#4f46e5" },
+                    { key: "sales_invoices", label: "Sales Invoices", listPath: "/sales-invoices", createPath: "/sales-invoices/new", color: "#059669" },
+                  ],
+                },
+                {
+                  group: "Material",
+                  items: [
+                    { key: "material_requests", label: "Material Requests", listPath: "/material-requests", createPath: "/material-requests/new", color: "#d97706" },
+                    { key: "boms", label: "BOM", listPath: "/boms", createPath: "/boms/new", color: "#0d9488" },
+                    { key: "stock_entries", label: "Stock Entry", listPath: "/stock-entries", createPath: "/stock-entries/new", color: "#0284c7" },
+                  ],
+                },
+                {
+                  group: "Purchase",
+                  items: [
+                    { key: "purchase_orders", label: "Purchase Orders", listPath: "/purchase-orders", createPath: "/purchase-orders/new", color: "#7c3aed" },
+                    { key: "purchase_receipts", label: "Purchase Receipts", listPath: "/purchase-receipts", createPath: "/purchase-receipts/new", color: "#9333ea" },
+                    { key: "purchase_invoices", label: "Purchase Invoices", listPath: "/purchase-invoices", createPath: "/purchase-invoices/new", color: "#db2777" },
+                  ],
+                },
+                {
+                  group: "Manufacture",
+                  items: [
+                    { key: "work_orders", label: "Work Order", listPath: "/work-orders", createPath: "/work-orders/new", color: "#0891b2" },
+                  ],
+                },
+              ].map((sec) => (
+                <div key={sec.group} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>{sec.group}</div>
+                  {sec.items.map((conn) => {
+                    const info = connections[conn.key] || { count: 0, items: [] };
+                    return (
+                      <div
+                        key={conn.key}
+                        style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", background: "#f8fafc", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}
+                      >
+                        <div
+                          onClick={() => navigate(`${conn.listPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
+                          style={{ cursor: "pointer", minWidth: 0, flex: 1 }}
+                          title={`View ${conn.label}`}
+                        >
+                          <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>{conn.label}</div>
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
+                            {info.count} {info.count === 1 ? "record" : "records"}
+                          </div>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: conn.color, padding: "2px 8px", borderRadius: 10, minWidth: 20, textAlign: "center" }}>
+                            {info.count}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`${conn.createPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
+                            style={{ width: 28, height: 28, borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff", color: "#334155", cursor: "pointer", fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}
+                            title={`Create ${conn.label}`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+          )}
         </div>
       </div>
 

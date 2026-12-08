@@ -5,9 +5,6 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Tag, CheckCircle2, ArrowLeft, ChevronDown, Settings } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-// Import the Company Modal
-import CompanyCreateModal from "../../components/company/CompanyCreateModal";
-
 // Customization System
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
@@ -665,14 +662,23 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
   const isEditing = !!id;
   const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-  const [formData, setFormData] = useState({
-    cost_center_name: "",
-    cost_center_number: "",
-    parent_cost_center_id: null,
-    company_id: "",
-    is_group: false,
-    disabled: false,
-    custom_fields: {},
+  const [formData, setFormData] = useState(() => {
+    const saved = sessionStorage.getItem('costCenterFormData');
+    if (saved) {
+      try {
+        sessionStorage.removeItem('costCenterFormData');
+        return JSON.parse(saved);
+      } catch (_) { }
+    }
+    return {
+      cost_center_name: "",
+      cost_center_number: "",
+      parent_cost_center_id: null,
+      company_id: "",
+      is_group: false,
+      disabled: false,
+      custom_fields: {},
+    };
   });
 
   const [costCenters, setCostCenters] = useState([]);
@@ -680,8 +686,8 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
   const [companies, setCompanies] = useState([]);
   const [companiesData, setCompaniesData] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
   const [initialLoading, setInitialLoading] = useState(isEditing);
-  const [showCreateCompanyModal, setShowCreateCompanyModal] = useState(false);
 
   // Customization state & hook
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
@@ -866,7 +872,11 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
             entityName="Company"
             canNavigate={false}
             required={true}
-            onCreateNew={() => setShowCreateCompanyModal(true)}
+            onCreateNew={() => {
+              sessionStorage.setItem('costCenterFormData', JSON.stringify(formData));
+              const returnPath = window.location.pathname + window.location.search;
+              navigate('/companies/new', { state: { returnUrl: returnPath, returnTo: returnPath } });
+            }}
             label={getFieldProperty('company_id', { label: 'Company' }).label}
             isReadOnly={isFieldReadOnly('company_id')}
           />
@@ -1085,9 +1095,19 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
     }
   }, [id, isEditing]);
 
-  // Re-validate company_id whenever companiesData finishes loading
+  // Re-validate company_id and apply newly created company whenever companiesData finishes loading
   useEffect(() => {
-    if (companiesData.length > 0 && formData.company_id) {
+    if (companiesData.length === 0) return;
+    const newlyCreatedCompany = sessionStorage.getItem('newlyCreatedCompany');
+    if (newlyCreatedCompany) {
+      const found = companiesData.find(c => c.company_name === newlyCreatedCompany || c.name === newlyCreatedCompany);
+      if (found?.id) {
+        sessionStorage.removeItem('newlyCreatedCompany');
+        setFormData(prev => ({ ...prev, company_id: found.id }));
+        return;
+      }
+    }
+    if (formData.company_id) {
       const exists = companiesData.some(c => c.id === formData.company_id);
       if (!exists) {
         console.warn(`Stale Company ID ${formData.company_id} cleared on load.`);
@@ -1239,9 +1259,10 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
           onSuccess(result);
           return;
         }
-        const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true";
-        sessionStorage.setItem("newlyCreatedCostCenter", result.cost_center_name);
-        const returnUrl = location.state?.returnUrl || location.state?.returnTo;
+        const navigatingFromItem = sessionStorage.getItem("navigatingFromItemModal") === "true" && Boolean(sessionStorage.getItem("itemModalReturnPath"));
+        sessionStorage.setItem("newlyCreatedCostCenter", result.cost_center_name || result.data?.cost_center_name || "");
+        const rawReturnUrl = location.state?.returnUrl || location.state?.returnTo;
+        const returnUrl = rawReturnUrl && rawReturnUrl !== location.pathname ? rawReturnUrl : null;
         if (returnUrl) {
           navigate(returnUrl, {
             state: {
@@ -1256,7 +1277,9 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
           const returnPath = sessionStorage.getItem("itemModalReturnPath") || "/items";
           navigate(returnPath, { replace: true });
         } else {
-          navigate("/cost-centers");
+          const createdId = result?.id || result?.data?.id || id;
+          alert(isEditing ? "Cost Center updated successfully!" : "Cost Center created successfully!");
+          navigate(createdId ? `/cost-centers/${encodeURIComponent(createdId)}` : "/cost-centers", { replace: true });
         }
       } else {
         const err = await res.json().catch(() => ({}));
@@ -1466,36 +1489,6 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
         </div>
       )}
 
-      {/* Sub-Modal: Create Company */}
-      {showCreateCompanyModal && (
-        <div className="cc-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowCreateCompanyModal(false); }}>
-          <div onClick={e => e.stopPropagation()} style={{ margin: 'auto', display: 'flex', justifyContent: 'center' }}>
-            <CompanyCreateModal
-              isOpen={true}
-              onClose={() => setShowCreateCompanyModal(false)}
-              onSuccess={async (newCompany) => {
-                // ? Step 1: Add a small delay to let PostgreSQL finish committing
-                await new Promise(resolve => setTimeout(resolve, 200));
-
-                // ? Step 2: Fetch fresh companies list
-                await fetchCompanies();
-
-                if (newCompany?.company_name) {
-                  const freshId = getCompanyId(newCompany.company_name);
-                  console.log("Fresh ID after delay:", freshId); // <-- Debug log
-                  if (freshId) {
-                    handleChange("company_id", freshId);
-                  } else {
-                    alert("Error: Newly created company couldn't be found in the database.");
-                  }
-                }
-                setShowCreateCompanyModal(false);
-              }}
-              isEditing={false}
-            />
-          </div>
-        </div>
-      )}
       {/* Customize Form Modal */}
       {showCustomizeModal && (
         <CustomizeFormModal
@@ -1517,5 +1510,4 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
     </>
   );
 }
-
 
