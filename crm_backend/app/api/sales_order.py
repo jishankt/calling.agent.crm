@@ -424,6 +424,18 @@ def update_sales_order(
             check_doc_permission(db, current_user, "SalesOrder", "submit", record=db_order)
         if is_cancelling:
             check_doc_permission(db, current_user, "SalesOrder", "cancel", record=db_order)
+            from app.utils.linked_doc_guard import check_no_linked_docs
+            so_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
+            check_no_linked_docs(
+                db,
+                "Sales Order",
+                db_order.series or str(db_order.id),
+                [
+                    (models.DeliveryNote, models.DeliveryNote.sales_order.in_(so_keys), "Delivery Note", "series"),
+                    (models.SalesInvoice, models.SalesInvoice.sales_order.in_(so_keys), "Sales Invoice", "series"),
+                ],
+                action="cancel",
+            )
         
         from app.models import Customer
         customer_record = db.query(Customer).filter(
@@ -594,6 +606,19 @@ def delete_sales_order(
         raise HTTPException(status_code=404, detail="Sales Order not found")
 
     check_doc_permission(db, current_user, "SalesOrder", "delete", record=db_order)
+
+    from app.utils.linked_doc_guard import check_no_linked_docs
+    so_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
+    check_no_linked_docs(
+        db,
+        "Sales Order",
+        db_order.series or str(db_order.id),
+        [
+            (models.DeliveryNote, models.DeliveryNote.sales_order.in_(so_keys), "Delivery Note", "series"),
+            (models.SalesInvoice, models.SalesInvoice.sales_order.in_(so_keys), "Sales Invoice", "series"),
+        ],
+        action="delete",
+    )
 
     try:
         db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
@@ -991,6 +1016,18 @@ def update_sales_order(
             check_doc_permission(db, current_user, "SalesOrder", "submit", record=db_order)
         if is_cancelling:
             check_doc_permission(db, current_user, "SalesOrder", "cancel", record=db_order)
+            from app.utils.linked_doc_guard import check_no_linked_docs
+            so_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
+            check_no_linked_docs(
+                db,
+                "Sales Order",
+                db_order.series or str(db_order.id),
+                [
+                    (models.DeliveryNote, models.DeliveryNote.sales_order.in_(so_keys), "Delivery Note", "series"),
+                    (models.SalesInvoice, models.SalesInvoice.sales_order.in_(so_keys), "Sales Invoice", "series"),
+                ],
+                action="cancel",
+            )
         
         from app.models import Customer
         customer_record = db.query(Customer).filter(
@@ -1161,6 +1198,19 @@ def delete_sales_order(
         raise HTTPException(status_code=404, detail="Sales Order not found")
 
     check_doc_permission(db, current_user, "SalesOrder", "delete", record=db_order)
+
+    from app.utils.linked_doc_guard import check_no_linked_docs
+    so_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
+    check_no_linked_docs(
+        db,
+        "Sales Order",
+        db_order.series or str(db_order.id),
+        [
+            (models.DeliveryNote, models.DeliveryNote.sales_order.in_(so_keys), "Delivery Note", "series"),
+            (models.SalesInvoice, models.SalesInvoice.sales_order.in_(so_keys), "Sales Invoice", "series"),
+        ],
+        action="delete",
+    )
 
     try:
         db.query(models.SalesOrderItem).filter(models.SalesOrderItem.sales_order_id == order_id).delete()
