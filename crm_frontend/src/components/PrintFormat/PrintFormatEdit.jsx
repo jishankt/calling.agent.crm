@@ -549,7 +549,7 @@ export default function PrintFormatEdit() {
 
           {/* CENTER PANEL: Page Canvas */}
           <main style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center' }} onClick={() => setSelectedLoc(null)}>
-            <div style={{ width: `${pageW * scalePx}px`, minHeight: '840px', background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderRadius: '4px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px ${design.page.margins.bottom * 2}px ${design.page.margins.left * 2}px`, boxSizing: 'border-box', fontFamily: design.styles.fontFamily }}>
+            <div style={{ width: `${pageW * scalePx}px`, minHeight: '840px', height: 'auto', display: 'flex', flexDirection: 'column', background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderRadius: '4px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px ${design.page.margins.bottom * 2}px ${design.page.margins.left * 2}px`, boxSizing: 'border-box', fontFamily: design.styles.fontFamily }}>
               {/* Selected Letter Head Header Preview */}
               {(() => {
                 const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
