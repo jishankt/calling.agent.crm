@@ -1,7 +1,7 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { ChevronLeft, ChevronRight, Barcode, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Barcode, Settings, MoreVertical } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -108,6 +108,7 @@ const CreateSalesOrder = () => {
   }, [activeSection]);
   const hasPrefilledAddresses = useRef(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [discoveredSections, setDiscoveredSections] = useState([]);
 
   const handleOpenCustomize = () => {
@@ -964,13 +965,22 @@ const CreateSalesOrder = () => {
           .catch(err => console.error("Error fetching payment terms:", err));
 
         // Fetch Terms List
-        fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/terms?t=${Date.now()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             console.log("Ã°Å¸â€Â¥ Terms Data:", data);
-            if (Array.isArray(data)) setTermsList(data);
-            else if (data && Array.isArray(data.data)) setTermsList(data.data);
-            else setTermsList([]);
+            const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+            setTermsList(list);
+            const newlyCreatedTerm = sessionStorage.getItem('newlyCreatedTerms');
+            if (newlyCreatedTerm && list.length > 0) {
+              const matched = list.find(t => String(t.title || t.name || t.id).trim() === newlyCreatedTerm.trim());
+              if (matched) {
+                const tcVal = matched.title || matched.name || matched.id;
+                setFormData(prev => ({ ...prev, tc_name: tcVal }));
+                setTcDetails(matched.terms_and_conditions || "");
+                sessionStorage.removeItem('newlyCreatedTerms');
+              }
+            }
           })
           .catch(err => console.error("Error fetching terms:", err));
 
@@ -1530,6 +1540,12 @@ const CreateSalesOrder = () => {
           justSaved.current = true;
           setIsSaved(true);
           setIsDirty(false);
+          setFormData(prev => ({
+            ...prev,
+            customer_address: finalCustomerAddress,
+            shipping_address_name: finalShippingAddress,
+            dispatch_address_name: finalDispatchAddress,
+          }));
           sessionStorage.removeItem('soFormData');
         } else {
           const err = await response.json();
@@ -1545,6 +1561,12 @@ const CreateSalesOrder = () => {
         if (response.ok) {
           justSaved.current = true;
           setIsDirty(false);
+          setFormData(prev => ({
+            ...prev,
+            customer_address: finalCustomerAddress,
+            shipping_address_name: finalShippingAddress,
+            dispatch_address_name: finalDispatchAddress,
+          }));
         } else {
           const err = await response.json();
           return alert(`Error: ${JSON.stringify(err)}`);
@@ -1653,8 +1675,17 @@ const CreateSalesOrder = () => {
         payment_amount: Number(ps.payment_amount || 0)
       }));
 
+      const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+      const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+      const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+      const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+      const finalDispatchAddress = finalCustomerAddress || formData.dispatch_address_name;
+
       const payload = {
         ...formData,
+        customer_address: finalCustomerAddress,
+        shipping_address_name: finalShippingAddress,
+        dispatch_address_name: finalDispatchAddress,
         additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
         additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         quotation_id: prefillQuotationId,
@@ -1706,8 +1737,17 @@ const CreateSalesOrder = () => {
         payment_amount: Number(ps.payment_amount || 0)
       }));
 
+      const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+      const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+      const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+      const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+      const finalDispatchAddress = finalCustomerAddress || formData.dispatch_address_name;
+
       const payload = {
         ...formData,
+        customer_address: finalCustomerAddress,
+        shipping_address_name: finalShippingAddress,
+        dispatch_address_name: finalDispatchAddress,
         additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
         additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         quotation_id: prefillQuotationId,
@@ -2707,16 +2747,41 @@ const CreateSalesOrder = () => {
           </div>
 
           <div className="clp-header-actions">
-            <button
-              type="button"
-              className="clp-btn clp-btn-ghost"
-              onClick={handleOpenCustomize}
-              title="Customize Sales Order Form"
-              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Settings size={14} />
-              <span>Customize Form</span>
-            </button>
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', padding: 0 }}
+                title="More Actions"
+                aria-label="More Actions - Customize Form"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {isMoreMenuOpen && (
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  right: 0,
+                  background: 'var(--lp-dropdown-bg, #ffffff)',
+                  border: '1px solid var(--lp-dropdown-border, #e2e8f0)',
+                  borderRadius: '8px',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                  zIndex: 1000,
+                  minWidth: '170px',
+                  padding: '6px'
+                }}>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text, #1e293b)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Settings size={14} /> Customize Form
+                  </div>
+                </div>
+              )}
+            </div>
             {(!docStatus || docStatus === "Draft") && (
               <button
                 type="button"
@@ -3184,7 +3249,13 @@ const CreateSalesOrder = () => {
                                 <div className="section-title-wrapper">
                                   <h3 className="so-card-title" style={{ marginBottom: "16px" }}>Dynamic Mapped Office Locations</h3>
                                 </div>
-                                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                <GlobalAddressSection
+                                  addresses={addresses}
+                                  setAddresses={(updater) => {
+                                    setAddresses(updater);
+                                    setIsDirty(true);
+                                  }}
+                                />
                                 {renderCustomFieldsForSection("address")}
                               </div>
                             </div>
@@ -3437,7 +3508,6 @@ const CreateSalesOrder = () => {
 };
 
 export default CreateSalesOrder;
-
 
 
 

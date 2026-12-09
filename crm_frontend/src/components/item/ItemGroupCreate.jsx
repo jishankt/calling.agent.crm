@@ -1966,7 +1966,14 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       if (companiesRes.ok) {
         const data = await companiesRes.json();
         setCompaniesData(data);
-        setCompanies(data.map(c => c.company_name));
+        const names = data.map(c => c.company_name);
+        setCompanies(names);
+        if (names.length === 1 && names[0]) {
+          setFormData(prev => ({
+            ...prev,
+            defaults: (prev.defaults || []).map(row => row.company ? row : { ...row, company: names[0] })
+          }));
+        }
       }
       if (warehousesRes.ok) {
         const data = await warehousesRes.json();
@@ -2046,7 +2053,14 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
       if (res.ok) {
         const data = await res.json();
         setCompaniesData(data);
-        setCompanies(data.map(c => c.company_name));
+        const names = data.map(c => c.company_name);
+        setCompanies(names);
+        if (names.length === 1 && names[0]) {
+          setFormData(prev => ({
+            ...prev,
+            defaults: (prev.defaults || []).map(row => row.company ? row : { ...row, company: names[0] })
+          }));
+        }
         return data;
       }
     } catch (err) { console.error(err); }
@@ -2125,9 +2139,11 @@ export default function ItemGroupCreate({ isOpen, onClose, onSuccess, initialDat
   };
 
   const addDefaultRow = () => {
+    const defaultCompanyId = companiesData.length === 1 ? (companiesData[0]?.id || "") : "";
+    const defaultCompanyName = companies.length === 1 ? (companies[0] || "") : "";
     setFormData(prev => ({
       ...prev,
-      defaults: [...prev.defaults, { company_id: "", warehouse_id: "", price_list_id: "" }]
+      defaults: [...prev.defaults, { company_id: defaultCompanyId, company: defaultCompanyName, warehouse_id: "", price_list_id: "" }]
     }));
   };
 

@@ -168,11 +168,14 @@ def create_delivery_note(
 
     try:
         from app.models import Customer
-        customer_record = db.query(Customer).filter(
-            (Customer.customer_name == note.customer) | 
-            (Customer.id == note.customer) |
-            (Customer.customer_code == note.customer)
-        ).first()
+        from sqlalchemy import or_
+        cust_filters = [
+            Customer.customer_name == note.customer,
+            Customer.customer_code == note.customer
+        ]
+        if note.customer is not None and str(note.customer).isdigit():
+            cust_filters.append(Customer.id == int(note.customer))
+        customer_record = db.query(Customer).filter(or_(*cust_filters)).first()
 
         if customer_record:
             if customer_record.disabled or str(customer_record.status).lower() == "disabled":
@@ -368,11 +371,14 @@ def update_delivery_note(
         check_doc_permission(db, current_user, "DeliveryNote", "write", record=db_note)
 
         from app.models import Customer
-        customer_record = db.query(Customer).filter(
-            (Customer.customer_name == note.customer) | 
-            (Customer.id == note.customer) |
-            (Customer.customer_code == note.customer)
-        ).first()
+        from sqlalchemy import or_
+        cust_filters = [
+            Customer.customer_name == note.customer,
+            Customer.customer_code == note.customer
+        ]
+        if note.customer is not None and str(note.customer).isdigit():
+            cust_filters.append(Customer.id == int(note.customer))
+        customer_record = db.query(Customer).filter(or_(*cust_filters)).first()
 
         if customer_record:
             if customer_record.disabled or str(customer_record.status).lower() == "disabled":

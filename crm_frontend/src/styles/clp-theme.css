@@ -925,7 +925,7 @@
       font-size: 11px;
       font-weight: 600;
       padding: 2px 8px;
-      border-radius: 9999px;
+      border-radius: 5px;
       background: #eff6ff;
       color: #2563eb;
       border: 1px solid #bfdbfe;
@@ -3612,7 +3612,7 @@
       font-size: 11px;
       font-weight: 600;
       padding: 2px 8px;
-      border-radius: 9999px;
+      border-radius: 5px;
       background: var(--clp-primary-tint, #eff6ff);
       color: var(--clp-primary, #2563eb);
       border: 1px solid var(--clp-border, #bfdbfe);
@@ -3760,7 +3760,7 @@
 
   .clp-summary-count-badge {
       padding: 1px 7px;
-      border-radius: 10px;
+      border-radius: 5px;
       background: var(--clp-btn-ghost-bg, #f1f5f9);
       color: var(--clp-text-secondary, #64748b);
       font-size: 10.5px;

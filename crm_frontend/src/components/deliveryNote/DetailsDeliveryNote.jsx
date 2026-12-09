@@ -469,10 +469,60 @@ const DetailsDeliveryNote = () => {
                         data.posting_time = timePart.split('.')[0];
                     }
 
+                    const pendingNewProject = location.state?.newProject || location.state?.newlyCreatedProject || sessionStorage.getItem('newlyCreatedProject');
+                    if (pendingNewProject) {
+                        data.project = pendingNewProject;
+                        setProjects(prev => prev.some(p => (p.project_name || p.projectName || p.name) === pendingNewProject) ? prev : [...prev, { project_name: pendingNewProject, name: pendingNewProject }]);
+                    }
+
+                    const pendingNewCostCenter = location.state?.newCostCenter || location.state?.newCostCenterValue || sessionStorage.getItem('newlyCreatedCostCenter') || sessionStorage.getItem('lastCreatedCostCenter');
+                    if (pendingNewCostCenter) {
+                        data.cost_center = pendingNewCostCenter;
+                        setCostCenters(prev => prev.some(c => (c.cost_center_name || c.costCenterName || c.name) === pendingNewCostCenter) ? prev : [...prev, { cost_center_name: pendingNewCostCenter, name: pendingNewCostCenter }]);
+                    }
+
+                    const pendingNewWarehouse = location.state?.newWarehouse || location.state?.newlyCreatedWarehouse || sessionStorage.getItem('newlyCreatedWarehouse') || sessionStorage.getItem('lastCreatedWarehouse');
+                    if (pendingNewWarehouse) {
+                        data.set_source_warehouse = pendingNewWarehouse;
+                        setWarehouses(prev => prev.some(w => (w.warehouse_name || w.name) === pendingNewWarehouse) ? prev : [...prev, { warehouse_name: pendingNewWarehouse, name: pendingNewWarehouse }]);
+                    }
+
+                    const pendingNewTerms = location.state?.newTerms || location.state?.newlyCreatedTerms || sessionStorage.getItem('newlyCreatedTerms');
+                    if (pendingNewTerms) {
+                        data.tc_name = pendingNewTerms;
+                    }
+
+                    const pendingNewTaxCategory = location.state?.newTaxCategory || location.state?.newlyCreatedTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory');
+                    if (pendingNewTaxCategory) {
+                        data.tax_category = pendingNewTaxCategory;
+                        setTaxCategories(prev => prev.some(tc => (tc.title || tc.name || tc.tax_category_name) === pendingNewTaxCategory) ? prev : [...prev, { title: pendingNewTaxCategory, name: pendingNewTaxCategory }]);
+                    }
+
+                    const pendingNewTaxesTemplate = location.state?.newSalesTaxesTemplate || location.state?.newlyCreatedSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+                    if (pendingNewTaxesTemplate) {
+                        data.sales_taxes_template = pendingNewTaxesTemplate;
+                        setSalesTaxesTemplates(prev => prev.some(st => (st.title || st.name) === pendingNewTaxesTemplate) ? prev : [...prev, { title: pendingNewTaxesTemplate, name: pendingNewTaxesTemplate }]);
+                    }
+
                     setFormData(data);
                     if (data.items) setItems(data.items);
                     if (data.sales_taxes) setSalesTaxes(data.sales_taxes);
-                    if (data.sales_team) setSalesTeam(data.sales_team);
+                    if (data.sales_team) {
+                        const pendingNewSP = location.state?.newSalesPerson || sessionStorage.getItem('newlyCreatedSalesPerson');
+                        const pendingRowId = sessionStorage.getItem('pendingSalesPersonRowId');
+                        if (pendingNewSP) {
+                            const baseTeam = Array.isArray(data.sales_team) ? data.sales_team : [];
+                            if (pendingRowId && baseTeam.some(r => String(r.id) === String(pendingRowId))) {
+                                setSalesTeam(baseTeam.map(r => String(r.id) === String(pendingRowId) ? { ...r, sales_person: pendingNewSP } : r));
+                            } else if (baseTeam.length > 0) {
+                                setSalesTeam(baseTeam.map((r, idx) => idx === 0 ? { ...r, sales_person: pendingNewSP } : r));
+                            } else {
+                                setSalesTeam([{ id: Date.now(), sales_person: pendingNewSP, contribution: 100, contribution_net_total: 0, commission_rate: 0, incentives: 0 }]);
+                            }
+                        } else {
+                            setSalesTeam(data.sales_team);
+                        }
+                    }
                     if (data.tc_details) setTcDetails(data.tc_details);
                     if (data.assigned_to) setAssignedTo(data.assigned_to);
                     if (data.tags) {
@@ -502,6 +552,7 @@ const DetailsDeliveryNote = () => {
                     } catch (e) {
                         console.error("Error fetching connections counts:", e);
                     }
+                    justSaved.current = true;
                     setIsDirty(false);
                 } else {
                     console.error("Failed to fetch delivery note details");
@@ -561,7 +612,7 @@ const DetailsDeliveryNote = () => {
             justSaved.current = false;
             return;
         }
-        if (isSaved && !isLoading) {
+        if (isSaved && !isLoading && !isReadOnly) {
             setIsDirty(true);
         }
     }, [formData, items, sales_taxes, assignedTo, salesTeam, tcDetails]);
@@ -678,19 +729,28 @@ const DetailsDeliveryNote = () => {
                     })
                     .catch(() => setOwnerOptions([]));
 
-                fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/terms?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setTermsList(Array.isArray(data) ? data : (data?.data || [])))
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.terms || data?.data || data?.items || []);
+                        setTermsList(Array.isArray(list) ? list : []);
+                    })
                     .catch(() => setTermsList([]));
 
                 fetch(`${API_BASE_URL}/cost-centers?t=${new Date().getTime()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setCostCenters(Array.isArray(data) ? data : (data?.data || [])))
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.cost_centers || data?.data || data?.items || []);
+                        setCostCenters(Array.isArray(list) ? list : []);
+                    })
                     .catch(() => setCostCenters([]));
 
-                fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/projects?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setProjects(Array.isArray(data) ? data : (data?.data || [])))
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.projects || data?.data || data?.items || []);
+                        setProjects(Array.isArray(list) ? list : []);
+                    })
                     .catch(() => setProjects([]));
 
                 fetch(`${API_BASE_URL}/accounts`, { method: "GET", headers })
@@ -698,15 +758,18 @@ const DetailsDeliveryNote = () => {
                     .then(data => setAccounts(Array.isArray(data) ? data : (data?.data || [])))
                     .catch(() => setAccounts([]));
 
-                fetch(`${API_BASE_URL}/warehouses`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/warehouses?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
-                        const list = Array.isArray(data) ? data : [];
-                        setWarehouses(list);
-                        const newWh = sessionStorage.getItem('newlyCreatedWarehouse');
+                        const list = Array.isArray(data) ? data : (data?.warehouses || data?.data || data?.items || []);
+                        setWarehouses(Array.isArray(list) ? list : []);
+                        const newWh = location.state?.newWarehouse || location.state?.newlyCreatedWarehouse || sessionStorage.getItem('newlyCreatedWarehouse') || sessionStorage.getItem('lastCreatedWarehouse');
                         if (newWh) {
                             setFormData(prev => ({ ...prev, set_source_warehouse: newWh }));
-                            sessionStorage.removeItem('newlyCreatedWarehouse');
+                            setTimeout(() => {
+                                sessionStorage.removeItem('newlyCreatedWarehouse');
+                                sessionStorage.removeItem('lastCreatedWarehouse');
+                            }, 500);
                         }
                     })
                     .catch(() => setWarehouses([]));
@@ -737,14 +800,20 @@ const DetailsDeliveryNote = () => {
                     .then(data => setPriceLists(Array.isArray(data) ? data : []))
                     .catch(() => setPriceLists([]));
 
-                fetch(`${API_BASE_URL}/tax-categories`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/tax-categories?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setTaxCategories(Array.isArray(data) ? data : []))
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.tax_categories || data?.data || data?.items || []);
+                        setTaxCategories(Array.isArray(list) ? list : []);
+                    })
                     .catch(() => setTaxCategories([]));
 
-                fetch(`${API_BASE_URL}/sales-taxes-templates`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/sales-taxes-templates?t=${Date.now()}`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
-                    .then(data => setSalesTaxesTemplates(Array.isArray(data) ? data : []))
+                    .then(data => {
+                        const list = Array.isArray(data) ? data : (data?.sales_taxes_templates || data?.data || data?.items || []);
+                        setSalesTaxesTemplates(Array.isArray(list) ? list : []);
+                    })
                     .catch(() => setSalesTaxesTemplates([]));
 
                 fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
@@ -770,16 +839,31 @@ const DetailsDeliveryNote = () => {
             sessionStorage.removeItem('newlyCreatedCustomer');
         }
 
-        const newCostCenter = location.state?.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+        const newCostCenter = location.state?.newCostCenter || location.state?.newCostCenterValue || sessionStorage.getItem('newlyCreatedCostCenter') || sessionStorage.getItem('lastCreatedCostCenter');
         if (newCostCenter) {
             updates.cost_center = newCostCenter;
-            sessionStorage.removeItem('newlyCreatedCostCenter');
+            setCostCenters(prev => prev.some(c => (c.cost_center_name || c.costCenterName || c.name) === newCostCenter) ? prev : [...prev, { cost_center_name: newCostCenter, name: newCostCenter }]);
+            setTimeout(() => {
+                sessionStorage.removeItem('newlyCreatedCostCenter');
+                sessionStorage.removeItem('lastCreatedCostCenter');
+            }, 500);
         }
 
-        const newProject = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
+        const newProject = location.state?.newProject || location.state?.newlyCreatedProject || sessionStorage.getItem('newlyCreatedProject');
         if (newProject) {
             updates.project = newProject;
-            sessionStorage.removeItem('newlyCreatedProject');
+            setProjects(prev => prev.some(p => (p.project_name || p.name) === newProject) ? prev : [...prev, { project_name: newProject, name: newProject }]);
+            setTimeout(() => sessionStorage.removeItem('newlyCreatedProject'), 500);
+        }
+
+        const newWarehouse = location.state?.newWarehouse || location.state?.newlyCreatedWarehouse || sessionStorage.getItem('newlyCreatedWarehouse') || sessionStorage.getItem('lastCreatedWarehouse');
+        if (newWarehouse) {
+            updates.set_source_warehouse = newWarehouse;
+            setWarehouses(prev => prev.some(w => (w.warehouse_name || w.name) === newWarehouse) ? prev : [...prev, { warehouse_name: newWarehouse, name: newWarehouse }]);
+            setTimeout(() => {
+                sessionStorage.removeItem('newlyCreatedWarehouse');
+                sessionStorage.removeItem('lastCreatedWarehouse');
+            }, 500);
         }
 
         const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
@@ -788,16 +872,18 @@ const DetailsDeliveryNote = () => {
             sessionStorage.removeItem('newlyCreatedPriceList');
         }
 
-        const newTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+        const newTaxCategory = location.state?.newTaxCategory || location.state?.newlyCreatedTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory');
         if (newTaxCategory) {
             updates.tax_category = newTaxCategory;
-            sessionStorage.removeItem('newlyCreatedTaxCategory');
+            setTaxCategories(prev => prev.some(tc => (tc.title || tc.name || tc.tax_category_name) === newTaxCategory) ? prev : [...prev, { title: newTaxCategory, name: newTaxCategory }]);
+            setTimeout(() => sessionStorage.removeItem('newlyCreatedTaxCategory'), 500);
         }
 
-        const newTaxesTemplate = sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
+        const newTaxesTemplate = location.state?.newSalesTaxesTemplate || location.state?.newlyCreatedSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate');
         if (newTaxesTemplate) {
             updates.sales_taxes_template = newTaxesTemplate;
-            sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+            setSalesTaxesTemplates(prev => prev.some(st => (st.title || st.name) === newTaxesTemplate) ? prev : [...prev, { title: newTaxesTemplate, name: newTaxesTemplate }]);
+            setTimeout(() => sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate'), 500);
         }
 
         const newCoupon = location.state?.newlyCreatedCoupon || location.state?.newCouponCode || sessionStorage.getItem('newlyCreatedCoupon') || sessionStorage.getItem('newlyCreatedCouponCode');
@@ -1221,7 +1307,15 @@ const DetailsDeliveryNote = () => {
                 alert("Delivery Note submitted successfully!");
                 window.location.reload();
             } else {
-                alert("Failed to submit document");
+                const errText = await res.text();
+                let errMsg = "Failed to submit document";
+                try {
+                    const errJson = JSON.parse(errText);
+                    errMsg = errJson.detail || errMsg;
+                } catch {
+                    if (errText) errMsg = errText;
+                }
+                alert(errMsg);
             }
         } catch (e) {
             alert("Error connecting to server");
@@ -1677,7 +1771,7 @@ const DetailsDeliveryNote = () => {
       font-size: 11px;
       font-weight: 600;
       padding: 2px 8px;
-      border-radius: 9999px;
+      border-radius: 5px;
       background: #eff6ff;
       color: #2563eb;
       border: 1px solid #bfdbfe;
@@ -2343,7 +2437,7 @@ const DetailsDeliveryNote = () => {
                     <SearchableSelect
                         value={formData.project}
                         onChange={(val) => handleChange({ target: { name: "project", value: val } })}
-                        options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
+                        options={projects.map(p => ({ value: p.project_name || p.projectName || p.name || p.id, label: p.project_name || p.projectName || p.name }))}
                         placeholder="Select Project..."
                         isReadOnly={isReadOnly || isFieldReadOnly('project')}
                         onCreateNew={() => navigate("/create-project", { state: { returnTo: location.pathname } })}
@@ -2502,12 +2596,26 @@ const DetailsDeliveryNote = () => {
                                     </span>
                                 )}
                                 {docStatus && docStatus !== 'Draft' && (
-                                    <span className={`badge badge-${docStatus === 'Submitted' ? 'submitted' : docStatus === 'Cancelled' ? 'cancelled' : 'draft'}`}>
+                                    <span
+                                        className={`clp-status-pill badge-${docStatus === 'Submitted' ? 'submitted' : docStatus === 'Cancelled' ? 'cancelled' : 'draft'}`}
+                                        style={{
+                                            background: docStatus === 'Submitted' ? '#dcfce7' : docStatus === 'Cancelled' ? '#fee2e2' : '#fef3c7',
+                                            color: docStatus === 'Submitted' ? '#15803d' : docStatus === 'Cancelled' ? '#b91c1c' : '#92400e',
+                                            borderColor: docStatus === 'Submitted' ? '#bbf7d0' : docStatus === 'Cancelled' ? '#fecaca' : '#fde68a',
+                                            flexShrink: 0
+                                        }}
+                                    >
+                                        <span
+                                            className="clp-status-dot"
+                                            style={{
+                                                background: docStatus === 'Submitted' ? '#16a34a' : docStatus === 'Cancelled' ? '#dc2626' : '#d97706'
+                                            }}
+                                        />
                                         {docStatus}
                                     </span>
                                 )}
-                                {isDirty && (
-                                    <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                                {!isReadOnly && isDirty && (
+                                    <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '6px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                                         Unsaved
                                     </span>
                                 )}
@@ -3566,7 +3674,7 @@ const DetailsDeliveryNote = () => {
                                             <DollarSign size={13} color="var(--lp-accent-primary, #2563eb)" />
                                             <span>Financial &amp; Totals</span>
                                         </div>
-                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '5px', fontSize: '10.5px' }}>
                                             {activeCurrency}
                                         </span>
                                     </div>
@@ -3606,7 +3714,7 @@ const DetailsDeliveryNote = () => {
                                             <FileText size={13} color="var(--lp-accent-primary, #2563eb)" />
                                             <span>Delivery Note Details</span>
                                         </div>
-                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '5px', fontSize: '10px' }}>
                                             {docStatus || 'Draft'}
                                         </span>
                                     </div>
@@ -3656,7 +3764,7 @@ const DetailsDeliveryNote = () => {
                                             <Package size={13} color="var(--lp-accent-primary, #2563eb)" />
                                             <span>Items &amp; Pricing</span>
                                         </div>
-                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '5px', fontSize: '10px' }}>
                                             {items.filter(it => it.item_code || it.item_name).length} items
                                         </span>
                                     </div>
@@ -3699,7 +3807,7 @@ const DetailsDeliveryNote = () => {
                                             <MapPin size={13} color="var(--lp-accent-primary, #2563eb)" />
                                             <span>Addresses &amp; Terms</span>
                                         </div>
-                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '5px', fontSize: '10px' }}>
                                             {addresses.length} addr
                                         </span>
                                     </div>

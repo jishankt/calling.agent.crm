@@ -36,7 +36,7 @@ const ListSalesOrder = () => {
 
   // --- Icons ---
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
-  const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>;
+  const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>;
 
   const filterOptions = [
     { value: 'id', label: 'Order ID' },
@@ -1858,111 +1858,104 @@ const ListSalesOrder = () => {
                   <>
                     {viewMode === 'table' && (
                       <>
-<table className="data-table">
-                        <thead>
-                          <tr>
-                            <th>
-                              <input
-                                type="checkbox"
-                                className="row-checkbox"
-                                onChange={handleSelectAll}
-                                checked={filteredOrders.length > 0 && selectedOrders.length === filteredOrders.length}
-                              />
-                            </th>
-                            <th>ID</th>
-                            <th>Customer</th>
-                            <th>Date</th>
-                            <th>Order Type</th>
-                            <th style={{ textAlign: "center" }}>Status</th>
-                            <th style={{ textAlign: "right" }}>Grand Total</th>
-                            <th>Actions</th>
-                          </tr>
-                        </thead>
-                        {filteredOrders.length > 0 && (
-                          <tbody>
-                            {paginateItems(filteredOrders, __pgPage, __pgSize).map((order) => {
-                              const isSelected = selectedOrders.includes(order.id);
-                              return (
-                                <tr
-                                  key={order.id}
-                                  onClick={() => navigate(`/sales-orders/${order.id}`)}
-                                  className={isSelected ? "selected-row" : ""}
-                                >
-                                  <td onClick={(e) => e.stopPropagation()}>
-                                    <input
-                                      type="checkbox"
-                                      className="row-checkbox"
-                                      checked={isSelected}
-                                      onChange={(e) => handleSelectOrder(order.id, e)}
-                                    />
-                                  </td>
-                                  <td>
-                                    <span className="lead-id-code" title={order.series || `SO-${order.id}`}>
-                                      {order.series || `SO-${order.id}`}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span className="customer-name">{order.customer || "N/A"}</span>
-                                  </td>
-                                  <td style={{ color: "#94a3b8" }}>{order.current_date || "N/A"}</td>
-                                  <td style={{ color: "#94a3b8" }}>{order.order_type || "N/A"}</td>
-                                  <td style={{ textAlign: "center" }}>
-                                    <div className="status-pipeline-track">
-                                      {/* Segment 1: Sales Order Status */}
-                                      <span
-                                        className={`pipeline-step first-step ${(order.doc_status || "Draft").toLowerCase() === "submitted" ? "step-success" : (order.doc_status || "Draft").toLowerCase() === "cancelled" ? "step-danger" : "step-draft"}`}
-                                        title={`Sales Order: ${order.doc_status || 'Draft'}`}
-                                      >
-                                        {order.doc_status || 'Draft'}
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>
+                                <input
+                                  type="checkbox"
+                                  className="row-checkbox"
+                                  onChange={handleSelectAll}
+                                  checked={filteredOrders.length > 0 && selectedOrders.length === filteredOrders.length}
+                                />
+                              </th>
+                              <th>ID</th>
+                              <th>Customer</th>
+                              <th>Date</th>
+                              <th>Order Type</th>
+                              <th style={{ textAlign: "center" }}>Status</th>
+                              <th style={{ textAlign: "right" }}>Grand Total</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          {filteredOrders.length > 0 && (
+                            <tbody>
+                              {paginateItems(filteredOrders, __pgPage, __pgSize).map((order) => {
+                                const isSelected = selectedOrders.includes(order.id);
+                                return (
+                                  <tr
+                                    key={order.id}
+                                    onClick={() => navigate(`/sales-orders/${order.id}`)}
+                                    className={isSelected ? "selected-row" : ""}
+                                  >
+                                    <td onClick={(e) => e.stopPropagation()}>
+                                      <input
+                                        type="checkbox"
+                                        className="row-checkbox"
+                                        checked={isSelected}
+                                        onChange={(e) => handleSelectOrder(order.id, e)}
+                                      />
+                                    </td>
+                                    <td>
+                                      <span className="lead-id-code" title={order.series || `SO-${order.id}`}>
+                                        {order.series || `SO-${order.id}`}
                                       </span>
+                                    </td>
+                                    <td>
+                                      <span className="customer-name">{order.customer || "N/A"}</span>
+                                    </td>
+                                    <td style={{ color: "#94a3b8" }}>{order.current_date || "N/A"}</td>
+                                    <td style={{ color: "#94a3b8" }}>{order.order_type || "N/A"}</td>
+                                    <td style={{ textAlign: "center" }}>
+                                      <div className="status-pipeline-track">
+                                        {/* Segment 1: Sales Order Status */}
+                                        <span
+                                          className={`pipeline-step first-step ${(order.doc_status || "Draft").toLowerCase() === "submitted" ? "step-success" : (order.doc_status || "Draft").toLowerCase() === "cancelled" ? "step-danger" : "step-draft"}`}
+                                          title={`Sales Order: ${order.doc_status || 'Draft'}`}
+                                        >
+                                          {order.doc_status || 'Draft'}
+                                        </span>
 
-                                      {/* Segment 2: Delivery Note Status */}
-                                      <span
-                                        className={`pipeline-step middle-step ${order.has_delivery_note ? "step-success" : "step-danger"}`}
-                                        title={order.has_delivery_note ? "Delivery Note Exists" : "No Delivery Note"}
-                                      >
-                                        {order.has_delivery_note ? "Delivery Note" : "No Delivery Note"}
-                                      </span>
+                                        {/* Segment 2: Delivery Note Status */}
+                                        <span
+                                          className={`pipeline-step middle-step ${order.has_delivery_note ? "step-success" : "step-danger"}`}
+                                          title={order.has_delivery_note ? "Delivery Note Exists" : "No Delivery Note"}
+                                        >
+                                          {order.has_delivery_note ? "Delivery Note" : "No Delivery Note"}
+                                        </span>
 
-                                      {/* Segment 3: Sales Invoice Status */}
-                                      <span
-                                        className={`pipeline-step last-step ${order.has_sales_invoice ? "step-success" : "step-danger"}`}
-                                        title={order.has_sales_invoice ? "Sales Invoice Exists" : "No Sales Invoice"}
-                                      >
-                                        {order.has_sales_invoice ? "Sales Invoice" : "No Sales Invoice"}
-                                      </span>
-                                    </div>
-                                  </td>
-                                  <td className="crm-currency-cell" style={{ textAlign: "right", fontWeight: 600 }}>
-                                    {formatListCurrency(order.grand_total || 0, order.currency)}
-                                  </td>
-                                  <td>
-                                    <PermissionGuard doctype="Sales Order" action="delete">
-                                      <button
-                                        className="trash-btn"
-                                        onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
-                                        title="Delete Order"
-                                      >
-                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                      </button>
-                                    </PermissionGuard>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        )}
-                      </table>
-      <PaginationBar
-        totalItems={(filteredOrders || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
-</>
+                                        {/* Segment 3: Sales Invoice Status */}
+                                        <span
+                                          className={`pipeline-step last-step ${order.has_sales_invoice ? "step-success" : "step-danger"}`}
+                                          title={order.has_sales_invoice ? "Sales Invoice Exists" : "No Sales Invoice"}
+                                        >
+                                          {order.has_sales_invoice ? "Sales Invoice" : "No Sales Invoice"}
+                                        </span>
+                                      </div>
+                                    </td>
+                                    <td className="crm-currency-cell" style={{ textAlign: "right", fontWeight: 600 }}>
+                                      {formatListCurrency(order.grand_total || 0, order.currency)}
+                                    </td>
+                                    <td>
+                                      <PermissionGuard doctype="Sales Order" action="delete">
+                                        <button
+                                          className="trash-btn"
+                                          onClick={(e) => deleteOrder(e, order.id, order.doc_status)}
+                                          title="Delete Order"
+                                        >
+                                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                          </svg>
+                                        </button>
+                                      </PermissionGuard>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          )}
+                        </table>
+                      </>
                     )}
 
                     {viewMode === 'kanban' && filteredOrders.length > 0 && (
@@ -2096,6 +2089,15 @@ const ListSalesOrder = () => {
                 )}
               </div>
             </div>
+            {viewMode === 'table' && (
+              <PaginationBar
+                totalItems={(filteredOrders || []).length}
+                currentPage={__pgPage}
+                pageSize={__pgSize}
+                onPageChange={__setPgPage}
+                onPageSizeChange={__setPgSize}
+              />
+            )}
           </div>
         </div>
       </div>

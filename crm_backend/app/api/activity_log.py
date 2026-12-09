@@ -96,6 +96,57 @@ def list_activity_logs(
     }
 
 
+@router.get("/all")
+def list_all_employee_activity_logs(
+    date: Optional[str] = Query(None),
+    created_by: Optional[str] = Query(None),
+    doctype: Optional[str] = Query(None),
+    action: Optional[str] = Query(None),
+    limit: int = Query(200, ge=1, le=500),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    from datetime import datetime as dt, timedelta
+
+    _ensure_table(db)
+    query = db.query(ActivityLog)
+
+    if created_by and created_by != "All":
+        query = query.filter(ActivityLog.created_by == created_by)
+    if doctype and doctype != "All":
+        query = query.filter(ActivityLog.doctype == doctype)
+    if action and action != "All":
+        query = query.filter(ActivityLog.action == action)
+    if date:
+        try:
+            start_dt = dt.strptime(date, "%Y-%m-%d")
+            end_dt = start_dt + timedelta(days=1)
+            query = query.filter(ActivityLog.created_at >= start_dt, ActivityLog.created_at < end_dt)
+        except ValueError:
+            pass
+
+    rows = query.order_by(ActivityLog.id.desc()).limit(limit).all()
+    employees = sorted({r[0] for r in db.query(ActivityLog.created_by).distinct().all() if r[0]})
+    doctypes = sorted({r[0] for r in db.query(ActivityLog.doctype).distinct().all() if r[0]})
+
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "doctype": r.doctype,
+                "doc_id": r.doc_id,
+                "action": r.action,
+                "details": r.details,
+                "created_by": r.created_by,
+                "created_at": (r.created_at.isoformat() + "Z") if r.created_at and r.created_at.tzinfo is None else (r.created_at.isoformat() if r.created_at else None),
+            }
+            for r in rows
+        ],
+        "employees": employees,
+        "doctypes": doctypes,
+    }
+
+
 @router.post("")
 def create_activity_log(
     payload: ActivityLogCreate,

@@ -303,7 +303,7 @@ def sync_erp_leads_job():
                     "Authorization": auth_val,
                     "Content-Type": "application/json"
                 }
-                res = requests.get(erp_url, headers=headers, timeout=8)
+                res = requests.get(erp_url, headers=headers, timeout=2)
                 if res.status_code == 200:
                     data = res.json().get("data", [])
                     db = SessionLocal()
@@ -420,6 +420,8 @@ def sync_erp_leads_job():
         print(f"[ERP POLLING ERROR] Exception: {e}")
 
 async def poll_erp_leads():
+    if os.getenv("DISABLE_ERP_POLLING", "").lower() in ("1", "true", "yes"):
+        return
     # Wait for the app to fully boot
     await asyncio.sleep(10)
     while True:
@@ -427,7 +429,7 @@ async def poll_erp_leads():
             await asyncio.to_thread(sync_erp_leads_job)
         except Exception as e:
             print(f"[ERP POLLING LOOP ERROR]: {e}")
-        await asyncio.sleep(45)
+        await asyncio.sleep(120)
 
 
 

@@ -1,5 +1,6 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import flag_modified
 from app.database import get_db
@@ -196,11 +197,18 @@ def update_account(
     return account
 
 
+class ResetAccountsRequest(BaseModel):
+    consent_accepted: bool = False
+
+
 @router.post("/reset")
-def reset_chart_of_accounts(company: str = Query(...), db: Session = Depends(get_db)):
+def reset_chart_of_accounts(payload: ResetAccountsRequest, company: str = Query(...), db: Session = Depends(get_db)):
     """
     Clears all accounts for a specific company and re-seeds the default template.
     """
+    if not payload.consent_accepted:
+        raise HTTPException(status_code=400, detail="Consent must be accepted before resetting accounts.")
+
     entries_exist = db.query(JournalEntryAccountDB).join(Account, JournalEntryAccountDB.account == Account.id)\
                       .filter(Account.company == company).first()
     if entries_exist:

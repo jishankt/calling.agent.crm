@@ -1,4 +1,3 @@
-// src/components/PrintFormat/PrintFormatEdit.jsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -549,7 +548,7 @@ export default function PrintFormatEdit() {
 
           {/* CENTER PANEL: Page Canvas */}
           <main style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center' }} onClick={() => setSelectedLoc(null)}>
-            <div style={{ width: `${pageW * scalePx}px`, minHeight: '840px', height: 'auto', display: 'flex', flexDirection: 'column', background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderRadius: '4px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px ${design.page.margins.bottom * 2}px ${design.page.margins.left * 2}px`, boxSizing: 'border-box', fontFamily: design.styles.fontFamily }}>
+            <div style={{ width: `${pageW * scalePx}px`, minHeight: `${Math.round(pageH * scalePx)}px`, height: 'auto', flexShrink: 0, display: 'flex', flexDirection: 'column', background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderRadius: '4px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px ${design.page.margins.bottom * 2}px ${design.page.margins.left * 2}px`, boxSizing: 'border-box', fontFamily: design.styles.fontFamily }}>
               {/* Selected Letter Head Header Preview */}
               {(() => {
                 const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
@@ -569,14 +568,14 @@ export default function PrintFormatEdit() {
               })()}
 
               {/* Header Zone */}
-              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'header')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginBottom: '14px', minHeight: '42px', resize: 'both', overflow: 'auto', maxWidth: '100%' }}>
+              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'header')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginBottom: '14px', minHeight: '42px', resize: 'both', overflow: 'auto', maxWidth: '100%', flexShrink: 0 }}>
                 <div style={{ fontSize: '10px', color: '#94a3b8', marginBottom: '4px' }}>HEADER</div>
                 {design.header.elements.map((el) => renderElementPreview(el, 'header', null, null))}
               </div>
 
               {/* Body Sections */}
               {design.body.sections.map((sec, sIdx) => (
-                <div key={sec.id} style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px', marginBottom: '12px', resize: 'both', overflow: 'auto', maxWidth: '100%' }}>
+                <div key={sec.id} style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px', marginBottom: '12px', resize: 'both', overflow: 'auto', maxWidth: '100%', flexShrink: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
                     <input value={sec.title} onClick={(e) => e.stopPropagation()} onChange={(e) => commitDesign((p) => { const c = JSON.parse(JSON.stringify(p)); c.body.sections[sIdx].title = e.target.value; return c; })} style={{ border: 'none', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: design.styles.accentColor, outline: 'none' }} />
                     <div style={{ display: 'flex', gap: '4px' }}>
@@ -587,8 +586,15 @@ export default function PrintFormatEdit() {
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: `repeat(${sec.columns}, 1fr)`, gap: '10px' }}>
                     {sec.columnElements.map((colEls, cIdx) => (
-                      <div key={cIdx} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'body', sIdx, cIdx)} style={{ minHeight: '52px', border: '1px dashed #e2e8f0', borderRadius: '4px', padding: '6px' }}>
-                        {colEls.length === 0 ? <div style={{ fontSize: '11px', color: '#cbd5e1', textAlign: 'center', padding: '10px 0' }}>Drop fields here</div> : colEls.map((el) => renderElementPreview(el, 'body', sIdx, cIdx))}
+                      <div key={cIdx} onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'body', sIdx, cIdx)} style={{ minHeight: '52px', border: '1px dashed #e2e8f0', borderRadius: '4px', padding: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {colEls.length === 0 ? (
+                          <div style={{ fontSize: '11px', color: '#cbd5e1', textAlign: 'center', padding: '10px 0' }}>Drop fields here</div>
+                        ) : (
+                          <>
+                            {colEls.map((el) => renderElementPreview(el, 'body', sIdx, cIdx))}
+                            <div style={{ fontSize: '10px', color: '#cbd5e1', textAlign: 'center', padding: '4px 0', borderTop: '1px dashed #f1f5f9', marginTop: '2px' }}>+ Drop another field</div>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -596,7 +602,7 @@ export default function PrintFormatEdit() {
               ))}
 
               {/* Add Section Bar */}
-              <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', margin: '12px 0' }}>
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', margin: '12px 0', flexShrink: 0 }}>
                 {[1, 2, 3, 4].map((cols) => (
                   <button key={cols} type="button" onClick={(e) => { e.stopPropagation(); addSection(cols); }} style={{ padding: '5px 10px', borderRadius: '6px', border: '1px dashed #94a3b8', background: '#f8fafc', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <Plus size={12} /> {cols}-Col Section
@@ -605,7 +611,7 @@ export default function PrintFormatEdit() {
               </div>
 
               {/* Footer Zone */}
-              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'footer')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginTop: '14px', minHeight: '42px', resize: 'both', overflow: 'auto', maxWidth: '100%' }}>
+              <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'footer')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginTop: '14px', minHeight: '42px', resize: 'both', overflow: 'auto', maxWidth: '100%', flexShrink: 0 }}>
                 <div style={{ fontSize: '10px', color: '#94a3b8', marginBottom: '4px' }}>FOOTER</div>
                 {design.footer.elements.map((el) => renderElementPreview(el, 'footer', null, null))}
               </div>
@@ -775,9 +781,12 @@ export default function PrintFormatEdit() {
 
       {/* Live Preview Modal */}
       {previewOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-          <div style={{ background: '#fff', borderRadius: '12px', width: '100%', maxWidth: '920px', maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+        <div
+          onClick={(e) => { if (e.target === e.currentTarget) setPreviewOpen(false); }}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 100050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box' }}
+        >
+          <div style={{ background: '#fff', borderRadius: '12px', width: '100%', maxWidth: '920px', maxHeight: 'calc(100vh - 48px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(15,23,42,0.28)' }}>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                 <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>{formatName} — Live Preview</h3>
                 <select
@@ -834,7 +843,7 @@ export default function PrintFormatEdit() {
                 <button type="button" onClick={() => setPreviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: '6px' }}><X size={20} /></button>
               </div>
             </div>
-            <div style={{ padding: '24px', overflowY: 'auto', background: '#f8fafc', flex: 1 }}>
+            <div style={{ padding: '24px', overflow: 'auto', background: '#f8fafc', flex: 1 }}>
               <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', background: '#fff', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px`, borderRadius: '8px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: `${pageW * scalePx}px`, margin: '0 auto' }}>
                 {(() => {
                   const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));

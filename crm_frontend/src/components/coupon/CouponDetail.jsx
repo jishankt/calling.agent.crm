@@ -1,3 +1,5 @@
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
@@ -9,15 +11,33 @@ const CouponDetail = () => {
     const { id } = useParams();
     const [coupon, setCoupon] = useState(location.state?.coupon || null);
     const [loading, setLoading] = useState(!coupon);
+    const [saving, setSaving] = useState(false);
+
+    const buildFormState = (c) => ({
+        coupon_name: c?.coupon_name || '',
+        coupon_code: c?.coupon_code || '',
+        coupon_type: c?.coupon_type || 'Promotional',
+        discount_type: c?.discount_type || 'Percentage',
+        discount_value: c?.discount_value != null && c.discount_value !== '' ? Number(c.discount_value).toFixed(2) : '0.00',
+        min_order_amount: c?.min_order_amount != null && c.min_order_amount !== '' ? Number(c.min_order_amount).toFixed(2) : '0.00',
+        max_discount_amount: c?.max_discount_amount != null && c.max_discount_amount !== '' ? Number(c.max_discount_amount).toFixed(2) : '0.00',
+        valid_from: c?.valid_from ? String(c.valid_from).split('T')[0] : '',
+        valid_upto: c?.valid_upto ? String(c.valid_upto).split('T')[0] : '',
+        maximum_use: c?.maximum_use ?? 0,
+        used_count: c?.used_count ?? 0,
+        is_active: c?.is_active !== undefined ? Boolean(c.is_active) : true
+    });
+
+    const [formData, setFormData] = useState(() => buildFormState(location.state?.coupon));
 
     const [ownerOptions, setOwnerOptions] = useState([]);
 
     // States for accordions matching SalesOrder pattern
-    const [openMainAccordion, setOpenMainAccordion] = useState('Details');
+    const [openMainAccordion, setOpenMainAccordion] = useState({ Details: true, Validity: true });
     const [openSection, setOpenSection] = useState('summary');
 
     const toggleMainAccordion = (section) => {
-        setOpenMainAccordion(prev => prev === section ? '' : section);
+        setOpenMainAccordion(prev => ({ ...prev, [section]: !prev[section] }));
     };
 
     const toggleSection = (section) => {
@@ -36,6 +56,7 @@ const CouponDetail = () => {
                         const data = await response.json();
                         const found = data.find(c => String(c.id) === String(id));
                         setCoupon(found || null);
+                        if (found) setFormData(buildFormState(found));
                     }
                 } catch (error) {
                     console.error("Error fetching coupon:", error);
@@ -71,8 +92,82 @@ const CouponDetail = () => {
         fetchUsers();
     }, []);
 
-    const handleEdit = () => {
-        navigate(`/coupons/edit/${id}`, { state: { coupon } });
+    const handleChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' ? checked : value
+        }));
+    };
+
+    const handleNumericFocus = (e) => {
+        const { name, value } = e.target;
+        if (value === '' || Number(value) === 0) {
+            setFormData(prev => ({ ...prev, [name]: '' }));
+        }
+    };
+
+    const handleDecimalBlur = (e) => {
+        const { name, value } = e.target;
+        const num = parseFloat(value);
+        setFormData(prev => ({
+            ...prev,
+            [name]: value === '' || isNaN(num) ? '0.00' : num.toFixed(2)
+        }));
+    };
+
+    const handleIntegerBlur = (e) => {
+        const { name, value } = e.target;
+        const num = parseInt(value, 10);
+        setFormData(prev => ({
+            ...prev,
+            [name]: value === '' || isNaN(num) ? 0 : num
+        }));
+    };
+
+    const handleSave = async (e) => {
+        if (e) e.preventDefault();
+        const payload = {
+            coupon_name: formData.coupon_name,
+            coupon_code: formData.coupon_code.trim().toUpperCase(),
+            coupon_type: formData.coupon_type || 'Promotional',
+            discount_type: formData.discount_type || 'Percentage',
+            discount_value: parseFloat(formData.discount_value) || 0,
+            min_order_amount: parseFloat(formData.min_order_amount) || 0,
+            max_discount_amount: formData.max_discount_amount && parseFloat(formData.max_discount_amount) > 0 ? parseFloat(formData.max_discount_amount) : null,
+            valid_from: formData.valid_from || null,
+            valid_upto: formData.valid_upto || null,
+            maximum_use: parseInt(formData.maximum_use, 10) || 0,
+            is_active: Boolean(formData.is_active)
+        };
+
+        setSaving(true);
+        try {
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+            const response = await fetch(`${API_BASE_URL}/coupons/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                const updated = await response.json();
+                setCoupon(updated);
+                setFormData(buildFormState(updated));
+                alert("Coupon Updated Successfully!");
+            } else {
+                const errorData = await response.json().catch(() => ({}));
+                alert(`Error: ${errorData.detail || errorData.message || "Failed to update coupon"}`);
+            }
+        } catch (error) {
+            console.error("Update Error:", error);
+            alert("Network error. Please try again.");
+        } finally {
+            setSaving(false);
+        }
     };
 
     if (loading) {
@@ -87,9 +182,9 @@ const CouponDetail = () => {
     @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     
-    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'DM Sans', sans-serif; width: 100%; overflow: hidden; }
+    .so-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', 'DM Sans', sans-serif; width: 100%; overflow: hidden; }
     
-    .clp-header { min-height: 48px; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; flex-shrink: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); width: 100%; box-sizing: border-box; }
+    .clp-header { min-height: 48px; background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; flex-shrink: 0; z-index: 40; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02); width: 100%; box-sizing: border-box; }
     .clp-header-left { display: flex; align-items: center; gap: 16px; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; }
     
     .uiverse-back-btn { position: relative; height: 32px; width: 104px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
@@ -101,30 +196,30 @@ const CouponDetail = () => {
     .uiverse-back-btn:hover .btn-label { color: #ffffff; }
 
     .clp-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .clp-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
-    .clp-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 2px 9px; border-radius: 9999px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; letter-spacing: 0.02em; white-space: nowrap; }
+    .clp-title { font-family: 'DM Sans', sans-serif !important; font-size: 14.5px !important; font-weight: 700 !important; color: #0f172a; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+    .clp-status-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; padding: 2px 9px; border-radius: 6px; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; letter-spacing: 0.02em; white-space: nowrap; }
     .clp-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
     .clp-status-dot.inactive { background: #ef4444; }
 
-    .clp-header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .clp-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     
-    .primary-btn-3d { all: unset; cursor: pointer; position: relative; border-radius: 100em; background-color: rgba(0, 0, 0, 0.75); box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1); display: inline-block; flex-shrink: 0 !important; white-space: nowrap !important; }
-    .primary-btn-3d::after { content: ""; position: absolute; z-index: 0; width: calc(100% + 0.3em); height: calc(100% + 0.3em); top: -0.15em; left: -0.15em; border-radius: inherit; background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%); filter: blur(0.0125em); opacity: 0.25; mix-blend-mode: multiply; }
-    .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; transition: box-shadow 300ms ease; box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25); }
+    .primary-btn-3d { all: unset; cursor: pointer; position: relative; border-radius: 6px; background-color: rgba(0, 0, 0, 0.35); box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(5, 5, 5, 0.12), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.06); display: inline-block; flex-shrink: 0 !important; white-space: nowrap !important; }
+    .primary-btn-3d::after { content: ""; position: absolute; z-index: 0; width: calc(100% + 0.3em); height: calc(100% + 0.3em); top: -0.15em; left: -0.15em; border-radius: inherit; background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%); filter: blur(0.0125em); opacity: 0.15; mix-blend-mode: multiply; }
+    .primary-btn-3d .button-outer { position: relative; z-index: 1; border-radius: inherit; transition: box-shadow 300ms ease; box-shadow: 0 0.03em 0.03em -0.01em rgba(5, 5, 5, 0.45), 0.01em 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.25), 0.06em 0.12em 0.06em -0.01em rgba(5, 5, 5, 0.12); }
     .primary-btn-3d:hover .button-outer { box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25); }
-    .primary-btn-3d .button-inner { --inset: 0.035em; position: relative; z-index: 1; border-radius: inherit; padding: 0 16px !important; height: 34px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; white-space: nowrap !important; background-image: linear-gradient(135deg, #1e3a8a, #172554); border: 1px solid rgba(255, 255, 255, 0.15); transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease; overflow: clip; clip-path: inset(0 0 0 0 round 100em); }
-    .primary-btn-3d:hover .button-inner { clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 100em); }
-    .primary-btn-3d .button-inner span { position: relative; z-index: 4; font-family: "Inter", sans-serif; letter-spacing: -0.02em; font-weight: 700; font-size: 13.5px; color: #ffffff; display: flex; align-items: center; gap: 6px; white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; transition: transform 250ms ease; text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px; user-select: none; }
+    .primary-btn-3d .button-inner { --inset: 0.035em; position: relative; z-index: 1; border-radius: inherit; padding: 0 11px !important; height: 27px !important; min-height: 27px !important; display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; white-space: nowrap !important; background-image: linear-gradient(135deg, #1e3a8a, #172554); border: 1px solid rgba(255, 255, 255, 0.15); transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease; overflow: clip; clip-path: inset(0 0 0 0 round 6px); }
+    .primary-btn-3d:hover .button-inner { clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px); }
+    .primary-btn-3d .button-inner span { position: relative; z-index: 4; font-family: "Inter", sans-serif; letter-spacing: -0.01em; font-weight: 600; font-size: 11px; color: #ffffff; display: flex; align-items: center; gap: 5px; white-space: nowrap !important; word-break: keep-all !important; flex-shrink: 0 !important; transition: transform 250ms ease; text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px; user-select: none; }
     .primary-btn-3d:hover .button-inner span { transform: scale(0.975); }
     
-    .clp-edit-btn-compact .button-inner { height: 30px !important; padding: 0 13px !important; }
-    .clp-edit-btn-compact .button-inner span { font-size: 12px !important; gap: 5px !important; }
+    .clp-edit-btn-compact .button-inner { height: 27px !important; min-height: 27px !important; padding: 0 11px !important; }
+    .clp-edit-btn-compact .button-inner span { font-size: 11px !important; gap: 5px !important; }
 
-    html[data-theme="light"] .clp-edit-btn-compact { background-color: rgba(37, 99, 235, 0.45) !important; box-shadow: -0.12em -0.12em 0.12em -0.06em rgba(37, 99, 235, 0.35), 0.0375em 0.0375em 0.0675em 0 rgba(15, 23, 42, 0.2) !important; }
-    html[data-theme="light"] .clp-edit-btn-compact .button-outer { box-shadow: 0 0.05em 0.05em -0.01em rgba(30, 64, 175, 0.6), 0 0.01em 0.01em -0.01em rgba(30, 64, 175, 0.4), 0.12em 0.25em 0.1em -0.01em rgba(37, 99, 235, 0.25) !important; }
-    html[data-theme="light"] .clp-edit-btn-compact:hover .button-outer { box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.6), 0 0 0 0 rgba(30, 64, 175, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important; }
-    html[data-theme="light"] .clp-edit-btn-compact .button-inner { height: 30px !important; padding: 0 14px !important; background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important; border: 1px solid rgba(255, 255, 255, 0.45) !important; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(15, 23, 42, 0.25) !important; }
-    html[data-theme="light"] .clp-edit-btn-compact .button-inner span { font-size: 12px !important; gap: 6px !important; color: #ffffff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important; font-weight: 700 !important; }
+    html[data-theme="light"] .clp-edit-btn-compact, :root:not([data-theme="dark"]) .clp-edit-btn-compact { background-color: rgba(37, 99, 235, 0.15) !important; box-shadow: -0.06em -0.06em 0.06em -0.03em rgba(37, 99, 235, 0.18), 0.025em 0.025em 0.04em 0 rgba(15, 23, 42, 0.1) !important; }
+    html[data-theme="light"] .clp-edit-btn-compact .button-outer, :root:not([data-theme="dark"]) .clp-edit-btn-compact .button-outer { box-shadow: 0 0.025em 0.025em -0.01em rgba(30, 58, 138, 0.28), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.18), 0.05em 0.1em 0.06em -0.01em rgba(37, 99, 235, 0.12) !important; }
+    html[data-theme="light"] .clp-edit-btn-compact:hover .button-outer, :root:not([data-theme="dark"]) .clp-edit-btn-compact:hover .button-outer { box-shadow: 0 0 0 0 rgba(30, 64, 175, 0.6), 0 0 0 0 rgba(30, 64, 175, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important; }
+    html[data-theme="light"] .clp-edit-btn-compact .button-inner, :root:not([data-theme="dark"]) .clp-edit-btn-compact .button-inner { height: 27px !important; min-height: 27px !important; padding: 0 11px !important; background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important; border: 1px solid rgba(255, 255, 255, 0.45) !important; box-shadow: 0 1px 3px rgba(37, 99, 235, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 -1px 1px rgba(15, 23, 42, 0.12) !important; }
+    html[data-theme="light"] .clp-edit-btn-compact .button-inner span, :root:not([data-theme="dark"]) .clp-edit-btn-compact .button-inner span { font-size: 11px !important; gap: 5px !important; color: #ffffff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important; font-weight: 600 !important; }
     
     .ls-record-wrap { background: transparent; margin-top: 0; display: flex; flex-direction: column; gap: 8px; }
     .ls-record-head { display: flex; align-items: center; gap: 10px; padding: 20px 16px 4px; border-top: 1px solid #f1f5f9; }
@@ -146,23 +241,28 @@ const CouponDetail = () => {
     .so-split-layout { display: flex; flex: 1; overflow: hidden; }
     .so-main-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     
-    .so-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
+    .so-main { flex: 1; overflow-y: auto; padding: 20px 24px 40px; background: #f4f5fa; }
     .so-main::-webkit-scrollbar { width: 6px; }
-    .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .so-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .clp-section-stack { display: flex; flex-direction: column; gap: 16px; }
     
-    .so-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .so-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; user-select: none; }
-    .so-section-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff; color: #2563eb; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25); flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
-    .so-card-title-wrap { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-    .so-card-title { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; word-break: break-word; }
-    .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .so-span2 { grid-column: span 2; }
-    .so-fg { display: flex; flex-direction: column; gap: 6px; }
-    .so-label { font-size: 10.5px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+    .clp-section-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); overflow: visible; }
+    .clp-section-header { padding: 12px 22px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #ffffff; border-radius: 11px 11px 0 0; cursor: pointer; user-select: none; }
+    .clp-section-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .clp-section-number-badge { width: 24px; height: 24px; border-radius: 6px; background: #eff6ff !important; color: #2563eb !important; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(37, 99, 235, 0.25) !important; flex-shrink: 0; font-family: 'DM Sans', sans-serif; }
+    [data-theme="dark"] .clp-section-number-badge, html[data-theme="dark"] .clp-section-number-badge { background: rgba(0, 168, 120, 0.15) !important; color: #34d399 !important; border: 1px solid rgba(0, 168, 120, 0.3) !important; }
+    .clp-section-title-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .clp-section-title { font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 700; color: #0f172a; margin: 0; }
+    .clp-section-body { padding: 20px 24px; }
+    .pl-grid-2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; row-gap: 16px; }
+    .pl-field-group { display: flex; flex-direction: column; gap: 4px; }
+    .pl-field-label { font-size: 11.5px !important; font-weight: 600 !important; color: #334155 !important; display: flex; align-items: center; gap: 3px; font-family: 'Inter', sans-serif !important; text-transform: none !important; letter-spacing: normal !important; }
     
-    /* Display mode inputs */
-    .so-input { height: 34px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; font-family: 'DM Sans', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .so-input:disabled { background: #f8fafc; cursor: not-allowed; color: #475569; border-color: #e2e8f0; }
+    /* Inputs & Selects */
+    .pl-input, .pl-select { height: 32px !important; padding: 0 10px !important; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; font-size: 12px !important; font-family: 'Inter', sans-serif !important; color: #1e293b !important; background: #ffffff !important; outline: none !important; width: 100% !important; box-sizing: border-box !important; transition: border-color 0.2s, box-shadow 0.2s !important; }
+    .pl-input:focus, .pl-select:focus { border-color: #2563eb !important; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18) !important; }
+    .pl-input[type="date"] { position: relative; cursor: pointer; }
+    .pl-input:disabled { background: #f8fafc !important; cursor: not-allowed !important; color: #475569 !important; border-color: #e2e8f0 !important; }
 
     /* Summary Column */
     .so-summary-column { width: 350px; background: #f4f5fa; display: flex; flex-direction: column; flex-shrink: 0; padding: 24px; }
@@ -206,14 +306,14 @@ const CouponDetail = () => {
     html[data-theme="dark"] .uiverse-back-btn:hover .green-box { background: #099268; }
     html[data-theme="dark"] .clp-status-pill { background: #182330; border-color: #263445; color: #94A3B8; }
     
-    html[data-theme="dark"] .so-main { background: #0B1118; }
-    html[data-theme="dark"] .so-card { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
-    html[data-theme="dark"] .so-card-header { border-color: #1E293B; }
-    html[data-theme="dark"] .so-section-badge { background: rgba(37, 99, 235, 0.15); color: #3b82f6; border-color: rgba(37, 99, 235, 0.25); }
-    html[data-theme="dark"] .so-card-title { color: #F1F5F9; }
-    html[data-theme="dark"] .so-label { color: #94A3B8; }
-    html[data-theme="dark"] .so-input { background: #182330; border-color: #263445; color: #F1F5F9; }
-    html[data-theme="dark"] .so-input:disabled { background: #0D141D; border-color: #1E293B; color: #94A3B8; }
+    html[data-theme="dark"] .so-main, [data-theme="dark"] .so-main { background: #0B1118; }
+    html[data-theme="dark"] .clp-section-card, [data-theme="dark"] .clp-section-card { background: #111A24 !important; border-color: #263445 !important; box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important; }
+    html[data-theme="dark"] .clp-section-header, [data-theme="dark"] .clp-section-header { background: #111A24 !important; border-color: #263445 !important; }
+    html[data-theme="dark"] .clp-section-title, [data-theme="dark"] .clp-section-title { color: #F1F5F9 !important; }
+    html[data-theme="dark"] .pl-field-label, [data-theme="dark"] .pl-field-label { color: #CBD5E1 !important; }
+    html[data-theme="dark"] .pl-input, html[data-theme="dark"] .pl-select, [data-theme="dark"] .pl-input, [data-theme="dark"] .pl-select { background: #182330 !important; border-color: #263445 !important; color: #F1F5F9 !important; }
+    html[data-theme="dark"] .pl-input:focus, html[data-theme="dark"] .pl-select:focus, [data-theme="dark"] .pl-input:focus, [data-theme="dark"] .pl-select:focus { border-color: #00A878 !important; box-shadow: 0 0 0 2px rgba(0, 168, 120, 0.25) !important; }
+    html[data-theme="dark"] .pl-input:disabled, [data-theme="dark"] .pl-input:disabled { background: #0D141D !important; border-color: #1E293B !important; color: #94A3B8 !important; }
     
     html[data-theme="dark"] .so-summary-column { background: #0B1118; border-color: #1E293B; }
     html[data-theme="dark"] .ls-panel { background: #111A24; border-color: #263445; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
@@ -233,14 +333,14 @@ const CouponDetail = () => {
       .so-main { overflow: visible; }
       .so-shell { overflow-y: auto; height: 100vh; }
       .ls-panel { overflow: visible; }
-      .so-two-col { grid-template-columns: 1fr; } 
-      .so-span2 { grid-column: span 1; } 
+      .pl-grid-2 { grid-template-columns: 1fr !important; column-gap: 0 !important; } 
     }
     @media (max-width: 600px) {
-      .so-main { padding: 16px; }
-      .so-summary-column { padding: 16px; }
-      .clp-header { padding: 12px 16px; }
-      .so-card { padding: 16px; }
+      .so-main { padding: 14px; }
+      .so-summary-column { padding: 14px; }
+      .clp-header { padding: 0 16px; }
+      .clp-section-header { padding: 10px 14px; }
+      .clp-section-body { padding: 14px; }
     }
   `;
 
@@ -259,21 +359,21 @@ const CouponDetail = () => {
                             <span className="btn-label">Go Back</span>
                         </button>
                         <div className="clp-title-row">
-                            <h1 className="clp-title">{coupon.coupon_name}</h1>
+                            <h1 className="clp-title">{formData.coupon_name || coupon.coupon_name}</h1>
                             <div className="clp-status-pill">
-                                <div className={`clp-status-dot ${!coupon.is_active ? 'inactive' : ''}`} />
-                                {coupon.is_active ? 'Active' : 'Inactive'}
+                                <div className={`clp-status-dot ${!formData.is_active ? 'inactive' : ''}`} />
+                                {formData.is_active ? 'Active' : 'Inactive'}
                             </div>
                         </div>
                     </div>
 
                     <div className="clp-header-actions">
-                        <button type="button" onClick={handleEdit} className="primary-btn-3d clp-edit-btn-compact">
+                        <button type="submit" form="coupon-detail-form" className="primary-btn-3d clp-edit-btn-compact" disabled={saving}>
                             <div className="button-outer">
                                 <div className="button-inner">
                                     <span>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
-                                        Edit Coupon
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg>
+                                        {saving ? 'Saving...' : 'Save'}
                                     </span>
                                 </div>
                             </div>
@@ -284,89 +384,112 @@ const CouponDetail = () => {
                 <div className="so-split-layout">
                     <div className="so-main-column">
                         <main className="so-main">
-                            <div className="so-card">
-                                <div
-                                    className="so-card-header"
-                                    onClick={() => toggleMainAccordion('Details')}
-                                    style={{ marginBottom: openMainAccordion === 'Details' ? '22px' : '0', borderBottom: openMainAccordion === 'Details' ? '1px solid #f1f5f9' : 'none' }}
-                                >
-                                    <div className="so-section-badge">1</div>
-                                    <div className="so-card-title-wrap">
-                                        <h3 className="so-card-title">Coupon Details</h3>
+                            <form id="coupon-detail-form" onSubmit={handleSave} className="clp-section-stack">
+                                <div className="clp-section-card">
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => toggleMainAccordion('Details')}
+                                        style={{ borderBottom: openMainAccordion.Details ? undefined : 'none', borderRadius: openMainAccordion.Details ? undefined : '11px' }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">01</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Coupon Details</h3>
+                                            </div>
+                                        </div>
+                                        <div style={{ marginLeft: 'auto', transform: openMainAccordion.Details ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                                        </div>
                                     </div>
-                                    <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Details' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                                    </div>
+                                    {openMainAccordion.Details && (
+                                        <div className="clp-section-body">
+                                            <div className="pl-grid-2">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Coupon Name <span style={{ color: '#ef4444', fontWeight: 700 }}>*</span></label>
+                                                    <input type="text" className="pl-input" name="coupon_name" value={formData.coupon_name} onChange={handleChange} required />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Coupon Code <span style={{ color: '#ef4444', fontWeight: 700 }}>*</span></label>
+                                                    <input type="text" className="pl-input" name="coupon_code" value={formData.coupon_code} onChange={handleChange} style={{ textTransform: 'uppercase' }} required />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Coupon Type</label>
+                                                    <input type="text" className="pl-input" name="coupon_type" value={formData.coupon_type} onChange={handleChange} />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Discount Type</label>
+                                                    <select className="pl-select" name="discount_type" value={formData.discount_type} onChange={handleChange}>
+                                                        <option value="Percentage">Percentage</option>
+                                                        <option value="Fixed Amount">Fixed Amount</option>
+                                                    </select>
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Discount Value <span style={{ color: '#ef4444', fontWeight: 700 }}>*</span></label>
+                                                    <input type="number" className="pl-input" name="discount_value" value={formData.discount_value} onChange={handleChange} onFocus={handleNumericFocus} onBlur={handleDecimalBlur} min="0" step="0.01" style={{ textAlign: 'right' }} required />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Min Order Amount</label>
+                                                    <input type="number" className="pl-input" name="min_order_amount" value={formData.min_order_amount} onChange={handleChange} onFocus={handleNumericFocus} onBlur={handleDecimalBlur} min="0" step="0.01" style={{ textAlign: 'right' }} />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Max Discount Amount</label>
+                                                    <input type="number" className="pl-input" name="max_discount_amount" value={formData.max_discount_amount} onChange={handleChange} onFocus={handleNumericFocus} onBlur={handleDecimalBlur} min="0" step="0.01" style={{ textAlign: 'right' }} />
+                                                </div>
+                                                <div className="pl-field-group" style={{ justifyContent: 'flex-end', paddingTop: '4px' }}>
+                                                    <ToggleSwitch
+                                                        id="coupon_detail_is_active"
+                                                        name="is_active"
+                                                        checked={Boolean(formData.is_active)}
+                                                        onChange={handleChange}
+                                                        label="Is Active"
+                                                        labelClassName="pl-field-label"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                                {openMainAccordion === 'Details' && (
-                                    <div className="so-two-col">
-                                        <div className="so-fg">
-                                            <label className="so-label">Coupon Name</label>
-                                            <input type="text" className="so-input" value={coupon.coupon_name || ''} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Coupon Code</label>
-                                            <input type="text" className="so-input" value={coupon.coupon_code || ''} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Coupon Type</label>
-                                            <input type="text" className="so-input" value={coupon.coupon_type || ''} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Discount Type</label>
-                                            <input type="text" className="so-input" value={coupon.discount_type || ''} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Discount Value</label>
-                                            <input type="text" className="so-input" value={coupon.discount_value || '0'} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Min Order Amount</label>
-                                            <input type="text" className="so-input" value={coupon.min_order_amount || '0'} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Max Discount Amount</label>
-                                            <input type="text" className="so-input" value={coupon.max_discount_amount || 'N/A'} disabled />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
 
-                            <div className="so-card">
-                                <div
-                                    className="so-card-header"
-                                    onClick={() => toggleMainAccordion('Validity')}
-                                    style={{ marginBottom: openMainAccordion === 'Validity' ? '22px' : '0', borderBottom: openMainAccordion === 'Validity' ? '1px solid #f1f5f9' : 'none' }}
-                                >
-                                    <div className="so-section-badge">2</div>
-                                    <div className="so-card-title-wrap">
-                                        <h3 className="so-card-title">Validity & Limits</h3>
+                                <div className="clp-section-card">
+                                    <div
+                                        className="clp-section-header"
+                                        onClick={() => toggleMainAccordion('Validity')}
+                                        style={{ borderBottom: openMainAccordion.Validity ? undefined : 'none', borderRadius: openMainAccordion.Validity ? undefined : '11px' }}
+                                    >
+                                        <div className="clp-section-header-left">
+                                            <div className="clp-section-number-badge">02</div>
+                                            <div className="clp-section-title-wrap">
+                                                <h3 className="clp-section-title">Validity &amp; Limits</h3>
+                                            </div>
+                                        </div>
+                                        <div style={{ marginLeft: 'auto', transform: openMainAccordion.Validity ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
+                                        </div>
                                     </div>
-                                    <div style={{ marginLeft: 'auto', transform: openMainAccordion === 'Validity' ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s', color: '#64748b' }}>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 16, height: 16 }}><polyline points="9 18 15 12 9 6" /></svg>
-                                    </div>
+                                    {openMainAccordion.Validity && (
+                                        <div className="clp-section-body">
+                                            <div className="pl-grid-2">
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Valid From</label>
+                                                    <input type="date" className="pl-input" name="valid_from" value={formData.valid_from} onChange={handleChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Valid Upto</label>
+                                                    <input type="date" className="pl-input" name="valid_upto" value={formData.valid_upto} onChange={handleChange} onClick={(e) => { try { e.target.showPicker(); } catch (err) { } }} />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Maximum Use (0 for unlimited)</label>
+                                                    <input type="number" className="pl-input" name="maximum_use" value={formData.maximum_use} onChange={handleChange} onFocus={handleNumericFocus} onBlur={handleIntegerBlur} min="0" />
+                                                </div>
+                                                <div className="pl-field-group">
+                                                    <label className="pl-field-label">Used Count</label>
+                                                    <input type="text" className="pl-input" value={formData.used_count || '0'} disabled />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
-                                {openMainAccordion === 'Validity' && (
-                                    <div className="so-two-col">
-                                        <div className="so-fg">
-                                            <label className="so-label">Valid From</label>
-                                            <input type="text" className="so-input" value={coupon.valid_from ? new Date(coupon.valid_from).toLocaleDateString() : 'N/A'} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Valid Upto</label>
-                                            <input type="text" className="so-input" value={coupon.valid_upto ? new Date(coupon.valid_upto).toLocaleDateString() : 'N/A'} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Maximum Use</label>
-                                            <input type="text" className="so-input" value={coupon.maximum_use === 0 ? 'Unlimited' : coupon.maximum_use} disabled />
-                                        </div>
-                                        <div className="so-fg">
-                                            <label className="so-label">Used Count</label>
-                                            <input type="text" className="so-input" value={coupon.used_count || '0'} disabled />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
+                            </form>
                         </main>
                     </div>
 
@@ -494,4 +617,3 @@ const CouponDetail = () => {
 };
 
 export default CouponDetail;
-

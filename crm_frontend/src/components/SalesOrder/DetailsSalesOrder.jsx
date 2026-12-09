@@ -68,10 +68,8 @@ const DetailsSalesOrder = () => {
       if (location.state.newModeOfPayment) initial.mode_of_payment = location.state.newModeOfPayment;
       if (location.state.newTaxCategory) initial.tax_category = location.state.newTaxCategory;
       if (location.state.newSalesTaxesTemplate) initial.sales_taxes_template = location.state.newSalesTaxesTemplate;
-      if (location.state.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode')) {
-        initial.coupon_code = location.state.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
-        sessionStorage.removeItem('newlyCreatedCouponCode');
-        sessionStorage.removeItem('newCouponCode');
+      if (location.state.newCouponCode || location.state.newlyCreatedCoupon || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode')) {
+        initial.coupon_code = location.state.newCouponCode || location.state.newlyCreatedCoupon || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
       }
     }
 
@@ -392,6 +390,16 @@ const DetailsSalesOrder = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [orderId, setOrderId] = useState(null);
   const justSaved = useRef(false);
+  const pendingCreatedRef = useRef({});
+
+  useEffect(() => {
+    if (isDirty && id && isSaved) {
+      try {
+        sessionStorage.setItem(`soDetailFormData_${id}`, JSON.stringify(formData));
+        sessionStorage.setItem(`soDetailSalesTaxes_${id}`, JSON.stringify(sales_taxes));
+      } catch (e) { }
+    }
+  }, [formData, sales_taxes, isDirty, id, isSaved]);
 
   const [docStatus, setDocStatus] = useState("Draft");
   const [isOrderIdCopied, setIsOrderIdCopied] = useState(false);
@@ -505,17 +513,17 @@ const DetailsSalesOrder = () => {
   // Auto-fetch addresses when customer is selected or order is loaded
   useEffect(() => {
     let ignore = false;
-    if (formData.customer) {
+    if (formData.customer || id || formData.customer_address || formData.shipping_address_name || formData.dispatch_address_name) {
       const fetchLinkedAddresses = async () => {
         try {
           const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-          const customerStr = String(formData.customer).toLowerCase();
+          const customerStr = String(formData.customer || "").toLowerCase();
           const selectedCustomerObj = customers.find(c => String(c.customer_name || c.name || c.id).toLowerCase() === customerStr);
           const customerIdToFetch = formData.customer_id || (selectedCustomerObj ? selectedCustomerObj.id : formData.customer);
 
-          if (customerIdToFetch) {
-            let mapped = [];
+          let mapped = [];
+          if (customerIdToFetch && !isNaN(Number(customerIdToFetch))) {
             try {
               const res = await fetch(`${API_BASE_URL}/customers/${customerIdToFetch}/addresses`, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -543,119 +551,148 @@ const DetailsSalesOrder = () => {
             } catch (err) {
               console.error("Error fetching customer addresses:", err);
             }
+          }
 
-            if (ignore) return;
+          if (ignore) return;
 
-            let customerLinkedAddrs = [];
-            let soMapped = [];
-            let allAddrs = [];
-            try {
-              const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
-              if (addrRes.ok) {
-                const addrData = await addrRes.json();
-                allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
+          let customerLinkedAddrs = [];
+          let soMapped = [];
+          let allAddrs = [];
+          try {
+            const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
+            if (addrRes.ok) {
+              const addrData = await addrRes.json();
+              allAddrs = Array.isArray(addrData) ? addrData : (addrData.data || []);
 
-                // Find addresses linked to this specific Sales Order
-                if (id) {
-                  soMapped = allAddrs.filter(a => a.links && a.links.some(l =>
-                    l.link_doctype === 'Sales Order' && (String(l.link_name) === String(id) || String(l.link_name) === String(formData.id) || String(l.link_name) === String(orderId) || String(l.link_title) === String(formData.series))
-                  ));
-                }
+              // Find addresses linked to this specific Sales Order
+              if (id || formData.id || orderId) {
+                soMapped = allAddrs.filter(a => a.links && a.links.some(l =>
+                  l.link_doctype === 'Sales Order' && (
+                    (id && String(l.link_name) === String(id)) ||
+                    (formData.id && String(l.link_name) === String(formData.id)) ||
+                    (orderId && String(l.link_name) === String(orderId)) ||
+                    (formData.series && String(l.link_title) === String(formData.series))
+                  )
+                ));
+              }
 
-                // Find addresses linked to the selected Customer
+              // Find addresses linked to the selected Customer
+              if (customerIdToFetch || formData.customer) {
                 customerLinkedAddrs = allAddrs.filter(a => a.links && a.links.some(l =>
                   (l.link_doctype === 'Customer' || l.link_doctype === 'Lead') &&
                   (String(l.link_name) === String(customerIdToFetch) || String(l.link_name) === String(formData.customer))
                 ));
               }
-            } catch (err) {
-              console.error("Error fetching global addresses:", err);
             }
 
-            if (ignore) return;
-
-            setAddresses(prev => {
-              const combined = [...mapped];
-
-              // Merge addresses linked to the Sales Order
-              soMapped.forEach(soAddr => {
-                if (!combined.find(c => String(c.id) === String(soAddr.id) || String(c.address_title).toLowerCase() === String(soAddr.address_title).toLowerCase())) {
-                  combined.push({
-                    id: soAddr.id,
-                    address_id: soAddr.id,
-                    address_title: soAddr.address_title || '',
-                    address_type: soAddr.address_type || 'Office',
-                    city: soAddr.city || '',
-                    state: soAddr.state || '',
-                    country: soAddr.country || 'India',
-                    address_line1: soAddr.address_line1 || soAddr.street || soAddr.building_name || '',
-                    address_line2: soAddr.address_line2 || soAddr.area || '',
-                    is_primary_address: soAddr.is_primary_address || false,
-                    is_shipping_address: soAddr.is_shipping_address || false,
-                    is_billing_address: soAddr.is_billing_address || false,
-                    postal_code: soAddr.postal_code || '',
-                  });
-                }
-              });
-
-              // Merge addresses linked to the Customer
-              customerLinkedAddrs.forEach(cAddr => {
-                if (!combined.find(c => String(c.id) === String(cAddr.id) || String(c.address_title).toLowerCase() === String(cAddr.address_title).toLowerCase())) {
-                  combined.push({
-                    id: cAddr.id,
-                    address_id: cAddr.id,
-                    address_title: cAddr.address_title || '',
-                    address_type: cAddr.address_type || 'Billing',
-                    city: cAddr.city || '',
-                    state: cAddr.state || '',
-                    country: cAddr.country || 'India',
-                    address_line1: cAddr.address_line1 || cAddr.street || cAddr.building_name || '',
-                    address_line2: cAddr.address_line2 || cAddr.area || '',
-                    is_primary_address: cAddr.is_primary_address || false,
-                    is_shipping_address: cAddr.is_shipping_address || false,
-                    is_billing_address: cAddr.is_billing_address || false,
-                    postal_code: cAddr.postal_code || '',
-                  });
-                }
-              });
-
-              // Fallback: If an address was explicitly saved in any of the address fields but not formally linked
-              const addressFieldsToCheck = [
-                { field: formData.customer_address, type: 'Billing', is_primary: true, is_shipping: false, is_dispatch: false },
-                { field: formData.shipping_address_name, type: 'Shipping', is_primary: false, is_shipping: true, is_dispatch: false },
-                { field: formData.dispatch_address_name, type: 'Dispatch', is_primary: false, is_shipping: false, is_dispatch: true }
-              ];
-
-              addressFieldsToCheck.forEach(({ field, type, is_primary, is_shipping, is_dispatch }) => {
-                if (field) {
-                  const searchStr = String(field).toLowerCase();
-                  const fallbackAddr = allAddrs.find(a =>
-                    String(a.address_title).toLowerCase() === searchStr ||
-                    String(a.id) === searchStr
-                  );
-                  if (fallbackAddr && !combined.find(c => String(c.id) === String(fallbackAddr.id) || String(c.address_title).toLowerCase() === searchStr)) {
-                    combined.push({
-                      id: fallbackAddr.id,
-                      address_id: fallbackAddr.id,
-                      address_title: fallbackAddr.address_title || '',
-                      address_type: fallbackAddr.address_type || type,
-                      city: fallbackAddr.city || '',
-                      state: fallbackAddr.state || '',
-                      country: fallbackAddr.country || 'India',
-                      address_line1: fallbackAddr.address_line1 || fallbackAddr.street || fallbackAddr.building_name || '',
-                      address_line2: fallbackAddr.address_line2 || fallbackAddr.area || '',
-                      is_primary_address: is_primary || fallbackAddr.is_primary_address || false,
-                      is_shipping_address: is_shipping || fallbackAddr.is_shipping_address || false,
-                      is_billing_address: fallbackAddr.is_billing_address || false,
-                      postal_code: fallbackAddr.postal_code || '',
-                    });
+            // Also directly query addresses linked to this Sales Order in case there are >500 total addresses
+            const linkKeys = [id, formData.id, orderId].filter(Boolean).map(String);
+            const uniqueLinkKeys = [...new Set(linkKeys)];
+            for (const linkKey of uniqueLinkKeys) {
+              const directRes = await fetch(
+                `${API_BASE_URL}/addresses?link_doctype=Sales%20Order&link_name=${encodeURIComponent(linkKey)}&limit=500`,
+                { headers: { Authorization: `Bearer ${token}` } }
+              );
+              if (directRes.ok) {
+                const directData = await directRes.json();
+                const directList = Array.isArray(directData) ? directData : (directData.data || []);
+                directList.forEach(da => {
+                  if (!soMapped.some(s => String(s.id) === String(da.id))) {
+                    soMapped.push(da);
                   }
-                }
-              });
-
-              return combined;
-            });
+                  if (!allAddrs.some(a => String(a.id) === String(da.id))) {
+                    allAddrs.push(da);
+                  }
+                });
+              }
+            }
+          } catch (err) {
+            console.error("Error fetching global addresses:", err);
           }
+
+          if (ignore) return;
+
+          setAddresses(prev => {
+            const combined = [...mapped];
+
+            // Merge addresses linked to the Sales Order
+            soMapped.forEach(soAddr => {
+              if (!combined.find(c => String(c.id) === String(soAddr.id) || String(c.address_title).toLowerCase() === String(soAddr.address_title).toLowerCase())) {
+                combined.push({
+                  id: soAddr.id,
+                  address_id: soAddr.id,
+                  address_title: soAddr.address_title || '',
+                  address_type: soAddr.address_type || 'Office',
+                  city: soAddr.city || '',
+                  state: soAddr.state || '',
+                  country: soAddr.country || 'India',
+                  address_line1: soAddr.address_line1 || soAddr.street || soAddr.building_name || '',
+                  address_line2: soAddr.address_line2 || soAddr.area || '',
+                  is_primary_address: soAddr.is_primary_address || false,
+                  is_shipping_address: soAddr.is_shipping_address || false,
+                  is_billing_address: soAddr.is_billing_address || false,
+                  postal_code: soAddr.postal_code || '',
+                });
+              }
+            });
+
+            // Merge addresses linked to the Customer
+            customerLinkedAddrs.forEach(cAddr => {
+              if (!combined.find(c => String(c.id) === String(cAddr.id) || String(c.address_title).toLowerCase() === String(cAddr.address_title).toLowerCase())) {
+                combined.push({
+                  id: cAddr.id,
+                  address_id: cAddr.id,
+                  address_title: cAddr.address_title || '',
+                  address_type: cAddr.address_type || 'Billing',
+                  city: cAddr.city || '',
+                  state: cAddr.state || '',
+                  country: cAddr.country || 'India',
+                  address_line1: cAddr.address_line1 || cAddr.street || cAddr.building_name || '',
+                  address_line2: cAddr.address_line2 || cAddr.area || '',
+                  is_primary_address: cAddr.is_primary_address || false,
+                  is_shipping_address: cAddr.is_shipping_address || false,
+                  is_billing_address: cAddr.is_billing_address || false,
+                  postal_code: cAddr.postal_code || '',
+                });
+              }
+            });
+
+            // Fallback: If an address was explicitly saved in any of the address fields but not formally linked
+            const addressFieldsToCheck = [
+              { field: formData.customer_address, type: 'Billing', is_primary: true, is_shipping: false, is_dispatch: false },
+              { field: formData.shipping_address_name, type: 'Shipping', is_primary: false, is_shipping: true, is_dispatch: false },
+              { field: formData.dispatch_address_name, type: 'Dispatch', is_primary: false, is_shipping: false, is_dispatch: true }
+            ];
+
+            addressFieldsToCheck.forEach(({ field, type, is_primary, is_shipping, is_dispatch }) => {
+              if (field) {
+                const searchStr = String(field).toLowerCase();
+                const fallbackAddr = allAddrs.find(a =>
+                  String(a.address_title).toLowerCase() === searchStr ||
+                  String(a.id) === searchStr
+                );
+                if (fallbackAddr && !combined.find(c => String(c.id) === String(fallbackAddr.id) || String(c.address_title).toLowerCase() === searchStr)) {
+                  combined.push({
+                    id: fallbackAddr.id,
+                    address_id: fallbackAddr.id,
+                    address_title: fallbackAddr.address_title || '',
+                    address_type: fallbackAddr.address_type || type,
+                    city: fallbackAddr.city || '',
+                    state: fallbackAddr.state || '',
+                    country: fallbackAddr.country || 'India',
+                    address_line1: fallbackAddr.address_line1 || fallbackAddr.street || fallbackAddr.building_name || '',
+                    address_line2: fallbackAddr.address_line2 || fallbackAddr.area || '',
+                    is_primary_address: is_primary || fallbackAddr.is_primary_address || false,
+                    is_shipping_address: is_shipping || fallbackAddr.is_shipping_address || false,
+                    is_billing_address: fallbackAddr.is_billing_address || false,
+                    postal_code: fallbackAddr.postal_code || '',
+                  });
+                }
+              }
+            });
+
+            return combined;
+          });
         } catch (err) {
           if (!ignore) console.error("Error fetching linked addresses:", err);
         }
@@ -663,7 +700,7 @@ const DetailsSalesOrder = () => {
       fetchLinkedAddresses();
     }
     return () => { ignore = true; };
-  }, [formData.customer, customers, id, formData.series]);
+  }, [formData.customer, formData.customer_id, formData.id, formData.series, formData.customer_address, formData.shipping_address_name, formData.dispatch_address_name, customers, id, orderId]);
 
   const filteredSearchOptions = addressOptions.filter(addr =>
     addr.address_title?.toLowerCase().includes(addressSearchQuery.toLowerCase()) ||
@@ -709,6 +746,7 @@ const DetailsSalesOrder = () => {
 
       const newProj = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
       if (newProj) {
+        pendingCreatedRef.current.project = newProj;
         setFormData(prev => ({ ...prev, project: newProj }));
         delete nextState.newProject;
         sessionStorage.removeItem('newlyCreatedProject');
@@ -723,11 +761,17 @@ const DetailsSalesOrder = () => {
           .catch(e => console.error("Error fetching projects:", e));
       }
 
-      const newCc = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+      const newCc = nextState.newCostCenter || nextState.newCostCenterValue || sessionStorage.getItem('newlyCreatedCostCenter') || sessionStorage.getItem('lastCreatedCostCenter');
       if (newCc) {
+        pendingCreatedRef.current.cost_center = newCc;
         setFormData(prev => ({ ...prev, cost_center: newCc }));
+        setCostCenters(prev => prev.some(c => (c.cost_center_name || c.costCenterName || c.id) === newCc) ? prev : [...prev, { id: newCc, cost_center_name: newCc }]);
         delete nextState.newCostCenter;
-        sessionStorage.removeItem('newlyCreatedCostCenter');
+        delete nextState.newCostCenterValue;
+        setTimeout(() => {
+          sessionStorage.removeItem('newlyCreatedCostCenter');
+          sessionStorage.removeItem('lastCreatedCostCenter');
+        }, 500);
         updated = true;
       }
 
@@ -747,12 +791,17 @@ const DetailsSalesOrder = () => {
         updated = true;
       }
 
-      const newCoupon = nextState.newCouponCode || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
+      const newCoupon = nextState.newCouponCode || nextState.newlyCreatedCoupon || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode');
       if (newCoupon) {
+        pendingCreatedRef.current.coupon_code = newCoupon;
         setFormData(prev => ({ ...prev, coupon_code: newCoupon }));
+        setCoupons(prev => prev.some(c => c.coupon_code === newCoupon) ? prev : [...prev, { coupon_code: newCoupon, coupon_name: newCoupon, is_active: true }]);
         delete nextState.newCouponCode;
-        sessionStorage.removeItem('newlyCreatedCouponCode');
-        sessionStorage.removeItem('newCouponCode');
+        delete nextState.newlyCreatedCoupon;
+        setTimeout(() => {
+          sessionStorage.removeItem('newlyCreatedCouponCode');
+          sessionStorage.removeItem('newCouponCode');
+        }, 500);
         updated = true;
       }
 
@@ -840,7 +889,7 @@ const DetailsSalesOrder = () => {
           .catch(err => console.error("Error fetching terms:", err));
 
         // Fetch Cost Centers in React
-        fetch(`${API_BASE_URL}/cost-centers`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/cost-centers?t=${Date.now()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             console.log("🔥 Cost Centers Data:", data);
@@ -968,6 +1017,11 @@ const DetailsSalesOrder = () => {
         });
         if (response.ok) {
           const data = await response.json();
+          let savedDraft = {};
+          try {
+            const rawDraft = sessionStorage.getItem(`soDetailFormData_${id}`);
+            if (rawDraft) savedDraft = JSON.parse(rawDraft);
+          } catch (e) { }
           setFormData({
             ...data,
             customer: data.customer || "",
@@ -975,7 +1029,7 @@ const DetailsSalesOrder = () => {
             order_type: data.order_type || "",
             current_date: data.current_date || new Date().toISOString().split("T")[0],
             series: data.series || "",
-            cost_center: data.cost_center || "",
+            cost_center: location.state?.newCostCenter || location.state?.newCostCenterValue || sessionStorage.getItem('newlyCreatedCostCenter') || sessionStorage.getItem('lastCreatedCostCenter') || data.cost_center || "",
             project: data.project || "",
             currency: data.currency || "",
             price_list: data.price_list || "",
@@ -1003,7 +1057,9 @@ const DetailsSalesOrder = () => {
             additional_discount_amount: data.additional_discount_amount || 0,
             additional_discount_percent: data.additional_discount_percent || 0,
             additional_discount_on: data.additional_discount_on || "Grand Total",
-            coupon_code: data.coupon_code || "",
+            ...savedDraft,
+            ...pendingCreatedRef.current,
+            coupon_code: location.state?.newCouponCode || location.state?.newlyCreatedCoupon || sessionStorage.getItem('newlyCreatedCouponCode') || sessionStorage.getItem('newCouponCode') || data.coupon_code || "",
             letter_head: data.letter_head || "",
             group_same_items: data.group_same_items || false,
             custom_fields: data.custom_fields || {}
@@ -1012,7 +1068,15 @@ const DetailsSalesOrder = () => {
           if (data.items && data.items.length > 0) {
             setItems(data.items.map(item => ({ ...item, id: item.id || Date.now() + Math.random() })));
           }
-          if (data.sales_taxes && data.sales_taxes.length > 0) {
+          const rawTaxesDraft = sessionStorage.getItem(`soDetailSalesTaxes_${id}`);
+          if (rawTaxesDraft) {
+            try {
+              const parsedTaxes = JSON.parse(rawTaxesDraft);
+              if (Array.isArray(parsedTaxes) && parsedTaxes.length > 0) {
+                setSalesTaxes(parsedTaxes);
+              }
+            } catch (e) { }
+          } else if (data.sales_taxes && data.sales_taxes.length > 0) {
             setSalesTaxes(data.sales_taxes.map(tax => ({ ...tax, id: tax.id || Date.now() + Math.random() })));
           }
           if (data.payment_schedule && data.payment_schedule.length > 0) {
@@ -1044,7 +1108,7 @@ const DetailsSalesOrder = () => {
           setOrderId(data.id || data.name);
           justSaved.current = true;
           setIsSaved(true);
-          setIsDirty(false);
+          setIsDirty(Object.keys(savedDraft).length > 0 || Object.keys(pendingCreatedRef.current).length > 0);
 
           // Fetch Connections
           try {
@@ -1439,7 +1503,11 @@ const DetailsSalesOrder = () => {
 
     const salesTaxesPayload = sales_taxes.map(tax => ({
       ...tax,
-      type: tax.type || tax.tax_type || ""
+      type: tax.type || tax.tax_type || "",
+      tax_rate: tax.tax_rate === "" || tax.tax_rate == null ? 0 : Number(tax.tax_rate) || 0,
+      tax_amount: tax.tax_amount === "" || tax.tax_amount == null ? 0 : Number(tax.tax_amount) || 0,
+      amount: tax.amount === "" || tax.amount == null ? 0 : Number(tax.amount) || 0,
+      total: tax.total === "" || tax.total == null ? 0 : Number(tax.total) || 0
     }));
 
     const paymentSchedulePayload = payment_schedule.map(ps => ({
@@ -1498,7 +1566,7 @@ const DetailsSalesOrder = () => {
           setOrderId(currentOrderId);
           justSaved.current = true;
           setIsSaved(true);
-          setIsDirty(false);
+          setIsDirty(Object.keys(savedDraft).length > 0 || Object.keys(pendingCreatedRef.current).length > 0);
           sessionStorage.removeItem('soFormData');
           navigate(`/sales-orders/details/${currentOrderId}`, { replace: true });
         } else {
@@ -1514,6 +1582,9 @@ const DetailsSalesOrder = () => {
 
         if (response.ok) {
           justSaved.current = true;
+          sessionStorage.removeItem(`soDetailFormData_${id}`);
+          sessionStorage.removeItem(`soDetailSalesTaxes_${id}`);
+          pendingCreatedRef.current = {};
           setIsDirty(false);
         } else {
           const err = await response.json();
@@ -1588,7 +1659,11 @@ const DetailsSalesOrder = () => {
 
       const salesTaxesPayload = sales_taxes.map(tax => ({
         ...tax,
-        type: tax.type || tax.tax_type || ""
+        type: tax.type || tax.tax_type || "",
+        tax_rate: tax.tax_rate === "" || tax.tax_rate == null ? 0 : Number(tax.tax_rate) || 0,
+        tax_amount: tax.tax_amount === "" || tax.tax_amount == null ? 0 : Number(tax.tax_amount) || 0,
+        amount: tax.amount === "" || tax.amount == null ? 0 : Number(tax.amount) || 0,
+        total: tax.total === "" || tax.total == null ? 0 : Number(tax.total) || 0
       }));
 
       const paymentSchedulePayload = payment_schedule.map(ps => ({
@@ -1599,8 +1674,17 @@ const DetailsSalesOrder = () => {
         payment_amount: Number(ps.payment_amount || 0)
       }));
 
+      const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+      const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+      const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+      const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+      const finalDispatchAddress = finalCustomerAddress || formData.dispatch_address_name;
+
       const payload = {
         ...formData,
+        customer_address: finalCustomerAddress,
+        shipping_address_name: finalShippingAddress,
+        dispatch_address_name: finalDispatchAddress,
         additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
         additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
@@ -1655,7 +1739,11 @@ const DetailsSalesOrder = () => {
       }));
       const salesTaxesPayload = sales_taxes.map(tax => ({
         ...tax,
-        type: tax.type || tax.tax_type || ""
+        type: tax.type || tax.tax_type || "",
+        tax_rate: tax.tax_rate === "" || tax.tax_rate == null ? 0 : Number(tax.tax_rate) || 0,
+        tax_amount: tax.tax_amount === "" || tax.tax_amount == null ? 0 : Number(tax.tax_amount) || 0,
+        amount: tax.amount === "" || tax.amount == null ? 0 : Number(tax.amount) || 0,
+        total: tax.total === "" || tax.total == null ? 0 : Number(tax.total) || 0
       }));
       const paymentSchedulePayload = payment_schedule.map(ps => ({
         ...ps,
@@ -1664,8 +1752,17 @@ const DetailsSalesOrder = () => {
         invoice_portion: String(ps.invoice_portion || "0"),
         payment_amount: Number(ps.payment_amount || 0)
       }));
+      const primaryAddr = addresses.find(a => a.is_primary_address) || addresses[0];
+      const shippingAddr = addresses.find(a => a.is_shipping_address) || primaryAddr;
+      const finalCustomerAddress = primaryAddr ? (primaryAddr.address_title || primaryAddr.id) : formData.customer_address;
+      const finalShippingAddress = shippingAddr ? (shippingAddr.address_title || shippingAddr.id) : formData.shipping_address_name;
+      const finalDispatchAddress = finalCustomerAddress || formData.dispatch_address_name;
+
       const payload = {
         ...formData,
+        customer_address: finalCustomerAddress,
+        shipping_address_name: finalShippingAddress,
+        dispatch_address_name: finalDispatchAddress,
         additional_discount_percent: formData.additional_discount_percent === "" ? 0 : Number(formData.additional_discount_percent),
         additional_discount_amount: formData.additional_discount_amount === "" ? 0 : Number(formData.additional_discount_amount),
         amended_from: formData.amended_from ? String(formData.amended_from) : null,
@@ -2310,7 +2407,7 @@ const DetailsSalesOrder = () => {
         {/* TOP BAR (clp-header style) */}
         <header className="clp-header">
           <div className="clp-header-left">
-            <button className="uiverse-back-btn" onClick={() => navigate(-1)}>
+            <button className="uiverse-back-btn" onClick={() => { sessionStorage.removeItem(`soDetailFormData_${id}`); sessionStorage.removeItem(`soDetailSalesTaxes_${id}`); navigate('/sales-orders'); }}>
               <div className="green-box">
                 <svg viewBox="0 0 24 24" className="back-arrow-icon" xmlns="http://www.w3.org/2000/svg">
                   <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" />
@@ -2425,6 +2522,7 @@ const DetailsSalesOrder = () => {
                 onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
                 style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', padding: 0 }}
                 title="More Actions"
+                aria-label="More Actions - Customize Form"
               >
                 <MoreVertical size={14} />
               </button>
@@ -2441,14 +2539,6 @@ const DetailsSalesOrder = () => {
                   minWidth: '170px',
                   padding: '6px'
                 }}>
-                  <div
-                    onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text, #1e293b)' }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <Settings size={14} /> Customize Form
-                  </div>
                   <div
                     onClick={() => { setIsMoreMenuOpen(false); navigate(`/print/Sales%20Order/${id}`); }}
                     style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text, #1e293b)' }}
@@ -2763,7 +2853,7 @@ const DetailsSalesOrder = () => {
                                               options={costCenters.map(c => ({ value: c.cost_center_name || c.costCenterName || c.id, label: c.cost_center_name || c.costCenterName || c.id }))}
                                               placeholder="Select Cost Center..."
                                               isReadOnly={isReadOnly}
-                                              onCreateNew={() => setShowCostCenterModal(true)}
+                                              onCreateNew={() => navigate("/cost-centers/new", { state: { returnUrl: location.pathname } })}
                                               createNewText="+ Create a new Cost Center"
                                             />
                                           </div>
@@ -3085,7 +3175,13 @@ const DetailsSalesOrder = () => {
                                 <h3 className="clp-section-title" style={{ marginBottom: "16px" }}>Dynamic Mapped Office Locations</h3>
                               </div>
                               <CustomFormField fieldname="customer_address" label="Customer Address" section="address" customization={salesOrderCustom} showLabel={false}>
-                                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                <GlobalAddressSection
+                                  addresses={addresses}
+                                  setAddresses={(updater) => {
+                                    setAddresses(updater);
+                                    setIsDirty(true);
+                                  }}
+                                />
                               </CustomFormField>
                               {renderCustomFieldsForSection('address')}
                             </div>

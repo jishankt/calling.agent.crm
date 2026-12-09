@@ -1,6 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Barcode, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Barcode, Settings, MoreVertical } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
@@ -173,7 +173,19 @@ const CreateDeliveryNote = () => {
     const [activeSection, setActiveSection] = useState(() => sessionStorage.getItem('dnActiveSection') || "details");
 
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const moreMenuRef = useRef(null);
     const [discoveredSections, setDiscoveredSections] = useState([]);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     // Standard Sections Registration for Delivery Note
     const standardSections = useMemo(() => [
@@ -1657,14 +1669,61 @@ const CreateDeliveryNote = () => {
                     </div>
 
                     <div className="clp-header-actions">
-                        <button
-                            type="button"
-                            className="clp-btn clp-btn-secondary"
-                            onClick={handleOpenCustomize}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginRight: "8px" }}
-                        >
-                            <Settings size={15} /> Customize Form
-                        </button>
+                        <div ref={moreMenuRef} style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-secondary"
+                                onClick={() => setShowMoreMenu((prev) => !prev)}
+                                title="More Options"
+                                aria-label="More Options / Customize Form"
+                                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "30px", height: "30px", padding: 0 }}
+                            >
+                                <MoreVertical size={15} />
+                            </button>
+                            {showMoreMenu && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: "calc(100% + 6px)",
+                                        right: 0,
+                                        minWidth: "170px",
+                                        background: "var(--clp-card-bg, #ffffff)",
+                                        border: "1px solid var(--clp-border, #e2e8f0)",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 10px 25px rgba(15, 23, 42, 0.12)",
+                                        padding: "4px",
+                                        zIndex: 1200
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowMoreMenu(false);
+                                            handleOpenCustomize();
+                                        }}
+                                        style={{
+                                            width: "100%",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            padding: "8px 10px",
+                                            border: "none",
+                                            background: "transparent",
+                                            borderRadius: "6px",
+                                            fontSize: "12.5px",
+                                            fontWeight: 500,
+                                            color: "var(--clp-text-primary, #0f172a)",
+                                            cursor: "pointer",
+                                            textAlign: "left"
+                                        }}
+                                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-card-hover, #f8fafc)"; }}
+                                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         {(!docStatus || docStatus === "Draft") && (
                             <button
                                 type="button"

@@ -110,7 +110,7 @@ export default function GlobalAddressSection({ addresses, setAddresses, isReadOn
     const fetchAddresses = async () => {
       try {
         const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-        const response = await fetch(`${API_BASE_URL}/addresses/`, {
+        const response = await fetch(`${API_BASE_URL}/addresses/?limit=500`, {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {}
         });
         if (response.ok) {

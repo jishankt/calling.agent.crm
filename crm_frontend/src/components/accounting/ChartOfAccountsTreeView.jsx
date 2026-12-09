@@ -2,14 +2,14 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { API_BASE_URL } from '../../config';
 import AccountNode from './AccountNode';
 import AccountModal from '../accounts/AccountModal';
-import { 
-    Settings, 
-    Plus, 
-    RotateCcw, 
-    Search, 
-    ChevronDown, 
-    RefreshCw,
-    FolderTree
+import {
+  Settings,
+  Plus,
+  RotateCcw,
+  Search,
+  ChevronDown,
+  RefreshCw,
+  FolderTree
 } from 'lucide-react';
 
 const css = `
@@ -882,391 +882,504 @@ const css = `
 `;
 
 const ChartOfAccountsTreeView = () => {
-    const [companies, setCompanies] = useState([]);
-    const [selectedCompany, setSelectedCompany] = useState('');
-    const [treeData, setTreeData] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [expandAll, setExpandAll] = useState(null);
+  const [companies, setCompanies] = useState([]);
+  const [selectedCompany, setSelectedCompany] = useState('');
+  const [treeData, setTreeData] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandAll, setExpandAll] = useState(null);
 
-    // Modal states
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [modalMode, setModalMode] = useState('add'); // 'add', 'edit'
-    const [selectedParent, setSelectedParent] = useState(null);
-    const [selectedAccount, setSelectedAccount] = useState(null);
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const dropdownRef = useRef(null);
+  // Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState('add'); // 'add', 'edit'
+  const [selectedParent, setSelectedParent] = useState(null);
+  const [selectedAccount, setSelectedAccount] = useState(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [resetConsentOpen, setResetConsentOpen] = useState(false);
+  const [resetConsentChecked, setResetConsentChecked] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resettingAccounts, setResettingAccounts] = useState(false);
+  const dropdownRef = useRef(null);
 
-    // Fetch Companies
-    const fetchCompanies = useCallback(async () => {
-        try {
-            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/companies/`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                const comps = Array.isArray(data) ? data : data.data || [];
-                setCompanies(comps);
-                if (comps.length > 0 && !selectedCompany) {
-                    setSelectedCompany(comps[0].id);
-                }
-            }
-        } catch (error) {
-            console.error("Failed to fetch companies", error);
+  // Fetch Companies
+  const fetchCompanies = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/companies`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const comps = Array.isArray(data) ? data : data.data || [];
+        setCompanies(comps);
+        if (comps.length > 0 && !selectedCompany) {
+          setSelectedCompany(comps[0].id);
         }
-    }, [selectedCompany]);
+      }
+    } catch (error) {
+      console.error("Failed to fetch companies", error);
+    }
+  }, [selectedCompany]);
 
-    useEffect(() => {
-        fetchCompanies();
-    }, [fetchCompanies]);
+  useEffect(() => {
+    fetchCompanies();
+  }, [fetchCompanies]);
 
-    // Fetch Tree Data
-    const fetchTreeData = useCallback(async (companyId) => {
-        if (!companyId) return;
-        setLoading(true);
-        try {
-            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/accounts/tree?company=${companyId}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setTreeData(Array.isArray(data) ? data : []);
-            }
-        } catch (error) {
-            console.error("Failed to fetch COA tree", error);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
+  // Fetch Tree Data
+  const fetchTreeData = useCallback(async (companyId) => {
+    if (!companyId) return;
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/accounts/tree?company=${companyId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setTreeData(Array.isArray(data) ? data : []);
+      }
+    } catch (error) {
+      console.error("Failed to fetch COA tree", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    useEffect(() => {
-        if (selectedCompany) {
-            fetchTreeData(selectedCompany);
-        }
-    }, [selectedCompany, fetchTreeData]);
+  useEffect(() => {
+    if (selectedCompany) {
+      fetchTreeData(selectedCompany);
+    }
+  }, [selectedCompany, fetchTreeData]);
 
-    // Close Financial Statements dropdown on click outside
-    useEffect(() => {
-        if (!isDropdownOpen) return;
-        const handleClickOutside = (e) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-                setIsDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isDropdownOpen]);
-
-    const handleAddChild = (parentAccount) => {
-        setModalMode('add');
-        setSelectedParent(parentAccount);
-        setSelectedAccount(null);
-        setIsModalOpen(true);
+  // Close Financial Statements dropdown on click outside
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsDropdownOpen(false);
+      }
     };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isDropdownOpen]);
 
-    const handleEditAccount = (account) => {
-        setModalMode('edit');
-        setSelectedParent(null);
-        setSelectedAccount(account);
-        setIsModalOpen(true);
-    };
+  const handleAddChild = (parentAccount) => {
+    setModalMode('add');
+    setSelectedParent(parentAccount);
+    setSelectedAccount(null);
+    setIsModalOpen(true);
+  };
 
-    const handleDeleteAccount = async (account) => {
-        if (!window.confirm(`Are you sure you want to delete the account "${account.account_name}"?`)) {
-            return;
-        }
-        
-        try {
-            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/accounts/${account.id}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) {
-                fetchTreeData(selectedCompany);
-            } else {
-                const data = await res.json();
-                alert(`Error: ${data.detail || 'Could not delete account'}`);
-            }
-        } catch (error) {
-            console.error("Failed to delete account", error);
-            alert("Network error occurred while deleting account.");
-        }
-    };
+  const handleEditAccount = (account) => {
+    setModalMode('edit');
+    setSelectedParent(null);
+    setSelectedAccount(account);
+    setIsModalOpen(true);
+  };
 
-    const handleRenameAccount = async (node, newName) => {
-        try {
-            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/accounts/${node.id}`, {
-                method: 'PUT',
-                headers: { 
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ account_name: newName })
-            });
-            if (res.ok) {
-                fetchTreeData(selectedCompany);
-            } else {
-                const data = await res.json();
-                alert(`Error: ${data.detail || 'Could not rename account'}`);
-            }
-        } catch (error) {
-            console.error("Failed to rename account", error);
-            alert("Network error occurred while renaming account.");
-        }
-    };
+  const handleDeleteAccount = async (account) => {
+    if (!window.confirm(`Are you sure you want to delete the account "${account.account_name}"?`)) {
+      return;
+    }
 
-    const handleModalSuccess = () => {
-        setIsModalOpen(false);
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/accounts/${account.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
         fetchTreeData(selectedCompany);
-    };
+      } else {
+        const data = await res.json();
+        alert(`Error: ${data.detail || 'Could not delete account'}`);
+      }
+    } catch (error) {
+      console.error("Failed to delete account", error);
+      alert("Network error occurred while deleting account.");
+    }
+  };
 
-    const handleResetAccounts = async () => {
-        if (!window.confirm("Are you sure you want to reset accounts? This will delete all current accounts and re-load the default country-based accounts.")) {
-            return;
+  const handleRenameAccount = async (node, newName) => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/accounts/${node.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ account_name: newName })
+      });
+      if (res.ok) {
+        fetchTreeData(selectedCompany);
+      } else {
+        const data = await res.json();
+        alert(`Error: ${data.detail || 'Could not rename account'}`);
+      }
+    } catch (error) {
+      console.error("Failed to rename account", error);
+      alert("Network error occurred while renaming account.");
+    }
+  };
+
+  const handleModalSuccess = () => {
+    setIsModalOpen(false);
+    fetchTreeData(selectedCompany);
+  };
+
+  const handleResetAccounts = () => {
+    setResetConsentChecked(false);
+    setResetConfirmText('');
+    setResetConsentOpen(true);
+  };
+
+  const handleConfirmResetAccounts = async () => {
+    if (!resetConsentChecked || resetConfirmText.trim() !== 'RESET' || resettingAccounts) {
+      return;
+    }
+    setResettingAccounts(true);
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/accounts/reset?company=${selectedCompany}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ consent_accepted: true })
+      });
+      if (res.ok) {
+        setResetConsentOpen(false);
+        alert("Accounts reset successfully!");
+        fetchTreeData(selectedCompany);
+      } else {
+        const data = await res.json();
+        alert(`Error: ${data.detail || 'Could not reset accounts'}`);
+      }
+    } catch (error) {
+      console.error("Failed to reset accounts", error);
+      alert("Network error occurred while resetting accounts.");
+    } finally {
+      setResettingAccounts(false);
+    }
+  };
+
+  // Calculate total count
+  const totalCount = useMemo(() => {
+    const countNodes = (nodes) => {
+      let count = 0;
+      for (const n of nodes) {
+        count += 1;
+        if (n.children && n.children.length > 0) {
+          count += countNodes(n.children);
         }
-        
-        try {
-            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-            const res = await fetch(`${API_BASE_URL}/accounts/reset?company=${selectedCompany}`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) {
-                alert("Accounts reset successfully!");
-                fetchTreeData(selectedCompany);
-            } else {
-                const data = await res.json();
-                alert(`Error: ${data.detail || 'Could not reset accounts'}`);
-            }
-        } catch (error) {
-            console.error("Failed to reset accounts", error);
-            alert("Network error occurred while resetting accounts.");
-        }
+      }
+      return count;
     };
+    return countNodes(treeData);
+  }, [treeData]);
 
-    // Calculate total count
-    const totalCount = useMemo(() => {
-        const countNodes = (nodes) => {
-            let count = 0;
-            for (const n of nodes) {
-                count += 1;
-                if (n.children && n.children.length > 0) {
-                    count += countNodes(n.children);
-                }
-            }
-            return count;
-        };
-        return countNodes(treeData);
-    }, [treeData]);
+  const financialStatementsList = [
+    'Trial Balance',
+    'General Ledger',
+    'Balance Sheet',
+    'Profit and Loss Statement',
+    'Cash Flow',
+    'Accounts Payable',
+    'Accounts Receivable'
+  ];
 
-    const financialStatementsList = [
-        'Trial Balance', 
-        'General Ledger', 
-        'Balance Sheet', 
-        'Profit and Loss Statement', 
-        'Cash Flow', 
-        'Accounts Payable', 
-        'Accounts Receivable'
-    ];
-
-    return (
-        <>
-            <style dangerouslySetInnerHTML={{ __html: css }} />
-            <div className="coa-app-container">
-                <div className="coa-main-content">
-                    {/* Page Header (Matching ShippingRuleList layout) */}
-                    <div className="page-action-bar">
-                        <div className="header-titles">
-                            <h1 className="page-title">Chart of Accounts</h1>
-                            <p className="page-subtitle">Manage company account hierarchy, ledgers, and financial structure</p>
-                        </div>
-
-                        <div className="action-group">
-                            {/* Refresh Button */}
-                            <button
-                                type="button"
-                                className="icon-btn"
-                                onClick={() => fetchTreeData(selectedCompany)}
-                                title="Refresh Tree"
-                            >
-                                <RefreshCw size={13} className={loading ? "spin" : ""} />
-                            </button>
-
-                            {/* Financial Statements Dropdown Button */}
-                            <div style={{ position: 'relative' }} ref={dropdownRef}>
-                                <button
-                                    type="button"
-                                    className="coa-action-btn"
-                                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                    title="View Financial Statements"
-                                >
-                                    <Settings size={14} style={{ color: '#38bdf8' }} />
-                                    <span>Financial Statements</span>
-                                    <ChevronDown size={13} style={{ transform: isDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                                </button>
-                                
-                                {isDropdownOpen && (
-                                    <div className="coa-dropdown-menu">
-                                        {financialStatementsList.map(item => (
-                                            <div 
-                                                key={item}
-                                                className="coa-dropdown-item"
-                                                onClick={() => setIsDropdownOpen(false)}
-                                            >
-                                                <span>{item}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Reset Accounts Button */}
-                            <button 
-                                type="button"
-                                className="coa-danger-btn"
-                                onClick={handleResetAccounts} 
-                                title="Reset to country defaults"
-                            >
-                                <RotateCcw size={13} />
-                                <span>Reset Accounts</span>
-                            </button>
-
-                            {/* New Account 3D Button (Matching ShippingRuleList) */}
-                            <button
-                                type="button"
-                                className="primary-btn-3d"
-                                onClick={() => { 
-                                    setModalMode('add'); 
-                                    setSelectedParent(null); 
-                                    setSelectedAccount(null); 
-                                    setIsModalOpen(true); 
-                                }}
-                                title="Create New Account"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Plus size={13} strokeWidth={3} />
-                                            New Account
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Filter Bar (Company Selector & Search) */}
-                    <div className="filter-bar">
-                        <div className="filter-group-left">
-                            {/* Company Selector */}
-                            <select
-                                className="coa-company-select"
-                                value={selectedCompany}
-                                onChange={e => setSelectedCompany(e.target.value)}
-                            >
-                                {companies.map(c => (
-                                    <option key={c.id} value={c.id}>
-                                        {c.company_name}
-                                    </option>
-                                ))}
-                            </select>
-
-                            {/* Search accounts */}
-                            <div className="coa-search-wrap">
-                                <Search size={14} />
-                                <input
-                                    type="text"
-                                    className="coa-search-input"
-                                    placeholder="Search accounts..."
-                                    value={searchTerm}
-                                    onChange={e => setSearchTerm(e.target.value)}
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Table Card (Matching ShippingRuleList layout) */}
-                    <div className="table-wrapper">
-                        <div className="table-card">
-                            {/* Tree Header Row */}
-                            <div className="coa-tree-header">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span>Account Hierarchy</span>
-                                    {totalCount > 0 && (
-                                        <span style={{ 
-                                            background: 'rgba(56, 189, 248, 0.15)', 
-                                            color: '#38bdf8', 
-                                            padding: '1px 6px', 
-                                            borderRadius: '4px',
-                                            fontSize: '10px'
-                                        }}>
-                                            {totalCount} total
-                                        </span>
-                                    )}
-                                </div>
-                                <div style={{ display: 'flex', gap: '24px' }}>
-                                    <span style={{ width: '100px', textAlign: 'right' }}>Type</span>
-                                </div>
-                            </div>
-
-                            {/* Scroll Container with Account Tree */}
-                            <div className="table-scroll-container">
-                                {loading ? (
-                                    <div className="coa-loading">
-                                        <div className="coa-spinner" />
-                                        <span>Loading Chart of Accounts...</span>
-                                    </div>
-                                ) : treeData.length > 0 ? (
-                                    <div>
-                                        {treeData.map(node => (
-                                            <AccountNode
-                                                key={node.id}
-                                                node={node}
-                                                onAddChild={handleAddChild}
-                                                onEdit={handleEditAccount}
-                                                onDelete={handleDeleteAccount}
-                                                onRename={handleRenameAccount}
-                                                level={0}
-                                                searchTerm={searchTerm}
-                                                expandAll={expandAll}
-                                            />
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div className="coa-empty">
-                                        <FolderTree size={36} style={{ color: '#64748b', opacity: 0.5, marginBottom: '6px' }} />
-                                        <div className="coa-empty-title">No accounts found</div>
-                                        <div className="coa-empty-desc">
-                                            No accounts configured for this company. Click "New Account" or "Reset Accounts" to setup default accounts.
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Account Modal (Existing functionality preserved) */}
-                {isModalOpen && (
-                    <AccountModal
-                        isOpen={isModalOpen}
-                        onClose={() => setIsModalOpen(false)}
-                        isEditing={modalMode === 'edit'}
-                        initialData={
-                            modalMode === 'edit'
-                                ? selectedAccount
-                                : { parent_account: selectedParent?.id, company: selectedCompany }
-                        }
-                        onSuccess={handleModalSuccess}
-                    />
-                )}
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="coa-app-container">
+        <div className="coa-main-content">
+          {/* Page Header (Matching ShippingRuleList layout) */}
+          <div className="page-action-bar">
+            <div className="header-titles">
+              <h1 className="page-title">Chart of Accounts</h1>
+              <p className="page-subtitle">Manage company account hierarchy, ledgers, and financial structure</p>
             </div>
-        </>
-    );
+
+            <div className="action-group">
+              {/* Refresh Button */}
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => fetchTreeData(selectedCompany)}
+                title="Refresh Tree"
+              >
+                <RefreshCw size={13} className={loading ? "spin" : ""} />
+              </button>
+
+              {/* Financial Statements Dropdown Button */}
+              <div style={{ position: 'relative' }} ref={dropdownRef}>
+                <button
+                  type="button"
+                  className="coa-action-btn"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  title="View Financial Statements"
+                >
+                  <Settings size={14} style={{ color: '#38bdf8' }} />
+                  <span>Financial Statements</span>
+                  <ChevronDown size={13} style={{ transform: isDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                </button>
+
+                {isDropdownOpen && (
+                  <div className="coa-dropdown-menu">
+                    {financialStatementsList.map(item => (
+                      <div
+                        key={item}
+                        className="coa-dropdown-item"
+                        onClick={() => setIsDropdownOpen(false)}
+                      >
+                        <span>{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Reset Accounts Button */}
+              <button
+                type="button"
+                className="coa-danger-btn"
+                onClick={handleResetAccounts}
+                title="Reset to country defaults"
+              >
+                <RotateCcw size={13} />
+                <span>Reset Accounts</span>
+              </button>
+
+              {/* New Account 3D Button (Matching ShippingRuleList) */}
+              <button
+                type="button"
+                className="primary-btn-3d"
+                onClick={() => {
+                  setModalMode('add');
+                  setSelectedParent(null);
+                  setSelectedAccount(null);
+                  setIsModalOpen(true);
+                }}
+                title="Create New Account"
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <Plus size={13} strokeWidth={3} />
+                      New Account
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Bar (Company Selector & Search) */}
+          <div className="filter-bar">
+            <div className="filter-group-left">
+              {/* Company Selector */}
+              <select
+                className="coa-company-select"
+                value={selectedCompany}
+                onChange={e => setSelectedCompany(e.target.value)}
+              >
+                {companies.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.company_name}
+                  </option>
+                ))}
+              </select>
+
+              {/* Search accounts */}
+              <div className="coa-search-wrap">
+                <Search size={14} />
+                <input
+                  type="text"
+                  className="coa-search-input"
+                  placeholder="Search accounts..."
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Table Card (Matching ShippingRuleList layout) */}
+          <div className="table-wrapper">
+            <div className="table-card">
+              {/* Tree Header Row */}
+              <div className="coa-tree-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>Account Hierarchy</span>
+                  {totalCount > 0 && (
+                    <span style={{
+                      background: 'rgba(56, 189, 248, 0.15)',
+                      color: '#38bdf8',
+                      padding: '1px 6px',
+                      borderRadius: '4px',
+                      fontSize: '10px'
+                    }}>
+                      {totalCount} total
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: '24px' }}>
+                  <span style={{ width: '100px', textAlign: 'right' }}>Type</span>
+                </div>
+              </div>
+
+              {/* Scroll Container with Account Tree */}
+              <div className="table-scroll-container">
+                {loading ? (
+                  <div className="coa-loading">
+                    <div className="coa-spinner" />
+                    <span>Loading Chart of Accounts...</span>
+                  </div>
+                ) : treeData.length > 0 ? (
+                  <div>
+                    {treeData.map(node => (
+                      <AccountNode
+                        key={node.id}
+                        node={node}
+                        onAddChild={handleAddChild}
+                        onEdit={handleEditAccount}
+                        onDelete={handleDeleteAccount}
+                        onRename={handleRenameAccount}
+                        level={0}
+                        searchTerm={searchTerm}
+                        expandAll={expandAll}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="coa-empty">
+                    <FolderTree size={36} style={{ color: '#64748b', opacity: 0.5, marginBottom: '6px' }} />
+                    <div className="coa-empty-title">No accounts found</div>
+                    <div className="coa-empty-desc">
+                      No accounts configured for this company. Click "New Account" or "Reset Accounts" to setup default accounts.
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Account Modal (Existing functionality preserved) */}
+        {isModalOpen && (
+          <AccountModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            isEditing={modalMode === 'edit'}
+            initialData={
+              modalMode === 'edit'
+                ? selectedAccount
+                : { parent_account: selectedParent?.id, company: selectedCompany }
+            }
+            onSuccess={handleModalSuccess}
+          />
+        )}
+
+        {/* Reset Accounts Consent Letter Modal */}
+        {resetConsentOpen && (
+          <div
+            onClick={(e) => { if (e.target === e.currentTarget && !resettingAccounts) setResetConsentOpen(false); }}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.6)',
+              zIndex: 100050,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '24px',
+              boxSizing: 'border-box'
+            }}
+          >
+            <div style={{
+              background: '#ffffff',
+              borderRadius: '12px',
+              width: '100%',
+              maxWidth: '540px',
+              boxShadow: '0 20px 50px rgba(15, 23, 42, 0.28)',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column'
+            }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                  Chart of Accounts Reset — Consent Letter
+                </h3>
+                <button
+                  type="button"
+                  disabled={resettingAccounts}
+                  onClick={() => setResetConsentOpen(false)}
+                  style={{ background: 'none', border: 'none', fontSize: '20px', lineHeight: 1, cursor: 'pointer', color: '#64748b' }}
+                >
+                  ×
+                </button>
+              </div>
+              <div style={{ padding: '20px', fontSize: '13.5px', lineHeight: 1.6, color: '#334155', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '12px 14px', color: '#991b1b' }}>
+                  <strong>Consent &amp; Acknowledgment:</strong> By proceeding, you authorize the system to permanently delete all existing Chart of Accounts entries for the selected company and re-seed the default country-based template. This action cannot be undone (and is blocked if journal transactions already exist).
+                </div>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', fontWeight: 500, color: '#0f172a' }}>
+                  <input
+                    type="checkbox"
+                    checked={resetConsentChecked}
+                    onChange={(e) => setResetConsentChecked(e.target.checked)}
+                    style={{ marginTop: '3px' }}
+                  />
+                  <span>I have read and agree to the consent letter above and confirm resetting the Chart of Accounts.</span>
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12.5px', fontWeight: 600, color: '#475569' }}>
+                    Type <code>RESET</code> to confirm
+                  </label>
+                  <input
+                    type="text"
+                    value={resetConfirmText}
+                    onChange={(e) => setResetConfirmText(e.target.value)}
+                    placeholder="RESET"
+                    style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px' }}
+                  />
+                </div>
+              </div>
+              <div style={{ padding: '14px 20px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '10px', background: '#f8fafc' }}>
+                <button
+                  type="button"
+                  disabled={resettingAccounts}
+                  onClick={() => setResetConsentOpen(false)}
+                  style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: '#334155' }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!resetConsentChecked || resetConfirmText.trim() !== 'RESET' || resettingAccounts}
+                  onClick={handleConfirmResetAccounts}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: (!resetConsentChecked || resetConfirmText.trim() !== 'RESET' || resettingAccounts) ? '#fca5a5' : '#dc2626',
+                    color: '#fff',
+                    cursor: (!resetConsentChecked || resetConfirmText.trim() !== 'RESET' || resettingAccounts) ? 'not-allowed' : 'pointer',
+                    fontSize: '13px',
+                    fontWeight: 600
+                  }}
+                >
+                  {resettingAccounts ? 'Resetting...' : 'Confirm Reset Accounts'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
 };
 
 export default ChartOfAccountsTreeView;
