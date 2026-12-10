@@ -58,6 +58,7 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [selectedItemIndex, setSelectedItemIndex] = useState(null);
   const [activeDropdownIndex, setActiveDropdownIndex] = useState(null);
+  const [focusedRateIndex, setFocusedRateIndex] = useState(null);
   const [availableItems, setAvailableItems] = useState([]);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 300 });
   const inputRefs = useRef({});
@@ -609,10 +610,11 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                         type="number"
                         step="0.01"
                         style={{ border: 'none', outline: 'none', background: 'transparent', flex: 1, textAlign: 'right', fontSize: 13, color: '#1e293b' }}
-                        value={(isReadOnly || getFieldProperty("rate").read_only) ? Number(item.rate || 0).toFixed(2) : (item.rate ?? '')}
+                        value={(isReadOnly || getFieldProperty("rate").read_only || focusedRateIndex !== index) ? Number(item.rate || 0).toFixed(2) : (item.rate ?? '')}
                         onChange={(e) => handleItemChange(index, 'rate', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
-                        onFocus={(e) => { e.target.select(); }}
+                        onFocus={(e) => { setFocusedRateIndex(index); e.target.select(); }}
                         onBlur={(e) => {
+                          setFocusedRateIndex(null);
                           if (e.target.value !== '') {
                             const val = parseFloat(e.target.value);
                             if (!isNaN(val)) {

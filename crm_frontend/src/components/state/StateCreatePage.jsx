@@ -46,14 +46,15 @@ const css = `
 
   .pl-form-shell.as-modal {
     position: fixed;
-    top: 64px;
+    top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 99999;
     width: 100%;
-    min-height: calc(100vh - 64px);
-    max-height: calc(100vh - 64px);
+    min-height: 100vh;
+    max-height: 100vh;
+    background: #f8fafc;
     border-radius: 0;
     border: none;
     transform: none;

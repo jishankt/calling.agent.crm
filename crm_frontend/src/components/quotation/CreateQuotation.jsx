@@ -1373,10 +1373,11 @@ const CreateQuotation = () => {
         // or let a separate effect handle the population. It's safer to just set the name for now,
         // and rely on the user to manually trigger or let another effect handle it, but for a 
         // new template, we can just do a direct fetch.
-        const token = localStorage.getItem('access_token');
+        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
         fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
-          .then(res => res.json())
-          .then(data => {
+          .then(res => (res.ok ? res.json() : []))
+          .then(raw => {
+            const data = Array.isArray(raw) ? raw : raw?.data || [];
             const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate);
             if (ptFull && ptFull.rows) {
               const currentNetTotal = (totals.grand_total || 0);

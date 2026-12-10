@@ -3566,7 +3566,7 @@ const DetailsSalesInvoice = () => {
                                     <Sparkles size={16} className="clp-summary-sparkle-icon" />
                                     <span>Live Summary</span>
                                 </div>
-                                <span className="clp-summary-doctype-badge">Sales Invoice</span>
+                                <span className="clp-summary-doctype-badge" style={{ borderRadius: '6px' }}>Sales Invoice</span>
                             </div>
 
                             <div className="clp-summary-actions-grid">
