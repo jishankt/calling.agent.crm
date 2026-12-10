@@ -115,7 +115,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
         db.add(db_quotation)
         db.flush() 
 
-        for item in data.items:
+        for item in (data.items or []):
             db_item = models.QuotationItem(
                 quotation_id=db_quotation.id,
                 item_code=item.item_code,
@@ -131,7 +131,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             )
             db.add(db_item)
 
-        for tax in data.taxes:
+        for tax in (data.taxes or []):
             db_tax = models.QuotationTax(
                 quotation_id=db_quotation.id,
                 type=tax.type,
@@ -143,7 +143,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             )
             db.add(db_tax)
 
-        for schedule in data.paymentSchedules:
+        for schedule in (data.paymentSchedules or []):
             due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if isinstance(schedule.due_date, str) else schedule.due_date
             db_schedule = models.QuotationPaymentSchedule(
                 quotation_id=db_quotation.id,
@@ -156,7 +156,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             db.add(db_schedule)
 
         if data.addresses:
-            for addr_payload in data.addresses:
+            for addr_payload in (data.addresses or []):
                 addr_id = addr_payload.get('address_id') or addr_payload.get('id')
                 
                 if addr_id:
@@ -353,7 +353,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db.query(models.QuotationTax).filter(models.QuotationTax.quotation_id == quotation_id).delete()
         db.query(models.QuotationPaymentSchedule).filter(models.QuotationPaymentSchedule.quotation_id == quotation_id).delete()
 
-        for item in data.items:
+        for item in (data.items or []):
             db.add(models.QuotationItem(
                 quotation_id=quotation_id,
                 item_code=item.item_code, item_name=item.item_name, uom=item.uom,
@@ -362,14 +362,14 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
                 qty=item.qty, rate=item.rate, amount=item.amount
             ))
 
-        for tax in data.taxes:
+        for tax in (data.taxes or []):
             db.add(models.QuotationTax(
                 quotation_id=quotation_id,
                 type=tax.type, account_head=tax.account_head, tax_rate=tax.tax_rate,
                 net_amount=tax.net_amount, amount=tax.amount, total=tax.total
             ))
 
-        for schedule in data.paymentSchedules:
+        for schedule in (data.paymentSchedules or []):
             due_date_val = datetime.strptime(schedule.due_date, "%Y-%m-%d").date() if isinstance(schedule.due_date, str) else schedule.due_date
             db.add(models.QuotationPaymentSchedule(
                 quotation_id=quotation_id,
@@ -384,7 +384,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         ).delete()
 
         if data.addresses:
-            for addr_payload in data.addresses:
+            for addr_payload in (data.addresses or []):
                 addr_id = addr_payload.get('address_id') or addr_payload.get('id')
                 
                 if addr_id:
@@ -435,6 +435,37 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
 
 
 
+def _find_linked_quotation_docs(db: Session, quotation: models.Quotation, include_cancelled: bool = True):
+    """Return human-readable references for Estimations and Sales Orders linked to a Quotation."""
+    quot_keys = [str(k) for k in [quotation.id, quotation.series] if k]
+    linked_refs = []
+
+    est_query = db.query(models.Estimation).filter(models.Estimation.quotation_id.in_(quot_keys))
+    if not include_cancelled:
+        est_query = est_query.filter(
+            (models.Estimation.doc_status != "Cancelled") | (models.Estimation.doc_status.is_(None))
+        )
+    linked_estimation = est_query.first()
+    if linked_estimation:
+        linked_refs.append(f"Estimation ({linked_estimation.series or linked_estimation.id})")
+
+    so_rows = db.query(
+        models.SalesOrder.id,
+        models.SalesOrder.series,
+        models.SalesOrder.doc_status,
+        models.SalesOrder.custom_fields
+    ).filter(models.SalesOrder.custom_fields.isnot(None)).all()
+    for so in so_rows:
+        if not include_cancelled and so.doc_status == "Cancelled":
+            continue
+        cf = so.custom_fields if isinstance(so.custom_fields, dict) else {}
+        if str(cf.get("quotation_id") or "") in quot_keys or str(cf.get("quotation_series") or "") in quot_keys:
+            linked_refs.append(f"Sales Order ({so.series or so.id})")
+            break
+
+    return linked_refs
+
+
 @router.delete("/api/quotations/{quotation_id}")
 def delete_quotation(quotation_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     quotation = db.query(models.Quotation).filter(models.Quotation.id == quotation_id).first()
@@ -445,10 +476,33 @@ def delete_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
     check_doc_permission(db, current_user, "Quotation", "delete", record=quotation)
 
     try:
+        linked_refs = _find_linked_quotation_docs(db, quotation, include_cancelled=True)
+        if linked_refs:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot delete Quotation '{quotation.series or quotation_id}' because it is linked with: {', '.join(linked_refs)}. Please delete the linked document(s) first."
+            )
+
+        lead_ref = quotation.customer if quotation.quotation_to == "Lead" else None
+        opp_ref = quotation.opportunity or (quotation.customer if quotation.quotation_to == "Opportunity" else None)
+        if not lead_ref and opp_ref:
+            opp = db.query(models.Opportunity).filter(models.Opportunity.id == opp_ref).first()
+            if opp:
+                lead_ref = opp.lead_id or (opp.lead_name if opp.opportunity_from == "Lead" else None)
+
         db.delete(quotation)
+        db.flush()
+        if lead_ref:
+            from app.api.leads import sync_lead_status
+            sync_lead_status(db, str(lead_ref))
+        if opp_ref:
+            from app.api.opportunities import sync_opportunity_status
+            sync_opportunity_status(db, str(opp_ref))
         db.commit()
         return {"message": f"Quotation {quotation_id} deleted successfully"}
         
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail="An error occurred while deleting the quotation")
@@ -474,7 +528,7 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
     if quotation.amended_from == quotation.id:
         import re
         
-        base_series = quotation.series
+        base_series = str(quotation.series or "")
         match = re.search(r'-([1-9]\d*)$', base_series)
         if match:
             base_series = base_series[:match.start()]
@@ -484,7 +538,7 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
         for doc in all_series:
             series_val = doc[0]
             if series_val:
-                s_match = re.search(r'-([1-9]\d*)$', series_val)
+                s_match = re.search(r'-([1-9]\d*)$', str(series_val))
                 if s_match:
                     val = int(s_match.group(1))
                     if val > max_suffix:
@@ -498,7 +552,13 @@ def submit_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
             quotation.series = f"{quotation.series}-{next_suffix}"
             
         quotation.amended_from = None
-        
+
+    opp_ref = quotation.opportunity or (quotation.customer if quotation.quotation_to == "Opportunity" else None)
+    if opp_ref:
+        db.flush()
+        from app.api.opportunities import sync_opportunity_status
+        sync_opportunity_status(db, str(opp_ref))
+
     db.commit()
     return {"message": "Quotation submitted successfully", "quotation_id": quotation.id, "status": "Submitted", "docstatus": 1}
 
@@ -514,9 +574,29 @@ def cancel_quotation(quotation_id: int, db: Session = Depends(get_db), current_u
 
     if quotation.docstatus != 1:
         raise HTTPException(status_code=400, detail="Only Submitted quotations can be cancelled")
-    
+
+    linked_refs = _find_linked_quotation_docs(db, quotation, include_cancelled=False)
+    if linked_refs:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot cancel Quotation '{quotation.series or quotation_id}' because it is linked with active document(s): {', '.join(linked_refs)}. Please cancel or delete the linked document(s) first."
+        )
+
     quotation.docstatus = 2
     quotation.status = "Cancelled"
+    db.flush()
+    lead_ref = quotation.customer if quotation.quotation_to == "Lead" else None
+    if not lead_ref and quotation.opportunity:
+        opp = db.query(models.Opportunity).filter(models.Opportunity.id == quotation.opportunity).first()
+        if opp:
+            lead_ref = opp.lead_id or (opp.lead_name if opp.opportunity_from == "Lead" else None)
+    if lead_ref:
+        from app.api.leads import sync_lead_status
+        sync_lead_status(db, str(lead_ref))
+    opp_ref = quotation.opportunity or (quotation.customer if quotation.quotation_to == "Opportunity" else None)
+    if opp_ref:
+        from app.api.opportunities import sync_opportunity_status
+        sync_opportunity_status(db, str(opp_ref))
     db.commit()
     return {"message": "Quotation cancelled successfully", "quotation_id": quotation.id, "status": "Cancelled", "docstatus": 2}
 
@@ -535,6 +615,19 @@ def amend_quotation(quotation_id: int, db: Session = Depends(get_db), current_us
     
     quotation.docstatus = 0
     quotation.status = "Draft"
+    db.flush()
+    lead_ref = quotation.customer if quotation.quotation_to == "Lead" else None
+    if not lead_ref and quotation.opportunity:
+        opp = db.query(models.Opportunity).filter(models.Opportunity.id == quotation.opportunity).first()
+        if opp:
+            lead_ref = opp.lead_id or (opp.lead_name if opp.opportunity_from == "Lead" else None)
+    if lead_ref:
+        from app.api.leads import sync_lead_status
+        sync_lead_status(db, str(lead_ref))
+    opp_ref = quotation.opportunity or (quotation.customer if quotation.quotation_to == "Opportunity" else None)
+    if opp_ref:
+        from app.api.opportunities import sync_opportunity_status
+        sync_opportunity_status(db, str(opp_ref))
     quotation.amended_from = quotation.id
         
     # Note: amended_from tracking is removed since we edit in-place

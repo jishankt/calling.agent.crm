@@ -222,6 +222,16 @@ def reset_chart_of_accounts(payload: ResetAccountsRequest, company: str = Query(
     try:
         from sqlalchemy import text
         db.execute(
+            text("""
+                UPDATE shipping_rules
+                SET shipping_account_id = NULL
+                WHERE shipping_account_id IN (
+                    SELECT id FROM accounts WHERE company = :company
+                )
+            """),
+            {"company": company}
+        )
+        db.execute(
             text("DELETE FROM accounts WHERE company = :company"),
             {"company": company}
         )

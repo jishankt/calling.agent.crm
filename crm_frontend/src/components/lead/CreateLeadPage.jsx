@@ -57,7 +57,8 @@ import {
   Save,
   Clock,
   Briefcase,
-  Settings
+  Settings,
+  MoreVertical
 } from "lucide-react";
 
 /* ─────────────────────────────────────────────────────────────
@@ -2809,11 +2810,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [activeStep, setActiveStep] = useState("main_info");
   const [collapsedSections, setCollapsedSections] = useState({});
 
+  const restoredFromNavRef = useRef(false);
   const [formData, setFormData] = useState(() => {
     const saved = sessionStorage.getItem("leadModalFormData");
     if (saved && sessionStorage.getItem("navigatingFromLeadModal") === "true") {
       try {
-        sessionStorage.removeItem("navigatingFromLeadModal");
+        restoredFromNavRef.current = true;
         return JSON.parse(saved);
       } catch (e) { }
     }
@@ -2843,7 +2845,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     };
   });
 
-  const userManuallySetCurrencyRef = useRef(false);
+  const userManuallySetCurrencyRef = useRef(restoredFromNavRef.current);
+
+  useEffect(() => {
+    if (sessionStorage.getItem("navigatingFromLeadModal") === "true") {
+      sessionStorage.removeItem("navigatingFromLeadModal");
+    }
+  }, []);
 
   useEffect(() => {
     if (companyCurrency && !initialData?.currency && !userManuallySetCurrencyRef.current) {
@@ -2876,6 +2884,36 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
       })
       .catch(() => { });
   }, []);
+
+  useEffect(() => {
+    let createdStage = location.state?.newlyCreatedSalesStage;
+    if (!createdStage) {
+      const stored = sessionStorage.getItem("newlyCreatedSalesStage");
+      if (stored) {
+        try {
+          createdStage = JSON.parse(stored);
+        } catch {
+          createdStage = { name: stored };
+        }
+      }
+    }
+    if (createdStage) {
+      sessionStorage.removeItem("newlyCreatedSalesStage");
+      const stageName = typeof createdStage === "string" ? createdStage : createdStage.name;
+      const stagePoints = typeof createdStage === "object" ? createdStage.points : undefined;
+      if (stageName) {
+        setSalesStagesList(prev => {
+          if (prev.some(s => s.name === stageName)) return prev;
+          return [...prev, { name: stageName, points: stagePoints ?? 0 }];
+        });
+        setFormData(prev => ({
+          ...prev,
+          salesStage: stageName,
+          ...(stagePoints !== undefined && stagePoints !== null ? { probability: stagePoints } : {}),
+        }));
+      }
+    }
+  }, [location.state]);
   const [salutationOptions, setSalutationOptions] = useState([]);
   const [sourceOptions, setSourceOptions] = useState([]);
   const [sourceImages, setSourceImages] = useState({});
@@ -2936,7 +2974,19 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   } = leadCustom;
   const [propertySetters, setPropertySetters] = useState([]);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
   const [discoveredSections, setDiscoveredSections] = useState(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const handleOpenCustomize = () => {
     const formEl = document.getElementById("create-lead-comprehensive-form") || document.querySelector(".clp-form-column") || document.querySelector(".clp-container");
@@ -3801,7 +3851,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                   }}
                   placeholder="Select sales stage..."
                   entityName="Sales Stage"
-                  onCreateNew={() => navigate("/sales-stages/new", { state: { returnTo: window.location.pathname } })}
+                  onCreateNew={() => {
+                    sessionStorage.setItem("leadModalFormData", JSON.stringify(formData));
+                    sessionStorage.setItem("navigatingFromLeadModal", "true");
+                    navigate("/sales-stages/new", { state: { returnTo: window.location.pathname } });
+                  }}
                   disabled={finalReadOnly}
                 />
               </div>
@@ -4001,7 +4055,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             </div>
           );
 
-        case "annualRevenue":
+        case "annualRevenue": {
+          const revCurr = formData.currency || companyCurrency || "INR";
+          const revDecimals = getCurrencyDecimals(revCurr);
           return (
             <div className="clp-form-group" key="annualRevenue">
               <label className="clp-label">
@@ -4009,16 +4065,29 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               </label>
               <input
                 type="text"
+                inputMode="decimal"
                 className="clp-input"
                 value={formData.annualRevenue}
-                onChange={(e) => handleChange("annualRevenue", e.target.value)}
-                placeholder={`e.g. ${getCleanCurrencyCode(formData.currency || companyCurrency || 'INR')} 1,000,000`}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                    handleChange("annualRevenue", val);
+                  }
+                }}
+                onBlur={(e) => {
+                  const val = e.target.value.trim();
+                  if (val !== "" && !isNaN(Number(val))) {
+                    handleChange("annualRevenue", Number(val).toFixed(revDecimals));
+                  }
+                }}
+                placeholder={`0.${"0".repeat(revDecimals)}`}
                 disabled={finalReadOnly}
                 readOnly={finalReadOnly}
                 style={{ ...readOnlyInputStyle, textAlign: "right" }}
               />
             </div>
           );
+        }
 
         case "territory":
           return (
@@ -4106,6 +4175,10 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                   if (formData.estimatedValue !== "" && !isNaN(formData.estimatedValue)) {
                     const targetDecimals = getCurrencyDecimals(val);
                     handleChange("estimatedValue", Number(formData.estimatedValue).toFixed(targetDecimals));
+                  }
+                  if (formData.annualRevenue !== "" && !isNaN(formData.annualRevenue)) {
+                    const targetDecimals = getCurrencyDecimals(val);
+                    handleChange("annualRevenue", Number(formData.annualRevenue).toFixed(targetDecimals));
                   }
                 }}
                 placeholder="Select currency..."
@@ -4818,7 +4891,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             <button
               type="button"
               className="uiverse-back-btn"
-              onClick={() => navigate(-1)}
+              onClick={() => location.state?.returnTo ? navigate(location.state.returnTo, { replace: true }) : navigate(-1)}
               title="Go Back"
             >
               <div className="green-box">
@@ -4841,20 +4914,45 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
           </div>
 
           <div className="clp-header-actions">
-            <button
-              type="button"
-              className="clp-btn clp-btn-secondary"
-              onClick={handleOpenCustomize}
-              title="Customize Form"
-              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Settings size={14} />
-              <span>Customize Form</span>
-            </button>
+            <div ref={moreMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', padding: 0 }}
+                title="More Actions"
+                aria-label="More Actions - Customize Form"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {isMoreMenuOpen && (
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  right: 0,
+                  background: 'var(--lp-dropdown-bg, #ffffff)',
+                  border: '1px solid var(--lp-dropdown-border, #e2e8f0)',
+                  borderRadius: '8px',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                  zIndex: 1000,
+                  minWidth: '170px',
+                  padding: '6px'
+                }}>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text, #1e293b)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Settings size={14} /> Customize Form
+                  </div>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               className="clp-btn clp-btn-ghost"
-              onClick={() => navigate("/leadlist")}
+              onClick={() => location.state?.returnTo ? navigate(location.state.returnTo, { replace: true }) : navigate("/leadlist")}
             >
               Discard
             </button>

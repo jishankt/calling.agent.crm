@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from "react";
+import "../../styles/clp-theme.css";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { User, Paperclip, Tag, Share2, Plus, X, ImageIcon, FileText, FileSpreadsheet } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import AddToDoModal from "../lead/AddToDoModal";
 import ShareModal from "../lead/ShareModal";
-import ActivityLog from "./ActivityLog";
 
 /**
  * RecordSidebar - Reusable global sidebar panel with:
@@ -115,20 +115,181 @@ const recordSidebarCss = `
   }
   .record-sidebar-tag-input {
     width: 100%;
-    padding: 8px 12px;
+    height: 36px;
+    padding: 0 12px;
     font-size: 13px;
-    border: 1px solid #099268;
-    background: #ffffff;
-    color: #0f172a;
-    border-radius: 6px;
+    border: 1px solid var(--clp-primary, #2563eb);
+    background: var(--clp-input-bg, #ffffff);
+    color: var(--clp-text-primary, #0f172a);
+    border-radius: 7px;
     outline: none;
-    box-shadow: 0 0 0 2px rgba(9, 146, 104, 0.1);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
     box-sizing: border-box;
+    transition: all 0.15s ease;
+  }
+  .record-sidebar-modal-overlay {
+    z-index: 99999;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+    font-family: var(--clp-font-family, 'Inter', sans-serif);
   }
   .record-sidebar-modal-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    color: #0f172a;
+    width: 600px;
+    max-width: 100%;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    color: var(--clp-text-primary, #0f172a);
+    border-radius: 12px;
+    box-shadow: var(--clp-card-elevated-shadow, 0 20px 25px -5px rgba(15, 23, 42, 0.12));
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  .record-sidebar-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: var(--clp-header-bg, #ffffff);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    flex-shrink: 0;
+  }
+  .record-sidebar-modal-title {
+    font-family: 'Sora', var(--clp-font-family, 'Inter', sans-serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--clp-text-primary, #0f172a);
+    margin: 0;
+  }
+  .record-sidebar-modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--clp-text-secondary, #475569);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .record-sidebar-modal-close:hover {
+    background: var(--clp-card-subtle, #f8fafc);
+    border-color: var(--clp-border, #e2e8f0);
+    color: var(--clp-text-primary, #0f172a);
+  }
+  .record-sidebar-modal-body {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .record-sidebar-modal-search {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px;
+    background: var(--clp-input-bg, #ffffff);
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+  }
+  .record-sidebar-modal-search::placeholder {
+    color: var(--clp-text-muted, #94a3b8);
+  }
+  .record-sidebar-modal-search:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+  .record-sidebar-modal-search:focus {
+    border-color: var(--clp-primary, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+  .record-sidebar-modal-table-wrap {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 10px;
+    max-height: 300px;
+    background: var(--clp-card-bg, #ffffff);
+  }
+  .record-sidebar-modal-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .record-sidebar-modal-table th {
+    padding: 10px 16px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--clp-text-secondary, #475569);
+    background: var(--clp-card-subtle, #f8fafc);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .record-sidebar-modal-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+  }
+  .record-sidebar-modal-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .record-sidebar-modal-table tbody tr:hover {
+    background: var(--clp-card-subtle, #f8fafc);
+  }
+  .record-sidebar-select-btn {
+    height: 32px;
+    padding: 0 14px;
+    background-color: var(--clp-primary, #2563eb);
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+    transition: all 0.15s ease;
+  }
+  .record-sidebar-select-btn:hover {
+    background-image: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.32);
+  }
+  html[data-theme="dark"] .record-sidebar-select-btn,
+  [data-theme="dark"] .record-sidebar-select-btn {
+    background-color: #00a878;
+    background-image: linear-gradient(135deg, #10b981 0%, #00a878 50%, #008f66 100%);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 2px 6px rgba(0, 168, 120, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  }
+  html[data-theme="dark"] .record-sidebar-select-btn:hover,
+  [data-theme="dark"] .record-sidebar-select-btn:hover {
+    background-image: linear-gradient(135deg, #00a878 0%, #008f66 60%, #047857 100%);
+  }
+  @media (max-width: 640px) {
+    .record-sidebar-modal-header { padding: 14px 16px; }
+    .record-sidebar-modal-body { padding: 16px; }
+    .record-sidebar-modal-table th,
+    .record-sidebar-modal-table td { padding: 10px 12px; }
   }
 
   /* ── DARK THEME OVERRIDES ── */
@@ -252,7 +413,7 @@ export default function RecordSidebar({
   const [attachmentsFetched, setAttachmentsFetched] = useState(false);
   const fileInputRef = useRef(null);
 
-  const fetchAttachments = async (force = false) => {
+  const fetchAttachments = useCallback(async (force = false) => {
     if (!docId || docId === "new" || (attachmentsFetched && !force)) return;
     setAttachmentsLoading(true);
     try {
@@ -276,13 +437,35 @@ export default function RecordSidebar({
     } finally {
       setAttachmentsLoading(false);
     }
-  };
+  }, [doctype, docId, attachmentsFetched, token]);
 
   useEffect(() => {
-    if (docId && docId !== "new") {
-      fetchAttachments(true);
-    }
-  }, [docId, refreshTrigger]);
+    if (!docId || docId === "new") return;
+    let active = true;
+    const endpoint = doctype === "leads"
+      ? `${API_BASE_URL}/leads/${docId}/attachments`
+      : `${API_BASE_URL}/document-attachments/${doctype}/${docId}`;
+    fetch(endpoint, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!active) return;
+        setAttachments(
+          (Array.isArray(data) ? data : []).map((att) => ({
+            ...att,
+            url: att.url?.replace("/api", ""),
+          }))
+        );
+        setAttachmentsFetched(true);
+      })
+      .catch(() => {
+        if (active) setAttachments([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [doctype, docId, refreshTrigger, token]);
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -385,38 +568,6 @@ export default function RecordSidebar({
     onTagsChange?.(updated);
   };
 
-  // ── Styles ────────────────────────────────────────────────────────────────
-  const rowStyle = {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: "12px 0",
-    borderBottom: "1px solid #f1f5f9",
-  };
-  const rowLeftStyle = {
-    display: "flex",
-    alignItems: "center",
-    gap: "8px",
-    fontSize: "13px",
-    fontWeight: 500,
-    color: "#0f172a",
-    whiteSpace: "nowrap",
-  };
-  const addBtnStyle = {
-    width: "28px",
-    height: "28px",
-    borderRadius: "8px",
-    border: "none", // Removed border to match screenshot
-    background: "#f1f5f9", // Light blue-grey background matching screenshot
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    cursor: "pointer",
-    color: "#475569", // Darker icon color
-    flexShrink: 0,
-    transition: "background 0.2s",
-  };
-
   return (
     <>
       <style>{recordSidebarCss}</style>
@@ -437,8 +588,8 @@ export default function RecordSidebar({
                 onClick={() => setIsOwnerOpen((v) => !v)}
                 title={(() => {
                   if (!assignedTo) return "Unassigned";
-                  const match = (ownerOptions || []).find(o => 
-                    (o.email && o.email.toLowerCase() === String(assignedTo).toLowerCase()) || 
+                  const match = (ownerOptions || []).find(o =>
+                    (o.email && o.email.toLowerCase() === String(assignedTo).toLowerCase()) ||
                     String(o.id) === String(assignedTo) ||
                     (o.value && o.value.toLowerCase() === String(assignedTo).toLowerCase())
                   );
@@ -447,8 +598,8 @@ export default function RecordSidebar({
               >
                 {(() => {
                   if (!assignedTo) return "Unassigned";
-                  const match = (ownerOptions || []).find(o => 
-                    (o.email && o.email.toLowerCase() === String(assignedTo).toLowerCase()) || 
+                  const match = (ownerOptions || []).find(o =>
+                    (o.email && o.email.toLowerCase() === String(assignedTo).toLowerCase()) ||
                     String(o.id) === String(assignedTo) ||
                     (o.value && o.value.toLowerCase() === String(assignedTo).toLowerCase())
                   );
@@ -471,68 +622,77 @@ export default function RecordSidebar({
 
           {/* Advanced Owner Search Modal */}
           {isOwnerOpen && (
-            <div className="modal-overlay" style={{ zIndex: 1100, position: "fixed", inset: 0, background: "rgba(15, 14, 30, 0.6)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <div className="form-section-card record-sidebar-modal-card" style={{ width: "600px", maxHeight: "80vh", display: "flex", flexDirection: "column", padding: "24px", borderRadius: "16px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.3)" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                  <h3 style={{ fontFamily: "'Sora', sans-serif", fontSize: "16px", fontWeight: 600 }}>
+            <div className="record-sidebar-modal-overlay" onClick={() => setIsOwnerOpen(false)}>
+              <div className="record-sidebar-modal-card" onClick={(e) => e.stopPropagation()}>
+                <div className="record-sidebar-modal-header">
+                  <h3 className="record-sidebar-modal-title">
                     Advanced Search: Assign User
                   </h3>
-                  <button type="button" onClick={() => setIsOwnerOpen(false)} style={{ background: "none", border: "none", fontSize: "20px", cursor: "pointer", color: "inherit", opacity: 0.6, fontWeight: "bold" }}>
-                    ×
+                  <button
+                    type="button"
+                    className="record-sidebar-modal-close"
+                    onClick={() => setIsOwnerOpen(false)}
+                    aria-label="Close"
+                  >
+                    <X size={18} />
                   </button>
                 </div>
-                <div style={{ marginBottom: "16px" }}>
-                  <input
-                    type="text"
-                    autoFocus
-                    placeholder="Type to filter users by name or email..."
-                    value={ownerSearch}
-                    onChange={(e) => setOwnerSearch(e.target.value)}
-                    style={{ width: "100%", height: "42px", padding: "0 14px", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-                  />
-                </div>
-                <div style={{ flex: 1, overflowY: "auto", border: "1px solid var(--lp-border, #e2e8f0)", borderRadius: "8px", maxHeight: "280px" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid var(--lp-border, #e2e8f0)" }}>
-                        <th style={{ padding: "12px 16px", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Email</th>
-                        <th style={{ padding: "12px 16px", fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Name</th>
-                        <th style={{ padding: "12px 16px", fontSize: "12px", textTransform: "uppercase", textAlign: "right" }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredOwners.map((opt, idx) => (
-                        <tr key={idx} style={{ borderBottom: "1px solid var(--lp-border-subtle, #f1f5f9)" }}>
-                          <td style={{ padding: "12px 16px", fontSize: "14px", fontWeight: 600 }}>{opt.email}</td>
-                          <td style={{ padding: "12px 16px", fontSize: "13px", opacity: 0.8 }}>{opt.name || "-"}</td>
-                          <td style={{ padding: "12px 16px", textAlign: "right" }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (onAssignedTo) {
-                                  onAssignedTo(opt.email);
-                                }
-                                setIsOwnerOpen(false);
-                                setOwnerSearch("");
-                              }}
-                              style={{ padding: "6px 14px", background: "#00A878", color: "#fff", border: "none", borderRadius: "6px", fontSize: "13px", fontWeight: 500, cursor: "pointer", transition: "background 0.2s" }}
-                              onMouseEnter={(e) => (e.currentTarget.style.background = "#059669")}
-                              onMouseLeave={(e) => (e.currentTarget.style.background = "#00A878")}
-                            >
-                              Select
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                      {filteredOwners.length === 0 && (
+                <div className="record-sidebar-modal-body">
+                  <div style={{ marginBottom: "14px" }}>
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="Type to filter users by name or email..."
+                      value={ownerSearch}
+                      onChange={(e) => setOwnerSearch(e.target.value)}
+                      className="record-sidebar-modal-search"
+                    />
+                  </div>
+                  <div className="record-sidebar-modal-table-wrap">
+                    <table className="record-sidebar-modal-table">
+                      <thead>
                         <tr>
-                          <td colSpan="3" style={{ padding: "24px", textAlign: "center", opacity: 0.6, fontSize: "14px" }}>
-                            No users found matching "{ownerSearch}"
-                          </td>
+                          <th>Email</th>
+                          <th>Name</th>
+                          <th style={{ textAlign: "right" }}>Action</th>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {filteredOwners.map((opt, idx) => (
+                          <tr key={idx}>
+                            <td style={{ fontSize: "13px", fontWeight: 600, color: "var(--clp-text-primary, #0f172a)" }}>
+                              {opt.email}
+                            </td>
+                            <td style={{ fontSize: "13px", color: "var(--clp-text-secondary, #475569)" }}>
+                              {opt.name || "-"}
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <button
+                                type="button"
+                                className="record-sidebar-select-btn"
+                                onClick={() => {
+                                  if (onAssignedTo) {
+                                    onAssignedTo(opt.email);
+                                  }
+                                  setIsOwnerOpen(false);
+                                  setOwnerSearch("");
+                                }}
+                              >
+                                Select
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredOwners.length === 0 && (
+                          <tr>
+                            <td colSpan="3" style={{ padding: "24px", textAlign: "center", color: "var(--clp-text-muted, #94a3b8)", fontSize: "13px" }}>
+                              No users found matching &quot;{ownerSearch}&quot;
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
@@ -909,12 +1069,6 @@ export default function RecordSidebar({
           />
         )}
       </div>
-      {doctype && docId && doctype !== "price-lists" && (
-        <div style={{ marginTop: 12 }}>
-          <ActivityLog doctype={doctype} docId={String(docId)} />
-        </div>
-      )}
     </>
   );
 }
-

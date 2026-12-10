@@ -2969,6 +2969,43 @@ const DetailsSalesOrder = () => {
                                   </div>
                                   {openMainAccordion['Taxes & Totals'] && (
                                     <div className="clp-section-body">
+                                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '16px', marginBottom: 20 }}>
+                                        <div key="tax_category" className="clp-form-group">
+                                          <label className="clp-label">
+                                            {getFieldProperty('tax_category', { label: 'Tax Category' }).label}
+                                            {isFieldRequired('tax_category') && <span className="clp-required-star">*</span>}
+                                          </label>
+                                          <SearchableSelect
+                                            value={formData.tax_category || ''}
+                                            onChange={(val) => handleChange({ target: { name: "tax_category", value: val } })}
+                                            options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
+                                            placeholder="Select Tax Category..."
+                                            isReadOnly={isReadOnly || isFieldReadOnly('tax_category')}
+                                            onCreateNew={() => navigate("/tax-categories/create", { state: { fromSalesOrderDetail: true, salesOrderId: id } })}
+                                            createNewText="+ Create a new Tax Category"
+                                          />
+                                        </div>
+                                        <div key="sales_taxes_template" className="clp-form-group">
+                                          <label className="clp-label">
+                                            {getFieldProperty('sales_taxes_template', { label: 'Sales Taxes Template' }).label}
+                                            {isFieldRequired('sales_taxes_template') && <span className="clp-required-star">*</span>}
+                                          </label>
+                                          <SearchableSelect
+                                            value={formData.sales_taxes_template || ''}
+                                            onChange={(val) => {
+                                              handleChange({ target: { name: "sales_taxes_template", value: val } });
+                                              if (typeof fetchAndApplyTaxTemplate === 'function') {
+                                                fetchAndApplyTaxTemplate(val);
+                                              }
+                                            }}
+                                            options={salesTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
+                                            placeholder="Select Sales Taxes Template..."
+                                            isReadOnly={isReadOnly || isFieldReadOnly('sales_taxes_template')}
+                                            onCreateNew={() => navigate("/sales-taxes-templates/create", { state: { fromSalesOrderDetail: true, salesOrderId: id } })}
+                                            createNewText="+ Create a new Sales Taxes Template"
+                                          />
+                                        </div>
+                                      </div>
                                       <div style={{ marginBottom: 20 }}>
                                         <CustomFormField fieldname="sales_taxes" label="Sales Taxes and Charges Table" section="sales_taxes_charges" customization={salesOrderCustom} showLabel={false}>
                                           <SalesTaxTable

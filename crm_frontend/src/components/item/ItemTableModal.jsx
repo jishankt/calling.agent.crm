@@ -531,6 +531,9 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave, parentDocT
                     style={{ ...styles.input, ...(getFieldProperty("uom").read_only ? styles.inputDisabled : {}) }}
                   >
                     <option value="">Select UOM</option>
+                    {formData.uom && !uoms.some(u => (u.uom_name || u.name || u.id) === formData.uom) && (
+                      <option value={formData.uom}>{formData.uom}</option>
+                    )}
                     {uoms.map((u, idx) => (
                       <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
                     ))}
@@ -548,6 +551,9 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave, parentDocT
                     style={{ ...styles.input, ...(getFieldProperty("stock_uom").read_only ? styles.inputDisabled : {}) }}
                   >
                     <option value="">Select Stock UOM</option>
+                    {formData.stock_uom && !uoms.some(u => (u.uom_name || u.name || u.id) === formData.stock_uom) && (
+                      <option value={formData.stock_uom}>{formData.stock_uom}</option>
+                    )}
                     {uoms.map((u, idx) => (
                       <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
                     ))}
@@ -859,6 +865,9 @@ const ItemTableModal = ({ isOpen, onClose, rowData, rowIndex, onSave, parentDocT
                     style={{ ...styles.input, ...(getFieldProperty("weight_uom").read_only ? styles.inputDisabled : {}) }}
                   >
                     <option value="">Select UOM</option>
+                    {formData.uom && !uoms.some(u => (u.uom_name || u.name || u.id) === formData.uom) && (
+                      <option value={formData.uom}>{formData.uom}</option>
+                    )}
                     {uoms.map((u, idx) => (
                       <option key={u.id || idx} value={u.uom_name || u.name || u.id}>{u.uom_name || u.name || u.id}</option>
                     ))}

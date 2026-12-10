@@ -488,7 +488,8 @@ const QuotationDetail = () => {
             const data = await custRes.value.json();
             const list = Array.isArray(data) ? data : (data.customers || data.data || data.items || []);
             const count = list.filter(c =>
-              (selectedParty && String(c.lead_id || '') === String(selectedParty))
+              (selectedParty && String(c.lead_id || '') === String(selectedParty)) ||
+              String(c.custom_fields?.quotation_id || '') === String(id)
             ).length;
             setCustomerCount(count);
           }
@@ -885,7 +886,28 @@ const QuotationDetail = () => {
         const data = response.data;
 
         // 1. Set Header
-        setHeader({
+        const draftKey = `quotationDetailDraft_${id}`;
+        const backendDocstatus = data.docstatus !== undefined ? data.docstatus : 0;
+        let draftData = null;
+        if (backendDocstatus > 0) {
+          sessionStorage.removeItem(draftKey);
+        } else {
+          try {
+            const rawDraft = sessionStorage.getItem(draftKey);
+            if (rawDraft) draftData = JSON.parse(rawDraft);
+          } catch (_) { }
+        }
+
+        const newTaxCategory = backendDocstatus === 0 ? (location.state?.newlyCreatedTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory')) : null;
+        const newShippingRule = backendDocstatus === 0 ? (location.state?.newlyCreatedShippingRule || sessionStorage.getItem('newlyCreatedShippingRule')) : null;
+        const newIncoterm = backendDocstatus === 0 ? (location.state?.newlyCreatedIncoterm || sessionStorage.getItem('newlyCreatedIncoterm')) : null;
+        const newSalesTaxTemplate = backendDocstatus === 0 ? (location.state?.newlyCreatedSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate')) : null;
+        const newPaymentTermsTemplate = backendDocstatus === 0 ? (location.state?.newlyCreatedPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate')) : null;
+        const newTerms = backendDocstatus === 0 ? (location.state?.newlyCreatedTerms || sessionStorage.getItem('newlyCreatedTerms')) : null;
+        const newTerritory = backendDocstatus === 0 ? (location.state?.newlyCreatedTerritory || sessionStorage.getItem('newlyCreatedTerritory')) : null;
+        const newSupplierQuotation = backendDocstatus === 0 ? (location.state?.newlyCreatedSupplierQuotation || sessionStorage.getItem('newlyCreatedSupplierQuotation')) : null;
+
+        const baseHeader = draftData?.header || {
           series: data.series || 'SAL-QTN-.YYYY.-',
           date: data.date || new Date().toISOString().split('T')[0],
           order_type: data.order_type || 'Sales',
@@ -894,8 +916,8 @@ const QuotationDetail = () => {
           customer: data.customer || '',
           scan_barcode: data.scan_barcode || '',
           tax_category: data.tax_category || '',
-          shipping_rule: sessionStorage.getItem('newlyCreatedShippingRule') || data.shipping_rule || '',
-          incoterm: sessionStorage.getItem('newlyCreatedIncoterm') || data.incoterm || '',
+          shipping_rule: data.shipping_rule || '',
+          incoterm: data.incoterm || '',
           tax_template: data.tax_template || '',
           disable_rounded_total: data.disable_rounded_total || false,
           currency: data.currency || '',
@@ -912,13 +934,33 @@ const QuotationDetail = () => {
           additional_discount_percentage: data.additional_discount_percentage || '',
           additional_discount_amount: data.additional_discount_amount || '',
           referral_sales_partner: data.referral_sales_partner || '',
+        };
+
+        setHeader({
+          ...baseHeader,
+          status: data.status || 'Draft',
+          docstatus: backendDocstatus,
+          ...(newTaxCategory ? { tax_category: newTaxCategory } : {}),
+          ...(newShippingRule ? { shipping_rule: newShippingRule } : {}),
+          ...(newIncoterm ? { incoterm: newIncoterm } : {}),
+          ...(newSalesTaxTemplate ? { tax_template: newSalesTaxTemplate } : {}),
         });
 
-        sessionStorage.removeItem('newlyCreatedShippingRule');
-        sessionStorage.removeItem('newlyCreatedIncoterm');
-        const partyType = data.quotation_to || 'Customer';
+        if (newSalesTaxTemplate) {
+          axios.get(`${API_BASE_URL}/sales-taxes-templates`, { headers: { Authorization: `Bearer ${token}` } })
+            .then(async (res) => {
+              const list = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+              setSalesTaxTemplateList(list);
+              const tmpl = list.find(t => (t.title || t.name) === newSalesTaxTemplate);
+              const fetchedRows = await fetchAndApplyTaxTemplate(tmpl?.id || newSalesTaxTemplate);
+              if (fetchedRows && fetchedRows.length > 0) setTaxes(fetchedRows);
+            }).catch(() => { });
+        }
+
+        const partyType = draftData?.quotationTo || data.quotation_to || 'Customer';
         setQuotationTo(partyType);
-        setSelectedParty(data.customer || data.lead || '');
+        setSelectedParty(draftData?.selectedParty || data.customer || data.lead || '');
+        if (draftData?.activeTab) setActiveTab(draftData.activeTab);
 
         // Fetch the correct party list immediately so getSelectedPartyName() works on first render
         const partyEndpoint = partyType === 'Customer' ? '/customers' : '/leads';
@@ -943,9 +985,12 @@ const QuotationDetail = () => {
           }
         }).catch(() => { });
 
-        if (data.items && data.items.length > 0) setItems(data.items);
-        if (data.taxes && data.taxes.length > 0) setTaxes(data.taxes);
-        if (data.payment_schedules && data.payment_schedules.length > 0) setPaymentSchedules(data.payment_schedules);
+        if (draftData?.items) setItems(draftData.items);
+        else if (data.items && data.items.length > 0) setItems(data.items);
+        if (draftData?.taxes && !newSalesTaxTemplate) setTaxes(draftData.taxes);
+        else if (data.taxes && data.taxes.length > 0 && !newSalesTaxTemplate) setTaxes(data.taxes);
+        if (draftData?.paymentSchedules) setPaymentSchedules(draftData.paymentSchedules);
+        else if (data.payment_schedules && data.payment_schedules.length > 0) setPaymentSchedules(data.payment_schedules);
 
         setTotals({
           total_qty: data.total_qty || 0,
@@ -955,14 +1000,19 @@ const QuotationDetail = () => {
           in_words: data.in_words || '',
         });
 
-        setTermsData({
+        const baseTerms = draftData?.termsData || {
           payment_terms_template: data.payment_terms_template || '',
           terms: data.terms || '',
           term_details: data.term_details || '',
+        };
+        setTermsData({
+          ...baseTerms,
+          ...(newPaymentTermsTemplate ? { payment_terms_template: newPaymentTermsTemplate } : {}),
+          ...(newTerms ? { terms: newTerms } : {}),
         });
 
         // 5. Set More Info Data (Flattened data)
-        setMoreInfoData({
+        const baseMoreInfo = draftData?.moreInfoData || {
           auto_repeat: data.auto_repeat || '',
           letter_head: data.letter_head || '',
           print_heading: data.print_heading || '',
@@ -976,11 +1026,31 @@ const QuotationDetail = () => {
           content: data.content || '',
           status: data.status || 'Draft',
           opportunity: data.opportunity || '',
-          territory: sessionStorage.getItem('newlyCreatedTerritory') || data.territory || '',
-          supplier_quotation: sessionStorage.getItem('newlyCreatedSupplierQuotation') || data.supplier_quotation || '',
+          territory: data.territory || '',
+          supplier_quotation: data.supplier_quotation || '',
+        };
+        setMoreInfoData({
+          ...baseMoreInfo,
+          ...(newTerritory ? { territory: newTerritory } : {}),
+          ...(newSupplierQuotation ? { supplier_quotation: newSupplierQuotation } : {}),
         });
-        sessionStorage.removeItem('newlyCreatedTerritory');
-        sessionStorage.removeItem('newlyCreatedSupplierQuotation');
+
+        if (backendDocstatus === 0 && (draftData || newTaxCategory || newShippingRule || newIncoterm || newSalesTaxTemplate || newPaymentTermsTemplate || newTerms || newTerritory || newSupplierQuotation)) {
+          setIsDirty(true);
+          setTimeout(() => {
+            sessionStorage.removeItem(draftKey);
+            sessionStorage.removeItem('newlyCreatedTaxCategory');
+            sessionStorage.removeItem('newlyCreatedShippingRule');
+            sessionStorage.removeItem('newlyCreatedIncoterm');
+            sessionStorage.removeItem('newlyCreatedSalesTaxesTemplate');
+            sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+            sessionStorage.removeItem('newlyCreatedTerms');
+            sessionStorage.removeItem('newlyCreatedTerritory');
+            sessionStorage.removeItem('newlyCreatedSupplierQuotation');
+          }, 500);
+        } else {
+          setIsDirty(false);
+        }
 
         if (data.custom_fields && typeof data.custom_fields === 'object') {
           setCustomValues(data.custom_fields);
@@ -1714,7 +1784,7 @@ const QuotationDetail = () => {
       window.location.reload();
     } catch (error) {
       console.error(`Error performing ${actionType} on quotation:`, error.response?.data || error);
-      alert(`Failed to ${actionType} quotation. Check console.`);
+      alert(error.response?.data?.detail || `Failed to ${actionType} quotation.`);
     }
   };
 
@@ -1780,7 +1850,7 @@ const QuotationDetail = () => {
       navigate('/quotations');
     } catch (err) {
       console.error(err);
-      alert("Failed to delete quotation. Check console.");
+      alert(err.response?.data?.detail || "Failed to delete quotation.");
     }
   };
 
@@ -1848,6 +1918,10 @@ const QuotationDetail = () => {
 
   // Quick navigation to Create Sales Order
   const handleCreateSalesOrderQuick = async () => {
+    if (header.docstatus !== 1 || header.status === 'Lost') {
+      alert("Please submit the Quotation before creating a Sales Order.");
+      return;
+    }
     let finalCustomerName = "";
 
     if (header.quotation_to === 'Lead') {
@@ -5131,6 +5205,23 @@ const QuotationDetail = () => {
 `;
 
 
+  const navigateToCreate = (path, extraState = {}) => {
+    try {
+      sessionStorage.setItem(`quotationDetailDraft_${id}`, JSON.stringify({
+        header,
+        items,
+        taxes,
+        paymentSchedules,
+        termsData,
+        moreInfoData,
+        selectedParty,
+        quotationTo,
+        activeTab,
+      }));
+    } catch (_) { }
+    navigate(path, { state: { returnUrl: location.pathname, returnTo: location.pathname, ...extraState } });
+  };
+
   const selectedPartyObj = partyList.find(p => String(p.id).toLowerCase() === String(selectedParty).toLowerCase());
   const resolvedPartyName = getPartyDisplayName(selectedPartyObj);
   const partyDisplay = selectedParty
@@ -5392,11 +5483,37 @@ const QuotationDetail = () => {
                     {header.series}
                   </span>
                 )}
-                <span className={`badge badge-${header.status === 'Submitted' ? 'submitted' : header.status === 'Ordered' ? 'ordered' : header.status === 'Cancelled' ? 'cancelled' : header.status === 'Lost' ? 'lost' : 'draft'}`}>
+                <span
+                  style={{
+                    height: '20px',
+                    padding: '0 8px',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    flexShrink: 0,
+                    background:
+                      header.status === 'Submitted' ? '#e0f2fe'
+                        : header.status === 'Ordered' ? '#dcfce7'
+                          : header.status === 'Cancelled' || header.status === 'Lost' ? '#fee2e2'
+                            : '#f1f5f9',
+                    color:
+                      header.status === 'Submitted' ? '#0369a1'
+                        : header.status === 'Ordered' ? '#15803d'
+                          : header.status === 'Cancelled' || header.status === 'Lost' ? '#b91c1c'
+                            : '#475569',
+                    border:
+                      header.status === 'Submitted' ? '1px solid #bae6fd'
+                        : header.status === 'Ordered' ? '1px solid #bbf7d0'
+                          : header.status === 'Cancelled' || header.status === 'Lost' ? '1px solid #fecaca'
+                            : '1px solid #cbd5e1',
+                  }}
+                >
                   {header.status || 'Draft'}
                 </span>
-                {isDirty && (
-                  <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                {header.docstatus === 0 && isDirty && (
+                  <span className="clp-unsaved-badge" style={{ height: '20px', padding: '0 8px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', borderRadius: '6px', fontSize: '11px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                     Unsaved
                   </span>
                 )}
@@ -6067,7 +6184,7 @@ const QuotationDetail = () => {
                                             label: cat.title || cat.name
                                           }))}
                                           placeholder="Search Tax Category..."
-                                          onCreateNew={() => navigate('/tax-category')}
+                                          onCreateNew={() => navigateToCreate('/create-tax-category')}
                                           createNewText="+ Create a new Tax Category"
                                           isReadOnly={header.docstatus > 0}
                                         />
@@ -6085,7 +6202,7 @@ const QuotationDetail = () => {
                                             return { value: label, label };
                                           })}
                                           placeholder="Search Shipping Rule..."
-                                          onCreateNew={() => navigate('/shipping-rules/new', { state: { returnUrl: location.pathname } })}
+                                          onCreateNew={() => navigateToCreate('/shipping-rules/new')}
                                           createNewText="+ Create a new Shipping Rule"
                                           isReadOnly={header.docstatus > 0}
                                         />
@@ -6103,7 +6220,7 @@ const QuotationDetail = () => {
                                             label: inc.code && inc.title ? `${inc.code} - ${inc.title}` : (inc.code || inc.title)
                                           }))}
                                           placeholder="Search Incoterm..."
-                                          onCreateNew={() => navigate('/incoterms/new', { state: { returnUrl: location.pathname } })}
+                                          onCreateNew={() => navigateToCreate('/incoterms/new')}
                                           createNewText="+ Create a new Incoterm"
                                           isReadOnly={header.docstatus > 0}
                                         />
@@ -6132,7 +6249,7 @@ const QuotationDetail = () => {
                                             label: tmpl.title || tmpl.name
                                           }))}
                                           placeholder="Search Template..."
-                                          onCreateNew={() => navigate('/sales-taxes-and-charges-template')}
+                                          onCreateNew={() => navigateToCreate('/sales-taxes-templates/new')}
                                           createNewText="+ Create a new Template"
                                           isReadOnly={header.docstatus > 0}
                                         />
@@ -6143,30 +6260,21 @@ const QuotationDetail = () => {
                                     {!getFieldProperty('tax_template', {}).hidden && (
                                       <div style={{ marginTop: '16px' }}>
                                         <SalesTaxTable
-                                          taxRows={taxes}
+                                          taxes={taxes}
+                                          setTaxes={setTaxes}
+                                          navigate={navigate}
                                           companyCurrency={companyCurrency}
+                                          currency={header.currency || companyCurrency}
                                           onAddRow={() => {
                                             setTaxes([...taxes, {
-                                              charge_type: 'On Net Total',
-                                              row_id: '',
+                                              id: Date.now() + Math.random(),
+                                              type: 'On Net Total',
                                               account_head: '',
-                                              rate: 0,
-                                              tax_amount: 0,
+                                              tax_rate: 0,
+                                              amount: 0,
                                               total: 0,
                                               description: ''
                                             }]);
-                                          }}
-                                          onUpdateRow={(idx, updatedRow) => {
-                                            const newTaxes = [...taxes];
-                                            newTaxes[idx] = updatedRow;
-                                            setTaxes(newTaxes);
-                                          }}
-                                          onDeleteRow={(idx) => {
-                                            if (taxes.length > 1) {
-                                              const newTaxes = [...taxes];
-                                              newTaxes.splice(idx, 1);
-                                              setTaxes(newTaxes);
-                                            }
                                           }}
                                           subtotal={totals.net_total || 0}
                                           totalQuantity={totals.total_qty || 0}
@@ -6518,7 +6626,7 @@ const QuotationDetail = () => {
                                             label: pt.template_name || pt.name
                                           }))}
                                           placeholder="Search Payment Terms Template..."
-                                          onCreateNew={() => navigate('/create-payment-terms-template')}
+                                          onCreateNew={() => navigateToCreate('/create-payment-terms-template')}
                                           createNewText="+ Create a new Template"
                                           isReadOnly={header.docstatus > 0 || getFieldProperty('payment_terms_template', {}).read_only}
                                         />
@@ -6663,7 +6771,7 @@ const QuotationDetail = () => {
                                           return { value: name, label: name };
                                         })}
                                         placeholder="Search Territory..."
-                                        onCreateNew={() => navigate('/territories/new', { state: { returnUrl: location.pathname } })}
+                                        onCreateNew={() => navigateToCreate('/territories/new')}
                                         createNewText="+ Create a new Territory"
                                         isReadOnly={header.docstatus > 0}
                                       />
@@ -6680,7 +6788,7 @@ const QuotationDetail = () => {
                                           return { value: val, label };
                                         })}
                                         placeholder="Search Supplier Quotation..."
-                                        onCreateNew={() => navigate('/supplier-quotations/new', { state: { returnUrl: location.pathname } })}
+                                        onCreateNew={() => navigateToCreate('/supplier-quotations/new')}
                                         createNewText="+ Create a new Supplier Quotation"
                                         isReadOnly={header.docstatus > 0}
                                       />
@@ -6713,7 +6821,11 @@ const QuotationDetail = () => {
                                 navigate(quotationTo === 'Customer' && partyDisplay ? `/customers?search=${encodeURIComponent(partyDisplay)}` : '/customers');
                               }
                             },
-                            onCreate: () => navigate('/customers/new', { state: { returnUrl: `/quotations/${id}` } }),
+                            onCreate: () => {
+                              const params = new URLSearchParams({ quotation_id: String(id) });
+                              if (quotationTo === 'Lead' && selectedParty) params.set('lead_id', String(selectedParty));
+                              navigate(`/customers/new?${params.toString()}`, { state: { returnUrl: `/quotations/${id}` } });
+                            },
                             createTitle: 'Create Customer',
                             viewTitle: 'View linked Customer'
                           },
@@ -6727,7 +6839,9 @@ const QuotationDetail = () => {
                             bgColor: '#eff6ff',
                             icon: <FileText size={18} />,
                             onClick: () => navigate(`/estimations?quotation_id=${encodeURIComponent(header.series || id)}&quotation_pk=${encodeURIComponent(id)}`),
-                            onCreate: () => navigate(`/estimations/new?quotation_id=${encodeURIComponent(header.series || id)}`, { state: { returnTo: `/quotations/${id}` } }),
+                            onCreate: (header.docstatus === 1 && header.status !== 'Lost')
+                              ? () => navigate(`/estimations/new?quotation_id=${encodeURIComponent(header.series || id)}`, { state: { returnTo: `/quotations/${id}` } })
+                              : undefined,
                             createTitle: 'Create Estimation',
                             viewTitle: 'View linked Estimations'
                           },
@@ -6741,7 +6855,9 @@ const QuotationDetail = () => {
                             bgColor: '#ecfdf5',
                             icon: <ShoppingCart size={18} />,
                             onClick: () => navigate(`/sales-orders?quotation_id=${encodeURIComponent(id)}&quotation_series=${encodeURIComponent(header.series || id)}`),
-                            onCreate: handleCreateSalesOrderQuick,
+                            onCreate: (header.docstatus === 1 && header.status !== 'Lost' && header.status !== 'Ordered')
+                              ? handleCreateSalesOrderQuick
+                              : undefined,
                             createTitle: 'Create Sales Order',
                             viewTitle: 'View linked Sales Orders'
                           }
@@ -6850,7 +6966,7 @@ const QuotationDetail = () => {
                       <DollarSign size={13} color="var(--lp-accent-primary, #2563eb)" />
                       <span>Financial &amp; Totals</span>
                     </div>
-                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10.5px' }}>
                       {header.currency || companyCurrency || '$'}
                     </span>
                   </div>
@@ -6901,7 +7017,7 @@ const QuotationDetail = () => {
                       <FileText size={13} color="var(--lp-accent-primary, #2563eb)" />
                       <span>Quotation &amp; Party Details</span>
                     </div>
-                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                       {header.status || 'Draft'}
                     </span>
                   </div>
@@ -6947,7 +7063,7 @@ const QuotationDetail = () => {
                       <Package size={13} color="var(--lp-accent-primary, #2563eb)" />
                       <span>Items &amp; Pricing</span>
                     </div>
-                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                       {items.filter(it => it.item_code || it.item_name).length} items
                     </span>
                   </div>
@@ -6990,7 +7106,7 @@ const QuotationDetail = () => {
                       <MapPin size={13} color="var(--lp-accent-primary, #2563eb)" />
                       <span>Addresses &amp; Terms</span>
                     </div>
-                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                       {addresses.length} addr
                     </span>
                   </div>
@@ -7058,7 +7174,7 @@ const QuotationDetail = () => {
                       <Info size={13} color="var(--lp-accent-primary, #2563eb)" />
                       <span>More Information</span>
                     </div>
-                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                       {moreInfoData.status || header.status || 'Draft'}
                     </span>
                   </div>
@@ -7579,7 +7695,6 @@ const QuotationDetail = () => {
 };
 
 export default QuotationDetail;
-
 
 
 

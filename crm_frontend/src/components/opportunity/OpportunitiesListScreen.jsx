@@ -1563,13 +1563,16 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
-      if (!response.ok) throw new Error("Failed to delete");
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || "Failed to delete opportunity.");
+      }
       fetchOpportunities();
       setSuccessMessage("Opportunity successfully deleted!");
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
       console.error("Error deleting opportunity:", error);
-      alert("Failed to delete opportunity.");
+      alert(error.message || "Failed to delete opportunity.");
     }
   };
 
@@ -1616,7 +1619,8 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
       });
 
       const responses = await Promise.all(deletePromises);
-      failedCount = responses.filter(r => !r.ok).length;
+      const failedResponses = responses.filter(r => !r.ok);
+      failedCount = failedResponses.length;
 
       if (failedCount === 0) {
         setOpportunities(prev => prev.filter(o => !selectedOpportunities.includes(o.id)));
@@ -1624,9 +1628,10 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
         setSuccessMessage(`${selectedOpportunities.length} opportunities deleted`);
         setTimeout(() => setSuccessMessage(""), 3000);
       } else {
+        const firstErr = await failedResponses[0].json().catch(() => ({}));
         fetchOpportunities();
         setSelectedOpportunities([]);
-        alert(`Failed to delete ${failedCount} opportunities.`);
+        alert(firstErr.detail || `Failed to delete ${failedCount} opportunities.`);
       }
     } catch (err) {
       console.error(err);

@@ -28,6 +28,7 @@ import SearchableSelect from "../common/SearchableSelect";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import ActivityLog from "../common/ActivityLog";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
@@ -239,7 +240,7 @@ const css = `
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 9px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: var(--lp-bg-card-secondary);
     color: var(--lp-text-secondary);
     border: 1px solid var(--lp-border);
@@ -319,7 +320,7 @@ const css = `
     z-index: 1;
     border-radius: inherit;
     padding: 0 16px !important;
-    height: 30px !important;
+    height: 31px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -656,6 +657,7 @@ export default function WarehouseDetail() {
     const [formData, setFormData] = useState({});
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [activityRefreshKey, setActivityRefreshKey] = useState(0);
     const [error, setError] = useState(null);
     const [success, setSuccess] = useState(null);
 
@@ -889,6 +891,7 @@ export default function WarehouseDetail() {
                     custom_fields: updated.custom_fields || {},
                 });
                 setSuccess("Warehouse saved successfully");
+                setActivityRefreshKey((k) => k + 1);
                 setTimeout(() => setSuccess(null), 3000);
             } else {
                 const err = await response.json();
@@ -926,7 +929,7 @@ export default function WarehouseDetail() {
     };
 
     // Helper names for KPI cards
-    const currentCompany = companies.find(c => String(c.id) === String(formData.company));
+    const currentCompany = companies.find(c => String(c.id) === String(formData.company) || c.company_name === formData.company || c.name === formData.company);
     const currentType = warehouseTypes.find(t => String(t.id) === String(formData.warehouse_type));
     const currentParent = warehousesList.find(w => String(w.id) === String(formData.parent_warehouse));
     const currentTransit = warehousesList.find(w => String(w.id) === String(formData.default_in_transit_warehouse));
@@ -1069,7 +1072,7 @@ export default function WarehouseDetail() {
                                     ) : (
                                         <>
                                             <Check size={13} strokeWidth={2.5} />
-                                            <span>Save {getDoctypeAlias('Warehouse')}</span>
+                                            <span>Save</span>
                                         </>
                                     )}
                                 </span>
@@ -1100,8 +1103,8 @@ export default function WarehouseDetail() {
                     </div>
                     <div style={{ minWidth: 0 }}>
                         <div className="clp-metric-label">Company</div>
-                        <div className="clp-metric-value" title={currentCompany?.company_name || currentCompany?.name || '—'}>
-                            {currentCompany?.company_name || currentCompany?.name || '—'}
+                        <div className="clp-metric-value" title={currentCompany?.company_name || currentCompany?.name || formData.company || '—'}>
+                            {currentCompany?.company_name || currentCompany?.name || formData.company || '—'}
                         </div>
                     </div>
                 </div>
@@ -1163,510 +1166,514 @@ export default function WarehouseDetail() {
 
                     {/* SECTION 01: Basic Information */}
                     {warehouseCustom.isSectionVisible("basic_info") && (
-                    <div className={`clp-section-card ${!expandedBoxes.basic_info ? 'is-collapsed' : ''}`}>
-                        <div
-                            className="clp-section-header"
-                            onClick={() => toggleBox('basic_info')}
-                        >
-                            <div className="clp-section-header-left">
-                                <div className="clp-section-number-badge">01</div>
-                                <div className="clp-section-title-wrap">
-                                    <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("basic_info", "Basic Information")}</h2>
-                                    <p className="clp-section-desc">Warehouse name, company, and fundamental storage parameters</p>
+                        <div className={`clp-section-card ${!expandedBoxes.basic_info ? 'is-collapsed' : ''}`}>
+                            <div
+                                className="clp-section-header"
+                                onClick={() => toggleBox('basic_info')}
+                            >
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">01</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("basic_info", "Basic Information")}</h2>
+                                        <p className="clp-section-desc">Warehouse name, company, and fundamental storage parameters</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    {expandedBoxes.basic_info ? (
+                                        <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                    ) : (
+                                        <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                    )}
                                 </div>
                             </div>
-                            <div>
-                                {expandedBoxes.basic_info ? (
-                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
-                                ) : (
-                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
-                                )}
-                            </div>
+
+                            {expandedBoxes.basic_info && (
+                                <div className="clp-section-body">
+                                    <div className="details-grid">
+                                        {warehouseCustom.isFieldVisible("warehouse_name") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("warehouse_name", "Warehouse Name")}{warehouseCustom.isFieldRequired("warehouse_name", true) && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="warehouse_name"
+                                                    value={formData.warehouse_name || ''}
+                                                    onChange={(e) => handleChange("warehouse_name", e.target.value)}
+                                                    placeholder="e.g. Central Warehouse"
+                                                    disabled={warehouseCustom.isFieldReadOnly("warehouse_name")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("company") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("company", "Company")}{warehouseCustom.isFieldRequired("company", true) && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={companies.map(c => ({ value: c.id, label: c.company_name || c.name }))}
+                                                    value={formData.company || ''}
+                                                    onChange={(val) => handleChange("company", val)}
+                                                    placeholder="Select Company..."
+                                                    disabled={warehouseCustom.isFieldReadOnly("company")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("is_group") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("is_group", "Is Group Warehouse")}</span>
+                                                </label>
+                                                <ToggleSwitch
+                                                    id="wh-detail-is-group"
+                                                    name="is_group"
+                                                    checked={formData.is_group || false}
+                                                    onChange={(e) => handleChange("is_group", e.target.checked)}
+                                                    disabled={warehouseCustom.isFieldReadOnly("is_group")}
+                                                    label="Is Group Warehouse (Can contain sub-warehouses)"
+                                                    labelClassName="clp-checkbox-text"
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("disabled") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("disabled", "Operational Status")}</span>
+                                                </label>
+                                                <ToggleSwitch
+                                                    id="wh-detail-disabled"
+                                                    name="disabled"
+                                                    checked={formData.disabled || false}
+                                                    onChange={(e) => handleChange("disabled", e.target.checked)}
+                                                    disabled={warehouseCustom.isFieldReadOnly("disabled")}
+                                                    label={formData.disabled ? "Disabled (Cannot receive or dispatch stock)" : "Active & Operational"}
+                                                    labelClassName="clp-checkbox-text"
+                                                    labelStyle={{ color: formData.disabled ? '#ef4444' : 'inherit' }}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("is_rejected_warehouse") && (
+                                            <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("is_rejected_warehouse", "Is Rejected Warehouse")}</span>
+                                                </label>
+                                                <ToggleSwitch
+                                                    id="wh-detail-is-rejected"
+                                                    name="is_rejected_warehouse"
+                                                    checked={formData.is_rejected_warehouse || false}
+                                                    onChange={(e) => handleChange("is_rejected_warehouse", e.target.checked)}
+                                                    disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
+                                                    label="Is Rejected Warehouse (Dedicated to damaged, returned, or rejected materials)"
+                                                    labelClassName="clp-checkbox-text"
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.getCustomFieldsForSection("basic_info").map((cf) => (
+                                            <div key={cf.fieldname} className="clp-form-group">
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                    labelClassName="clp-label"
+                                                    inputClassName="clp-input"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
-
-                        {expandedBoxes.basic_info && (
-                            <div className="clp-section-body">
-                                <div className="details-grid">
-                                    {warehouseCustom.isFieldVisible("warehouse_name") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("warehouse_name", "Warehouse Name")}{warehouseCustom.isFieldRequired("warehouse_name", true) && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="clp-input"
-                                            name="warehouse_name"
-                                            value={formData.warehouse_name || ''}
-                                            onChange={(e) => handleChange("warehouse_name", e.target.value)}
-                                            placeholder="e.g. Central Warehouse"
-                                            disabled={warehouseCustom.isFieldReadOnly("warehouse_name")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("company") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("company", "Company")}{warehouseCustom.isFieldRequired("company", true) && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <SearchableSelect
-                                            options={companies.map(c => ({ value: c.id, label: c.company_name || c.name }))}
-                                            value={formData.company || ''}
-                                            onChange={(val) => handleChange("company", val)}
-                                            placeholder="Select Company..."
-                                            disabled={warehouseCustom.isFieldReadOnly("company")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("is_group") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("is_group", "Is Group Warehouse")}</span>
-                                        </label>
-                                        <ToggleSwitch
-                                            id="wh-detail-is-group"
-                                            name="is_group"
-                                            checked={formData.is_group || false}
-                                            onChange={(e) => handleChange("is_group", e.target.checked)}
-                                            disabled={warehouseCustom.isFieldReadOnly("is_group")}
-                                            label="Is Group Warehouse (Can contain sub-warehouses)"
-                                            labelClassName="clp-checkbox-text"
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("disabled") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("disabled", "Operational Status")}</span>
-                                        </label>
-                                        <ToggleSwitch
-                                            id="wh-detail-disabled"
-                                            name="disabled"
-                                            checked={formData.disabled || false}
-                                            onChange={(e) => handleChange("disabled", e.target.checked)}
-                                            disabled={warehouseCustom.isFieldReadOnly("disabled")}
-                                            label={formData.disabled ? "Disabled (Cannot receive or dispatch stock)" : "Active & Operational"}
-                                            labelClassName="clp-checkbox-text"
-                                            labelStyle={{ color: formData.disabled ? '#ef4444' : 'inherit' }}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("is_rejected_warehouse") && (
-                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("is_rejected_warehouse", "Is Rejected Warehouse")}</span>
-                                        </label>
-                                        <ToggleSwitch
-                                            id="wh-detail-is-rejected"
-                                            name="is_rejected_warehouse"
-                                            checked={formData.is_rejected_warehouse || false}
-                                            onChange={(e) => handleChange("is_rejected_warehouse", e.target.checked)}
-                                            disabled={warehouseCustom.isFieldReadOnly("is_rejected_warehouse")}
-                                            label="Is Rejected Warehouse (Dedicated to damaged, returned, or rejected materials)"
-                                            labelClassName="clp-checkbox-text"
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.getCustomFieldsForSection("basic_info").map((cf) => (
-                                        <div key={cf.fieldname} className="clp-form-group">
-                                            <DynamicCustomField
-                                                field={cf}
-                                                value={formData.custom_fields?.[cf.fieldname]}
-                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
-                                                labelClassName="clp-label"
-                                                inputClassName="clp-input"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
                     )}
 
                     {/* SECTION 02: Classification & Hierarchy */}
                     {warehouseCustom.isSectionVisible("classification") && (
-                    <div className={`clp-section-card ${!expandedBoxes.classification ? 'is-collapsed' : ''}`}>
-                        <div
-                            className="clp-section-header"
-                            onClick={() => toggleBox('classification')}
-                        >
-                            <div className="clp-section-header-left">
-                                <div className="clp-section-number-badge">02</div>
-                                <div className="clp-section-title-wrap">
-                                    <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("classification", "Classification & Hierarchy")}</h2>
-                                    <p className="clp-section-desc">Warehouse type, tree node relationship, in-transit routing, and ledger account</p>
+                        <div className={`clp-section-card ${!expandedBoxes.classification ? 'is-collapsed' : ''}`}>
+                            <div
+                                className="clp-section-header"
+                                onClick={() => toggleBox('classification')}
+                            >
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">02</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("classification", "Classification & Hierarchy")}</h2>
+                                        <p className="clp-section-desc">Warehouse type, tree node relationship, in-transit routing, and ledger account</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    {expandedBoxes.classification ? (
+                                        <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                    ) : (
+                                        <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                    )}
                                 </div>
                             </div>
-                            <div>
-                                {expandedBoxes.classification ? (
-                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
-                                ) : (
-                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
-                                )}
-                            </div>
+
+                            {expandedBoxes.classification && (
+                                <div className="clp-section-body">
+                                    <div className="details-grid">
+                                        {warehouseCustom.isFieldVisible("warehouse_type") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("warehouse_type", "Warehouse Type")}{warehouseCustom.isFieldRequired("warehouse_type") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={warehouseTypes.map(t => ({ value: t.id, label: t.warehouse_type_name || t.name }))}
+                                                    value={formData.warehouse_type || ''}
+                                                    onChange={(val) => handleChange("warehouse_type", val)}
+                                                    placeholder="Select Warehouse Type..."
+                                                    disabled={warehouseCustom.isFieldReadOnly("warehouse_type")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("parent_warehouse") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("parent_warehouse", "Parent Warehouse")}{warehouseCustom.isFieldRequired("parent_warehouse") && <span className="clp-required-star">*</span>}</span>
+                                                    {formData.parent_warehouse && (
+                                                        <span
+                                                            style={{ color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
+                                                            onClick={() => navigate(`/warehouses/${formData.parent_warehouse}`)}
+                                                            title="Open Parent Warehouse"
+                                                        >
+                                                            View Parent <ArrowUpRight size={11} />
+                                                        </span>
+                                                    )}
+                                                </label>
+                                                <SearchableSelect
+                                                    options={filteredWarehousesList.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
+                                                    value={formData.parent_warehouse || ''}
+                                                    onChange={(val) => handleChange("parent_warehouse", val)}
+                                                    placeholder="Select Parent Warehouse..."
+                                                    disabled={warehouseCustom.isFieldReadOnly("parent_warehouse")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("default_in_transit_warehouse") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("default_in_transit_warehouse", "Default In-Transit Warehouse")}{warehouseCustom.isFieldRequired("default_in_transit_warehouse") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={filteredWarehousesList.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
+                                                    value={formData.default_in_transit_warehouse || ''}
+                                                    onChange={(val) => handleChange("default_in_transit_warehouse", val)}
+                                                    placeholder="Select In-Transit Warehouse..."
+                                                    disabled={warehouseCustom.isFieldReadOnly("default_in_transit_warehouse")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("account") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("account", "Account")}{warehouseCustom.isFieldRequired("account") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={accounts.map(a => ({ value: a.id || a.name, label: a.account_name || a.name }))}
+                                                    value={formData.account || ''}
+                                                    onChange={(val) => handleChange("account", val)}
+                                                    placeholder="Select Account..."
+                                                    disabled={warehouseCustom.isFieldReadOnly("account")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("customer") && (
+                                            <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("customer", "Customer (Subcontracting)")}{warehouseCustom.isFieldRequired("customer") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    options={customers.map(cust => ({ value: cust.id, label: cust.customer_name || cust.name }))}
+                                                    value={formData.customer || ''}
+                                                    onChange={(val) => handleChange("customer", val)}
+                                                    placeholder="Select Customer (if subcontracting warehouse)..."
+                                                    disabled={warehouseCustom.isFieldReadOnly("customer")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.getCustomFieldsForSection("classification").map((cf) => (
+                                            <div key={cf.fieldname} className="clp-form-group">
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                    labelClassName="clp-label"
+                                                    inputClassName="clp-input"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
-
-                        {expandedBoxes.classification && (
-                            <div className="clp-section-body">
-                                <div className="details-grid">
-                                    {warehouseCustom.isFieldVisible("warehouse_type") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("warehouse_type", "Warehouse Type")}{warehouseCustom.isFieldRequired("warehouse_type") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <SearchableSelect
-                                            options={warehouseTypes.map(t => ({ value: t.id, label: t.warehouse_type_name || t.name }))}
-                                            value={formData.warehouse_type || ''}
-                                            onChange={(val) => handleChange("warehouse_type", val)}
-                                            placeholder="Select Warehouse Type..."
-                                            disabled={warehouseCustom.isFieldReadOnly("warehouse_type")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("parent_warehouse") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("parent_warehouse", "Parent Warehouse")}{warehouseCustom.isFieldRequired("parent_warehouse") && <span className="clp-required-star">*</span>}</span>
-                                            {formData.parent_warehouse && (
-                                                <span
-                                                    style={{ color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
-                                                    onClick={() => navigate(`/warehouses/${formData.parent_warehouse}`)}
-                                                    title="Open Parent Warehouse"
-                                                >
-                                                    View Parent <ArrowUpRight size={11} />
-                                                </span>
-                                            )}
-                                        </label>
-                                        <SearchableSelect
-                                            options={filteredWarehousesList.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
-                                            value={formData.parent_warehouse || ''}
-                                            onChange={(val) => handleChange("parent_warehouse", val)}
-                                            placeholder="Select Parent Warehouse..."
-                                            disabled={warehouseCustom.isFieldReadOnly("parent_warehouse")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("default_in_transit_warehouse") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("default_in_transit_warehouse", "Default In-Transit Warehouse")}{warehouseCustom.isFieldRequired("default_in_transit_warehouse") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <SearchableSelect
-                                            options={filteredWarehousesList.map(w => ({ value: w.id, label: w.warehouse_name || w.name }))}
-                                            value={formData.default_in_transit_warehouse || ''}
-                                            onChange={(val) => handleChange("default_in_transit_warehouse", val)}
-                                            placeholder="Select In-Transit Warehouse..."
-                                            disabled={warehouseCustom.isFieldReadOnly("default_in_transit_warehouse")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("account") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("account", "Account")}{warehouseCustom.isFieldRequired("account") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <SearchableSelect
-                                            options={accounts.map(a => ({ value: a.id || a.name, label: a.account_name || a.name }))}
-                                            value={formData.account || ''}
-                                            onChange={(val) => handleChange("account", val)}
-                                            placeholder="Select Account..."
-                                            disabled={warehouseCustom.isFieldReadOnly("account")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("customer") && (
-                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("customer", "Customer (Subcontracting)")}{warehouseCustom.isFieldRequired("customer") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <SearchableSelect
-                                            options={customers.map(cust => ({ value: cust.id, label: cust.customer_name || cust.name }))}
-                                            value={formData.customer || ''}
-                                            onChange={(val) => handleChange("customer", val)}
-                                            placeholder="Select Customer (if subcontracting warehouse)..."
-                                            disabled={warehouseCustom.isFieldReadOnly("customer")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.getCustomFieldsForSection("classification").map((cf) => (
-                                        <div key={cf.fieldname} className="clp-form-group">
-                                            <DynamicCustomField
-                                                field={cf}
-                                                value={formData.custom_fields?.[cf.fieldname]}
-                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
-                                                labelClassName="clp-label"
-                                                inputClassName="clp-input"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
                     )}
 
                     {/* SECTION 03: Contact Details */}
                     {warehouseCustom.isSectionVisible("contact_info") && (
-                    <div className={`clp-section-card ${!expandedBoxes.contact_info ? 'is-collapsed' : ''}`}>
-                        <div
-                            className="clp-section-header"
-                            onClick={() => toggleBox('contact_info')}
-                        >
-                            <div className="clp-section-header-left">
-                                <div className="clp-section-number-badge">03</div>
-                                <div className="clp-section-title-wrap">
-                                    <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("contact_info", "Contact Details")}</h2>
-                                    <p className="clp-section-desc">Email, phone, and direct mobile communication channels for this location</p>
+                        <div className={`clp-section-card ${!expandedBoxes.contact_info ? 'is-collapsed' : ''}`}>
+                            <div
+                                className="clp-section-header"
+                                onClick={() => toggleBox('contact_info')}
+                            >
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">03</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("contact_info", "Contact Details")}</h2>
+                                        <p className="clp-section-desc">Email, phone, and direct mobile communication channels for this location</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    {expandedBoxes.contact_info ? (
+                                        <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                    ) : (
+                                        <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                    )}
                                 </div>
                             </div>
-                            <div>
-                                {expandedBoxes.contact_info ? (
-                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
-                                ) : (
-                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
-                                )}
-                            </div>
+
+                            {expandedBoxes.contact_info && (
+                                <div className="clp-section-body">
+                                    <div className="details-grid">
+                                        {warehouseCustom.isFieldVisible("email_id") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("email_id", "Email ID")}{warehouseCustom.isFieldRequired("email_id") && <span className="clp-required-star">*</span>}</span>
+                                                    {formData.email_id && (
+                                                        <a
+                                                            href={`mailto:${formData.email_id}`}
+                                                            style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
+                                                        >
+                                                            Send Email
+                                                        </a>
+                                                    )}
+                                                </label>
+                                                <input
+                                                    type="email"
+                                                    className="clp-input"
+                                                    name="email_id"
+                                                    value={formData.email_id || ''}
+                                                    onChange={(e) => handleChange("email_id", e.target.value)}
+                                                    placeholder="e.g. warehouse@example.com"
+                                                    disabled={warehouseCustom.isFieldReadOnly("email_id")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("phone_no") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("phone_no", "Phone No")}{warehouseCustom.isFieldRequired("phone_no") && <span className="clp-required-star">*</span>}</span>
+                                                    {formData.phone_no && (
+                                                        <a
+                                                            href={`tel:${formData.phone_no}`}
+                                                            style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
+                                                        >
+                                                            Call Phone
+                                                        </a>
+                                                    )}
+                                                </label>
+                                                <input
+                                                    type="tel"
+                                                    className="clp-input"
+                                                    name="phone_no"
+                                                    value={formData.phone_no || ''}
+                                                    onChange={(e) => handleChange("phone_no", e.target.value)}
+                                                    placeholder="e.g. +1 555-0199"
+                                                    disabled={warehouseCustom.isFieldReadOnly("phone_no")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("mobile_no") && (
+                                            <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("mobile_no", "Mobile No")}{warehouseCustom.isFieldRequired("mobile_no") && <span className="clp-required-star">*</span>}</span>
+                                                    {formData.mobile_no && (
+                                                        <a
+                                                            href={`tel:${formData.mobile_no}`}
+                                                            style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
+                                                        >
+                                                            Call Mobile
+                                                        </a>
+                                                    )}
+                                                </label>
+                                                <input
+                                                    type="tel"
+                                                    className="clp-input"
+                                                    name="mobile_no"
+                                                    value={formData.mobile_no || ''}
+                                                    onChange={(e) => handleChange("mobile_no", e.target.value)}
+                                                    placeholder="e.g. +1 555-0188"
+                                                    disabled={warehouseCustom.isFieldReadOnly("mobile_no")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.getCustomFieldsForSection("contact_info").map((cf) => (
+                                            <div key={cf.fieldname} className="clp-form-group">
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                    labelClassName="clp-label"
+                                                    inputClassName="clp-input"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
-
-                        {expandedBoxes.contact_info && (
-                            <div className="clp-section-body">
-                                <div className="details-grid">
-                                    {warehouseCustom.isFieldVisible("email_id") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("email_id", "Email ID")}{warehouseCustom.isFieldRequired("email_id") && <span className="clp-required-star">*</span>}</span>
-                                            {formData.email_id && (
-                                                <a
-                                                    href={`mailto:${formData.email_id}`}
-                                                    style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
-                                                >
-                                                    Send Email
-                                                </a>
-                                            )}
-                                        </label>
-                                        <input
-                                            type="email"
-                                            className="clp-input"
-                                            name="email_id"
-                                            value={formData.email_id || ''}
-                                            onChange={(e) => handleChange("email_id", e.target.value)}
-                                            placeholder="e.g. warehouse@example.com"
-                                            disabled={warehouseCustom.isFieldReadOnly("email_id")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("phone_no") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("phone_no", "Phone No")}{warehouseCustom.isFieldRequired("phone_no") && <span className="clp-required-star">*</span>}</span>
-                                            {formData.phone_no && (
-                                                <a
-                                                    href={`tel:${formData.phone_no}`}
-                                                    style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
-                                                >
-                                                    Call Phone
-                                                </a>
-                                            )}
-                                        </label>
-                                        <input
-                                            type="tel"
-                                            className="clp-input"
-                                            name="phone_no"
-                                            value={formData.phone_no || ''}
-                                            onChange={(e) => handleChange("phone_no", e.target.value)}
-                                            placeholder="e.g. +1 555-0199"
-                                            disabled={warehouseCustom.isFieldReadOnly("phone_no")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("mobile_no") && (
-                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("mobile_no", "Mobile No")}{warehouseCustom.isFieldRequired("mobile_no") && <span className="clp-required-star">*</span>}</span>
-                                            {formData.mobile_no && (
-                                                <a
-                                                    href={`tel:${formData.mobile_no}`}
-                                                    style={{ color: 'var(--lp-accent-primary)', fontSize: '11px', textDecoration: 'none' }}
-                                                >
-                                                    Call Mobile
-                                                </a>
-                                            )}
-                                        </label>
-                                        <input
-                                            type="tel"
-                                            className="clp-input"
-                                            name="mobile_no"
-                                            value={formData.mobile_no || ''}
-                                            onChange={(e) => handleChange("mobile_no", e.target.value)}
-                                            placeholder="e.g. +1 555-0188"
-                                            disabled={warehouseCustom.isFieldReadOnly("mobile_no")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.getCustomFieldsForSection("contact_info").map((cf) => (
-                                        <div key={cf.fieldname} className="clp-form-group">
-                                            <DynamicCustomField
-                                                field={cf}
-                                                value={formData.custom_fields?.[cf.fieldname]}
-                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
-                                                labelClassName="clp-label"
-                                                inputClassName="clp-input"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
                     )}
 
                     {/* SECTION 04: Address & Location */}
                     {warehouseCustom.isSectionVisible("address") && (
-                    <div className={`clp-section-card ${!expandedBoxes.address_info ? 'is-collapsed' : ''}`}>
-                        <div
-                            className="clp-section-header"
-                            onClick={() => toggleBox('address_info')}
-                        >
-                            <div className="clp-section-header-left">
-                                <div className="clp-section-number-badge">04</div>
-                                <div className="clp-section-title-wrap">
-                                    <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("address", "Address & Location")}</h2>
-                                    <p className="clp-section-desc">Physical street location, postal area, state, and city</p>
+                        <div className={`clp-section-card ${!expandedBoxes.address_info ? 'is-collapsed' : ''}`}>
+                            <div
+                                className="clp-section-header"
+                                onClick={() => toggleBox('address_info')}
+                            >
+                                <div className="clp-section-header-left">
+                                    <div className="clp-section-number-badge">04</div>
+                                    <div className="clp-section-title-wrap">
+                                        <h2 className="clp-section-title">{warehouseCustom.getSectionLabel("address", "Address & Location")}</h2>
+                                        <p className="clp-section-desc">Physical street location, postal area, state, and city</p>
+                                    </div>
+                                </div>
+                                <div>
+                                    {expandedBoxes.address_info ? (
+                                        <ChevronDown size={18} color="var(--lp-text-secondary)" />
+                                    ) : (
+                                        <ChevronRight size={18} color="var(--lp-text-secondary)" />
+                                    )}
                                 </div>
                             </div>
-                            <div>
-                                {expandedBoxes.address_info ? (
-                                    <ChevronDown size={18} color="var(--lp-text-secondary)" />
-                                ) : (
-                                    <ChevronRight size={18} color="var(--lp-text-secondary)" />
-                                )}
-                            </div>
+
+                            {expandedBoxes.address_info && (
+                                <div className="clp-section-body">
+                                    <div className="details-grid">
+                                        {warehouseCustom.isFieldVisible("address_line_1") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("address_line_1", "Address Line 1")}{warehouseCustom.isFieldRequired("address_line_1") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="address_line_1"
+                                                    value={formData.address_line_1 || ''}
+                                                    onChange={(e) => handleChange("address_line_1", e.target.value)}
+                                                    placeholder="Street address line 1"
+                                                    disabled={warehouseCustom.isFieldReadOnly("address_line_1")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("address_line_2") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("address_line_2", "Address Line 2")}{warehouseCustom.isFieldRequired("address_line_2") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="address_line_2"
+                                                    value={formData.address_line_2 || ''}
+                                                    onChange={(e) => handleChange("address_line_2", e.target.value)}
+                                                    placeholder="Apartment, suite, unit, etc."
+                                                    disabled={warehouseCustom.isFieldReadOnly("address_line_2")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("city") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("city", "City")}{warehouseCustom.isFieldRequired("city") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="city"
+                                                    value={formData.city || ''}
+                                                    onChange={(e) => handleChange("city", e.target.value)}
+                                                    placeholder="City name"
+                                                    disabled={warehouseCustom.isFieldReadOnly("city")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("state") && (
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("state", "State")}{warehouseCustom.isFieldRequired("state") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="state"
+                                                    value={formData.state || ''}
+                                                    onChange={(e) => handleChange("state", e.target.value)}
+                                                    placeholder="State / Province"
+                                                    disabled={warehouseCustom.isFieldReadOnly("state")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.isFieldVisible("pin") && (
+                                            <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
+                                                <label className="clp-label">
+                                                    <span>{warehouseCustom.getFieldLabel("pin", "PIN Code / Postal Code")}{warehouseCustom.isFieldRequired("pin") && <span className="clp-required-star">*</span>}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="pin"
+                                                    value={formData.pin || ''}
+                                                    onChange={(e) => handleChange("pin", e.target.value)}
+                                                    placeholder="Postal code"
+                                                    disabled={warehouseCustom.isFieldReadOnly("pin")}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {warehouseCustom.getCustomFieldsForSection("address").map((cf) => (
+                                            <div key={cf.fieldname} className="clp-form-group">
+                                                <DynamicCustomField
+                                                    field={cf}
+                                                    value={formData.custom_fields?.[cf.fieldname]}
+                                                    onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
+                                                    disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
+                                                    labelClassName="clp-label"
+                                                    inputClassName="clp-input"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
-
-                        {expandedBoxes.address_info && (
-                            <div className="clp-section-body">
-                                <div className="details-grid">
-                                    {warehouseCustom.isFieldVisible("address_line_1") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("address_line_1", "Address Line 1")}{warehouseCustom.isFieldRequired("address_line_1") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="clp-input"
-                                            name="address_line_1"
-                                            value={formData.address_line_1 || ''}
-                                            onChange={(e) => handleChange("address_line_1", e.target.value)}
-                                            placeholder="Street address line 1"
-                                            disabled={warehouseCustom.isFieldReadOnly("address_line_1")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("address_line_2") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("address_line_2", "Address Line 2")}{warehouseCustom.isFieldRequired("address_line_2") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="clp-input"
-                                            name="address_line_2"
-                                            value={formData.address_line_2 || ''}
-                                            onChange={(e) => handleChange("address_line_2", e.target.value)}
-                                            placeholder="Apartment, suite, unit, etc."
-                                            disabled={warehouseCustom.isFieldReadOnly("address_line_2")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("city") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("city", "City")}{warehouseCustom.isFieldRequired("city") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="clp-input"
-                                            name="city"
-                                            value={formData.city || ''}
-                                            onChange={(e) => handleChange("city", e.target.value)}
-                                            placeholder="City name"
-                                            disabled={warehouseCustom.isFieldReadOnly("city")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("state") && (
-                                    <div className="clp-form-group">
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("state", "State")}{warehouseCustom.isFieldRequired("state") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="clp-input"
-                                            name="state"
-                                            value={formData.state || ''}
-                                            onChange={(e) => handleChange("state", e.target.value)}
-                                            placeholder="State / Province"
-                                            disabled={warehouseCustom.isFieldReadOnly("state")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.isFieldVisible("pin") && (
-                                    <div className="clp-form-group" style={{ gridColumn: 'span 2' }}>
-                                        <label className="clp-label">
-                                            <span>{warehouseCustom.getFieldLabel("pin", "PIN Code / Postal Code")}{warehouseCustom.isFieldRequired("pin") && <span className="clp-required-star">*</span>}</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="clp-input"
-                                            name="pin"
-                                            value={formData.pin || ''}
-                                            onChange={(e) => handleChange("pin", e.target.value)}
-                                            placeholder="Postal code"
-                                            disabled={warehouseCustom.isFieldReadOnly("pin")}
-                                        />
-                                    </div>
-                                    )}
-
-                                    {warehouseCustom.getCustomFieldsForSection("address").map((cf) => (
-                                        <div key={cf.fieldname} className="clp-form-group">
-                                            <DynamicCustomField
-                                                field={cf}
-                                                value={formData.custom_fields?.[cf.fieldname]}
-                                                onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
-                                                disabled={warehouseCustom.isFieldReadOnly(cf.fieldname, cf.read_only)}
-                                                labelClassName="clp-label"
-                                                inputClassName="clp-input"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
                     )}
 
                     {/* Custom Sections */}
                     {warehouseCustom.getCustomSections().map(renderCustomSection)}
+
+                    <div style={{ marginTop: '16px' }}>
+                        <ActivityLog doctype="Warehouse" docId={id} refreshKey={activityRefreshKey} />
+                    </div>
 
                 </div>
             </div>

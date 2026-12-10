@@ -126,7 +126,12 @@ def create_opportunity(
         resp_opp = schemas.OpportunityResponse.model_validate(db_opportunity)
         opp_items = db.query(models.OpportunityItem).filter(models.OpportunityItem.opportunity_id == db_opportunity.id).all()
         resp_opp.items = [schemas.OpportunityItemResponse.model_validate(it) for it in opp_items]
-        
+
+        lead_ref = db_opportunity.lead_id or (db_opportunity.lead_name if db_opportunity.opportunity_from == "Lead" else None)
+        if lead_ref:
+            from app.api.leads import sync_lead_status
+            sync_lead_status(db, lead_ref)
+
         db.commit()
         return resp_opp
 
@@ -272,12 +277,75 @@ async def delete_opportunity(
         raise HTTPException(status_code=404, detail="Opportunity not found")
         
     check_doc_permission(db, current_user, "Opportunity", "delete", record=db_opp)
-    opp_title = db_opp.title 
-    
+
+    opp_keys = [str(k) for k in [opp_id, db_opp.series] if k]
+    linked_refs = []
+
+    linked_quotation = db.query(models.Quotation).filter(
+        (models.Quotation.opportunity.in_(opp_keys)) |
+        ((models.Quotation.quotation_to == "Opportunity") & (models.Quotation.customer.in_(opp_keys)))
+    ).first()
+    if linked_quotation:
+        linked_refs.append(f"Quotation ({linked_quotation.series or linked_quotation.id})")
+
+    customer_rows = db.query(
+        models.Customer.id,
+        models.Customer.customer_name,
+        models.Customer.custom_fields
+    ).filter(models.Customer.custom_fields.isnot(None)).all()
+    for cust in customer_rows:
+        cf = cust.custom_fields if isinstance(cust.custom_fields, dict) else {}
+        if str(cf.get("opportunity_id") or "") in opp_keys:
+            linked_refs.append(f"Customer ({cust.customer_name or cust.id})")
+            break
+
+    if linked_refs:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete Opportunity '{db_opp.series or opp_id}' because it is linked with: {', '.join(linked_refs)}. Please delete the linked document(s) first."
+        )
+
+    opp_title = db_opp.title
+    lead_ref = db_opp.lead_id or (db_opp.lead_name if db_opp.opportunity_from == "Lead" else None)
+
     db.delete(db_opp)
-    db.commit()   
+    db.flush()
+    if lead_ref:
+        from app.api.leads import sync_lead_status
+        sync_lead_status(db, lead_ref)
+    db.commit()
     
     return {"message": f"Opportunity '{opp_title}' has been successfully deleted"}
+
+
+def sync_opportunity_status(db: Session, opp_ref: Optional[str]):
+    """Recalculate an Opportunity's status from its remaining linked Sales Orders and Quotations."""
+    if not opp_ref:
+        return
+    opp = db.query(models.Opportunity).filter(
+        (models.Opportunity.id == str(opp_ref)) | (models.Opportunity.series == str(opp_ref))
+    ).first()
+    if not opp:
+        return
+
+    opp_keys = [str(k) for k in [opp.id, opp.series] if k]
+    quotations = db.query(models.Quotation).filter(
+        (models.Quotation.opportunity.in_(opp_keys)) |
+        ((models.Quotation.quotation_to == "Opportunity") & (models.Quotation.customer.in_(opp_keys)))
+    ).all()
+
+    submitted_quots = [q for q in quotations if q.docstatus == 1]
+    if submitted_quots:
+        if any(q.status == "Ordered" for q in submitted_quots):
+            opp.status = "Ordered"
+        elif any(q.status != "Lost" for q in submitted_quots):
+            opp.status = "Quotation"
+        else:
+            opp.status = "Lost"
+        return
+
+    if opp.status in ("Quotation", "Lost", "Ordered"):
+        opp.status = "Open"
 
 
 
@@ -355,10 +423,42 @@ def update_opportunity_as_admin(opp_id: str, company_schema: str, data: dict, db
 def delete_opportunity_as_admin(opp_id: str, company_schema: str, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     if current_user.get("role") != "super_admin": raise HTTPException(status_code=403, detail="Access denied")
     try:
-        query = text(f"DELETE FROM {company_schema}.opportunities WHERE id = :id")
+        opp_row = db.execute(
+            text(f'SELECT id, series, lead_id, opportunity_from, lead_name FROM "{company_schema}".opportunities WHERE id = :id'),
+            {"id": opp_id}
+        ).first()
+        if not opp_row:
+            raise HTTPException(status_code=404, detail="Opportunity not found")
+
+        opp_keys = [str(k) for k in [opp_id, opp_row.series] if k]
+        linked_refs = []
+
+        linked_quotation = db.execute(
+            text(f'SELECT id, series FROM "{company_schema}".quotations WHERE opportunity = ANY(:keys) OR (quotation_to = \'Opportunity\' AND customer = ANY(:keys)) LIMIT 1'),
+            {"keys": opp_keys}
+        ).first()
+        if linked_quotation:
+            linked_refs.append(f"Quotation ({linked_quotation.series or linked_quotation.id})")
+
+        linked_customer = db.execute(
+            text(f'SELECT id, customer_name FROM "{company_schema}".customers WHERE custom_fields->>\'opportunity_id\' = ANY(:keys) LIMIT 1'),
+            {"keys": opp_keys}
+        ).first()
+        if linked_customer:
+            linked_refs.append(f"Customer ({linked_customer.customer_name or linked_customer.id})")
+
+        if linked_refs:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot delete Opportunity '{opp_row.series or opp_id}' because it is linked with: {', '.join(linked_refs)}. Please delete the linked document(s) first."
+            )
+
+        query = text(f'DELETE FROM "{company_schema}".opportunities WHERE id = :id')
         db.execute(query, {"id": opp_id})
         db.commit()
         return {"status": "success", "message": "Deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
@@ -634,7 +734,8 @@ def create_sales_stage(
             name=stage_data.name,
             description=stage_data.description,
             is_active=stage_data.is_active,
-            sort_order=max_sort + 1
+            sort_order=max_sort + 1,
+            points=stage_data.points if stage_data.points is not None else 0
         )
         
         db.add(new_stage)

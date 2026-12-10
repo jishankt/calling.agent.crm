@@ -21,7 +21,9 @@ import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import ClickToCopy from "../common/ClickToCopy";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { Settings } from "lucide-react";
+import { Settings, MoreVertical, Check } from "lucide-react";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
@@ -67,7 +69,7 @@ const CreateSupplierQuotation = () => {
             fields = sqCustom.customFields.filter(f => {
                 const fSecNorm = String(f.section || '').toLowerCase().replace(/[^a-z0-9]/g, '');
                 return fSecNorm === targetNorm || fSecNorm.includes(targetNorm) || targetNorm.includes(fSecNorm) ||
-                       (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
+                    (targetNorm.includes('general') && (fSecNorm === '' || fSecNorm === 'default'));
             });
         }
         if (!fields || fields.length === 0) return null;
@@ -84,7 +86,7 @@ const CreateSupplierQuotation = () => {
                     required={f.reqd || f.required}
                     readOnly={f.read_only}
                     wrapperClassName="so-fg"
-                 showLabel={false}>
+                    showLabel={false}>
                     <DynamicCustomField
                         field={f}
                         value={formData.custom_fields?.[fn] || ''}
@@ -1105,6 +1107,7 @@ const CreateSupplierQuotation = () => {
 
         try {
             let currentOrderId = orderId;
+            let createdSeries = formData.series;
 
             if (!isSaved) {
                 const response = await fetch(`${API_BASE_URL}/supplier-quotations/`, {
@@ -1116,6 +1119,16 @@ const CreateSupplierQuotation = () => {
                 if (response.ok) {
                     const data = await response.json();
                     currentOrderId = data.quotation_id || data.order_id;
+                    createdSeries = data.series || createdSeries;
+                    if (currentOrderId && (!createdSeries || createdSeries.includes('.YYYY.'))) {
+                        try {
+                            const sqRes = await fetch(`${API_BASE_URL}/supplier-quotations/${currentOrderId}`, { headers });
+                            if (sqRes.ok) {
+                                const sqData = await sqRes.json();
+                                if (sqData?.series) createdSeries = sqData.series;
+                            }
+                        } catch (_) { }
+                    }
                     setOrderId(currentOrderId);
                     justSaved.current = true;
                     setIsSaved(true);
@@ -1192,6 +1205,22 @@ const CreateSupplierQuotation = () => {
             }
 
             alert("Supplier Quotation Saved Successfully!");
+            if (currentOrderId) {
+                const returnUrl = location.state?.returnUrl || location.state?.returnTo;
+                if (returnUrl) {
+                    const sqVal = createdSeries || String(currentOrderId);
+                    sessionStorage.setItem('newlyCreatedSupplierQuotation', sqVal);
+                    navigate(returnUrl, {
+                        replace: true,
+                        state: {
+                            newlyCreatedSupplierQuotation: sqVal,
+                            newlyCreatedSupplierQuotationId: currentOrderId,
+                        },
+                    });
+                } else {
+                    navigate(`/supplier-quotations/${currentOrderId}`, { replace: true });
+                }
+            }
 
         } catch {
             alert("Network error. Make sure the backend server is running.");
@@ -1199,8 +1228,8 @@ const CreateSupplierQuotation = () => {
     };
 
     const handleSubmitDocument = async () => {
-    const confirmSubmit = window.confirm("Would you like to submit?");
-    if (!confirmSubmit) return;
+        const confirmSubmit = window.confirm("Would you like to submit?");
+        if (!confirmSubmit) return;
         if (isDirty) return alert("Please save changes before submitting.");
         try {
             const itemsPayload = items.map(item => ({
@@ -1263,7 +1292,7 @@ const CreateSupplierQuotation = () => {
                             const sqData = await sqRes.json();
                             selectedSqVal = sqData?.series || selectedSqVal;
                         }
-                    } catch (_) {}
+                    } catch (_) { }
                     sessionStorage.setItem('newlyCreatedSupplierQuotation', selectedSqVal);
                     navigate(returnUrl);
                     return;
@@ -1494,145 +1523,137 @@ const CreateSupplierQuotation = () => {
 
 
 
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, []);
+
     return (
         <>
-            <style>{css}</style>
-            <div className="so-shell">
-
-                {/* TOP BAR */}
-                <div className="so-topbar">
-                    <div className="so-topbar-left">
-                        <div className="so-topbar-icon">
-                            <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                            </svg>
-                        </div>
-                        <span className="so-topbar-title">
-                            Create {getDoctypeAlias('Supplier Quotation')}
-                            <span className="so-topbar-sub">· Fill all required fields</span>
-                        </span>
-                    </div>
-
-                    <div className="so-topbar-right">
+            <div className="clp-page">
+                {/* ── 1. COMPACT 48px TOP HEADER ── */}
+                <header className="clp-header">
+                    <div className="clp-header-left">
                         <button
                             type="button"
-                            className="so-btn so-btn-secondary"
-                            onClick={handleOpenCustomize}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", marginRight: "8px" }}
+                            className="uiverse-back-btn"
+                            onClick={() => {
+                                const backTarget = location.state?.returnUrl || location.state?.returnTo;
+                                navigate(backTarget || '/supplier-quotations', { replace: true });
+                            }}
+                            title="Go Back"
                         >
-                            <Settings size={15} /> Customize Form
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
                         </button>
 
-                        {docStatus === "Draft" && !isSaved && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                Save
-                            </button>
-                        )}
-
-                        {docStatus === "Draft" && isSaved && isDirty && (
-                            <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit}>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                    <path d="M21 2v6h-6" />
-                                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                    <path d="M3 3v5h5" />
-                                </svg>
-                                Update
-                            </button>
-                        )}
-
-                        {docStatus === "Draft" && isSaved && !isDirty && (
-                            <PermissionGuard doctype="Supplier Quotation" action="submit">
-                                <button type="button" className="so-btn so-btn-primary" onClick={handleSubmitDocument}>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                                        <polyline points="20 6 9 17 4 12" />
-                                    </svg>
-                                    Submit
-                                </button>
-                            </PermissionGuard>
-                        )}
-
-
-
-                        <button type="button" className="so-btn-icon">⋮</button>
-                    </div>
-
-
-                </div>
-
-                {/* body */}
-                <div className="so-body">
-
-                    {/* SIDEBAR */}
-                    <aside className="so-sidebar">
-                        {/* AVATAR BLOCK */}
-                        <div className="so-avatar-block">
-                            <div className="so-avatar-box">
-                                <div className="so-avatar-initials">{getInitials(formData.supplier)}</div>
-                                <div className="so-avatar-name">{formData.supplier || "kyle"}</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div className="clp-title-row">
+                                <h1 className="clp-title">New {getDoctypeAlias('Supplier Quotation')}</h1>
+                                <span className="clp-status-pill" style={{ borderRadius: '6px' }}>
+                                    <span className="clp-status-dot" />
+                                    {docStatus}
+                                </span>
                             </div>
                         </div>
+                    </div>
 
-                        {/* NAV LINKS */}
-                        <div className="so-nav">
-                            {navLinks.map(link => (
-                                <button
-                                    key={link.key}
-                                    className={`so-nav-link${activeSection === link.key ? " active" : ""}`}
-                                    onClick={() => setActiveSection(link.key)}
-                                >
-                                    {link.label}
-                                </button>
-                            ))}
+                    <div className="clp-header-actions">
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={() => {
+                                const backTarget = location.state?.returnUrl || location.state?.returnTo;
+                                navigate(backTarget || '/supplier-quotations', { replace: true });
+                            }}
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSubmit}
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span>
+                                        <Check size={13} strokeWidth={2.5} />
+                                        <span className="save-text-desktop">Save {getDoctypeAlias('Supplier Quotation')}</span>
+                                        <span className="save-text-mobile">Save</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </button>
+
+                        {/* 3-Dots Action Menu */}
+                        <div style={{ position: 'relative' }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                                title="More Options"
+                                aria-label="More Actions - Customize Form"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        className="clp-more-dropdown-item"
+                                        onClick={() => {
+                                            setShowMoreMenu(false);
+                                            handleOpenCustomize();
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
                         </div>
+                    </div>
+                </header>
 
-                        <div className="so-meta-divider" />
+                {/* ── MAIN SCROLLABLE WORKSPACE ── */}
+                <main className="clp-workspace">
+                    <div className="clp-container">
+                        <div className="clp-main-content-layout">
+                            <form onSubmit={handleSubmit} id="supplier-quotation-form" className="clp-form-column">
+                                <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
-                        <div className="so-meta-list" style={{ padding: '16px' }}>
-                            <RecordSidebar
-                                doctype="sales-orders"
-                                docId={orderId || "new"}
-                                assignedTo={assignedTo || ""}
-                                onAssignedTo={(email) => setAssignedTo(email)}
-                                ownerOptions={ownerOptions}
-                                tags={Array.isArray(tags) ? tags.join(", ") : ""}
-                                onTagsChange={(newTags) => {
-                                    setTags(newTags.split(",").map(t => t.trim()).filter(Boolean));
-                                }}
-                                pendingAttachments={pendingAttachments}
-                                onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                                onRemovePendingAttachment={removePendingAttachment}
-                                refreshTrigger={sidebarRefresh}
-                            />
-                        </div>
-                    </aside>
-
-
-
-
-                    {/* MAIN */}
-                    <main className="so-main">
-                        <form onSubmit={handleSubmit} id="supplier-quotation-form">
-                            <fieldset disabled={isReadOnly} style={{ border: 'none', padding: 0, margin: 0 }}>
-
-                                {/* ══ DETAILS TAB — all sections except Terms ══ */}
-                                <div style={{ display: activeSection === "details" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
-                                    <div className="so-content-section">
-                                        {/* 1. Basic Information */}
-                                        <div className="so-card" data-section="basic_information" data-section-key="basic_information" data-section-label="Basic Information">
-                                            <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">01</div>
-                                                <span className="so-card-title">Basic Information</span>
+                                    {/* 01. Basic Information */}
+                                    <section className="clp-section-card" data-section="basic_information" data-section-key="basic_information" data-section-label="Basic Information">
+                                        <div id="slot-section-basic_information" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">01</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Basic Information</h2>
+                                                    <p className="clp-section-desc">Series, Supplier identification, quotation number &amp; dates</p>
+                                                </div>
                                             </div>
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <CustomFormField fieldname="series" label="Series" section="basic_information" customization={sqCustom} showLabel={false}>
-<div className="so-fg">
-                                                        <label className="so-label">Series<span className="so-required">*</span></label>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <CustomFormField fieldname="series" label="Series" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Series <span className="clp-required-star">*</span></label>
                                                         <SearchableSelect
+                                                            className="clp-input"
                                                             value={formData.series}
                                                             onChange={(val) => setFormData({ ...formData, series: val })}
                                                             options={seriesOptions.map(opt => ({ value: opt, label: opt }))}
@@ -1640,20 +1661,18 @@ const CreateSupplierQuotation = () => {
                                                             isReadOnly={isReadOnly}
                                                         />
                                                     </div>
-</CustomFormField>
-                                                    <CustomFormField fieldname="status" label="Status" section="basic_information" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Status</label>
-                                                            <input type="text" name="status" className="so-input so-readonly" value={docStatus} readOnly />
-                                                        </div>
-                                                    </CustomFormField>
-                                                </div>
-
-                                                <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <CustomFormField fieldname="supplier" label="Supplier" section="basic_information" customization={sqCustom} showLabel={false}>
-<div className="so-fg">
-                                                        <label className="so-label">Supplier<span className="so-required">*</span></label>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="status" label="Status" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Status</label>
+                                                        <input type="text" name="status" className="clp-input" value={docStatus} readOnly />
+                                                    </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="supplier" label="Supplier" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Supplier <span className="clp-required-star">*</span></label>
                                                         <SearchableSelect
+                                                            className="clp-input"
                                                             value={formData.supplier}
                                                             onChange={(val) => setFormData({ ...formData, supplier: val })}
                                                             options={(suppliers || []).map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
@@ -1663,44 +1682,49 @@ const CreateSupplierQuotation = () => {
                                                             createNewText="+ Create a new Supplier"
                                                         />
                                                     </div>
-</CustomFormField>
-                                                    <CustomFormField fieldname="quotation_number" label="Quotation Number" section="basic_information" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Quotation Number</label>
-                                                            <input type="text" name="quotation_number" className="so-input" value={formData.quotation_number || ''} onChange={(e) => setFormData({ ...formData, quotation_number: e.target.value })} readOnly={isReadOnly} />
-                                                        </div>
-                                                    </CustomFormField>
-                                                    <CustomFormField fieldname="valid_till" label="Valid Till" section="basic_information" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Valid Till</label>
-                                                            <input type="date" className="so-input" value={formData.valid_till || ''} onChange={(e) => setFormData({ ...formData, valid_till: e.target.value })} readOnly={isReadOnly} />
-                                                        </div>
-                                                    </CustomFormField>
-                                                    <CustomFormField fieldname="date" label="Date" section="basic_information" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Date<span className="so-required">*</span></label>
-                                                            <input type="date" className="so-input" value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} readOnly={isReadOnly} />
-                                                        </div>
-                                                    </CustomFormField>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="date" label="Date" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Date <span className="clp-required-star">*</span></label>
+                                                        <input type="date" className="clp-input" value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} readOnly={isReadOnly} />
+                                                    </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="quotation_number" label="Quotation Number" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Quotation Number</label>
+                                                        <input type="text" name="quotation_number" className="clp-input" value={formData.quotation_number || ''} onChange={(e) => setFormData({ ...formData, quotation_number: e.target.value })} readOnly={isReadOnly} />
+                                                    </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="valid_till" label="Valid Till" section="basic_information" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Valid Till</label>
+                                                        <input type="date" className="clp-input" value={formData.valid_till || ''} onChange={(e) => setFormData({ ...formData, valid_till: e.target.value })} readOnly={isReadOnly} />
+                                                    </div>
+                                                </CustomFormField>
+                                            </div>
+                                            {renderCustomFieldsForSection("basic_information")}
+                                        </div>
+                                    </section>
+
+                                    {/* 02. Accounting Dimensions */}
+                                    <section className="clp-section-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions">
+                                        <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">02</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Accounting Dimensions</h2>
+                                                    <p className="clp-section-desc">Cost center and project allocation</p>
                                                 </div>
                                             </div>
-                                        
-{renderCustomFieldsForSection("basic_information")}
-</div>
-
-                                        {/* 2. Accounting Dimensions */}
-                                        <div className="so-card" data-section="accounting_dimensions" data-section-key="accounting_dimensions" data-section-label="Accounting Dimensions">
-                                            <div id="slot-section-accounting_dimensions" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">02</div>
-                                                <span className="so-card-title">Accounting Dimensions</span>
-                                            </div>
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={sqCustom} showLabel={false}>
-<div className="so-fg">
-                                                        <label className="so-label">Cost Center</label>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <CustomFormField fieldname="cost_center" label="Cost Center" section="accounting_dimensions" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Cost Center</label>
                                                         <SearchableSelect
+                                                            className="clp-input"
                                                             value={formData.cost_center}
                                                             onChange={(val) => setFormData({ ...formData, cost_center: val })}
                                                             options={costCenters.map(c => ({ value: c.title || c.cost_center_name || c.id, label: c.title || c.cost_center_name }))}
@@ -1710,11 +1734,12 @@ const CreateSupplierQuotation = () => {
                                                             createNewText="+ Create new Cost Center"
                                                         />
                                                     </div>
-</CustomFormField>
-                                                    <CustomFormField fieldname="project" label="Project" section="accounting_dimensions" customization={sqCustom} showLabel={false}>
-<div className="so-fg">
-                                                        <label className="so-label">Project</label>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="project" label="Project" section="accounting_dimensions" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Project</label>
                                                         <SearchableSelect
+                                                            className="clp-input"
                                                             value={formData.project}
                                                             onChange={(val) => setFormData({ ...formData, project: val })}
                                                             options={projects.map(p => ({ value: p.project_name || p.id, label: p.project_name }))}
@@ -1724,26 +1749,31 @@ const CreateSupplierQuotation = () => {
                                                             createNewText="+ Create new Project"
                                                         />
                                                     </div>
-</CustomFormField>
+                                                </CustomFormField>
+                                            </div>
+                                            {renderCustomFieldsForSection("accounting_dimensions")}
+                                        </div>
+                                    </section>
+
+                                    {/* 03. Currency and Price List */}
+                                    <section className="clp-section-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
+                                        <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">03</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Currency &amp; Price List</h2>
+                                                    <p className="clp-section-desc">Quotation currency, price list &amp; exchange rates</p>
                                                 </div>
                                             </div>
-                                        
-{renderCustomFieldsForSection("accounting_dimensions")}
-</div>
-
-                                        {/* 3. Currency and Price List */}
-                                        <div className="so-card" data-section="currency_and_price_list" data-section-key="currency_and_price_list" data-section-label="Currency and Price List">
-                                            <div id="slot-section-currency_and_price_list" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">03</div>
-                                                <span className="so-card-title">Currency and Price List</span>
-                                            </div>
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={sqCustom} showLabel={false}>
-<div className="so-fg">
-                                                        <label className="so-label">Currency<span className="so-required">*</span></label>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <CustomFormField fieldname="currency" label="Currency" section="currency_and_price_list" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Currency <span className="clp-required-star">*</span></label>
                                                         <SearchableSelect
+                                                            className="clp-input"
                                                             value={formData.currency}
                                                             onChange={(val) => {
                                                                 setFormData({ ...formData, currency: val });
@@ -1754,399 +1784,376 @@ const CreateSupplierQuotation = () => {
                                                             isReadOnly={isReadOnly}
                                                         />
                                                     </div>
-</CustomFormField>
-                                                    <CustomFormField fieldname="price_list" label="Price List" section="currency_and_price_list" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Price List</label>
-                                                            <SearchableSelect
-                                                                value={formData.price_list}
-                                                                onChange={(val) => setFormData({ ...formData, price_list: val })}
-                                                                options={priceLists.map(p => ({ value: p.price_list_name || p.id, label: p.price_list_name }))}
-                                                                placeholder="Select Price List..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate('/price-lists/new', { state: { returnUrl: '/supplier-quotations/new' } })}
-                                                                createNewText="+ Create new Price List"
-                                                            />
-                                                        </div>
-                                                    </CustomFormField>
-                                                </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="price_list" label="Price List" section="currency_and_price_list" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Price List</label>
+                                                        <SearchableSelect
+                                                            className="clp-input"
+                                                            value={formData.price_list}
+                                                            onChange={(val) => setFormData({ ...formData, price_list: val })}
+                                                            options={priceLists.map(p => ({ value: p.price_list_name || p.id, label: p.price_list_name }))}
+                                                            placeholder="Select Price List..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate('/price-lists/new', { state: { returnUrl: '/supplier-quotations/new' } })}
+                                                            createNewText="+ Create new Price List"
+                                                        />
+                                                    </div>
+                                                </CustomFormField>
                                                 {formData.currency && companyCurrency && formData.currency !== companyCurrency && (
                                                     <>
-                                                        <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Exchange Rate</label>
-                                                                <input
-                                                                    type="number"
-                                                                    className="so-input"
-                                                                    value={formData.exchange_rate || 1}
-                                                                    onChange={(e) => setFormData(prev => ({ ...prev, exchange_rate: parseFloat(e.target.value) || 1 }))}
-                                                                    readOnly={isReadOnly}
-                                                                />
-                                                                <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '4px' }}>
-                                                                    1 {formData.currency} = {formData.exchange_rate} {companyCurrency}
-                                                                </div>
-                                                            </div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Base Currency</label>
-                                                                <input
-                                                                    type="text"
-                                                                    className="so-input so-readonly"
-                                                                    value={companyCurrency}
-                                                                    readOnly
-                                                                />
-                                                            </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Exchange Rate</label>
+                                                            <input
+                                                                type="number"
+                                                                className="clp-input"
+                                                                style={{ textAlign: 'right' }}
+                                                                value={formData.exchange_rate || 1}
+                                                                onChange={(e) => setFormData(prev => ({ ...prev, exchange_rate: parseFloat(e.target.value) || 1 }))}
+                                                                readOnly={isReadOnly}
+                                                            />
+                                                            <span style={{ fontSize: '11px', color: 'var(--clp-text-muted, #64748b)', marginTop: '4px' }}>
+                                                                1 {formData.currency} = {formData.exchange_rate} {companyCurrency}
+                                                            </span>
                                                         </div>
-                                                        <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Base Amount ({companyCurrency})</label>
-                                                                <input
-                                                                    type="number"
-                                                                    className="so-input so-readonly"
-                                                                    value={formData.base_amount || 0}
-                                                                    readOnly
-                                                                />
-                                                            </div>
-                                                            <div className="so-fg"></div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Base Currency</label>
+                                                            <input type="text" className="clp-input" value={companyCurrency} readOnly />
+                                                        </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Base Amount ({companyCurrency})</label>
+                                                            <input type="number" className="clp-input" style={{ textAlign: 'right' }} value={Number(formData.base_amount || 0).toFixed(2)} readOnly />
                                                         </div>
                                                     </>
                                                 )}
-                                                <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        {/* <label className="so-checkbox-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-              <input type="checkbox" checked={formData.ignore_pricing_rule || false} onChange={(e) => setFormData({ ...formData, ignore_pricing_rule: e.target.checked })} disabled={isReadOnly} />
-              <span className="so-checkbox-text">Ignore Pricing Rule</span>
-            </label> */}
+                                            </div>
+                                            {renderCustomFieldsForSection("currency_and_price_list")}
+                                        </div>
+                                    </section>
+
+                                    {/* 04. Items */}
+                                    <section className="clp-section-card" data-section="items" data-section-key="items" data-section-label="Items">
+                                        <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">04</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Item Details</h2>
+                                                    <p className="clp-section-desc">Line items, quantities, rates &amp; amounts</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} sectionNumber={4} currency={currentCurrency} />
+                                            {renderCustomFieldsForSection("items")}
+                                        </div>
+                                    </section>
+
+                                    {/* 05. Taxes and Charges */}
+                                    <section className="clp-section-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
+                                        <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">05</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Taxes &amp; Charges</h2>
+                                                    <p className="clp-section-desc">Tax category, templates and calculation table</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Tax Category</label>
+                                                        <SearchableSelect
+                                                            className="clp-input"
+                                                            value={formData.tax_category}
+                                                            onChange={(val) => setFormData({ ...formData, tax_category: val })}
+                                                            options={taxCategories.map(t => ({ value: t.title || t.tax_category_name || t.id, label: t.title || t.tax_category_name }))}
+                                                            placeholder="Select Tax Category..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate('/create-tax-category', { state: { returnUrl: '/supplier-quotations/new' } })}
+                                                            createNewText="+ Create new Tax Category"
+                                                        />
                                                     </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="taxes_template" label="Purchase Taxes and Charges Template" section="taxes_and_charges" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Purchase Taxes and Charges Template</label>
+                                                        <SearchableSelect
+                                                            className="clp-input"
+                                                            value={formData.taxes_template || formData.purchase_taxes_and_charges_template || ''}
+                                                            onChange={(val) => {
+                                                                setFormData({ ...formData, taxes_template: val, purchase_taxes_and_charges_template: val });
+                                                                fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
+                                                            }}
+                                                            options={(purchaseTaxesTemplates || []).map(t => ({ value: t.title || t.template_name || t.name || String(t.id || ''), label: t.title || t.template_name || t.name || String(t.id || '') }))}
+                                                            placeholder="Select Template..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnUrl: '/supplier-quotations/new' } })}
+                                                            createNewText="+ Create new Template"
+                                                        />
+                                                    </div>
+                                                </CustomFormField>
+                                            </div>
+
+                                            <div style={{ marginTop: '16px' }}>
+                                                <PurchaseTaxTable
+                                                    taxes={taxes}
+                                                    setTaxes={setTaxes}
+                                                    subtotal={formData.subtotal || 0}
+                                                    totalQuantity={formData.total_quantity || 0}
+                                                    isReadOnly={isReadOnly}
+                                                />
+                                            </div>
+
+                                            <div className="clp-grid-2" style={{ marginTop: '16px' }}>
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Taxes and Charges Added ({currentCurrency})</label>
+                                                    <input type="text" className="clp-input" style={{ textAlign: 'right' }} value={`${currentCurrency} ${Number(formData.taxes_and_charges_added || 0).toFixed(2)}`} readOnly />
+                                                </div>
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Taxes and Charges Deducted ({currentCurrency})</label>
+                                                    <input type="text" className="clp-input" style={{ textAlign: 'right' }} value={`${currentCurrency} ${Number(formData.taxes_and_charges_deducted || 0).toFixed(2)}`} readOnly />
+                                                </div>
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Total Taxes and Charges ({currentCurrency})</label>
+                                                    <input type="text" className="clp-input" style={{ textAlign: 'right', fontWeight: 600 }} value={`${currentCurrency} ${Number(formData.total_taxes || 0).toFixed(2)}`} readOnly />
                                                 </div>
                                             </div>
-{renderCustomFieldsForSection("currency_and_price_list")}
+                                            {renderCustomFieldsForSection("taxes_and_charges")}
                                         </div>
+                                    </section>
 
-                                        {/* 4. Items */}
-                                        <div className="so-card" data-section="items" data-section-key="items" data-section-label="Items">
-                                            <div id="slot-section-items" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">04</div>
-                                                <span className="so-card-title">Items</span>
-                                            </div>
-                                            <div className="so-card-content">
-                                                <ItemTable items={items} setItems={setItems} isReadOnly={isReadOnly} sectionNumber={4} currency={currentCurrency} />
-                                                {renderCustomFieldsForSection("items")}
+                                    {/* 06. Additional Discount */}
+                                    <section className="clp-section-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount">
+                                        <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">06</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Additional Discount</h2>
+                                                    <p className="clp-section-desc">Percentage or flat discount configuration</p>
+                                                </div>
                                             </div>
                                         </div>
-
-                                        {/* 5. Taxes and Charges */}
-                                        <div className="so-card" data-section="taxes_and_charges" data-section-key="taxes_and_charges" data-section-label="Taxes and Charges">
-                                            <div id="slot-section-taxes_and_charges" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">05</div>
-                                                <span className="so-card-title">Taxes and Charges</span>
-                                            </div>
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <CustomFormField fieldname="tax_category" label="Tax Category" section="taxes_and_charges" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Tax Category</label>
-                                                            <SearchableSelect
-                                                                value={formData.tax_category}
-                                                                onChange={(val) => setFormData({ ...formData, tax_category: val })}
-                                                                options={taxCategories.map(t => ({ value: t.title || t.tax_category_name || t.id, label: t.title || t.tax_category_name }))}
-                                                                placeholder="Select Tax Category..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate('/create-tax-category', { state: { returnUrl: '/supplier-quotations/new' } })}
-                                                                createNewText="+ Create new Tax Category"
-                                                            />
-                                                        </div>
-                                                    </CustomFormField>
-
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Apply Additional Discount On</label>
+                                                    <select className="clp-input" value={formData.apply_additional_discount_on || 'Grand Total'} onChange={(e) => setFormData({ ...formData, apply_additional_discount_on: e.target.value })} disabled={isReadOnly}>
+                                                        <option value="Grand Total">Grand Total</option>
+                                                        <option value="Net Total">Net Total</option>
+                                                    </select>
                                                 </div>
-
-                                                <div className="so-two-col">
-
-                                                    <CustomFormField fieldname="taxes_template" label="Purchase Taxes and Charges Template" section="taxes_and_charges" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Purchase Taxes and Charges Template</label>
-                                                            <SearchableSelect
-                                                                value={formData.taxes_template || formData.purchase_taxes_and_charges_template || ''}
-                                                                onChange={(val) => {
-                                                                    setFormData({ ...formData, taxes_template: val, purchase_taxes_and_charges_template: val });
-                                                                    fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
-                                                                }}
-                                                                options={(purchaseTaxesTemplates || []).map(t => ({ value: t.title || t.template_name || t.name || String(t.id || ''), label: t.title || t.template_name || t.name || String(t.id || '') }))}
-                                                                placeholder="Select Template..."
-                                                                isReadOnly={isReadOnly}
-                                                                onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnUrl: '/supplier-quotations/new' } })}
-                                                                createNewText="+ Create new Template"
-                                                            />
-                                                        </div>
-                                                    </CustomFormField>
-                                                </div>
-
-                                                <div style={{ marginTop: '20px' }}>
-                                                    <PurchaseTaxTable
-                                                        taxes={taxes}
-                                                        setTaxes={setTaxes}
-                                                        subtotal={formData.subtotal || 0}
-                                                        totalQuantity={formData.total_quantity || 0}
-                                                        isReadOnly={isReadOnly}
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Additional Discount Percentage</label>
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        className="clp-input"
+                                                        style={{ textAlign: 'right' }}
+                                                        value={formData.additional_discount_percentage ?? 0}
+                                                        onFocus={(e) => { if (Number(e.target.value) === 0) setFormData(prev => ({ ...prev, additional_discount_percentage: '' })); }}
+                                                        onChange={(e) => setFormData({ ...formData, additional_discount_percentage: e.target.value })}
+                                                        onBlur={(e) => { if (e.target.value === '') setFormData(prev => ({ ...prev, additional_discount_percentage: 0 })); }}
+                                                        readOnly={isReadOnly}
                                                     />
                                                 </div>
-
-                                                <div className="so-two-col" style={{ marginTop: '20px' }}>
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Added ({currentCurrency})</label>
-                                                        <input type="text" className="so-input so-readonly" value={`${currentCurrency} ${Number(formData.taxes_and_charges_added || 0).toFixed(2)}`} readOnly />
-                                                    </div>
-                                                </div>
-                                                <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Taxes and Charges Deducted ({currentCurrency})</label>
-                                                        <input type="text" className="so-input so-readonly" value={`${currentCurrency} ${Number(formData.taxes_and_charges_deducted || 0).toFixed(2)}`} readOnly />
-                                                    </div>
-                                                </div>
-                                                <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Total Taxes and Charges ({currentCurrency})</label>
-                                                        <input type="text" className="so-input so-readonly" value={`${currentCurrency} ${Number(formData.total_taxes || 0).toFixed(2)}`} readOnly />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        
-{renderCustomFieldsForSection("taxes_and_charges")}
-</div>
-
-                                        {/* 6. Additional Discount */}
-                                        <div className="so-card" data-section="additional_discount" data-section-key="additional_discount" data-section-label="Additional Discount">
-                                            <div id="slot-section-additional_discount" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">06</div>
-                                                <span className="so-card-title">Additional Discount</span>
-                                            </div>
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Apply Additional Discount On</label>
-                                                        <select className="so-input" value={formData.apply_additional_discount_on || 'Grand Total'} onChange={(e) => setFormData({ ...formData, apply_additional_discount_on: e.target.value })} disabled={isReadOnly}>
-                                                            <option value="Grand Total">Grand Total</option>
-                                                            <option value="Net Total">Net Total</option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Percentage</label>
-                                                        <input type="number" className="so-input" value={formData.additional_discount_percentage || 0} onChange={(e) => setFormData({ ...formData, additional_discount_percentage: e.target.value })} readOnly={isReadOnly} />
-                                                    </div>
-                                                </div>
-                                                <div className="so-two-col">
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Additional Discount Amount ({currentCurrency})</label>
-                                                        <input type="number" className="so-input" value={formData.additional_discount_amount || 0} onChange={(e) => setFormData({ ...formData, additional_discount_amount: e.target.value })} readOnly={isReadOnly} />
-                                                    </div>
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Additional Discount Amount ({currentCurrency})</label>
+                                                    <input
+                                                        type="number"
+                                                        step="0.01"
+                                                        className="clp-input"
+                                                        style={{ textAlign: 'right' }}
+                                                        value={formData.additional_discount_amount ?? 0}
+                                                        onFocus={(e) => { if (Number(e.target.value) === 0) setFormData(prev => ({ ...prev, additional_discount_amount: '' })); }}
+                                                        onChange={(e) => setFormData({ ...formData, additional_discount_amount: e.target.value })}
+                                                        onBlur={(e) => { if (e.target.value === '') setFormData(prev => ({ ...prev, additional_discount_amount: 0 })); }}
+                                                        readOnly={isReadOnly}
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
+                                    </section>
 
-                                        {/* 7. Totals */}
-                                        <div className="so-card" data-section="totals" data-section-key="totals" data-section-label="Totals">
-                                            <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">07</div>
-                                                <span className="so-card-title">Totals</span>
+                                    {/* 07. Totals */}
+                                    <section className="clp-section-card" data-section="totals" data-section-key="totals" data-section-label="Totals">
+                                        <div id="slot-section-totals" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">07</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Totals</h2>
+                                                    <p className="clp-section-desc">Grand total and rounding summary</p>
+                                                </div>
                                             </div>
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        <label className="so-label">Grand Total ({currentCurrency})</label>
-                                                        <input type="text" className="so-input so-readonly" value={`${currentCurrency} ${Number(formData.grand_total || 0).toFixed(2)}`} readOnly />
-                                                    </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Grand Total ({currentCurrency})</label>
+                                                    <input type="text" className="clp-input" style={{ textAlign: 'right', fontWeight: 700 }} value={`${currentCurrency} ${Number(formData.grand_total || 0).toFixed(2)}`} readOnly />
                                                 </div>
                                                 {!formData.disable_rounded_total && (
                                                     <>
-                                                        <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                            <div className="so-fg"></div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Rounding Adjustment ({currentCurrency})</label>
-                                                                <input type="text" className="so-input so-readonly" value={`${currentCurrency} ${Number(formData.rounding_adjustment || 0).toFixed(2)}`} readOnly />
-                                                            </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Rounding Adjustment ({currentCurrency})</label>
+                                                            <input type="text" className="clp-input" style={{ textAlign: 'right' }} value={`${currentCurrency} ${Number(formData.rounding_adjustment || 0).toFixed(2)}`} readOnly />
                                                         </div>
-                                                        <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                            <div className="so-fg"></div>
-                                                            <div className="so-fg">
-                                                                <label className="so-label">Rounded Total ({currentCurrency})</label>
-                                                                <input type="text" className="so-input so-readonly" value={`${currentCurrency} ${Number(formData.rounded_total || 0).toFixed(2)}`} readOnly />
-                                                            </div>
+                                                        <div className="clp-form-group">
+                                                            <label className="clp-label">Rounded Total ({currentCurrency})</label>
+                                                            <input type="text" className="clp-input" style={{ textAlign: 'right', fontWeight: 600 }} value={`${currentCurrency} ${Number(formData.rounded_total || 0).toFixed(2)}`} readOnly />
                                                         </div>
                                                     </>
                                                 )}
-                                                <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg"></div>
-                                                    <div className="so-fg">
-                                                        <label className="so-checkbox-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                                                            <input type="checkbox" checked={formData.disable_rounded_total || false} onChange={(e) => setFormData({ ...formData, disable_rounded_total: e.target.checked })} disabled={isReadOnly} />
-                                                            <span className="so-checkbox-text">Disable Rounded Total</span>
-                                                        </label>
+                                                <div className="clp-form-group" style={{ justifyContent: 'center', paddingTop: '18px' }}>
+                                                    <ToggleSwitch
+                                                        checked={!!formData.disable_rounded_total}
+                                                        onChange={(e) => setFormData({ ...formData, disable_rounded_total: e.target.checked })}
+                                                        disabled={isReadOnly}
+                                                        label="Disable Rounded Total"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    {/* 08. Address & Contact */}
+                                    <section className="clp-section-card" data-section="address_and_contact" data-section-key="address_and_contact" data-section-label="Address & Contact">
+                                        <div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">08</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Address &amp; Contact</h2>
+                                                    <p className="clp-section-desc">Dynamic mapped office locations</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                        </div>
+                                    </section>
+
+                                    {/* 09. Terms & Conditions */}
+                                    <section className="clp-section-card" data-section="terms" data-section-key="terms" data-section-label="Terms & Conditions">
+                                        <div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">09</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Terms &amp; Conditions</h2>
+                                                    <p className="clp-section-desc">Payment terms and quotation conditions</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <TermsandCondition
+                                                tcName={formData.tc_name}
+                                                onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
+                                                tcDetails={tcDetails}
+                                                onTcDetailsChange={setTcDetails}
+                                                termsList={termsList}
+                                                isReadOnly={false}
+                                            />
+                                        </div>
+                                    </section>
+
+                                    {/* 10. Printing Settings */}
+                                    <section className="clp-section-card" data-section="printing_settings" data-section-key="printing_settings" data-section-label="Printing Settings">
+                                        <div id="slot-section-printing_settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">10</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Printing Settings</h2>
+                                                    <p className="clp-section-desc">Letter head, print heading and grouping</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <CustomFormField fieldname="letter_head" label="Letter Head" section="printing_settings" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Letter Head</label>
+                                                        <input type="text" name="letter_head" className="clp-input" value={formData.letter_head || ''} onChange={(e) => setFormData({ ...formData, letter_head: e.target.value })} readOnly={isReadOnly} />
                                                     </div>
+                                                </CustomFormField>
+                                                <CustomFormField fieldname="print_heading" label="Print Heading" section="printing_settings" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <label className="clp-label">Print Heading</label>
+                                                        <input type="text" name="print_heading" className="clp-input" value={formData.print_heading || ''} onChange={(e) => setFormData({ ...formData, print_heading: e.target.value })} readOnly={isReadOnly} />
+                                                    </div>
+                                                </CustomFormField>
+                                                <div className="clp-form-group">
+                                                    <ToggleSwitch
+                                                        checked={!!formData.group_same_items}
+                                                        onChange={(e) => setFormData({ ...formData, group_same_items: e.target.checked })}
+                                                        disabled={isReadOnly}
+                                                        label="Group same items"
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                                <div style={{ display: activeSection === "Address & Contact" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
-                                    <div className="so-card" data-section="address_and_contact" data-section-key="address_and_contact" data-section-label="Address & Contact"><div id="slot-section-address_and_contact" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">01</div>
-                                            <span className="so-card-title">Address</span>
-                                        </div>
-                                        <div className="section-title-wrapper">
-                                            <h3 className="section-title">Dynamic Mapped Office Locations</h3>
-                                        </div>
-                                        <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                                    </section>
 
-                                    </div>
-                                </div>
-
-                                {/* ══ TERMS TAB ══ */}
-
-
-                                <div style={{ display: activeSection === "terms" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
-                                    <div className="so-card" data-section="terms" data-section-key="terms" data-section-label="Terms & Conditions"><div id="slot-section-terms" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                        <div className="so-card-header">
-                                            <div className="so-section-badge">01</div>
-                                            <span className="so-card-title">Terms</span>
-                                        </div>
-
-                                        {/* Terms & Conditions */}
-                                        <TermsandCondition
-                                            tcName={formData.tc_name}
-                                            onTcNameChange={(val) => handleChange({ target: { name: 'tc_name', value: val } })}
-                                            tcDetails={tcDetails}
-                                            onTcDetailsChange={setTcDetails}
-                                            termsList={termsList}
-                                            isReadOnly={false}
-                                        />
-
-
-
-
-                                    </div>
-                                </div>
-
-                                {/* ══ MORE INFO TAB ══ */}
-                                <div style={{ display: activeSection === "More Info" ? "flex" : "none", flexDirection: "column", gap: "14px" }}>
-                                    <>
-                                        {/* Printing Settings */}
-                                        <div className="so-card" data-section="printing_settings" data-section-key="printing_settings" data-section-label="Printing Settings"><div id="slot-section-printing_settings" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">01</div>
-                                                <span className="so-card-title">Printing Settings</span>
-                                            </div>
-
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <CustomFormField fieldname="letter_head" label="Letter Head" section="printing_settings" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Letter Head</label>
-                                                            <input
-                                                                type="text"
-                                                                name="letter_head"
-                                                                className="so-input"
-                                                                value={formData.letter_head || ''}
-                                                                onChange={(e) => setFormData({ ...formData, letter_head: e.target.value })}
-                                                                readOnly={isReadOnly}
-                                                            />
-                                                        </div>
-                                                    </CustomFormField>
-
-                                                    <CustomFormField fieldname="print_heading" label="Print Heading" section="printing_settings" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg">
-                                                            <label className="so-label">Print Heading</label>
-                                                            <input
-                                                                type="text"
-                                                                name="print_heading"
-                                                                className="so-input"
-                                                                value={formData.print_heading || ''}
-                                                                onChange={(e) => setFormData({ ...formData, print_heading: e.target.value })}
-                                                                readOnly={isReadOnly}
-                                                            />
-                                                        </div>
-                                                    </CustomFormField>
+                                    {/* 11. Additional Info */}
+                                    <section className="clp-section-card" data-section="additional_info" data-section-key="additional_info" data-section-label="Additional Info">
+                                        <div id="slot-section-additional_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
+                                        <div className="clp-section-header">
+                                            <div className="clp-section-header-left">
+                                                <div className="clp-section-number-badge">11</div>
+                                                <div className="clp-section-title-wrap">
+                                                    <h2 className="clp-section-title">Additional Info</h2>
+                                                    <p className="clp-section-desc">Subcontracting and assignment</p>
                                                 </div>
-
-                                                <div className="so-two-col" style={{ marginTop: '16px' }}>
-                                                    <div className="so-fg" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            id="group_same_items"
-                                                            checked={!!formData.group_same_items}
-                                                            onChange={(e) => setFormData({ ...formData, group_same_items: e.target.checked })}
+                                            </div>
+                                        </div>
+                                        <div className="clp-section-body">
+                                            <div className="clp-grid-2">
+                                                <CustomFormField fieldname="is_subcontracted" label="Is Subcontracted" section="additional_info" customization={sqCustom} showLabel={false}>
+                                                    <div className="clp-form-group">
+                                                        <ToggleSwitch
+                                                            checked={!!formData.is_subcontracted}
+                                                            onChange={(e) => setFormData({ ...formData, is_subcontracted: e.target.checked })}
                                                             disabled={isReadOnly}
+                                                            label="Is Subcontracted"
                                                         />
-                                                        <label htmlFor="group_same_items" className="so-label" style={{ margin: 0, cursor: 'pointer', textTransform: 'none' }}>Group same items</label>
                                                     </div>
-                                                </div>
+                                                </CustomFormField>
                                             </div>
                                         </div>
+                                    </section>
 
-                                        {/* Additional Info */}
-                                        <div className="so-card" data-section="additional_info" data-section-key="additional_info" data-section-label="Additional Info"><div id="slot-section-additional_info" className="section-dynamic-slot" style={{ display: 'contents' }}></div>
-                                            <div className="so-card-header">
-                                                <div className="so-section-badge">02</div>
-                                                <span className="so-card-title">Additional Info</span>
-                                            </div>
+                                    {/* Hidden file input for Attachments */}
+                                    <input
+                                        type="file"
+                                        id="so-attachment-upload"
+                                        style={{ display: 'none' }}
+                                        multiple
+                                        onChange={handlePendingFileUpload}
+                                        disabled={isReadOnly}
+                                    />
 
-                                            <div className="so-card-content">
-                                                <div className="so-two-col">
-                                                    <CustomFormField fieldname="is_subcontracted" label="Is Subcontracted" section="additional_info" customization={sqCustom} showLabel={false}>
-                                                        <div className="so-fg" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
-                                                            <input
-                                                                type="checkbox"
-                                                                id="is_subcontracted"
-                                                                name="is_subcontracted"
-                                                                checked={!!formData.is_subcontracted}
-                                                                onChange={(e) => setFormData({ ...formData, is_subcontracted: e.target.checked })}
-                                                                disabled={isReadOnly}
-                                                            />
-                                                            <label htmlFor="is_subcontracted" className="so-label" style={{ margin: 0, cursor: 'pointer', textTransform: 'none' }}>Is Subcontracted</label>
-                                                        </div>
-                                                    </CustomFormField>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </>
-                                </div>
-
-
-                                {/* Hidden file input for Attachments */}
-                                <input
-                                    type="file"
-                                    id="so-attachment-upload"
-                                    style={{ display: 'none' }}
-                                    multiple
-                                    onChange={handlePendingFileUpload}
-                                    disabled={isReadOnly} />
-                            
-                        <CustomizeFormModal
-                            isOpen={showCustomizeModal}
-                            onClose={() => setShowCustomizeModal(false)}
-                            doctype="Supplier Quotation"
-                            defaultSections={discoveredSections}
-                            onSave={() => {
-                                if (typeof sqCustom?.refetchCustomFields === "function") {
-                                    sqCustom.refetchCustomFields();
-                                }
-                            }}
-                        />
-                            </fieldset>
-                        </form>
-                    </main>
-                </div>
-
-
+                                    <CustomizeFormModal
+                                        isOpen={showCustomizeModal}
+                                        onClose={() => setShowCustomizeModal(false)}
+                                        doctype="Supplier Quotation"
+                                        defaultSections={discoveredSections}
+                                        onSave={() => {
+                                            if (typeof sqCustom?.refetchCustomFields === "function") {
+                                                sqCustom.refetchCustomFields();
+                                            }
+                                        }}
+                                    />
+                                </fieldset>
+                            </form>
+                        </div>
+                    </div>
+                </main>
             </div>
 
             {/* ── Owner / Assigned To Advanced Search Modal ── */}
@@ -2202,7 +2209,7 @@ const CreateSupplierQuotation = () => {
                     }}
                 />
             )}
-            
+
 
             {showSupplierModal && (
                 <SupplierModal
@@ -2220,7 +2227,6 @@ const CreateSupplierQuotation = () => {
 };
 
 export default CreateSupplierQuotation;
-
 
 
 

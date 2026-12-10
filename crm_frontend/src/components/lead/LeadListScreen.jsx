@@ -1951,7 +1951,12 @@ export default function LeadListScreen({ currentModule }) {
       const response = await fetch(`${API_BASE_URL}/leads/${leadId}`, {
         method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }
       });
-      if (!response.ok) throw new Error("Failed");
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData.detail || "Failed to delete lead";
+        alert(msg);
+        throw new Error(msg);
+      }
       setLeads(prev => prev.filter(l => l.id !== leadId));
       setSuccessMessage('Lead deleted'); setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
@@ -1970,14 +1975,17 @@ export default function LeadListScreen({ currentModule }) {
         })
       );
       const responses = await Promise.all(deletePromises);
-      failedCount = responses.filter(r => !r.ok).length;
+      const failedResponses = responses.filter(r => !r.ok);
+      failedCount = failedResponses.length;
       if (failedCount === 0) {
         setLeads(prev => prev.filter(l => !selectedLeads.includes(l.id)));
         setSelectedLeads([]);
         setSuccessMessage(`${selectedLeads.length} leads deleted`); setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 3000);
       } else {
-        alert(`Failed to delete ${failedCount} leads.`);
+        const firstErr = await failedResponses[0].json().catch(() => ({}));
+        alert(firstErr.detail || `${failedCount} lead(s) could not be deleted.`);
+        fetchLeads();
       }
     } catch (err) {
       alert("Network error.");
@@ -2103,7 +2111,7 @@ export default function LeadListScreen({ currentModule }) {
   // --- Icons ---
   const SearchIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>;
   const RefreshIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>;
-  const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" /></svg>;
+  const MoreIcon = () => <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>;
   const PlusIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>;
   const TrashIcon = () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2660,4 +2668,3 @@ export default function LeadListScreen({ currentModule }) {
     </>
   );
 }
-

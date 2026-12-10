@@ -1,55 +1,172 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
-import PaginationBar from "../../components/common/PaginationBar";
+import CustomizeFormModal from "../CustomizeFormModal";
+import ExportReportModal from "../common/ExportReportModal";
+import PermissionGuard from "../PermissionGuard";
+import useGlobalPageSize from "../../hooks/useGlobalPageSize";
+import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
+import { QUOTATION_LIST_CSS } from "../quotation/QuotationList";
+
+const calculateTimeElapsed = (createdAt) => {
+    if (!createdAt) return "Recently";
+    const created = new Date(createdAt);
+    const now = new Date();
+    const diffMins = Math.floor((now - created) / 60000);
+    if (diffMins < 60) return `${Math.max(1, diffMins)}m`;
+    const diffHours = Math.floor(diffMins / 60);
+    if (diffHours < 24) return `${diffHours}h`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d`;
+};
+
+const mapSupplierQuotation = (raw) => {
+    const displayName = String(raw.supplier || "Unknown Supplier").trim();
+    const nameParts = displayName.split(/\s+/).filter(Boolean);
+    const initials = nameParts.length >= 2
+        ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
+        : (nameParts[0]?.[0]?.toUpperCase() || "?");
+
+    const rawTotal = raw.grand_total ?? raw.total ?? 0;
+    const grandTotal = formatListCurrency(rawTotal, raw.currency);
+    const status = raw.status || raw.doc_status || "Draft";
+
+    return {
+        ...raw,
+        id: raw.id,
+        supplier: displayName,
+        status,
+        date: raw.date
+            ? new Date(raw.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+            : "N/A",
+        company: raw.company || "—",
+        grandTotal,
+        rawTotal: Number(rawTotal) || 0,
+        series: raw.series || `SUP-${raw.id}`,
+        initials,
+        timeElapsed: calculateTimeElapsed(raw.created_at),
+        rawDate: raw.date,
+    };
+};
 
 const ListSupplierQuotation = () => {
-  const [__pgPage, __setPgPage] = useState(1);
-  const [__pgSize, __setPgSize] = useGlobalPageSize();
-
     const navigate = useNavigate();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [viewMode, setViewMode] = useState("table");
+    const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [sortField, setSortField] = useState("date");
+    const [sortDirection, setSortDirection] = useState("desc");
     const [selectedOrders, setSelectedOrders] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
+    const [deleteLoading, setDeleteLoading] = useState(false);
+    const [showSuccess, setShowSuccess] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [showExportModal, setShowExportModal] = useState(false);
 
+    const tableScrollContainerRef = useRef(null);
+    const theadRef = useRef(null);
 
-    useEffect(() => {
-        fetchOrders();
-    }, []);
-
-    const fetchOrders = async () => {
+    const fetchOrders = useCallback(async () => {
+        setLoading(true);
+        setError(null);
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const headers = {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
+                Authorization: `Bearer ${token}`,
             };
 
             const response = await fetch(`${API_BASE_URL}/supplier-quotations/`, {
                 method: "GET",
-                headers: headers
+                headers,
             });
 
-            if (response.ok) {
-                const data = await response.json();
-                setOrders([...data].sort((a, b) => b.id - a.id));
-            } else {
-                setError("Failed to fetch orders from server.");
-            }
+            if (response.status === 403) throw new Error("403");
+            if (!response.ok) throw new Error(`Failed to fetch supplier quotations: ${response.status}`);
+
+            const data = await response.json();
+            const rawList = Array.isArray(data) ? data : (data.data || []);
+            const mapped = rawList.map(mapSupplierQuotation).sort((a, b) => b.id - a.id);
+            setOrders(mapped);
         } catch (err) {
-            setError("Network error. Please check if backend is running.");
+            if (err.message === "403") {
+                setError("403");
+            } else {
+                setError("Failed to fetch supplier quotations from server.");
+            }
             console.error(err);
         } finally {
             setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchOrders();
+    }, [fetchOrders]);
+
+    const getStatusClass = (status) => {
+        const s = (status || "").toLowerCase();
+        if (s === "draft") return "status-draft";
+        if (s === "submitted" || s === "open") return "status-submitted";
+        if (s === "ordered" || s === "converted") return "status-ordered";
+        if (s === "expired" || s === "cancelled") return "status-expired";
+        if (s === "lost") return "status-lost";
+        return "status-draft";
+    };
+
+    const filteredOrders = orders.filter((order) => {
+        const matchesStatus =
+            statusFilter === "all" ||
+            (order.status || "").toLowerCase() === statusFilter.toLowerCase();
+        if (!matchesStatus) return false;
+        if (!searchTerm.trim()) return true;
+        const q = searchTerm.trim().toLowerCase();
+        return (
+            (order.supplier || "").toLowerCase().includes(q) ||
+            (order.series || "").toLowerCase().includes(q) ||
+            (order.company || "").toLowerCase().includes(q) ||
+            (order.status || "").toLowerCase().includes(q)
+        );
+    });
+
+    const sortedOrders = [...filteredOrders].sort((a, b) => {
+        const dir = sortDirection === "asc" ? 1 : -1;
+        if (sortField === "supplier") return a.supplier.localeCompare(b.supplier) * dir;
+        if (sortField === "grandTotal") return (a.rawTotal - b.rawTotal) * dir;
+        if (sortField === "series") return a.series.localeCompare(b.series) * dir;
+        if (sortField === "status") return a.status.localeCompare(b.status) * dir;
+        const da = a.rawDate ? new Date(a.rawDate).getTime() : 0;
+        const db = b.rawDate ? new Date(b.rawDate).getTime() : 0;
+        if (da !== db) return (da - db) * dir;
+        return (a.id - b.id) * dir;
+    });
+
+    const totalPages = Math.max(1, Math.ceil(sortedOrders.length / itemsPerPage));
+    const paginatedOrders = sortedOrders.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
+
+    const handleSort = (field) => {
+        if (sortField === field) {
+            setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+        } else {
+            setSortField(field);
+            setSortDirection("asc");
         }
     };
 
     const handleSelectAll = (e) => {
         if (e.target.checked) {
-            setSelectedOrders(orders.map((o) => o.id));
+            setSelectedOrders(paginatedOrders.map((o) => o.id));
         } else {
             setSelectedOrders([]);
         }
@@ -58,299 +175,404 @@ const ListSupplierQuotation = () => {
     const handleSelectOrder = (orderId, e) => {
         e.stopPropagation();
         setSelectedOrders((prev) =>
-            prev.includes(orderId)
-                ? prev.filter((id) => id !== orderId)
-                : [...prev, orderId]
+            prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
         );
     };
 
-    const deleteOrder = async (e, id, docStatus) => {
+    const deleteOrder = async (e, id, docStatus, status) => {
         e.stopPropagation();
-        if (docStatus === "Submitted") {
+        if (docStatus === "Submitted" || status === "Submitted") {
             alert("Cannot delete a submitted document. Please cancel it first before deleting.");
             return;
         }
-        if (!window.confirm(" Are you sure you want to delete this order ")) return;
+        if (!window.confirm("Are you sure you want to delete this supplier quotation?")) return;
 
+        setDeleteLoading(true);
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const response = await fetch(`${API_BASE_URL}/supplier-quotations/${id}`, {
-                method: 'DELETE',
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` },
             });
 
             if (response.ok) {
-                setOrders(orders.filter(order => order.id !== id));
+                setOrders((prev) => prev.filter((order) => order.id !== id));
+                setSelectedOrders((prev) => prev.filter((sid) => sid !== id));
+                setSuccessMessage("Supplier Quotation deleted successfully");
+                setShowSuccess(true);
+                setTimeout(() => setShowSuccess(false), 3000);
             } else {
-                alert("Failed to delete the order");
+                const errData = await response.json().catch(() => ({}));
+                alert(errData.detail || "Failed to delete supplier quotation.");
             }
         } catch (err) {
             console.error(err);
             alert("Network error.");
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
     const handleDeleteSelected = async () => {
-        const selectedOrderObjs = orders.filter(o => selectedOrders.includes(o.id));
-        if (selectedOrderObjs.some(o => o.doc_status === "Submitted")) {
+        const selectedOrderObjs = orders.filter((o) => selectedOrders.includes(o.id));
+        if (selectedOrderObjs.some((o) => o.doc_status === "Submitted" || o.status === "Submitted")) {
             alert("Cannot delete a submitted document. Please deselect any submitted orders or cancel them first.");
             return;
         }
+        if (!window.confirm(`Are you sure you want to delete ${selectedOrders.length} selected supplier quotations?`)) return;
 
-        if (!window.confirm(`Are you sure you want to delete ${selectedOrders.length} selected orders?`)) return;
-
+        setDeleteLoading(true);
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-
-            const deletePromises = selectedOrders.map(id =>
-                fetch(`${API_BASE_URL}/supplier-quotations/${id}`, {
-                    method: 'DELETE',
-                    headers: {
-                        "Authorization": `Bearer ${token}`
-                    }
-                })
+            const responses = await Promise.all(
+                selectedOrders.map((id) =>
+                    fetch(`${API_BASE_URL}/supplier-quotations/${id}`, {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` },
+                    })
+                )
             );
-
-            const responses = await Promise.all(deletePromises);
-            const failed = responses.filter(r => !r.ok);
+            const failed = responses.filter((r) => !r.ok);
             if (failed.length > 0) {
-                alert(`Failed to delete ${failed.length} orders.`);
+                alert(`Failed to delete ${failed.length} supplier quotations.`);
+            } else {
+                setSuccessMessage(`${selectedOrders.length} supplier quotations deleted`);
+                setShowSuccess(true);
+                setTimeout(() => setShowSuccess(false), 3000);
             }
-
-            setOrders(orders.filter(order => !selectedOrders.includes(order.id)));
+            setOrders((prev) => prev.filter((order) => !selectedOrders.includes(order.id)));
             setSelectedOrders([]);
         } catch (err) {
             console.error(err);
             alert("Network error while deleting.");
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
-    // ---------- Styles ----------
-    const listCss = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    
-    .app-container {
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
-      background: #f4f5fa;
-    }
+    const kanbanColumns = {
+        Draft: sortedOrders.filter((o) => (o.status || "Draft").toLowerCase() === "draft"),
+        Submitted: sortedOrders.filter((o) => (o.status || "").toLowerCase() === "submitted"),
+        Ordered: sortedOrders.filter((o) => (o.status || "").toLowerCase() === "ordered"),
+        Cancelled: sortedOrders.filter((o) => (o.status || "").toLowerCase() === "cancelled"),
+    };
 
-    .main-content {
-      flex: 1;
-      overflow-y: auto;
-    }
+    const RefreshIcon = () => (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+    );
 
-    .list-container {
-      font-family: 'DM Sans', sans-serif;
-      padding: 32px 40px;
-      min-height: 100%;
-    }
+    const MoreIcon = () => (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="1"></circle>
+            <circle cx="12" cy="5" r="1"></circle>
+            <circle cx="12" cy="19" r="1"></circle>
+        </svg>
+    );
 
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-    }
+    const PlusIcon = () => (
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        </svg>
+    );
 
-    .page-title {
-      font-family: 'Sora', sans-serif;
-      font-size: 20px;
-      font-weight: 700;
-      color: #0f172a;
-    }
+    const TrashIcon = () => (
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+    );
 
-    .btn-primary {
-      background: #099268;
-      color: #ffffff;
-      height: 40px;
-      padding: 0 20px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.2s;
-    }
-    .btn-primary:hover { background: #087f5b; transform: translateY(-1px); }
-
-    .table-card {
-      background: #ffffff;
-      border: 1px solid #e9ecf2;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(15, 14, 30, 0.02);
-      overflow: hidden;
-    }
-
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-    }
-
-    .data-table th {
-      background: #f8fafc;
-      padding: 16px 24px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #475569;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid #e2e8f0;
-    }
-
-    .data-table td {
-      padding: 16px 20px;
-      font-size: 14px;
-      color: #334155;
-      border-bottom: 1px solid #f1f5f9;
-      vertical-align: middle;
-    }
-    
-    .checkbox-cell {
-      width: 40px;
-      text-align: center;
-    }
-    
-    .checkbox-cell input {
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    .data-table tr:hover { background: #f8fafc; }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      background: #e0f2fe;
-      color: #0284c7;
-    }
-    .status-draft { background: #f1f5f9; color: #475569; }
-    .status-completed { background: #dcfce7; color: #166534; }
-    .status-pending { background: #fef9c3; color: #854d0e; }
-    .status-cancelled { background: #fee2e2; color: #991b1b; }
-
-    .empty-state {
-      padding: 60px 20px;
-      text-align: center;
-      color: #64748b;
-    }
-  `;
+    const alias = getDoctypeAlias("Supplier Quotation");
 
     return (
         <>
-            <style>{listCss}</style>
+            <style>{QUOTATION_LIST_CSS}</style>
             <div className="app-container">
                 <div className="main-content">
-                    <div className="list-container">
-                        {/* Header Section */}
-                        <div className="page-header">
-                            <div>
-                                <h1 className="page-title">{pluralize(getDoctypeAlias('Supplier Quotation'))}</h1>
-                                <p style={{ fontSize: "13px", color: "#64748b", marginTop: "4px" }}>
-                                    Manage and view all your supplier quotations.
-                                </p>
-                            </div>
-                            <div style={{ display: 'flex', gap: '12px' }}>
-                                {selectedOrders.length > 0 && (
-                                    <button
-                                        className="btn-primary"
-                                        style={{ background: '#ef4444' }}
-                                        onClick={handleDeleteSelected}
-                                    >
-                                        Delete Selected ({selectedOrders.length})
-                                    </button>
-                                )}
-                                <button
-                                    className="btn-primary"
-                                    onClick={() => {
-                                        sessionStorage.removeItem('sqFormData');
-                                        sessionStorage.removeItem('soItemsData');
-                                        sessionStorage.removeItem('soSalesTaxesData');
-                                        sessionStorage.removeItem('soPaymentScheduleData');
-                                        navigate("/supplier-quotations/new");
-                                    }}
-                                >
-                                    + Create New {getDoctypeAlias('Supplier Quotation')}
-                                </button>
-                            </div>
+                    {/* Page Action Bar */}
+                    <div className="page-action-bar">
+                        <div className="header-titles">
+                            <h1 className="page-title">{pluralize(alias)}</h1>
+                            <span className="page-subtitle">Manage, create and track supplier quotations</span>
                         </div>
 
-                        {/* Table Section */}
-                        <div className="table-card">
-                            {loading ? (
-                                <div className="empty-state">Loading orders...</div>
-                            ) : error ? (
-                                <div className="empty-state" style={{ color: "#ef4444" }}>
-                                    {error}
-                                </div>
-                            ) : (
-                                <>
-<div style={{ overflowX: "auto" }}>
+                        <div className="action-group">
+                            <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+                                <option value="table">List View</option>
+                                <option value="card">Card View</option>
+                                <option value="kanban">Kanban View</option>
+                                <option value="report">Report View</option>
+                            </select>
+
+                            <button className="icon-btn" onClick={fetchOrders} title="Refresh">
+                                <RefreshIcon />
+                            </button>
+
+                            <div style={{ position: "relative" }}>
+                                <button
+                                    type="button"
+                                    className="icon-btn"
+                                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                                    title="More Options"
+                                >
+                                    <MoreIcon />
+                                </button>
+
+                                {isMoreMenuOpen && (
+                                    <>
+                                        <div
+                                            onClick={() => setIsMoreMenuOpen(false)}
+                                            style={{ position: "fixed", inset: 0, zIndex: 99998 }}
+                                        />
+                                        <div style={{
+                                            position: "absolute", top: "100%", right: 0, marginTop: 6,
+                                            background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12,
+                                            boxShadow: "0 10px 25px -5px rgba(15,23,42,0.12)", zIndex: 99999, minWidth: 160,
+                                            overflow: "hidden"
+                                        }}>
+                                            <div className="mobile-view-options">
+                                                <div style={{ padding: "8px 14px 4px", fontSize: "11px", fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                                                    View Mode
+                                                </div>
+                                                {[
+                                                    { val: "table", label: "List View" },
+                                                    { val: "card", label: "Card View" },
+                                                    { val: "kanban", label: "Kanban View" },
+                                                    { val: "report", label: "Report View" },
+                                                ].map((opt) => (
+                                                    <button
+                                                        key={opt.val}
+                                                        onClick={() => { setViewMode(opt.val); setIsMoreMenuOpen(false); }}
+                                                        style={{
+                                                            display: "flex", alignItems: "center", width: "100%", padding: "8px 16px",
+                                                            background: viewMode === opt.val ? "rgba(217, 70, 239, 0.15)" : "none",
+                                                            border: "none", textAlign: "left", fontSize: 12.5, cursor: "pointer",
+                                                            color: viewMode === opt.val ? "#d946ef" : "#f8fafc", fontWeight: 600
+                                                        }}
+                                                    >
+                                                        {viewMode === opt.val ? "✓ " : "   "}{opt.label}
+                                                    </button>
+                                                ))}
+                                                <div style={{ height: "1px", background: "#263044", margin: "4px 0" }} />
+                                            </div>
+
+                                            {viewMode === "report" && (
+                                                <button
+                                                    onClick={() => {
+                                                        setIsMoreMenuOpen(false);
+                                                        setShowExportModal(true);
+                                                    }}
+                                                    style={{
+                                                        display: "flex", alignItems: "center", gap: "8px", width: "100%",
+                                                        padding: "10px 16px", background: "none", border: "none",
+                                                        textAlign: "left", fontSize: 13, cursor: "pointer", color: "#0f172a",
+                                                        fontWeight: 600
+                                                    }}
+                                                >
+                                                    <span>↓</span> Export
+                                                </button>
+                                            )}
+
+                                            <button
+                                                onClick={() => {
+                                                    setIsMoreMenuOpen(false);
+                                                    setShowCustomizeModal(true);
+                                                }}
+                                                style={{
+                                                    display: "flex", alignItems: "center", gap: "8px", width: "100%",
+                                                    padding: "10px 16px", background: "none", border: "none",
+                                                    textAlign: "left", fontSize: 13, cursor: "pointer", color: "#0f172a",
+                                                    fontWeight: 600
+                                                }}
+                                            >
+                                                <span>⚙</span> Customize
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
+                            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                {selectedOrders.length > 0 && viewMode === "table" && (
+                                    <PermissionGuard doctype="SupplierQuotation" action="delete">
+                                        <button
+                                            className="btn-primary-pill"
+                                            style={{ background: "#ef4444", boxShadow: "0 10px 20px -5px rgba(239, 68, 68, 0.4)" }}
+                                            onClick={handleDeleteSelected}
+                                            disabled={deleteLoading}
+                                        >
+                                            Delete ({selectedOrders.length})
+                                        </button>
+                                    </PermissionGuard>
+                                )}
+                                <PermissionGuard doctype="SupplierQuotation" action="create">
+                                    <button
+                                        className="primary-btn-3d"
+                                        onClick={() => {
+                                            sessionStorage.removeItem("sqFormData");
+                                            sessionStorage.removeItem("soItemsData");
+                                            sessionStorage.removeItem("soSalesTaxesData");
+                                            sessionStorage.removeItem("soPaymentScheduleData");
+                                            navigate("/supplier-quotations/new");
+                                        }}
+                                    >
+                                        <div className="button-outer">
+                                            <div className="button-inner">
+                                                <span><PlusIcon /> Add {alias}</span>
+                                            </div>
+                                        </div>
+                                    </button>
+                                </PermissionGuard>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Filter Bar */}
+                    <div className="filter-bar">
+                        <div className="filter-group-left">
+                            <div className="filter-input-container">
+                                <input
+                                    type="text"
+                                    className="filter-input search-field"
+                                    placeholder={`Search ${pluralize(alias).toLowerCase()}...`}
+                                    value={searchTerm}
+                                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                                />
+                                {(searchTerm || statusFilter !== "all") && (
+                                    <button
+                                        type="button"
+                                        className="clear-filters-btn"
+                                        onClick={() => {
+                                            setSearchTerm("");
+                                            setStatusFilter("all");
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        Clear Filters
+                                    </button>
+                                )}
+                            </div>
+
+                            <select
+                                className="status-select"
+                                value={statusFilter}
+                                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+                            >
+                                <option value="all">All Status</option>
+                                <option value="Draft">Draft</option>
+                                <option value="Submitted">Submitted</option>
+                                <option value="Ordered">Ordered</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+
+                        <div className="filter-group-right">
+                            <select
+                                className="sort-select"
+                                value={sortField}
+                                onChange={(e) => { setSortField(e.target.value); setSortDirection("desc"); }}
+                            >
+                                <option value="date">Date</option>
+                                <option value="supplier">Supplier</option>
+                                <option value="grandTotal">Grand Total</option>
+                                <option value="series">Series ID</option>
+                                <option value="status">Status</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {/* Views Area */}
+                    {viewMode === "table" && (
+                        <div className="table-wrapper">
+                            <div className="table-card">
+                                <div className="table-scroll-container" ref={tableScrollContainerRef}>
                                     <table className="data-table">
-                                        <thead>
+                                        <thead ref={theadRef}>
                                             <tr>
-                                                <th className="checkbox-cell">
+                                                <th>
                                                     <input
                                                         type="checkbox"
+                                                        className="row-checkbox"
                                                         onChange={handleSelectAll}
-                                                        checked={orders.length > 0 && selectedOrders.length === orders.length}
+                                                        checked={paginatedOrders.length > 0 && selectedOrders.length === paginatedOrders.length}
                                                     />
                                                 </th>
-                                                <th>ID</th>
-                                                <th>Supplier</th>
-                                                <th>Date</th>
-                                                <th>Status</th>
-                                                <th style={{ textAlign: "right" }}>Grand Total</th>
-                                                <th style={{ textAlign: "center" }}>Actions</th>
+                                                <th onClick={() => handleSort("supplier")}>Supplier</th>
+                                                <th onClick={() => handleSort("status")}>Status</th>
+                                                <th className="col-qtn-date" onClick={() => handleSort("date")}>Date</th>
+                                                <th onClick={() => handleSort("grandTotal")}>Grand Total</th>
+                                                <th onClick={() => handleSort("series")}>ID</th>
+                                                <th style={{ width: 44, textAlign: "center" }}>Action</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {orders.length === 0 ? (
+                                            {error ? (
                                                 <tr>
-                                                    <td colSpan="8" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
-                                                        No supplier quotations found. Create one to get started!
+                                                    <td colSpan={7} style={{ textAlign: "center", padding: "40px", color: "#ef4444" }}>
+                                                        {error === "403" ? "You do not have permission to view supplier quotations." : error}
+                                                    </td>
+                                                </tr>
+                                            ) : paginatedOrders.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={7} style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                                                        {loading ? "Loading supplier quotations..." : "No supplier quotations found."}
                                                     </td>
                                                 </tr>
                                             ) : (
-                                                paginateItems(orders, __pgPage, __pgSize).map((order) => (
-                                                    <tr key={order.id} onClick={() => navigate(`/supplier-quotations/${order.id}`)} style={{ cursor: "pointer" }}>
-                                                        <td className="checkbox-cell" onClick={(e) => e.stopPropagation()}>
+                                                paginatedOrders.map((order) => (
+                                                    <tr
+                                                        key={order.id}
+                                                        className={selectedOrders.includes(order.id) ? "selected-row" : ""}
+                                                        onClick={() => navigate(`/supplier-quotations/${order.id}`)}
+                                                    >
+                                                        <td onClick={(e) => e.stopPropagation()}>
                                                             <input
                                                                 type="checkbox"
+                                                                className="row-checkbox"
                                                                 checked={selectedOrders.includes(order.id)}
                                                                 onChange={(e) => handleSelectOrder(order.id, e)}
                                                             />
                                                         </td>
-                                                        <td style={{ fontWeight: 600, color: "#1e293b" }}>{order.series || `SUP-${order.id}`}</td>
-                                                        <td>{order.supplier}</td>
-                                                        <td>{order.date ? new Date(order.date).toLocaleDateString() : ""}</td>
                                                         <td>
-                                                            <span className={`status-badge status-${(order.status || 'Draft').toLowerCase().replace(' ', '-')}`}>
-                                                                {order.status || 'Draft'}
+                                                            <div className="qtn-name-cell">
+                                                                <div className="qtn-avatar">{order.initials}</div>
+                                                                <div className="qtn-info-text">
+                                                                    <span className="qtn-customer" title={order.supplier}>
+                                                                        {order.supplier}
+                                                                    </span>
+                                                                    <div className="qtn-sub">
+                                                                        <span>{order.company}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <span className={`status-badge ${getStatusClass(order.status)}`}>
+                                                                {order.status}
                                                             </span>
                                                         </td>
-                                                        <td style={{ textAlign: "right", fontWeight: 600, color: "#099268" }}>
-                                                            {order.currency} {Number(order.total).toFixed(2)}
+                                                        <td className="col-qtn-date" style={{ color: "#94a3b8" }}>
+                                                            {order.date}
                                                         </td>
-                                                        <td style={{ textAlign: "center" }}>
+                                                        <td className="crm-currency-cell" style={{ fontWeight: 700, color: "#38bdf8", textAlign: "right" }}>
+                                                            {order.grandTotal}
+                                                        </td>
+                                                        <td>
+                                                            <span className="series-badge">{order.series}</span>
+                                                        </td>
+                                                        <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
                                                             <button
-                                                                onClick={(e) => deleteOrder(e, order.id, order.status)}
-                                                                style={{ background: '#ff4d4f', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
+                                                                type="button"
+                                                                className="trash-btn"
+                                                                onClick={(e) => deleteOrder(e, order.id, order.doc_status, order.status)}
+                                                                title="Delete Supplier Quotation"
+                                                                disabled={deleteLoading}
                                                             >
-                                                                Delete
+                                                                <TrashIcon />
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -359,19 +581,194 @@ const ListSupplierQuotation = () => {
                                         </tbody>
                                     </table>
                                 </div>
-      <PaginationBar
-        totalItems={(orders || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
-</>
-                            )}
+
+                                {/* Table Pagination */}
+                                <div className="pagination">
+                                    <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                    {totalPages > 1 && (
+                                        <>
+                                            <button
+                                                className="page-btn"
+                                                disabled={currentPage === 1}
+                                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                            >
+                                                Previous
+                                            </button>
+                                            {[...Array(totalPages)].map((_, i) => (
+                                                <button
+                                                    key={i}
+                                                    className={`page-btn ${currentPage === i + 1 ? "active" : ""}`}
+                                                    onClick={() => setCurrentPage(i + 1)}
+                                                >
+                                                    {i + 1}
+                                                </button>
+                                            ))}
+                                            <button
+                                                className="page-btn"
+                                                disabled={currentPage === totalPages}
+                                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                            >
+                                                Next
+                                            </button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
                         </div>
-                    </div>
+                    )}
+
+                    {viewMode === "card" && (
+                        <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflow: "hidden" }}>
+                            <div className="card-grid">
+                                {paginatedOrders.length === 0 ? (
+                                    <div className="empty-state-container" style={{ gridColumn: "1 / -1", padding: "60px 20px", textAlign: "center" }}>
+                                        <h4 className="empty-state-title" style={{ fontSize: 16, fontWeight: 700, margin: "0 0 6px" }}>No supplier quotations found</h4>
+                                        <p className="empty-state-subtitle" style={{ fontSize: 13, color: "#64748b", margin: 0 }}>Try adjusting your filters or search criteria.</p>
+                                    </div>
+                                ) : (
+                                    paginatedOrders.map((order) => (
+                                        <div key={order.id} className="quotation-card" onClick={() => navigate(`/supplier-quotations/${order.id}`)}>
+                                            <div className="qtn-card-header">
+                                                <div style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: 0, flex: 1 }}>
+                                                    <div className="qtn-avatar" style={{ flexShrink: 0 }}>{order.initials}</div>
+                                                    <div className="qtn-card-title" style={{ minWidth: 0, flex: 1 }}>
+                                                        <h3 style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{order.supplier}</h3>
+                                                        <p style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{order.series} · {order.company}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="qtn-card-amount" style={{ flexShrink: 0, marginLeft: "8px" }}>{order.grandTotal}</div>
+                                            </div>
+                                            <div className="qtn-card-details">
+                                                <div className="qtn-detail-item">
+                                                    <div className="qtn-detail-label">Status</div>
+                                                    <div className="qtn-detail-value">
+                                                        <span className={`status-badge ${getStatusClass(order.status)}`}>{order.status}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="qtn-detail-item">
+                                                    <div className="qtn-detail-label">Date</div>
+                                                    <div className="qtn-detail-value">{order.date}</div>
+                                                </div>
+                                                <div className="qtn-detail-item">
+                                                    <div className="qtn-detail-label">Company</div>
+                                                    <div className="qtn-detail-value" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{order.company}</div>
+                                                </div>
+                                            </div>
+                                            <div className="qtn-card-footer">
+                                                <span className="series-badge">{order.series}</span>
+                                                <button
+                                                    type="button"
+                                                    className="trash-btn"
+                                                    onClick={(e) => deleteOrder(e, order.id, order.doc_status, order.status)}
+                                                    title="Delete Supplier Quotation"
+                                                    disabled={deleteLoading}
+                                                >
+                                                    <TrashIcon />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+
+                            <div className="pagination" style={{ marginTop: "12px" }}>
+                                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                {totalPages > 1 && (
+                                    <>
+                                        <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}>Previous</button>
+                                        {[...Array(totalPages)].map((_, i) => (
+                                            <button key={i} className={`page-btn ${currentPage === i + 1 ? "active" : ""}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
+                                        ))}
+                                        <button className="page-btn" disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>Next</button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {viewMode === "kanban" && (
+                        <div className="kanban-board">
+                            {Object.entries(kanbanColumns).map(([status, statusOrders]) => (
+                                <div key={status} className="kanban-column">
+                                    <div className="column-header">
+                                        <span>{status}</span>
+                                        <span className="column-count">{statusOrders.length}</span>
+                                    </div>
+                                    <div className="column-cards">
+                                        {statusOrders.length === 0 ? (
+                                            <div style={{ textAlign: "center", padding: "24px 12px", color: "#64748b", fontSize: "12px" }}>
+                                                No supplier quotations
+                                            </div>
+                                        ) : (
+                                            statusOrders.map((order) => (
+                                                <div key={order.id} className="kanban-card" onClick={() => navigate(`/supplier-quotations/${order.id}`)}>
+                                                    <div className="kanban-card-title">{order.supplier}</div>
+                                                    <div className="kanban-card-company">{order.company}</div>
+                                                    <div className="kanban-card-value">{order.grandTotal}</div>
+                                                    <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 6, display: "flex", justifyContent: "space-between" }}>
+                                                        <span>{order.date}</span>
+                                                        <span className="series-badge">{order.series}</span>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {viewMode === "report" && (
+                        <div className="table-scroll-container" style={{ background: "#fff", borderRadius: "10px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
+                            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
+                                <thead>
+                                    <tr style={{ borderBottom: "1px solid #e2e8f0", background: "#f8fafc", color: "#64748b", fontSize: "11.5px", textTransform: "uppercase" }}>
+                                        <th style={{ padding: "12px 16px" }}>ID</th>
+                                        <th style={{ padding: "12px 16px" }}>Supplier</th>
+                                        <th style={{ padding: "12px 16px" }}>Company</th>
+                                        <th style={{ padding: "12px 16px" }}>Status</th>
+                                        <th style={{ padding: "12px 16px" }}>Date</th>
+                                        <th style={{ padding: "12px 16px", textAlign: "right" }}>Grand Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {sortedOrders.map((q) => (
+                                        <tr key={q.id} onClick={() => navigate(`/supplier-quotations/${q.id}`)} style={{ borderBottom: "1px solid #f1f5f9", cursor: "pointer" }}>
+                                            <td style={{ padding: "12px 16px", fontWeight: 600, color: "#2563eb" }}>{q.series || q.id}</td>
+                                            <td style={{ padding: "12px 16px", fontWeight: 600, color: "#0f172a" }}>{q.supplier || "—"}</td>
+                                            <td style={{ padding: "12px 16px", color: "#475569" }}>{q.company || "—"}</td>
+                                            <td style={{ padding: "12px 16px" }}>{q.status || "Draft"}</td>
+                                            <td style={{ padding: "12px 16px", color: "#64748b" }}>{q.date || "—"}</td>
+                                            <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 600 }}>{q.grandTotal || "0.00"}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             </div>
+
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="SupplierQuotation"
+                onSave={() => {
+                    setSuccessMessage("Form layout saved");
+                    setShowSuccess(true);
+                    setTimeout(() => setShowSuccess(false), 3000);
+                }}
+            />
+
+            <ExportReportModal
+                isOpen={showExportModal}
+                onClose={() => setShowExportModal(false)}
+                doctype="SupplierQuotation"
+                data={sortedOrders}
+                totalCount={orders.length}
+            />
+
+            {showSuccess && <div className="success-toast">{successMessage}</div>}
         </>
     );
 };

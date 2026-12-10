@@ -160,6 +160,7 @@ const CreateProject = () => {
   const [usersList, setUsersList] = useState([]);
   const [costCenters, setCostCenters] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [projectTemplates, setProjectTemplates] = useState([]);
   const [notesContent, setNotesContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -246,6 +247,15 @@ const CreateProject = () => {
           if (Array.isArray(arr)) setDepartments(arr);
         })
         .catch(console.error);
+
+      // Fetch project templates
+      fetch(`${API_BASE_URL}/project-templates/`, { headers: { Authorization: `Bearer ${token}` } })
+        .then(res => res.ok ? res.json() : [])
+        .then(data => {
+          const arr = Array.isArray(data) ? data : (data.data || data.items || []);
+          if (Array.isArray(arr)) setProjectTemplates(arr);
+        })
+        .catch(console.error);
     }
 
     try {
@@ -286,6 +296,11 @@ const CreateProject = () => {
     if (newDept) {
       setFormData(prev => ({ ...prev, department: newDept }));
       sessionStorage.removeItem("newlyCreatedDepartment");
+    }
+    const newTpl = location.state?.newProjectTemplate || sessionStorage.getItem("newlyCreatedProjectTemplate");
+    if (newTpl) {
+      setFormData(prev => ({ ...prev, fromTemplate: newTpl }));
+      sessionStorage.removeItem("newlyCreatedProjectTemplate");
     }
     if (location.state && (newCust || newSO || newCC || newDept)) {
       window.history.replaceState({}, document.title);
@@ -824,50 +839,6 @@ const CreateProject = () => {
           </div>
 
           <div className="clp-header-actions">
-            <button
-              type="button"
-              className="clp-btn clp-btn-ghost"
-              onClick={handleClose}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSubmit}
-              disabled={isSubmitting}
-            >
-              <span className="button-outer">
-                <span className="button-inner">
-                  <span>
-                    {isSubmitting ? (
-                      <>
-                        <div
-                          className="clp-spinner"
-                          style={{
-                            width: "14px",
-                            height: "14px",
-                            border: "2px solid rgba(255,255,255,0.3)",
-                            borderRadius: "50%",
-                            borderTopColor: "#fff",
-                            animation: "spin 0.8s linear infinite",
-                            display: "inline-block",
-                          }}
-                        />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 size={13} strokeWidth={2.5} />
-                        <span>Save {getDoctypeAlias("Project")}</span>
-                      </>
-                    )}
-                  </span>
-                </span>
-              </span>
-            </button>
-
             <div style={{ position: "relative" }} ref={actionMenuRef}>
               <button
                 type="button"
@@ -875,6 +846,7 @@ const CreateProject = () => {
                 style={{ width: 34, height: 34, padding: 0, justifyContent: "center" }}
                 onClick={() => setActionMenuOpen(prev => !prev)}
                 title="Actions"
+                aria-label="Actions (Customize Form)"
               >
                 <MoreVertical size={16} />
               </button>
@@ -918,6 +890,51 @@ const CreateProject = () => {
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
+            >
+              <span className="button-outer">
+                <span className="button-inner">
+                  <span>
+                    {isSubmitting ? (
+                      <>
+                        <div
+                          className="clp-spinner"
+                          style={{
+                            width: "14px",
+                            height: "14px",
+                            border: "2px solid rgba(255,255,255,0.3)",
+                            borderRadius: "50%",
+                            borderTopColor: "#fff",
+                            animation: "spin 0.8s linear infinite",
+                            display: "inline-block",
+                          }}
+                        />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={13} strokeWidth={2.5} />
+                        <span>Save {getDoctypeAlias("Project")}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={handleClose}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
           </div>
         </header>
 
@@ -988,14 +1005,23 @@ const CreateProject = () => {
                                 {projectCustom?.getFieldLabel('from_template', 'From Template')}
                                 {projectCustom?.isFieldRequired('from_template', false) && <span className="clp-required-star"> *</span>}
                               </label>
-                              <input
-                                type="text"
-                                className="clp-input"
-                                name="fromTemplate"
-                                placeholder="Template reference if applicable..."
+                              <SearchableSelect
                                 value={formData.fromTemplate}
-                                onChange={handleChange}
-                                disabled={projectCustom?.isFieldReadOnly?.('from_template')}
+                                onChange={(val) => setFormData(prev => ({ ...prev, fromTemplate: val }))}
+                                options={projectTemplates.map(t => ({ value: t.name || t.id, label: t.name || t.id }))}
+                                placeholder="Select Project Template..."
+                                isReadOnly={projectCustom?.isFieldReadOnly?.('from_template')}
+                                onCreateNew={() => {
+                                  try {
+                                    sessionStorage.setItem("projectFormDraft", JSON.stringify(formData));
+                                    sessionStorage.setItem("projectUsersDraft", JSON.stringify(users));
+                                    sessionStorage.setItem("projectNotesDraft", editorRef.current?.innerHTML || notesContent || "");
+                                  } catch (err) {
+                                    console.error(err);
+                                  }
+                                  navigate("/project-templates/new", { state: { returnUrl: location.pathname } });
+                                }}
+                                createNewText="+ Create a new Project Template"
                               />
                             </div>
                           )}

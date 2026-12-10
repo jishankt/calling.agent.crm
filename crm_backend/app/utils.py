@@ -281,6 +281,42 @@ def sync_user_to_master(db_user, action="create", company_name=None):
     finally:
         master_db.close()
 
+def format_field_changes(old_obj, updates: dict, labels: dict = None) -> str:
+    """Return a human-readable summary of changed fields and child/table rows."""
+    labels = labels or {}
+    changes = []
+    for field, new_val in updates.items():
+        if new_val is None:
+            continue
+        old_val = getattr(old_obj, field, None)
+        if old_val == new_val:
+            continue
+        label = labels.get(field, field.replace("_", " ").title())
+        if isinstance(new_val, list) or isinstance(old_val, list):
+            old_list = old_val or []
+            new_list = new_val or []
+            old_summary = ", ".join(
+                f"{r.get('company_name') or r.get('company_id') or 'Row ' + str(i+1)}: {r.get('account_name') or '-'}"
+                if isinstance(r, dict) else str(r)
+                for i, r in enumerate(old_list)
+            ) or "Empty"
+            new_summary = ", ".join(
+                f"{r.get('company_name') or r.get('company_id') or 'Row ' + str(i+1)}: {r.get('account_name') or '-'}"
+                if isinstance(r, dict) else str(r)
+                for i, r in enumerate(new_list)
+            ) or "Empty"
+            if old_summary != new_summary:
+                changes.append(f"{label}: [{old_summary}] → [{new_summary}]")
+        else:
+            if old_val in (None, "") and new_val not in (None, ""):
+                changes.append(f"Added {label}: '{new_val}'")
+            elif new_val in (None, "") and old_val not in (None, ""):
+                changes.append(f"Removed {label}: '{old_val}'")
+            else:
+                changes.append(f"{label}: '{old_val}' → '{new_val}'")
+    return "\n".join(changes)
+
+
 def log_activity(
     db,
     entity_type: str,
@@ -298,7 +334,7 @@ def log_activity(
         action=action,
         description=description,
         user_email=user_email,
-        created_at=datetime.now()
+        created_at=datetime.now(timezone.utc)
     )
     db.add(activity)
     db.commit()

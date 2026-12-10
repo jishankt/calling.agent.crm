@@ -657,7 +657,7 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
                                 className="clp-btn clp-btn-ghost"
                                 onClick={onClose}
                             >
-                                Cancel
+                                Discard
                             </button>
                             <button
                                 type="button"
@@ -1198,7 +1198,6 @@ export default function UOMModal({ isOpen, onClose, onSuccess, initialData, isEd
         </>
     );
 }
-
 
 
 

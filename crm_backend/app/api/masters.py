@@ -1881,6 +1881,33 @@ def get_mode_of_payment(
         raise HTTPException(404, "Mode of Payment not found")
     check_doc_permission(db, current_user, "ModeOfPayment", "read", record=mode)
     return mode
+    
+
+def _validate_mode_of_payment_mappings(db: Session, mappings_dict: list):
+    seen_companies = set()
+    for m in mappings_dict:
+        comp_id = str(m.get("company_id") or "").strip()
+        comp_name = str(m.get("company_name") or "").strip()
+        comp_key = comp_id or comp_name.lower()
+        if comp_key:
+            if comp_key in seen_companies:
+                raise HTTPException(400, "The same company cannot be added twice in Account Mapping.")
+            seen_companies.add(comp_key)
+
+        acc_name = (m.get("account_name") or "").strip()
+        if not acc_name:
+            continue
+
+        q = db.query(models.Account).filter(models.Account.account_name == acc_name)
+        if comp_id:
+            q = q.filter(models.Account.company == comp_id)
+        acc = q.first()
+        if not acc:
+            raise HTTPException(400, f"Account '{acc_name}' does not exist for the selected company.")
+        if acc.is_group:
+            raise HTTPException(400, f"Group account '{acc_name}' cannot be selected. Please select a ledger account.")
+        if acc.disabled:
+            raise HTTPException(400, f"Account '{acc_name}' is disabled and cannot be selected.")
 
 
 @router.post("/api/mode-of-payment", response_model=schemas.ModeOfPaymentResponse)
@@ -1908,6 +1935,7 @@ def create_mode_of_payment(
                 account_mappings_dict.append(mapping.dict())
             else:
                 account_mappings_dict.append(mapping)
+    _validate_mode_of_payment_mappings(db, account_mappings_dict)
     
     new_mode = models.ModeOfPayment(
         mode_name=payload.mode_name,
@@ -1960,7 +1988,9 @@ def update_mode_of_payment(
                 account_mappings_dict.append(mapping.dict())
             else:
                 account_mappings_dict.append(mapping)
+        _validate_mode_of_payment_mappings(db, account_mappings_dict)
         mode.account_mappings = account_mappings_dict
+    
     
     # Update other fields
     if payload.mode_name is not None:

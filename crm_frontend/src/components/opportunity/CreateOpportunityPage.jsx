@@ -20,7 +20,8 @@ import {
   ChevronDown,
   Info,
   X,
-  Settings
+  Settings,
+  MoreVertical
 } from 'lucide-react';
 
 export const OPPORTUNITY_DEFAULT_SECTIONS = [
@@ -1704,10 +1705,23 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const [showSalesStageModal, setShowSalesStageModal] = useState(false);
   const [showNewSourceModal, setShowNewSourceModal] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [createUserTargetField, setCreateUserTargetField] = useState('opportunityOwner');
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const handleOpenCustomize = () => {
     setShowCustomizeModal(true);
@@ -1738,7 +1752,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
         leadName: (
           (pageInitialData.opportunityFrom || pageInitialData.opportunity_from) !== 'Customer' &&
-          (pageInitialData.first_name || pageInitialData.last_name || pageInitialData.firstName || pageInitialData.lastName)
+            (pageInitialData.first_name || pageInitialData.last_name || pageInitialData.firstName || pageInitialData.lastName)
             ? `${pageInitialData.first_name || pageInitialData.firstName || ''} ${pageInitialData.last_name || pageInitialData.lastName || ''}`.trim()
             : (pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '')
         ),
@@ -2008,8 +2022,10 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
         const data = await res.json();
         const raw = data.users || [];
         setOwnerOptions(raw.map(u => u.email || u.name || u.id));
+        return raw;
       }
     } catch (e) { console.error('Failed to fetch users:', e); }
+    return [];
   };
 
   const fetchIndustries = async () => {
@@ -2337,6 +2353,82 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     }
   };
 
+  useEffect(() => {
+    const newTerritory = sessionStorage.getItem('newlyCreatedTerritoryName') || sessionStorage.getItem('newlyCreatedTerritory');
+    const newOppType = sessionStorage.getItem('newlyCreatedOppType');
+    const newIndustry = sessionStorage.getItem('newlyCreatedIndustry');
+    const newMarketSegment = sessionStorage.getItem('newlyCreatedMarketSegment');
+    const newState = sessionStorage.getItem('newlyCreatedState');
+    const newLead = location.state?.newLead || sessionStorage.getItem('newlyCreatedLead');
+    const newCustomer = location.state?.newCustomer || sessionStorage.getItem('newlyCreatedCustomer') || sessionStorage.getItem('newCustomer');
+    let newSalesStage = location.state?.newlyCreatedSalesStage;
+    if (!newSalesStage) {
+      const storedStage = sessionStorage.getItem('newlyCreatedSalesStage');
+      if (storedStage) {
+        try {
+          newSalesStage = JSON.parse(storedStage);
+        } catch {
+          newSalesStage = { name: storedStage };
+        }
+      }
+    }
+
+    if (newSalesStage) {
+      const stageName = typeof newSalesStage === 'string' ? newSalesStage : newSalesStage.name;
+      const stagePoints = typeof newSalesStage === 'object' ? newSalesStage.points : undefined;
+      if (stageName) {
+        setStageOptions(prev => prev.includes(stageName) ? prev : [...prev, stageName]);
+        setFormData(prev => ({
+          ...prev,
+          stage: stageName,
+          ...(stagePoints !== undefined && stagePoints !== null ? { probability: stagePoints } : {}),
+        }));
+      }
+      setTimeout(() => sessionStorage.removeItem('newlyCreatedSalesStage'), 400);
+    }
+
+    if (newTerritory) {
+      setTerritoryOptions(prev => prev.includes(newTerritory) ? prev : [...prev, newTerritory]);
+      setFormData(prev => ({ ...prev, territory: newTerritory }));
+      setTimeout(() => {
+        sessionStorage.removeItem('newlyCreatedTerritory');
+        sessionStorage.removeItem('newlyCreatedTerritoryName');
+        sessionStorage.removeItem('newlyCreatedTerritoryId');
+      }, 400);
+    }
+    if (newOppType) {
+      setOppTypeOptions(prev => prev.includes(newOppType) ? prev : [...prev, newOppType]);
+      setFormData(prev => ({ ...prev, opportunityType: newOppType }));
+      setTimeout(() => sessionStorage.removeItem('newlyCreatedOppType'), 400);
+    }
+    if (newIndustry) {
+      setIndustryOptions(prev => prev.includes(newIndustry) ? prev : [...prev, newIndustry]);
+      setFormData(prev => ({ ...prev, industry: newIndustry }));
+      setTimeout(() => sessionStorage.removeItem('newlyCreatedIndustry'), 400);
+    }
+    if (newMarketSegment) {
+      setMarketSegmentOptions(prev => prev.includes(newMarketSegment) ? prev : [...prev, newMarketSegment]);
+      setFormData(prev => ({ ...prev, marketSegment: newMarketSegment }));
+      setTimeout(() => sessionStorage.removeItem('newlyCreatedMarketSegment'), 400);
+    }
+    if (newState) {
+      setStateProvinceOptions(prev => prev.includes(newState) ? prev : [...prev, newState]);
+      setFormData(prev => ({ ...prev, stateProvince: newState }));
+      setTimeout(() => sessionStorage.removeItem('newlyCreatedState'), 400);
+    }
+    if (newLead) {
+      setFormData(prev => ({ ...prev, opportunityFrom: 'Lead', leadName: newLead }));
+      setTimeout(() => sessionStorage.removeItem('newlyCreatedLead'), 400);
+    }
+    if (newCustomer) {
+      setFormData(prev => ({ ...prev, opportunityFrom: 'Customer', leadName: newCustomer }));
+      setTimeout(() => {
+        sessionStorage.removeItem('newlyCreatedCustomer');
+        sessionStorage.removeItem('newCustomer');
+      }, 400);
+    }
+  }, [location.state]);
+
   const handleDiscard = () => {
     sessionStorage.removeItem('oppFormData');
     sessionStorage.removeItem('oppItemsData');
@@ -2493,19 +2585,33 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     setItems,
     onPartySelect: handlePartySelect,
     onNavigatePartyCreate: (partyType) =>
-      navigate(partyType === 'Customer' ? '/customers/new' : '/leads/new'),
+      navigate(partyType === 'Customer' ? '/customers/new' : '/leads/new', {
+        state: { returnUrl: window.location.pathname, returnTo: window.location.pathname }
+      }),
     onLaunchCreateItem: launchItemCreationForm,
-    onCreateTerritory: () => navigate('/territories/new'),
-    onCreateStage: () => setShowSalesStageModal(true),
-    onAdvSearchStage: () => setIsAdvSearchOpen(true),
+    onCreateTerritory: () => navigate('/territories/new', {
+      state: { returnUrl: window.location.pathname, returnTo: window.location.pathname }
+    }),
+    onCreateStage: () => navigate('/sales-stages/new', {
+      state: { returnTo: window.location.pathname }
+    }),
     onCreateSource: () => setShowNewSourceModal(true),
-    onAdvSearchSource: () => setIsAdvSearchOpen(true),
-    onCreateOppType: () => navigate('/opportunity-types/new'),
-    onAdvSearchOppType: () => setIsOppTypeAdvSearchOpen(true),
-    onCreateUser: () => setShowCreateUserModal(true),
-    onCreateIndustry: () => navigate('/industries/new'),
-    onCreateMarketSegment: () => navigate('/market-segments/new'),
-    onCreateState: () => navigate('/states/new'),
+    onCreateOppType: () => navigate('/opportunity-types/new', {
+      state: { returnUrl: window.location.pathname, returnTo: window.location.pathname }
+    }),
+    onCreateUser: (fieldname) => {
+      setCreateUserTargetField(fieldname === 'assigned_to' ? 'assignedTo' : 'opportunityOwner');
+      setShowCreateUserModal(true);
+    },
+    onCreateIndustry: () => navigate('/industries/new', {
+      state: { returnUrl: window.location.pathname, returnTo: window.location.pathname }
+    }),
+    onCreateMarketSegment: () => navigate('/market-segments/new', {
+      state: { returnUrl: window.location.pathname, returnTo: window.location.pathname }
+    }),
+    onCreateState: () => navigate('/states/new', {
+      state: { returnUrl: window.location.pathname, returnTo: window.location.pathname, country: formData.country }
+    }),
     fieldConfig: {
       opportunity_date: { placeholder: 'Opportunity Date' },
       closing_date: { placeholder: 'Expected Closing Date' },
@@ -2582,16 +2688,41 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           </div>
 
           <div className="clp-header-actions">
-            <button
-              type="button"
-              className="clp-btn clp-btn-ghost"
-              onClick={handleOpenCustomize}
-              title="Customize Form"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Settings size={14} />
-              <span>Customize</span>
-            </button>
+            <div ref={moreMenuRef} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', padding: 0 }}
+                title="More Actions"
+                aria-label="More Actions - Customize Form"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {isMoreMenuOpen && (
+                <div style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 4px)',
+                  right: 0,
+                  background: 'var(--lp-dropdown-bg, #ffffff)',
+                  border: '1px solid var(--lp-dropdown-border, #e2e8f0)',
+                  borderRadius: '8px',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                  zIndex: 1000,
+                  minWidth: '170px',
+                  padding: '6px'
+                }}>
+                  <div
+                    onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text, #1e293b)' }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover, #f8fafc)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                  >
+                    <Settings size={14} /> Customize Form
+                  </div>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               className="clp-btn clp-btn-ghost"
@@ -2715,8 +2846,20 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
               isOpen={showCreateUserModal}
               onClose={() => setShowCreateUserModal(false)}
               onSubmit={async (newUser) => {
-                await fetchUsers();
-                if (newUser?.email) setFormData(prev => ({ ...prev, opportunityOwner: newUser.email }));
+                const usersList = await fetchUsers();
+                const targetId = newUser?.id ?? newUser?.user_id ?? newUser?.user?.id ?? newUser?.data?.id;
+                const matched = targetId != null
+                  ? (usersList || []).find(u => String(u.id) === String(targetId))
+                  : null;
+                const createdEmail =
+                  newUser?.email ||
+                  newUser?.user?.email ||
+                  newUser?.data?.email ||
+                  matched?.email;
+                if (createdEmail) {
+                  setOwnerOptions(prev => prev.includes(createdEmail) ? prev : [...prev, createdEmail]);
+                  setFormData(prev => ({ ...prev, [createUserTargetField]: createdEmail }));
+                }
                 setShowCreateUserModal(false);
               }}
             />

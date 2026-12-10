@@ -1,26 +1,24 @@
 ﻿import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-    Warehouse,
-    ChevronLeft,
-    Edit3,
     Trash2,
-    Building2,
-    FileText,
     Printer,
-    MoreVertical,
-    Calendar,
-    CheckCircle2
+    MoreVertical
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
-import WarehouseTypeModal from "./WarehouseTypeModal";
+import ActivityLog from "../common/ActivityLog";
+import "../../styles/clp-theme.css";
 
 export default function WarehouseTypeDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
     const [warehouseType, setWarehouseType] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editName, setEditName] = useState('');
+    const [editDescription, setEditDescription] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [activityRefreshKey, setActivityRefreshKey] = useState(0);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
     const [canWrite, setCanWrite] = useState(false);
     const [canDelete, setCanDelete] = useState(false);
     const [permissionsLoaded, setPermissionsLoaded] = useState(false);
@@ -35,6 +33,8 @@ export default function WarehouseTypeDetail() {
             if (res.ok) {
                 const data = await res.json();
                 setWarehouseType(data);
+                setEditName(data.warehouse_type_name || '');
+                setEditDescription(data.description || '');
             } else if (res.status === 404) {
                 navigate('/warehouse-types');
             }
@@ -71,9 +71,39 @@ export default function WarehouseTypeDetail() {
         fetchWarehouseType();
     }, [id]);
 
-    const handleUpdate = () => {
-        fetchWarehouseType();
-        setIsEditModalOpen(false);
+    const handleSave = async () => {
+        if (!editName.trim()) {
+            alert("Warehouse Type Name is required");
+            return;
+        }
+        setSaving(true);
+        try {
+            const res = await fetch(`${API_BASE_URL}/warehouse-types/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    warehouse_type_name: editName.trim(),
+                    description: editDescription
+                })
+            });
+            if (res.ok) {
+                const updated = await res.json();
+                setWarehouseType(updated);
+                setActivityRefreshKey((k) => k + 1);
+                alert("Warehouse Type updated successfully");
+            } else {
+                const err = await res.json().catch(() => ({}));
+                alert(err.detail || "Failed to update warehouse type");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Error updating warehouse type");
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleDelete = async () => {
@@ -96,379 +126,171 @@ export default function WarehouseTypeDetail() {
     };
 
     if (loading) return (
-        <div className="loading-screen">
-            <div className="spinner"></div>
+        <div className="prj-container clp-page" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 'calc(100vh - 56px)' }}>
+            <div style={{ fontSize: 15, color: 'var(--clp-text-secondary, #64748b)' }}>Loading Warehouse Type...</div>
         </div>
     );
-    
+
     if (!warehouseType) return null;
 
     return (
-        <div className="warehouse-type-detail-page">
+        <div className="prj-container clp-page">
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-                .warehouse-type-detail-page {
-                    display: flex;
-                    height: 100vh;
-                    background: #f8f9fc;
-                    font-family: 'Inter', sans-serif;
-                    overflow: hidden;
-                }
-
-                .sidebar {
-                    width: 280px;
-                    background: white;
-                    border-right: 1px solid #e2e8f0;
-                    display: flex;
-                    flex-direction: column;
-                    z-index: 10;
-                }
-
-                .sidebar-header {
-                    padding: 40px 24px;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: 16px;
-                    border-bottom: 1px solid #f1f5f9;
-                }
-
-                .warehouse-type-avatar {
-                    width: 100px;
-                    height: 100px;
-                    background: linear-gradient(135deg, #475569, #334155);
-                    border-radius: 24px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    color: white;
-                    box-shadow: 0 10px 25px rgba(71, 85, 105, 0.2);
-                }
-
-                .warehouse-type-avatar svg {
-                    width: 42px;
-                    height: 42px;
-                    stroke-width: 1.5;
-                }
-
-                .main-content {
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                    overflow: hidden;
-                }
-
-                .topbar {
-                    height: 72px;
-                    background: white;
-                    border-bottom: 1px solid #e2e8f0;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    padding: 0 32px;
-                    flex-shrink: 0;
-                }
-
-                .topbar-left {
-                    display: flex;
-                    align-items: center;
-                    gap: 16px;
-                }
-
-                .page-title {
-                    font-size: 18px;
-                    font-weight: 700;
-                    color: #1e293b;
-                }
-
-                .type-badge {
-                    background: #f1f5f9;
-                    color: #64748b;
-                    padding: 4px 10px;
-                    border-radius: 8px;
-                    font-size: 12px;
-                    font-weight: 700;
-                }
-
-                .topbar-right {
-                    display: flex;
-                    gap: 8px;
-                }
-
-                .icon-btn {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 10px;
-                    border: 1px solid #e2e8f0;
-                    background: white;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    cursor: pointer;
-                    color: #64748b;
-                    transition: all 0.2s;
-                }
-
-                .icon-btn:hover {
-                    border-color: #475569;
-                    color: #475569;
-                }
-
-                .edit-btn {
-                    padding: 0 24px;
-                    background: #475569;
-                    color: white;
-                    border: none;
-                    border-radius: 10px;
-                    font-weight: 700;
-                    font-size: 14px;
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    box-shadow: 0 4px 12px rgba(71, 85, 105, 0.2);
-                }
-
-                .edit-btn:hover {
-                    background: #334155;
-                }
-
-                .delete-btn {
-                    padding: 0 24px;
-                    background: #ef4444;
-                    color: white;
-                    border: none;
-                    border-radius: 10px;
-                    font-weight: 700;
-                    font-size: 14px;
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                }
-
-                .delete-btn:hover {
-                    background: #dc2626;
-                }
-
-                .scroll-area {
-                    flex: 1;
-                    overflow-y: auto;
-                    padding: 32px 40px;
-                    background: #f8fafc;
-                }
-
-                .info-card {
-                    background: white;
-                    border-radius: 16px;
-                    border: 1px solid #e2e8f0;
-                    margin-bottom: 24px;
-                    overflow: hidden;
-                    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-                }
-
-                .card-header {
-                    padding: 20px 24px;
-                    background: #fcfcfd;
-                    border-bottom: 1px solid #f1f5f9;
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: #1e293b;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .card-body {
-                    padding: 24px;
-                }
-
-                .data-grid {
-                    display: grid;
-                    grid-template-columns: repeat(2, 1fr);
-                    gap: 24px;
-                }
-
-                .data-item {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 6px;
-                }
-
-                .item-label {
-                    font-size: 11px;
-                    font-weight: 700;
-                    color: #94a3b8;
-                    text-transform: uppercase;
-                    letter-spacing: 0.05em;
-                }
-
-                .item-value {
-                    font-size: 14px;
-                    font-weight: 500;
-                    color: #1e293b;
-                    line-height: 1.5;
-                }
-
-                .description-content {
-                    background: #f8fafc;
-                    padding: 16px;
-                    border-radius: 12px;
-                    border: 1px solid #e2e8f0;
-                    margin-top: 8px;
-                    white-space: pre-wrap;
-                    word-break: break-word;
-                }
-
-                .loading-screen {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    height: 100vh;
-                    background: #f8fafc;
-                }
-
-                .spinner {
-                    width: 40px;
-                    height: 40px;
-                    border: 3px solid #f1f5f9;
-                    border-top-color: #475569;
-                    border-radius: 50%;
-                    animation: spin 1s linear infinite;
-                    margin: 0 auto;
-                }
-
-                @keyframes spin {
-                    to { transform: rotate(360deg); }
-                }
-
-                @media (max-width: 768px) {
-                    .data-grid {
-                        grid-template-columns: 1fr;
-                    }
-                    .topbar {
-                        padding: 0 16px;
-                        flex-direction: column;
-                        height: auto;
-                        gap: 12px;
-                        padding: 16px;
-                    }
-                    .scroll-area {
-                        padding: 16px;
-                    }
-                    .sidebar {
-                        display: none;
-                    }
-                }
+                @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+                .prj-container { width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; min-height: calc(100vh - 56px); background: var(--clp-bg, #f3f7fa); color: var(--clp-text-primary, #1e293b); font-family: 'Inter', sans-serif; }
+                .prj-topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--clp-card-bg, #fff); border-bottom: 1px solid var(--clp-border, #e2e8f0); border-top-left-radius: 8px; border-top-right-radius: 8px; }
+                .prj-title-area { display: flex; align-items: center; gap: 12px; }
+                .prj-title { font-size: 18px; font-weight: 600; color: var(--clp-text-primary, #1e293b); }
+                .prj-badge-edit { background: var(--clp-primary-tint, #dbeafe); color: var(--clp-primary, #1e40af); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; border: 1px solid var(--clp-border, #bfdbfe); }
+                .prj-btn-save { background: #2563eb; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+                .prj-btn-save:hover { background: #1d4ed8; }
+                .prj-btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+                .uiverse-back-btn { position: relative; height: 36px; width: 108px; background: var(--clp-card-bg, #fff); border: 1px solid var(--clp-border, #e2e8f0); border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
+                .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.15); }
+                .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 28px; width: 28px; background: #2563eb; border-radius: 7px; display: flex; align-items: center; justify-content: flex-start; padding-left: 7px; box-sizing: border-box; color: #fff; font-size: 14px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); z-index: 1; }
+                .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); }
+                .uiverse-back-btn .btn-label { position: relative; font-size: 13px; font-weight: 600; color: var(--clp-text-primary, #0f172a); transition: color 0.25s ease; z-index: 2; }
+                .uiverse-back-btn:hover .btn-label { color: #fff; }
+                .uiverse-back-btn .back-arrow-icon { width: 14px; height: 14px; }
+                .wt-topbar-actions { display: flex; align-items: center; gap: 10px; }
+                .wt-icon-btn { width: 34px; height: 34px; border-radius: 6px; border: 1px solid var(--clp-border, #e2e8f0); background: var(--clp-card-bg, #fff); color: var(--clp-text-secondary, #64748b); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+                .wt-delete-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px; border: none; background: #ef4444; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+                .wt-delete-btn:hover { background: #dc2626; }
+                .prj-form-area { flex: 1; overflow-y: auto; background: var(--clp-card-bg, #fff); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+                .prj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-bottom: 24px; }
+                .prj-fg { display: flex; flex-direction: column; gap: 6px; }
+                .prj-label { font-size: 12px; font-weight: 500; color: var(--clp-text-secondary, #64748b); }
+                .prj-star { color: #ef4444; }
+                .prj-input, .prj-textarea { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--clp-input-border, #cbd5e1); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; color: var(--clp-text-primary, #1e293b); background: var(--clp-input-bg, #fff); outline: none; transition: border-color 0.2s; box-sizing: border-box; }
+                .prj-textarea { height: 96px; padding: 10px 12px; resize: vertical; }
+                .prj-section { margin-bottom: 24px; border-top: 1px solid var(--clp-border-subtle, #f1f5f9); padding-top: 24px; }
+                .prj-section-header { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--clp-text-primary, #1e293b); margin-bottom: 16px; }
             `}</style>
 
-            <div className="sidebar">
-                <div className="sidebar-header">
-                    <div className="warehouse-type-avatar">
-                        <Warehouse size={42} />
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontWeight: 700, fontSize: '18px', color: '#1e293b' }}>{warehouseType.warehouse_type_name}</div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>ID: {id}</div>
-                    </div>
+            <div className="prj-topbar">
+                <div className="prj-title-area">
+                    <button
+                        type="button"
+                        className="uiverse-back-btn"
+                        onClick={() => navigate('/warehouse-types')}
+                        title="Go Back"
+                    >
+                        <div className="green-box">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                            </svg>
+                        </div>
+                        <span className="btn-label">Go Back</span>
+                    </button>
+                    <span className="prj-title">{warehouseType.warehouse_type_name}</span>
+                    <span className="prj-badge-edit">Warehouse Type</span>
                 </div>
-            </div>
-
-            <div className="main-content">
-                <div className="topbar">
-                    <div className="topbar-left">
-                        <button className="icon-btn" onClick={() => navigate('/warehouse-types')}>
-                            <ChevronLeft size={18} />
+                <div className="wt-topbar-actions">
+                    <div style={{ position: 'relative' }}>
+                        <button
+                            type="button"
+                            className="wt-icon-btn"
+                            onClick={() => setShowMoreMenu((prev) => !prev)}
+                            title="More Actions"
+                        >
+                            <MoreVertical size={15} />
                         </button>
-                        <span className="page-title">{warehouseType.warehouse_type_name}</span>
-                        <span className="type-badge">Warehouse Type</span>
-                    </div>
-                    <div className="topbar-right">
-                        <button className="icon-btn"><Printer size={18} /></button>
-                        <button className="icon-btn"><MoreVertical size={18} /></button>
-
-                        {permissionsLoaded && canDelete && (
-                            <button className="delete-btn" onClick={handleDelete}>
-                                <Trash2 size={18} /> Delete
-                            </button>
-                        )}
-
-                        {permissionsLoaded && canWrite && (
-                            <button className="edit-btn" onClick={() => setIsEditModalOpen(true)}>
-                                <Edit3 size={18} /> Edit
-                            </button>
-                        )}
-                    </div>
-                </div>
-
-                <div className="scroll-area">
-                    {/* Basic Information */}
-                    <div className="info-card">
-                        <div className="card-header">
-                            <Building2 size={18} color="#475569" />
-                            Basic Information
-                        </div>
-                        <div className="card-body">
-                            <div className="data-grid">
-                                <div className="data-item">
-                                    <div className="item-label">Warehouse Type Name</div>
-                                    <div className="item-value">{warehouseType.warehouse_type_name}</div>
-                                </div>
-                                <div className="data-item">
-                                    <div className="item-label">Created</div>
-                                    <div className="item-value">
-                                        {warehouseType.created_at 
-                                            ? new Date(warehouseType.created_at).toLocaleDateString() 
-                                            : '—'}
-                                    </div>
-                                </div>
+                        {showMoreMenu && (
+                            <div style={{
+                                position: 'absolute',
+                                top: 'calc(100% + 6px)',
+                                right: 0,
+                                minWidth: '150px',
+                                background: 'var(--clp-card-bg, #ffffff)',
+                                border: '1px solid var(--clp-border, #e2e8f0)',
+                                borderRadius: '8px',
+                                boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.12)',
+                                padding: '4px',
+                                zIndex: 100
+                            }}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowMoreMenu(false);
+                                        navigate(`/print/Warehouse%20Type/${id}`);
+                                    }}
+                                    style={{
+                                        width: '100%',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        padding: '8px 12px',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        borderRadius: '6px',
+                                        fontSize: '13px',
+                                        fontWeight: 500,
+                                        color: 'var(--clp-text-primary, #1e293b)',
+                                        cursor: 'pointer',
+                                        textAlign: 'left'
+                                    }}
+                                >
+                                    <Printer size={14} />
+                                    <span>Print</span>
+                                </button>
                             </div>
-                        </div>
+                        )}
                     </div>
-
-                    {/* Description */}
-                    <div className="info-card">
-                        <div className="card-header">
-                            <FileText size={18} color="#475569" />
-                            Description
-                        </div>
-                        <div className="card-body">
-                            {warehouseType.description ? (
-                                <div className="description-content">
-                                    {warehouseType.description}
-                                </div>
-                            ) : (
-                                <div style={{ 
-                                    padding: '40px', 
-                                    textAlign: 'center', 
-                                    color: '#94a3b8',
-                                    border: '1px dashed #e2e8f0',
-                                    borderRadius: '12px'
-                                }}>
-                                    <FileText size={32} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.5 }} />
-                                    No description provided
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-
+                    {permissionsLoaded && canDelete && (
+                        <button type="button" className="wt-delete-btn" onClick={handleDelete}>
+                            <Trash2 size={15} /> Delete
+                        </button>
+                    )}
+                    <button type="button" className="prj-btn-save" onClick={handleSave} disabled={saving}>
+                        {saving ? 'Saving...' : 'Update Details'}
+                    </button>
                 </div>
             </div>
 
-            {/* Edit Modal */}
-            {isEditModalOpen && permissionsLoaded && canWrite && (
-                <WarehouseTypeModal
-                    isOpen={isEditModalOpen}
-                    onClose={() => setIsEditModalOpen(false)}
-                    onSubmit={handleUpdate}
-                    initialData={warehouseType}
-                    isEditing={true}
-                />
-            )}
+            <div className="prj-form-area">
+                <div className="prj-grid">
+                    <div className="prj-fg">
+                        <label className="prj-label">
+                            Warehouse Type Name <span className="prj-star">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            className="prj-input"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                        />
+                    </div>
+                    <div className="prj-fg">
+                        <label className="prj-label">Created</label>
+                        <input
+                            type="text"
+                            className="prj-input"
+                            readOnly
+                            value={warehouseType.created_at
+                                ? new Date(warehouseType.created_at).toLocaleDateString()
+                                : '—'}
+                            style={{ background: 'var(--clp-card-subtle, #f8fafc)', color: 'var(--clp-text-secondary, #64748b)' }}
+                        />
+                    </div>
+                </div>
+
+                <div className="prj-section">
+                    <div className="prj-section-header">Description</div>
+                    <div className="prj-fg">
+                        <textarea
+                            className="prj-textarea"
+                            value={editDescription}
+                            onChange={(e) => setEditDescription(e.target.value)}
+                            placeholder="Enter a description for this warehouse type..."
+                        />
+                    </div>
+                </div>
+
+                <div className="prj-section">
+                    <ActivityLog doctype="Warehouse Type" docId={id} refreshKey={activityRefreshKey} />
+                </div>
+            </div>
         </div>
     );
 }
-
-

@@ -22,6 +22,7 @@ const DetailProject = () => {
   const [costCenters, setCostCenters] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [projectTemplates, setProjectTemplates] = useState([]);
 
   useEffect(() => {
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -50,6 +51,10 @@ const DetailProject = () => {
     fetch(`${API_BASE_URL}/departments/`, { headers })
       .then(r => r.ok ? r.json() : [])
       .then(d => { const arr = Array.isArray(d) ? d : (d.departments || d.data || d.items || []); if (Array.isArray(arr)) setDepartments(arr); })
+      .catch(() => { });
+    fetch(`${API_BASE_URL}/project-templates/`, { headers })
+      .then(r => r.ok ? r.json() : [])
+      .then(d => { const arr = Array.isArray(d) ? d : (d.data || d.items || []); if (Array.isArray(arr)) setProjectTemplates(arr); })
       .catch(() => { });
 
     const newDept = location.state?.newDepartment || sessionStorage.getItem("newlyCreatedDepartment");
@@ -136,7 +141,7 @@ const DetailProject = () => {
       .then((data) => {
         if (data?.connections) setConnections(data.connections);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [id]);
 
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
@@ -240,6 +245,11 @@ const DetailProject = () => {
           if (draft) {
             restored = JSON.parse(draft);
             sessionStorage.removeItem(`projectDetailDraft_${id}`);
+          }
+          const newTpl = location.state?.newProjectTemplate || sessionStorage.getItem("newlyCreatedProjectTemplate");
+          if (newTpl) {
+            restored.fromTemplate = newTpl;
+            sessionStorage.removeItem("newlyCreatedProjectTemplate");
           }
         } catch (e) { }
 
@@ -415,49 +425,49 @@ const DetailProject = () => {
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    Body { background-color: #f3f7fa; font-family: 'Inter', sans-serif; }
-    .prj-container { width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; min-height: calc(100vh - 56px); background: #f3f7fa; }
-    .prj-topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e2e8f0; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+    Body { background-color: var(--clp-bg, #f3f7fa); font-family: 'Inter', sans-serif; }
+    .prj-container { width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; min-height: calc(100vh - 56px); background: var(--clp-bg, #f3f7fa); color: var(--clp-text-primary, #1e293b); }
+    .prj-topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--clp-card-bg, #fff); border-bottom: 1px solid var(--clp-border, #e2e8f0); border-top-left-radius: 8px; border-top-right-radius: 8px; }
     .prj-title-area { display: flex; align-items: center; gap: 12px; }
-    .prj-menu-icon { font-size: 20px; color: #64748b; cursor: pointer; }
-    .prj-title { font-size: 18px; font-weight: 600; color: #1e293b; }
-    .prj-badge-edit { background: #dbeafe; color: #1e40af; font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; border: 1px solid #bfdbfe; }
+    .prj-menu-icon { font-size: 20px; color: var(--clp-text-secondary, #64748b); cursor: pointer; }
+    .prj-title { font-size: 18px; font-weight: 600; color: var(--clp-text-primary, #1e293b); }
+    .prj-badge-edit { background: var(--clp-primary-tint, #dbeafe); color: var(--clp-primary, #1e40af); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; border: 1px solid var(--clp-border, #bfdbfe); }
     .prj-btn-save { background: #2563eb; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
     .prj-btn-save:hover { background: #1d4ed8; }
-    .uiverse-back-btn { position: relative; height: 36px; width: 108px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
+    .uiverse-back-btn { position: relative; height: 36px; width: 108px; background: var(--clp-card-bg, #fff); border: 1px solid var(--clp-border, #e2e8f0); border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
     .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.15); }
     .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 28px; width: 28px; background: #2563eb; border-radius: 7px; display: flex; align-items: center; justify-content: flex-start; padding-left: 7px; box-sizing: border-box; color: #fff; font-size: 14px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); z-index: 1; }
     .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); }
-    .uiverse-back-btn .btn-label { position: relative; font-size: 13px; font-weight: 600; color: #0f172a; transition: color 0.25s ease; z-index: 2; }
+    .uiverse-back-btn .btn-label { position: relative; font-size: 13px; font-weight: 600; color: var(--clp-text-primary, #0f172a); transition: color 0.25s ease; z-index: 2; }
     .uiverse-back-btn:hover .btn-label { color: #fff; }
     .prj-btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
-    .prj-form-area { flex: 1; overflow-y: auto; background: #fff; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .prj-form-area { flex: 1; overflow-y: auto; background: var(--clp-card-bg, #fff); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .prj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-bottom: 24px; }
     .prj-inner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; }
     .prj-fg { display: flex; flex-direction: column; gap: 6px; }
-    .prj-label { font-size: 12px; font-weight: 500; color: #64748b; }
+    .prj-label { font-size: 12px; font-weight: 500; color: var(--clp-text-secondary, #64748b); }
     .prj-star { color: #ef4444; }
-    .prj-input, .prj-select, .prj-textarea { width: 100%; height: 36px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; color: #1e293b; background: #fff; outline: none; transition: border-color 0.2s; }
+    .prj-input, .prj-select, .prj-textarea { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--clp-input-border, #cbd5e1); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; color: var(--clp-text-primary, #1e293b); background: var(--clp-input-bg, #fff); outline: none; transition: border-color 0.2s; }
     .prj-textarea { height: 80px; padding: 8px 12px; resize: vertical; }
-    .prj-section { margin-bottom: 24px; border-top: 1px solid #f1f5f9; padding-top: 24px; }
-    .prj-section-header { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1e293b; margin-bottom: 16px; cursor: pointer; user-select: none; }
-    .prj-chevron { font-size: 12px; color: #94a3b8; transition: transform 0.2s; }
+    .prj-section { margin-bottom: 24px; border-top: 1px solid var(--clp-border-subtle, #f1f5f9); padding-top: 24px; }
+    .prj-section-header { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--clp-text-primary, #1e293b); margin-bottom: 16px; cursor: pointer; user-select: none; }
+    .prj-chevron { font-size: 12px; color: var(--clp-text-muted, #94a3b8); transition: transform 0.2s; }
     .prj-chevron.collapsed { transform: rotate(-90deg); }
-    .prj-section-desc { font-size: 12px; color: #64748b; margin-top: -10px; margin-bottom: 12px; }
-    .prj-table-wrap { border: 1px solid #cbd5e1; border-radius: 6px; overflow: visible; margin-bottom: 12px; }
+    .prj-section-desc { font-size: 12px; color: var(--clp-text-secondary, #64748b); margin-top: -10px; margin-bottom: 12px; }
+    .prj-table-wrap { border: 1px solid var(--clp-border, #cbd5e1); border-radius: 6px; overflow: visible; margin-bottom: 12px; }
     .prj-table { width: 100%; border-collapse: collapse; min-width: 600px; }
-    .prj-table th { background: #f8fafc; padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 500; color: #64748b; border-bottom: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; white-space: nowrap; }
-    .prj-table td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; font-size: 13px; }
-    .prj-table-input { width: 100%; border: none; outline: none; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; }
-    .prj-nodata { text-align: center; padding: 32px; color: #94a3b8; font-size: 13px; }
-    .prj-btn-ghost { background: #fff; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; color: #475569; }
-    .prj-editor-wrap { border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff; }
-    .prj-toolbar { background: #f8fafc; padding: 8px; border-bottom: 1px solid #cbd5e1; display: flex; gap: 4px; flex-wrap: wrap; }
-    .prj-tool-btn { background: transparent; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; color: #475569; }
-    .prj-editor-content { min-height: 150px; padding: 12px; outline: none; font-size: 13px; color: #1e293b; }
-    .prj-checkbox-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1e293b; }
-    .prj-hint { font-size: 11px; color: #64748b; }
-    .prj-loading { display: flex; justify-content: center; align-items: center; height: 100%; font-size: 16px; color: #64748b; }
+    .prj-table th { background: var(--clp-card-subtle, #f8fafc); padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 500; color: var(--clp-text-secondary, #64748b); border-bottom: 1px solid var(--clp-border, #cbd5e1); border-right: 1px solid var(--clp-border, #cbd5e1); white-space: nowrap; }
+    .prj-table td { padding: 8px 12px; border-bottom: 1px solid var(--clp-border, #e2e8f0); border-right: 1px solid var(--clp-border, #e2e8f0); font-size: 13px; color: var(--clp-text-primary, #1e293b); }
+    .prj-table-input { width: 100%; border: none; outline: none; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; color: var(--clp-text-primary, #1e293b); }
+    .prj-nodata { text-align: center; padding: 32px; color: var(--clp-text-muted, #94a3b8); font-size: 13px; }
+    .prj-btn-ghost { background: var(--clp-card-bg, #fff); border: 1px solid var(--clp-border, #cbd5e1); padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--clp-text-secondary, #475569); }
+    .prj-editor-wrap { border: 1px solid var(--clp-border, #cbd5e1); border-radius: 6px; overflow: hidden; background: var(--clp-input-bg, #fff); }
+    .prj-toolbar { background: var(--clp-card-subtle, #f8fafc); padding: 8px; border-bottom: 1px solid var(--clp-border, #cbd5e1); display: flex; gap: 4px; flex-wrap: wrap; }
+    .prj-tool-btn { background: transparent; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 13px; color: var(--clp-text-secondary, #475569); }
+    .prj-editor-content { min-height: 150px; padding: 12px; outline: none; font-size: 13px; color: var(--clp-text-primary, #1e293b); }
+    .prj-checkbox-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--clp-text-primary, #1e293b); }
+    .prj-hint { font-size: 11px; color: var(--clp-text-secondary, #64748b); }
+    .prj-loading { display: flex; justify-content: center; align-items: center; height: 100%; font-size: 16px; color: var(--clp-text-secondary, #64748b); }
   `;
 
   if (isLoading) {
@@ -550,10 +560,14 @@ const DetailProject = () => {
                         {projectCustom?.getFieldLabel('series', 'Series')}
                         {projectCustom?.isFieldRequired('series', true) && <span className="prj-star"> *</span>}
                       </label>
-                      <select className="prj-select" name="series" value={formData.series} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('series')}>
-                        <option value="PROJ-.####">PROJ-.####</option>
-                        <option value="Custom">Custom</option>
-                      </select>
+                      <input
+                        type="text"
+                        className="prj-input"
+                        name="series"
+                        value={formData.series}
+                        readOnly
+                        style={{ background: "var(--clp-card-subtle, #f8fafc)", color: "var(--clp-text-secondary, #64748b)" }}
+                      />
                     </div>
                   )}
 
@@ -563,7 +577,18 @@ const DetailProject = () => {
                         {projectCustom?.getFieldLabel('from_template', 'From Template')}
                         {projectCustom?.isFieldRequired('from_template', false) && <span className="prj-star"> *</span>}
                       </label>
-                      <input type="text" className="prj-input" name="fromTemplate" value={formData.fromTemplate} onChange={handleChange} disabled={projectCustom?.isFieldReadOnly?.('from_template')} />
+                      <SearchableSelect
+                        value={formData.fromTemplate}
+                        onChange={(val) => setFormData(prev => ({ ...prev, fromTemplate: val }))}
+                        options={projectTemplates.map(t => ({ value: t.name || t.id, label: t.name || t.id }))}
+                        placeholder="Select Project Template..."
+                        isReadOnly={projectCustom?.isFieldReadOnly?.('from_template')}
+                        onCreateNew={() => {
+                          try { sessionStorage.setItem(`projectDetailDraft_${id}`, JSON.stringify(formData)); } catch (e) { }
+                          navigate("/project-templates/new", { state: { returnUrl: location.pathname } });
+                        }}
+                        createNewText="+ Create a new Project Template"
+                      />
                     </div>
                   )}
 
@@ -1084,81 +1109,81 @@ const DetailProject = () => {
 
           {/* Project Connections */}
           {activeTab === "connections" && (
-          <div style={{ marginTop: 4, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: "16px 20px" }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a", marginBottom: 4 }}>Connections</div>
-            <div style={{ fontSize: 12, color: "#64748b", marginBottom: 14 }}>Linked vouchers and transactions for this project</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
-              {[
-                {
-                  group: "Sales",
-                  items: [
-                    { key: "sales_orders", label: "Sales Orders", listPath: "/sales-orders", createPath: "/sales-orders/new", color: "#2563eb" },
-                    { key: "delivery_notes", label: "Delivery Notes", listPath: "/delivery-notes", createPath: "/delivery-notes/new", color: "#4f46e5" },
-                    { key: "sales_invoices", label: "Sales Invoices", listPath: "/sales-invoices", createPath: "/sales-invoices/new", color: "#059669" },
-                  ],
-                },
-                {
-                  group: "Material",
-                  items: [
-                    { key: "material_requests", label: "Material Requests", listPath: "/material-requests", createPath: "/material-requests/new", color: "#d97706" },
-                    { key: "boms", label: "BOM", listPath: "/boms", createPath: "/boms/new", color: "#0d9488" },
-                    { key: "stock_entries", label: "Stock Entry", listPath: "/stock-entries", createPath: "/stock-entries/new", color: "#0284c7" },
-                  ],
-                },
-                {
-                  group: "Purchase",
-                  items: [
-                    { key: "purchase_orders", label: "Purchase Orders", listPath: "/purchase-orders", createPath: "/purchase-orders/new", color: "#7c3aed" },
-                    { key: "purchase_receipts", label: "Purchase Receipts", listPath: "/purchase-receipts", createPath: "/purchase-receipts/new", color: "#9333ea" },
-                    { key: "purchase_invoices", label: "Purchase Invoices", listPath: "/purchase-invoices", createPath: "/purchase-invoices/new", color: "#db2777" },
-                  ],
-                },
-                {
-                  group: "Manufacture",
-                  items: [
-                    { key: "work_orders", label: "Work Order", listPath: "/work-orders", createPath: "/work-orders/new", color: "#0891b2" },
-                  ],
-                },
-              ].map((sec) => (
-                <div key={sec.group} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>{sec.group}</div>
-                  {sec.items.map((conn) => {
-                    const info = connections[conn.key] || { count: 0, items: [] };
-                    return (
-                      <div
-                        key={conn.key}
-                        style={{ border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 14px", background: "#f8fafc", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}
-                      >
+            <div style={{ marginTop: 4, background: "var(--clp-card-bg, #fff)", border: "1px solid var(--clp-border, #e2e8f0)", borderRadius: 12, padding: "16px 20px" }}>
+              <div style={{ fontSize: 15, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)", marginBottom: 4 }}>Connections</div>
+              <div style={{ fontSize: 12, color: "var(--clp-text-secondary, #64748b)", marginBottom: 14 }}>Linked vouchers and transactions for this project</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+                {[
+                  {
+                    group: "Sales",
+                    items: [
+                      { key: "sales_orders", label: "Sales Orders", listPath: "/sales-orders", createPath: "/sales-orders/new", color: "#2563eb" },
+                      { key: "delivery_notes", label: "Delivery Notes", listPath: "/delivery-notes", createPath: "/delivery-notes/new", color: "#4f46e5" },
+                      { key: "sales_invoices", label: "Sales Invoices", listPath: "/sales-invoices", createPath: "/sales-invoices/new", color: "#059669" },
+                    ],
+                  },
+                  {
+                    group: "Material",
+                    items: [
+                      { key: "material_requests", label: "Material Requests", listPath: "/material-requests", createPath: "/material-requests/new", color: "#d97706" },
+                      { key: "boms", label: "BOM", listPath: "/boms", createPath: "/boms/new", color: "#0d9488" },
+                      { key: "stock_entries", label: "Stock Entry", listPath: "/stock-entries", createPath: "/stock-entries/new", color: "#0284c7" },
+                    ],
+                  },
+                  {
+                    group: "Purchase",
+                    items: [
+                      { key: "purchase_orders", label: "Purchase Orders", listPath: "/purchase-orders", createPath: "/purchase-orders/new", color: "#7c3aed" },
+                      { key: "purchase_receipts", label: "Purchase Receipts", listPath: "/purchase-receipts", createPath: "/purchase-receipts/new", color: "#9333ea" },
+                      { key: "purchase_invoices", label: "Purchase Invoices", listPath: "/purchase-invoices", createPath: "/purchase-invoices/new", color: "#db2777" },
+                    ],
+                  },
+                  {
+                    group: "Manufacture",
+                    items: [
+                      { key: "work_orders", label: "Work Order", listPath: "/work-orders", createPath: "/work-orders/new", color: "#0891b2" },
+                    ],
+                  },
+                ].map((sec) => (
+                  <div key={sec.group} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--clp-text-secondary, #475569)", textTransform: "uppercase", letterSpacing: "0.04em" }}>{sec.group}</div>
+                    {sec.items.map((conn) => {
+                      const info = connections[conn.key] || { count: 0, items: [] };
+                      return (
                         <div
-                          onClick={() => navigate(`${conn.listPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
-                          style={{ cursor: "pointer", minWidth: 0, flex: 1 }}
-                          title={`View ${conn.label}`}
+                          key={conn.key}
+                          style={{ border: "1px solid var(--clp-border, #e2e8f0)", borderRadius: 10, padding: "10px 14px", background: "var(--clp-card-subtle, #f8fafc)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}
                         >
-                          <div style={{ fontSize: 13, fontWeight: 600, color: "#0f172a" }}>{conn.label}</div>
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                            {info.count} {info.count === 1 ? "record" : "records"}
+                          <div
+                            onClick={() => navigate(`${conn.listPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
+                            style={{ cursor: "pointer", minWidth: 0, flex: 1 }}
+                            title={`View ${conn.label}`}
+                          >
+                            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--clp-text-primary, #0f172a)" }}>{conn.label}</div>
+                            <div style={{ fontSize: 11, color: "var(--clp-text-secondary, #64748b)", marginTop: 2 }}>
+                              {info.count} {info.count === 1 ? "record" : "records"}
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: conn.color, padding: "2px 8px", borderRadius: 10, minWidth: 20, textAlign: "center" }}>
+                              {info.count}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`${conn.createPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
+                              style={{ width: 28, height: 28, borderRadius: 6, border: "1px solid var(--clp-border, #cbd5e1)", background: "var(--clp-card-bg, #fff)", color: "var(--clp-text-primary, #334155)", cursor: "pointer", fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}
+                              title={`Create ${conn.label}`}
+                            >
+                              +
+                            </button>
                           </div>
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: "#fff", background: conn.color, padding: "2px 8px", borderRadius: 10, minWidth: 20, textAlign: "center" }}>
-                            {info.count}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => navigate(`${conn.createPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
-                            style={{ width: 28, height: 28, borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff", color: "#334155", cursor: "pointer", fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "center" }}
-                            title={`Create ${conn.label}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
           )}
         </div>
       </div>

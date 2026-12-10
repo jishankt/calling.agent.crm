@@ -529,7 +529,11 @@ function createMasterDropdownWidget({
           onChange={onChange}
           placeholder={placeholder}
           entityName={entityName}
-          onCreateNew={createHandlerKey ? context?.[createHandlerKey] : undefined}
+          onCreateNew={
+            createHandlerKey && context?.[createHandlerKey]
+              ? () => context[createHandlerKey](field?.fieldname)
+              : undefined
+          }
           onAdvancedSearch={advSearchKey ? context?.[advSearchKey] : undefined}
           disabled={readOnly}
         />
@@ -542,7 +546,7 @@ function AddressesWidget({ readOnly, context = {} }) {
   return (
     <GlobalAddressSection
       addresses={context?.addresses || []}
-      setAddresses={context?.setAddresses || (() => {})}
+      setAddresses={context?.setAddresses || (() => { })}
       isReadOnly={readOnly}
     />
   );
@@ -552,7 +556,7 @@ function ItemsWidget({ formData, readOnly, context = {} }) {
   return (
     <ItemTable
       items={context?.items || []}
-      setItems={context?.setItems || (() => {})}
+      setItems={context?.setItems || (() => { })}
       onLaunchCreateItem={context?.onLaunchCreateItem}
       currency={formData?.currency || context?.companyCurrency || "INR"}
       parentDocType="Opportunity"

@@ -18,6 +18,7 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import AccountModal from "../accounts/AccountModal";
 import RecordSidebar from "../common/RecordSidebar";
+import ActivityLog from "../common/ActivityLog";
 import ToggleSwitch from "../common/ToggleSwitch";
 import "../../styles/clp-theme.css";
 
@@ -1416,6 +1417,7 @@ function SearchableSelect({
   entityName = "Item",
   loading = false,
   disabled = false,
+  searchable = true,
   onCreateNew,
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -1466,8 +1468,14 @@ function SearchableSelect({
         className="pl-table-input"
         value={displayValue}
         onFocus={() => !loading && !disabled && setIsOpen(true)}
-        onClick={() => !loading && !disabled && setIsOpen(true)}
+        onClick={() => !loading && !disabled && setIsOpen(searchable ? true : !isOpen)}
+        onKeyDown={(e) => {
+          if (!searchable && (e.key === "Backspace" || e.key === "Delete")) {
+            e.preventDefault();
+          }
+        }}
         onChange={(e) => {
+          if (!searchable) return;
           const val = e.target.value;
           setSearchTerm(val);
           if (!isOpen) setIsOpen(true);
@@ -1475,10 +1483,11 @@ function SearchableSelect({
             onChange("");
           }
         }}
+        readOnly={!searchable}
         placeholder={loading ? `Loading ${entityName}...` : placeholder}
         disabled={disabled || loading}
         autoComplete="off"
-        style={{ paddingRight: '26px', cursor: disabled ? 'default' : 'text' }}
+        style={{ paddingRight: '26px', cursor: disabled ? 'default' : (searchable ? 'text' : 'pointer') }}
       />
       <ChevronDown
         size={13}
@@ -1714,6 +1723,17 @@ export default function ModeOfPaymentDetail({
       if (res.ok) {
         const data = await res.json();
         setCompanies(data);
+        if (Array.isArray(data) && data.length === 1) {
+          const singleComp = data[0];
+          setEditForm(prev => ({
+            ...prev,
+            account_mappings: (prev.account_mappings || []).map(m =>
+              (!m.company_id && !m.company_name)
+                ? { ...m, company_id: singleComp.id, company_name: singleComp.company_name }
+                : m
+            )
+          }));
+        }
       }
     } catch (err) {
       console.error("Error fetching companies:", err);
@@ -1722,7 +1742,7 @@ export default function ModeOfPaymentDetail({
 
   const fetchAccounts = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/accounts?is_group=true&limit=1000`, {
+      const res = await fetch(`${API_BASE_URL}/accounts?is_group=false&limit=1000`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
@@ -1996,17 +2016,19 @@ export default function ModeOfPaymentDetail({
   };
 
   const handleAccountChange = (index, field, value) => {
-    const updatedMappings = [...editForm.account_mappings];
-    updatedMappings[index] = { ...updatedMappings[index], [field]: value };
+    setEditForm(prev => {
+      const updatedMappings = [...(prev.account_mappings || [])];
+      updatedMappings[index] = { ...updatedMappings[index], [field]: value };
 
-    if (field === 'company_id') {
-      const selectedCompany = companies.find(c => String(c.id) === String(value));
-      if (selectedCompany) {
-        updatedMappings[index].company_name = selectedCompany.company_name;
+      if (field === 'company_id') {
+        const selectedCompany = companies.find(c => String(c.id) === String(value));
+        if (selectedCompany) {
+          updatedMappings[index].company_name = selectedCompany.company_name;
+        }
       }
-    }
 
-    setEditForm(prev => ({ ...prev, account_mappings: updatedMappings }));
+      return { ...prev, account_mappings: updatedMappings };
+    });
   };
 
   const addAccountRow = () => {
@@ -2078,62 +2100,58 @@ export default function ModeOfPaymentDetail({
         </div>
         <div className="clp-section-body">
           <div className="pl-grid-2">
-        {/* Left Column */}
-        <div className="pl-col">
-          <div className="pl-field-group">
-            <label className="pl-field-label">
-              Mode of Payment <span className="req">*</span>
-            </label>
-            <input
-              type="text"
-              className="pl-input"
-              value={editForm.mode_name}
-              onChange={(e) => setEditForm(prev => ({ ...prev, mode_name: e.target.value }))}
-              placeholder="e.g. Cash, Credit Card, Wire"
-              required
-            />
-          </div>
+            {/* Left Column */}
+            <div className="pl-col">
+              <div className="pl-field-group">
+                <label className="pl-field-label">
+                  Mode of Payment <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  className="pl-input"
+                  value={editForm.mode_name}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, mode_name: e.target.value }))}
+                  placeholder="e.g. Cash, Credit Card, Wire"
+                  required
+                />
+              </div>
 
-          <div className="pl-field-group">
-            <label className="pl-field-label">Type</label>
-            <select
-              className="pl-select"
-              value={editForm.type}
-              onChange={(e) => setEditForm(prev => ({ ...prev, type: e.target.value }))}
-            >
-              <option value="">Select type...</option>
-              <option value="Cash">Cash</option>
-              <option value="Bank">Bank</option>
-              <option value="General">General</option>
-              <option value="Phone">Phone</option>
-            </select>
-          </div>
-        </div>
+              <div className="pl-field-group">
+                <label className="pl-field-label">Type</label>
+                <SearchableSelect
+                  options={["Cash", "Bank", "General", "Phone"]}
+                  value={editForm.type}
+                  onChange={(val) => setEditForm(prev => ({ ...prev, type: val }))}
+                  placeholder="Select type..."
+                  searchable={false}
+                />
+              </div>
+            </div>
 
-        {/* Right Column */}
-        <div className="pl-col">
-          <div className="pl-checkbox-group">
-            <ToggleSwitch
-              id="mop-detail-active"
-              checked={Boolean(editForm.is_active)}
-              onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
-              label="Active"
-              labelClassName="pl-checkbox-label"
-            />
-          </div>
+            {/* Right Column */}
+            <div className="pl-col">
+              <div className="pl-checkbox-group">
+                <ToggleSwitch
+                  id="mop-detail-active"
+                  checked={Boolean(editForm.is_active)}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
+                  label="Active"
+                  labelClassName="pl-checkbox-label"
+                />
+              </div>
 
-          <div className="pl-field-group">
-            <label className="pl-field-label">Description</label>
-            <textarea
-              className="pl-input"
-              style={{ height: '70px', padding: '8px 10px', resize: 'vertical' }}
-              value={editForm.description}
-              onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Enter description..."
-              rows="3"
-            />
-          </div>
-        </div>
+              <div className="pl-field-group">
+                <label className="pl-field-label">Description</label>
+                <textarea
+                  className="pl-input"
+                  style={{ height: '70px', padding: '8px 10px', resize: 'vertical' }}
+                  value={editForm.description}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Enter description..."
+                  rows="3"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2146,84 +2164,91 @@ export default function ModeOfPaymentDetail({
         </div>
         <div className="clp-section-body">
           <div className="pl-table-wrapper">
-        <table className="pl-table">
-          <thead>
-            <tr>
-              <th style={{ width: '45px', textAlign: 'center' }}>No.</th>
-              <th style={{ width: '45%' }}>
-                Company <span className="req">*</span>
-              </th>
-              <th style={{ width: '45%' }}>Default Account</th>
-              <th style={{ width: '45px', textAlign: 'center' }}>
-                <Settings size={14} style={{ color: 'var(--pl-th-color, #64748b)', display: 'inline-block', verticalAlign: 'middle' }} />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {(editForm.account_mappings || []).map((mapping, index) => (
-              <tr key={index}>
-                <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)' }}>
-                  {index + 1}
-                </td>
-                <td>
-                  <SearchableSelect
-                    options={companies.map(c => c.company_name).filter(Boolean)}
-                    value={mapping.company_name || companies.find(c => String(c.id) === String(mapping.company_id))?.company_name || ""}
-                    onChange={(compName) => {
-                      const found = companies.find(c => c.company_name === compName);
-                      handleAccountChange(index, 'company_id', found ? found.id : "");
-                      handleAccountChange(index, 'company_name', compName || "");
-                    }}
-                    placeholder="Select Company..."
-                    entityName="Company"
-                    onCreateNew={() => {
-                      setTargetRowIndex(index);
-                      setShowCompanyModal(true);
-                    }}
-                  />
-                </td>
-                <td>
-                  <SearchableSelect
-                    options={accounts
-                      .filter(a => !mapping.company_id || String(a.company) === String(mapping.company_id) || a.company === mapping.company_name)
-                      .map(a => a.account_name)
-                      .filter(Boolean)}
-                    value={mapping.account_name}
-                    onChange={(val) => handleAccountChange(index, 'account_name', val)}
-                    placeholder="Select Account..."
-                    entityName="Account"
-                    onCreateNew={() => {
-                      setTargetRowIndex(index);
-                      setShowAccountModal(true);
-                    }}
-                  />
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  <button
-                    type="button"
-                    className="pl-row-action-btn"
-                    onClick={() => removeAccountRow(index)}
-                    title="Remove row"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            <table className="pl-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '45px', textAlign: 'center' }}>No.</th>
+                  <th style={{ width: '45%' }}>
+                    Company <span className="req">*</span>
+                  </th>
+                  <th style={{ width: '45%' }}>Default Account</th>
+                  <th style={{ width: '45px', textAlign: 'center' }}>
+                    <Settings size={14} style={{ color: 'var(--pl-th-color, #64748b)', display: 'inline-block', verticalAlign: 'middle' }} />
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {(editForm.account_mappings || []).map((mapping, index) => (
+                  <tr key={index}>
+                    <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)' }}>
+                      {index + 1}
+                    </td>
+                    <td>
+                      <SearchableSelect
+                        options={companies.map(c => c.company_name).filter(Boolean)}
+                        value={mapping.company_name || companies.find(c => String(c.id) === String(mapping.company_id))?.company_name || ""}
+                        onChange={(compName) => {
+                          const found = companies.find(c => c.company_name === compName);
+                          handleAccountChange(index, 'company_id', found ? found.id : "");
+                          handleAccountChange(index, 'company_name', compName || "");
+                          handleAccountChange(index, 'account_name', "");
+                        }}
+                        placeholder="Select Company..."
+                        entityName="Company"
+                        onCreateNew={() => {
+                          setTargetRowIndex(index);
+                          setShowCompanyModal(true);
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <SearchableSelect
+                        options={accounts
+                          .filter(a => !a.is_group && !a.disabled)
+                          .filter(a => !mapping.company_id || String(a.company) === String(mapping.company_id) || a.company === mapping.company_name)
+                          .filter(a => {
+                            if (editForm.type === "Cash") return a.account_type === "Cash";
+                            if (editForm.type === "Bank") return a.account_type === "Bank";
+                            return true;
+                          })
+                          .map(a => a.account_name)
+                          .filter(Boolean)}
+                        value={mapping.account_name}
+                        onChange={(val) => handleAccountChange(index, 'account_name', val)}
+                        placeholder="Select Account..."
+                        entityName="Account"
+                        onCreateNew={() => {
+                          setTargetRowIndex(index);
+                          setShowAccountModal(true);
+                        }}
+                      />
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <button
+                        type="button"
+                        className="pl-row-action-btn"
+                        onClick={() => removeAccountRow(index)}
+                        title="Remove row"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      <div className="pl-table-footer">
-        <button
-          type="button"
-          className="pl-btn-secondary"
-          onClick={addAccountRow}
-        >
-          <Plus size={12} />
-          <span>Add Row</span>
-        </button>
-      </div>
+          <div className="pl-table-footer">
+            <button
+              type="button"
+              className="pl-btn-secondary"
+              onClick={addAccountRow}
+            >
+              <Plus size={12} />
+              <span>Add Row</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2473,6 +2498,9 @@ export default function ModeOfPaymentDetail({
                         setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags);
                       }}
                     />
+                    {id && id !== "new" && (
+                      <ActivityLog doctype="ModeOfPayment" docId={String(id)} />
+                    )}
                   </div>
                 </div>
               </div>

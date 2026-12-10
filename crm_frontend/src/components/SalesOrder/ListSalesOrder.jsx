@@ -212,6 +212,7 @@ const ListSalesOrder = () => {
 
   const filteredOrders = orders.filter((order) => {
     if (quotationIdParam || quotationSeriesParam) {
+      if (order.doc_status !== "Submitted") return false;
       const orderQuots = [order.quotation_id, order.quotation, order.custom_fields?.quotation_id, order.custom_fields?.quotation_series].filter(Boolean).map(String);
       const qMatch = (quotationIdParam && orderQuots.includes(String(quotationIdParam))) ||
         (quotationSeriesParam && orderQuots.includes(String(quotationSeriesParam)));

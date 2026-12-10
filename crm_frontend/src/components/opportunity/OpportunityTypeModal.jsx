@@ -1,7 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, RotateCcw, Save, XCircle } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
 export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEditing, editingType }) {
@@ -9,24 +9,41 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
   const [description, setDescription] = useState(editingType?.description || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [workflowStage, setWorkflowStage] = useState("submit");
+  const [isEditable, setIsEditable] = useState(true);
+  const [savedRecordId, setSavedRecordId] = useState(editingType?.id || null);
+  const [savedName, setSavedName] = useState("");
 
   useEffect(() => {
     if (isOpen) {
       setName(editingType?.name || "");
       setDescription(editingType?.description || "");
       setError("");
+      setSuccess("");
+      setWorkflowStage("submit");
+      setIsEditable(true);
+      setSavedRecordId(editingType?.id || null);
+      setSavedName("");
     }
   }, [isOpen, editingType]);
 
-  const handleClose = () => {
+  const handleClose = async () => {
+    if (savedName && onSuccess) {
+      await onSuccess(savedName);
+    }
     setName("");
     setDescription("");
     setError("");
+    setSuccess("");
+    setWorkflowStage("submit");
+    setIsEditable(true);
+    setSavedRecordId(null);
+    setSavedName("");
     if (onClose) onClose();
   };
 
-  const handleSave = async (e) => {
-    if (e) e.preventDefault();
+  const handleWorkflowUpdate = async (targetStage) => {
     const trimmedName = name.trim();
     if (!trimmedName) {
       setError("Opportunity type name is required");
@@ -35,13 +52,15 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
 
     setSaving(true);
     setError("");
+    setSuccess("");
 
     try {
       const token = localStorage.getItem("access_token");
-      const url = isEditing
-        ? `${API_BASE_URL}/opportunity-types/${editingType.id}`
+      const activeId = savedRecordId || (isEditing ? editingType?.id : null);
+      const url = activeId
+        ? `${API_BASE_URL}/opportunity-types/${activeId}`
         : `${API_BASE_URL}/opportunity-types`;
-      const method = isEditing ? "PUT" : "POST";
+      const method = activeId ? "PUT" : "POST";
 
       const response = await fetch(url, {
         method,
@@ -57,9 +76,27 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
       });
 
       if (response.ok) {
+        const resData = await response.json().catch(() => null);
+        if (resData?.id) {
+          setSavedRecordId(resData.id);
+        }
         sessionStorage.setItem("newlyCreatedOppType", trimmedName);
-        if (onSuccess) await onSuccess(trimmedName);
-        handleClose();
+        setSavedName(trimmedName);
+
+        if (targetStage === "submit") {
+          setWorkflowStage("save");
+          setIsEditable(true);
+          setSuccess("Submitted! Click Save to finalize.");
+        } else {
+          setWorkflowStage("cancel");
+          setIsEditable(false);
+          setSuccess(
+            isEditing || activeId
+              ? "Opportunity type saved! Click Cancel if needed."
+              : "Opportunity type saved! Click Cancel if needed."
+          );
+        }
+        setTimeout(() => setSuccess(""), 3000);
       } else {
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.detail || "Failed to save opportunity type");
@@ -69,6 +106,21 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCancelStage = () => {
+    setError("");
+    setWorkflowStage("amend");
+    setIsEditable(false);
+    setSuccess("Cancelled. Click Amend to edit again.");
+    setTimeout(() => setSuccess(""), 3000);
+  };
+
+  const handleAmendStage = () => {
+    setError("");
+    setSuccess("");
+    setWorkflowStage("submit");
+    setIsEditable(true);
   };
 
   if (!isOpen) return null;
@@ -127,6 +179,52 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
           gap: 4px !important;
         }
 
+        .wh-modal-overlay .clp-btn-action {
+          height: 32px;
+          padding: 0 12px;
+          border-radius: 8px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          white-space: nowrap;
+          transition: all 0.18s ease;
+          text-decoration: none;
+          user-select: none;
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
+        }
+        .wh-modal-overlay .clp-btn-action:hover:not(:disabled) {
+          transform: translateY(-1px);
+        }
+        .wh-modal-overlay .clp-btn-action:active:not(:disabled) {
+          transform: translateY(0);
+        }
+        .wh-modal-overlay .clp-btn-cancel {
+          background: #dc2626;
+          color: #ffffff;
+          border: 1px solid #b91c1c;
+          box-shadow: 0 1px 3px rgba(220, 38, 38, 0.2);
+        }
+        .wh-modal-overlay .clp-btn-cancel:hover:not(:disabled) {
+          background: #b91c1c;
+          color: #ffffff;
+          border-color: #991b1b;
+          box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+        }
+        [data-theme="dark"] .wh-modal-overlay .clp-btn-cancel,
+        html[data-theme="dark"] .wh-modal-overlay .clp-btn-cancel {
+          background: #dc2626;
+          color: #ffffff;
+          border: 1px solid #ef4444;
+        }
+        [data-theme="dark"] .wh-modal-overlay .clp-btn-cancel:hover:not(:disabled),
+        html[data-theme="dark"] .wh-modal-overlay .clp-btn-cancel:hover:not(:disabled) {
+          background: #ef4444;
+          color: #ffffff;
+        }
+
         .wh-alert-error {
           padding: 10px 14px;
           border-radius: 7px;
@@ -162,7 +260,7 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
       `}</style>
 
       <div className="wh-modal-overlay" onClick={handleClose}>
-        <div className="clp-page" onClick={(e) => e.stopPropagation()}>
+        <div className="clp-page clp-page--detail" onClick={(e) => e.stopPropagation()}>
           <header className="clp-header">
             <div className="clp-header-left">
               <button
@@ -202,37 +300,93 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
             </div>
 
             <div className="clp-header-actions">
-              <button
-                type="button"
-                className="clp-btn clp-btn-ghost"
-                onClick={handleClose}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                <span className="button-outer">
-                  <span className="button-inner">
-                    <span>
-                      {saving ? (
-                        <>
-                          <div className="wh-spinner" />
-                          <span>{isEditing ? "Updating..." : "Saving..."}</span>
-                        </>
-                      ) : (
-                        <>
-                          <CheckCircle2 size={13} strokeWidth={2.5} />
-                          <span>{isEditing ? `Update ${getDoctypeAlias('Opportunity Type')}` : `Save ${getDoctypeAlias('Opportunity Type')}`}</span>
-                        </>
-                      )}
+              {workflowStage === "submit" && (
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={() => handleWorkflowUpdate("submit")}
+                  disabled={saving}
+                  title="Submit Opportunity Type"
+                >
+                  <span className="button-outer">
+                    <span className="button-inner">
+                      <span>
+                        {saving ? (
+                          <>
+                            <div className="wh-spinner" />
+                            <span>Submitting...</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 size={13} strokeWidth={2.5} />
+                            <span>Submit</span>
+                          </>
+                        )}
+                      </span>
                     </span>
                   </span>
-                </span>
-              </button>
+                </button>
+              )}
+
+              {workflowStage === "save" && (
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={() => handleWorkflowUpdate("save")}
+                  disabled={saving}
+                  title="Save Opportunity Type"
+                >
+                  <span className="button-outer">
+                    <span className="button-inner">
+                      <span>
+                        {saving ? (
+                          <>
+                            <div className="wh-spinner" />
+                            <span>Saving...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Save size={13} strokeWidth={2.5} />
+                            <span>Save</span>
+                          </>
+                        )}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              )}
+
+              {workflowStage === "cancel" && (
+                <button
+                  type="button"
+                  className="clp-btn-action clp-btn-cancel"
+                  onClick={handleCancelStage}
+                  disabled={saving}
+                  title="Cancel Opportunity Type"
+                >
+                  <XCircle size={14} />
+                  <span>Cancel</span>
+                </button>
+              )}
+
+              {workflowStage === "amend" && (
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={handleAmendStage}
+                  disabled={saving}
+                  title="Amend Opportunity Type"
+                >
+                  <span className="button-outer">
+                    <span className="button-inner">
+                      <span>
+                        <RotateCcw size={13} strokeWidth={2.5} />
+                        <span>Amend</span>
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              )}
             </div>
           </header>
 
@@ -243,6 +397,11 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
                   {error && (
                     <div className="wh-alert-error">
                       <span>{error}</span>
+                    </div>
+                  )}
+                  {success && (
+                    <div className="clp-alert clp-alert-success" style={{ marginBottom: "12px" }}>
+                      <span>{success}</span>
                     </div>
                   )}
 
@@ -273,10 +432,11 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
                             placeholder="e.g., New Business, Existing Business, Upgrade"
                             autoFocus
                             required
+                            disabled={!isEditable}
                             onKeyDown={(e) => {
-                              if (e.key === "Enter") {
+                              if (e.key === "Enter" && isEditable && (workflowStage === "submit" || workflowStage === "save")) {
                                 e.preventDefault();
-                                handleSave();
+                                handleWorkflowUpdate(workflowStage);
                               }
                             }}
                           />
@@ -295,6 +455,7 @@ export default function OpportunityTypeModal({ isOpen, onClose, onSuccess, isEdi
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Describe when to use this opportunity type..."
+                            disabled={!isEditable}
                           />
                         </div>
                       </div>

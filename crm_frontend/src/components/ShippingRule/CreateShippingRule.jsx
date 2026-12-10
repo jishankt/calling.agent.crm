@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Settings, Pencil } from "lucide-react";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import ShippingRuleRowEditorModal from "./ShippingRuleRowEditorModal";
 import {
     createShippingRule,
@@ -276,7 +278,7 @@ const css = `
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 9.5px;
     font-weight: 700;
     background: #f1f5f9;
@@ -608,6 +610,16 @@ const css = `
     gap: 4px;
     justify-content: flex-end;
     min-height: 32px;
+  }
+  .sr-disabled-toggle-group {
+    padding-top: 21px;
+    min-height: 55px;
+    justify-content: center;
+  }
+  .sr-disabled-toggle .clp-switch-track {
+    transform: scale(1.22);
+    transform-origin: left center;
+    margin-right: 8px;
   }
   .pl-checkbox-label {
     display: flex;
@@ -1814,7 +1826,7 @@ export default function CreateShippingRule() {
                         cost_center_id: data.cost_center_id ? String(data.cost_center_id) : "",
                         project_id: data.project_id ? String(data.project_id) : "",
                         calculate_based_on: data.calculate_based_on || "Fixed",
-                        shipping_amount: String(data.shipping_amount ?? "0.00"),
+                        shipping_amount: Number(data.shipping_amount ?? 0).toFixed(2),
                     });
 
                     const conds = data.conditions || data.shipping_rule_conditions || [];
@@ -2187,7 +2199,14 @@ export default function CreateShippingRule() {
                             <button
                                 type="button"
                                 className="uiverse-back-btn"
-                                onClick={() => navigate(isEditMode ? `/shipping-rules/${encodeURIComponent(id)}` : "/shipping-rules")}
+                                onClick={() => {
+                                    const backTarget = location.state?.returnUrl || location.state?.returnTo;
+                                    if (backTarget) {
+                                        navigate(backTarget, { replace: true });
+                                    } else {
+                                        navigate(isEditMode ? `/shipping-rules/${encodeURIComponent(id)}` : "/shipping-rules");
+                                    }
+                                }}
                             >
                                 <div className="green-box">
                                     <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -2276,16 +2295,13 @@ export default function CreateShippingRule() {
 
                                     {/* Right Column */}
                                     <div className="pl-col">
-                                        <div className="pl-checkbox-group">
-                                            <label className="pl-checkbox-label">
-                                                <input
-                                                    type="checkbox"
-                                                    className="pl-checkbox"
-                                                    checked={formData.disabled}
-                                                    onChange={(e) => handleFieldChange("disabled", e.target.checked)}
-                                                />
-                                                <span>Disabled</span>
-                                            </label>
+                                        <div className="pl-checkbox-group sr-disabled-toggle-group">
+                                            <ToggleSwitch
+                                                className="sr-disabled-toggle"
+                                                checked={formData.disabled}
+                                                onChange={(e) => handleFieldChange("disabled", e.target.checked)}
+                                                label="Disabled"
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -2447,9 +2463,24 @@ export default function CreateShippingRule() {
                                                 step="0.01"
                                                 min="0"
                                                 className="pl-input"
+                                                style={{ textAlign: 'right' }}
                                                 placeholder="0.00"
                                                 value={formData.shipping_amount}
+                                                onFocus={(e) => {
+                                                    const val = e.target.value;
+                                                    if (val === "" || Number(val) === 0) {
+                                                        handleFieldChange("shipping_amount", "");
+                                                    }
+                                                }}
                                                 onChange={(e) => handleFieldChange("shipping_amount", e.target.value)}
+                                                onBlur={(e) => {
+                                                    const val = e.target.value;
+                                                    if (val === "") {
+                                                        handleFieldChange("shipping_amount", "0.00");
+                                                    } else if (!Number.isNaN(Number(val))) {
+                                                        handleFieldChange("shipping_amount", Number(val).toFixed(2));
+                                                    }
+                                                }}
                                                 required
                                             />
                                         </div>
@@ -2554,8 +2585,24 @@ export default function CreateShippingRule() {
                                                                     step="0.01"
                                                                     min="0"
                                                                     className="pl-table-input"
+                                                                    style={{ textAlign: 'right' }}
+                                                                    placeholder="0.00"
                                                                     value={row.shipping_amount}
+                                                                    onFocus={(e) => {
+                                                                        const val = e.target.value;
+                                                                        if (val === "" || Number(val) === 0) {
+                                                                            handleConditionChange(idx, "shipping_amount", "");
+                                                                        }
+                                                                    }}
                                                                     onChange={(e) => handleConditionChange(idx, "shipping_amount", e.target.value)}
+                                                                    onBlur={(e) => {
+                                                                        const val = e.target.value;
+                                                                        if (val === "") {
+                                                                            handleConditionChange(idx, "shipping_amount", "0.00");
+                                                                        } else if (!Number.isNaN(Number(val))) {
+                                                                            handleConditionChange(idx, "shipping_amount", Number(val).toFixed(2));
+                                                                        }
+                                                                    }}
                                                                     required
                                                                 />
                                                             </td>

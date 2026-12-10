@@ -1,8 +1,27 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { API_BASE_URL } from "../../config";
+
+function Checkbox({ checked, onChange, disabled = false }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100%" }}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        className="share-checkbox-custom"
+        style={{
+          cursor: disabled ? "not-allowed" : "pointer",
+          opacity: disabled ? 0.5 : 1,
+        }}
+      />
+    </div>
+  );
+}
 
 export default function ShareModal({ onClose, leadId, leadSeries, entityType, entityId }) {
   const type = entityType || getDoctypeAlias('Lead');
@@ -31,7 +50,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
   const inputRef = useRef(null);
 
   // Fetch current permissions
-  const fetchPermissions = async () => {
+  const fetchPermissions = useCallback(async () => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('access_token');
       const response = await fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, {
@@ -55,30 +74,42 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     } catch (err) {
       console.error("Failed to fetch permissions:", err);
     }
-  };
-
-  // Fetch users
-  const fetchUsers = async () => {
-    try {
-      const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/users`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (data.users) {
-          setUsers(data.users);
-        }
-      }
-    } catch (err) {
-      console.error("Failed to fetch users:", err);
-    }
-  };
+  }, [type, docId]);
 
   useEffect(() => {
-    fetchPermissions();
-    fetchUsers();
-  }, []);
+    let active = true;
+    const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+    const authHeader = { 'Authorization': `Bearer ${token}` };
+
+    fetch(`${API_BASE_URL}/document-permissions/${type}/${docId}`, { headers: authHeader })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setPermissions(data);
+        const everyone = data.find(p => p.user_email === "Everyone" || p.user_id === -1);
+        if (everyone) {
+          setEveryonePermissions({
+            can_read: everyone.can_read,
+            can_write: everyone.can_write,
+            can_submit: everyone.can_submit,
+            can_share: everyone.can_share
+          });
+        }
+      })
+      .catch((err) => console.error("Failed to fetch permissions:", err));
+
+    fetch(`${API_BASE_URL}/users`, { headers: authHeader })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.users) return;
+        setUsers(data.users);
+      })
+      .catch((err) => console.error("Failed to fetch users:", err));
+
+    return () => {
+      active = false;
+    };
+  }, [type, docId]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -230,64 +261,97 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     }
   };
 
-  // Checkbox component with proper alignment
-  const Checkbox = ({ checked, onChange, disabled = false }) => (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100%" }}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-        disabled={disabled}
-        className="share-checkbox-custom"
-        style={{
-          cursor: disabled ? "not-allowed" : "pointer",
-          opacity: disabled ? 0.5 : 1,
-        }}
-      />
-    </div>
-  );
-
   return createPortal(
     <div
       onClick={onClose}
       className="share-modal-overlay-custom"
       style={{
         position: "fixed", inset: 0,
-        background: "rgba(0,0,0,0.6)",
-        backdropFilter: "blur(2px)",
+        background: "rgba(15, 23, 42, 0.5)",
+        backdropFilter: "blur(4px)",
         display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 1300,
+        zIndex: 99999,
         padding: "16px",
         boxSizing: "border-box"
       }}
     >
       <style>{`
         .share-modal-dialog {
-          width: 780px;
+          width: 760px;
           max-width: 100%;
           max-height: 90vh;
           overflow-y: auto;
           box-sizing: border-box;
+          background: var(--clp-card-bg, #ffffff);
+          color: var(--clp-text-primary, #0f172a);
+          border: 1px solid var(--clp-border, #e2e8f0);
+          border-radius: 12px;
+          font-family: var(--clp-font-family, 'Inter', sans-serif);
+          box-shadow: var(--clp-card-elevated-shadow, 0 20px 25px -5px rgba(15, 23, 42, 0.12));
+        }
+        .share-modal-dialog::-webkit-scrollbar { width: 6px; }
+        .share-modal-dialog::-webkit-scrollbar-thumb {
+          background: var(--clp-border, #e2e8f0);
+          border-radius: 10px;
         }
         .share-modal-header {
-          padding: 18px 24px 16px;
+          padding: 16px 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid var(--clp-border, #e2e8f0);
+          position: sticky;
+          top: 0;
+          background: var(--clp-header-bg, #ffffff);
+          z-index: 10;
         }
         .share-modal-title {
-          font-size: 17px;
+          font-family: 'Sora', var(--clp-font-family, 'Inter', sans-serif);
+          font-size: 16px;
           font-weight: 700;
           line-height: 1.3;
           word-break: break-word;
+          color: var(--clp-text-primary, #0f172a);
+          padding-right: 12px;
+        }
+        .share-modal-close {
+          background: transparent;
+          border: 1px solid transparent;
+          cursor: pointer;
+          color: var(--clp-text-secondary, #475569);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          flex-shrink: 0;
+          transition: all 0.15s ease;
+        }
+        .share-modal-close:hover {
+          background: var(--clp-card-subtle, #f8fafc);
+          border-color: var(--clp-border, #e2e8f0);
+          color: var(--clp-text-primary, #0f172a);
         }
         .share-modal-body {
           padding: 20px 24px;
         }
         .share-modal-footer {
-          padding: 16px 24px 20px;
+          padding: 14px 24px;
+          display: flex;
+          justify-content: flex-end;
+          align-items: center;
+          border-top: 1px solid var(--clp-border, #e2e8f0);
+          position: sticky;
+          bottom: 0;
+          background: var(--clp-header-bg, #ffffff);
+          z-index: 10;
         }
         .share-table-wrapper {
-          border-radius: 8px;
-          border: 1px solid var(--lp-border, #e2e8f0);
-          background: var(--lp-bg-card, #ffffff);
+          border-radius: 10px;
+          border: 1px solid var(--clp-border, #e2e8f0);
+          background: var(--clp-card-bg, #ffffff);
+          box-shadow: var(--clp-card-shadow, 0 1px 3px rgba(15, 23, 42, 0.04));
           overflow: hidden;
           width: 100%;
           box-sizing: border-box;
@@ -298,59 +362,151 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
         }
         .share-table-grid {
           display: grid;
-          grid-template-columns: minmax(130px, 1fr) 72px 72px 72px 72px;
+          grid-template-columns: minmax(130px, 1fr) 78px 78px 82px 78px;
           gap: 4px;
           padding: 10px 14px;
           align-items: center;
           box-sizing: border-box;
         }
+        .share-table-head {
+          background: var(--clp-card-subtle, #f8fafc);
+          border-bottom: 1px solid var(--clp-border, #e2e8f0);
+          font-weight: 600;
+          font-size: 12.5px;
+          color: var(--clp-text-secondary, #475569);
+        }
         .share-col-header {
           text-align: center;
-          font-size: 13px;
+          font-size: 12.5px;
           font-weight: 600;
-          color: var(--lp-text-secondary, #475569);
+          color: var(--clp-text-secondary, #475569);
           white-space: nowrap;
         }
         .share-input-search {
           width: 100%;
           height: 38px;
           padding: 0 12px;
-          border: 1.5px solid var(--lp-border, #e2e8f0);
-          border-radius: 8px;
+          border: 1px solid var(--clp-input-border, #cbd5e1);
+          border-radius: 7px;
           font-size: 13px;
           font-family: inherit;
           outline: none;
-          color: var(--lp-text-primary, #111827);
-          background: var(--lp-bg-input, #ffffff);
+          color: var(--clp-text-primary, #0f172a);
+          background: var(--clp-input-bg, #ffffff);
           box-sizing: border-box;
+          transition: all 0.15s ease;
+        }
+        .share-input-search::placeholder {
+          color: var(--clp-text-muted, #94a3b8);
+        }
+        .share-input-search:hover {
+          border-color: var(--clp-input-hover, #94a3b8);
+        }
+        .share-input-search:focus {
+          border-color: var(--clp-primary, #2563eb);
+          box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
         }
         .share-checkbox-custom {
-          width: 16px;
-          height: 16px;
-          accent-color: var(--lp-accent-primary, #099268);
+          width: 15px;
+          height: 15px;
+          accent-color: var(--clp-primary, #2563eb);
           cursor: pointer;
           margin: 0;
         }
+        .share-user-dropdown {
+          position: absolute;
+          top: calc(100% + 4px);
+          left: 0;
+          right: 0;
+          background: var(--clp-header-bg, #ffffff);
+          border: 1px solid var(--clp-border, #e2e8f0);
+          border-radius: 9px;
+          max-height: 250px;
+          overflow-y: auto;
+          z-index: 100;
+          box-shadow: var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(15, 23, 42, 0.12));
+        }
         .share-user-dropdown-item {
-          padding: 10px 14px;
+          padding: 9px 14px;
           cursor: pointer;
-          border-bottom: 1px solid var(--lp-border, #f1f3f5);
-          color: var(--lp-text-primary, #111827);
-          transition: background 0.15s;
+          border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+          color: var(--clp-text-primary, #0f172a);
+          transition: background 0.15s ease;
+        }
+        .share-user-dropdown-item:last-child {
+          border-bottom: none;
+        }
+        .share-user-dropdown-item:hover {
+          background: var(--clp-primary-tint, #eff6ff);
         }
         .share-user-dropdown-email {
-          font-weight: 500;
+          font-weight: 600;
           font-size: 13px;
+          color: var(--clp-text-primary, #0f172a);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
         .share-user-dropdown-sub {
-          font-size: 11px;
-          color: var(--lp-text-secondary, #868e96);
+          font-size: 11.5px;
+          color: var(--clp-text-muted, #94a3b8);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          margin-top: 2px;
+        }
+        .share-remove-btn {
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          color: #ef4444;
+          font-size: 15px;
+          padding: 2px 6px;
+          border-radius: 4px;
+          transition: background 0.15s ease;
+          flex-shrink: 0;
+        }
+        .share-remove-btn:hover {
+          background: rgba(239, 68, 68, 0.14);
+        }
+        .share-add-btn {
+          height: 36px;
+          padding: 0 24px;
+          background-color: var(--clp-primary, #2563eb);
+          background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+          color: #ffffff;
+          border: 1px solid rgba(255, 255, 255, 0.35);
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: inherit;
+          box-shadow: 0 1px 4px rgba(37, 99, 235, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+          transition: all 0.15s ease;
+        }
+        .share-add-btn:hover:not(:disabled) {
+          background-image: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+          box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+        }
+        html[data-theme="dark"] .share-add-btn:not(:disabled),
+        [data-theme="dark"] .share-add-btn:not(:disabled) {
+          background-color: #00a878;
+          background-image: linear-gradient(135deg, #10b981 0%, #00a878 50%, #008f66 100%);
+          border-color: rgba(255, 255, 255, 0.25);
+          box-shadow: 0 2px 8px rgba(0, 168, 120, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+        }
+        html[data-theme="dark"] .share-add-btn:hover:not(:disabled),
+        [data-theme="dark"] .share-add-btn:hover:not(:disabled) {
+          background-image: linear-gradient(135deg, #00a878 0%, #008f66 60%, #047857 100%);
+          box-shadow: 0 4px 12px rgba(0, 168, 120, 0.45);
+        }
+        .share-add-btn:disabled {
+          background: var(--clp-btn-ghost-bg, #f1f5f9);
+          background-image: none;
+          color: var(--clp-text-muted, #94a3b8);
+          border: 1px solid var(--clp-border, #e2e8f0);
+          box-shadow: none;
+          cursor: not-allowed;
         }
 
         /* Medium screen adjustments (<= 768px) */
@@ -358,19 +514,19 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
           .share-modal-dialog {
             width: 100%;
             max-height: 92vh;
-            border-radius: 16px !important;
+            border-radius: 12px;
           }
           .share-modal-header {
-            padding: 14px 16px 12px;
+            padding: 14px 16px;
           }
           .share-modal-title {
             font-size: 15px;
           }
           .share-modal-body {
-            padding: 14px 14px;
+            padding: 16px;
           }
           .share-modal-footer {
-            padding: 12px 16px 14px;
+            padding: 12px 16px;
           }
           .share-table-grid {
             padding: 8px 10px;
@@ -388,8 +544,8 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
             border-radius: 6px;
           }
           .share-checkbox-custom {
-            width: 15px;
-            height: 15px;
+            width: 14px;
+            height: 14px;
           }
           .share-user-dropdown-item {
             padding: 8px 10px;
@@ -408,13 +564,13 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
             padding: 8px !important;
           }
           .share-modal-dialog {
-            border-radius: 14px !important;
+            border-radius: 10px;
           }
           .share-modal-header {
-            padding: 12px 14px 10px;
+            padding: 12px 14px;
           }
           .share-modal-title {
-            font-size: 13.5px;
+            font-size: 14px;
           }
           .share-modal-body {
             padding: 12px 10px;
@@ -434,14 +590,14 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
             font-size: 11.5px !important;
           }
           .share-input-search {
-            height: 30px;
+            height: 32px;
             padding: 0 6px;
             font-size: 11px;
             border-radius: 6px;
           }
           .share-checkbox-custom {
-            width: 14px;
-            height: 14px;
+            width: 13px;
+            height: 13px;
           }
           .share-user-dropdown-item {
             padding: 6px 8px;
@@ -453,8 +609,9 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
             font-size: 9.5px;
           }
           .share-add-btn {
-            padding: 7px 20px !important;
-            font-size: 12.5px !important;
+            height: 32px;
+            padding: 0 18px;
+            font-size: 12px;
           }
         }
       `}</style>
@@ -462,44 +619,19 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
       <div
         onClick={e => e.stopPropagation()}
         className="share-modal-dialog"
-        style={{
-          background: "var(--lp-bg-card, #ffffff)",
-          color: "var(--lp-text-primary, #111827)",
-          border: "1px solid var(--lp-border, #e2e8f0)",
-          borderRadius: "20px",
-          fontFamily: "Inter, sans-serif",
-          boxShadow: "var(--lp-card-shadow, 0 25px 50px rgba(0,0,0,0.25))"
-        }}
       >
         {/* Header */}
-        <div
-          className="share-modal-header"
-          style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-            borderBottom: "1px solid var(--lp-border, #f1f3f5)",
-            position: "sticky", top: 0,
-            background: "var(--lp-bg-card, #ffffff)",
-            zIndex: 10,
-          }}
-        >
-          <span
-            className="share-modal-title"
-            style={{ color: "var(--lp-text-primary, #111827)", paddingRight: "12px" }}
-          >
+        <div className="share-modal-header">
+          <span className="share-modal-title">
             Share {displayId || type} with
           </span>
           <button
+            type="button"
             onClick={onClose}
-            style={{
-              background: "none", border: "none", cursor: "pointer",
-              color: "var(--lp-text-secondary, #6b7280)", fontSize: "20px", lineHeight: 1,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: "36px", height: "36px", borderRadius: "8px", flexShrink: 0
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-input-hover, #f3f4f6)"}
-            onMouseLeave={e => e.currentTarget.style.background = "none"}
+            className="share-modal-close"
+            aria-label="Close"
           >
-            <X size={22} />
+            <X size={18} />
           </button>
         </div>
 
@@ -507,19 +639,10 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
         <div className="share-modal-body">
 
           {/* Existing Permissions Table Container */}
-          <div className="share-table-wrapper" style={{ marginBottom: "24px" }}>
+          <div className="share-table-wrapper" style={{ marginBottom: "18px" }}>
             <div className="share-table-min-width">
               {/* Header Row */}
-              <div
-                className="share-table-grid"
-                style={{
-                  background: "var(--lp-bg-card-secondary, #f8fafc)",
-                  borderBottom: "1px solid var(--lp-border, #e2e8f0)",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  color: "var(--lp-text-secondary, #475569)"
-                }}
-              >
+              <div className="share-table-grid share-table-head">
                 <div style={{ fontWeight: 600 }}>User</div>
                 <div className="share-col-header">Can Read</div>
                 <div className="share-col-header">Can Write</div>
@@ -531,11 +654,11 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
               <div
                 className="share-table-grid"
                 style={{
-                  borderBottom: "1px solid var(--lp-border, #f1f3f5)",
-                  background: "var(--lp-bg-card, #ffffff)"
+                  borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)",
+                  background: "var(--clp-card-bg, #ffffff)"
                 }}
               >
-                <div className="share-user-text" style={{ fontWeight: 600, fontSize: "14px", color: "var(--lp-text-primary, #1e293b)" }}>
+                <div className="share-user-text" style={{ fontWeight: 600, fontSize: "13px", color: "var(--clp-text-primary, #0f172a)" }}>
                   Everyone
                 </div>
                 <Checkbox
@@ -565,13 +688,13 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                     key={index}
                     className="share-table-grid"
                     style={{
-                      borderBottom: index < permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length - 1 ? "1px solid var(--lp-border, #f1f3f5)" : "none",
-                      background: index % 2 === 0 ? "var(--lp-bg-card, #ffffff)" : "var(--lp-bg-card-hover, #fafbfc)"
+                      borderBottom: index < permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length - 1 ? "1px solid var(--clp-border-subtle, #f1f5f9)" : "none",
+                      background: index % 2 === 0 ? "var(--clp-card-bg, #ffffff)" : "var(--clp-card-subtle, #f8fafc)"
                     }}
                   >
                     <div className="share-user-text" style={{
-                      fontSize: "14px",
-                      color: "var(--lp-text-primary, #374151)",
+                      fontSize: "13px",
+                      color: "var(--clp-text-primary, #0f172a)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
@@ -582,20 +705,9 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                         {perm.user_email || perm.user_name || "Unknown User"}
                       </span>
                       <button
+                        type="button"
                         onClick={() => deletePermission(perm.id)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          cursor: "pointer",
-                          color: "#ef4444",
-                          fontSize: "15px",
-                          padding: "2px 6px",
-                          borderRadius: "4px",
-                          transition: "background 0.2s",
-                          flexShrink: 0
-                        }}
-                        onMouseEnter={e => e.currentTarget.style.background = "rgba(239, 68, 68, 0.15)"}
-                        onMouseLeave={e => e.currentTarget.style.background = "transparent"}
+                        className="share-remove-btn"
                         title="Remove permission"
                       >
                         —
@@ -622,11 +734,11 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
 
               {permissions.filter(p => p.user_email !== "Everyone" && p.user_id !== -1).length === 0 && (
                 <div style={{
-                  padding: "20px 16px",
+                  padding: "18px 16px",
                   textAlign: "center",
-                  color: "var(--lp-text-secondary, #94a3b8)",
-                  fontSize: "13px",
-                  background: "var(--lp-bg-card-secondary, #fafbfc)"
+                  color: "var(--clp-text-muted, #94a3b8)",
+                  fontSize: "12.5px",
+                  background: "var(--clp-card-subtle, #f8fafc)"
                 }}>
                   No shared users yet
                 </div>
@@ -635,18 +747,9 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
           </div>
 
           {/* Add New Permission Table Container */}
-          <div className="share-table-wrapper" style={{ marginTop: "20px", overflow: "visible" }}>
+          <div className="share-table-wrapper" style={{ marginTop: "18px", overflow: "visible" }}>
             <div className="share-table-min-width">
-              <div
-                className="share-table-grid"
-                style={{
-                  background: "var(--lp-bg-card-secondary, #f8fafc)",
-                  borderBottom: "1px solid var(--lp-border, #e2e8f0)",
-                  fontWeight: 600,
-                  fontSize: "13px",
-                  color: "var(--lp-text-secondary, #475569)"
-                }}
-              >
+              <div className="share-table-grid share-table-head">
                 <div style={{ fontWeight: 600 }}>Share this document with</div>
                 <div className="share-col-header">Can Read</div>
                 <div className="share-col-header">Can Write</div>
@@ -657,7 +760,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
               <div
                 className="share-table-grid"
                 style={{
-                  background: "var(--lp-bg-card, #ffffff)"
+                  background: "var(--clp-card-bg, #ffffff)"
                 }}
               >
                 <div style={{ position: "relative" }}>
@@ -671,14 +774,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                     className="share-input-search"
                   />
                   {isDropdownOpen && (
-                    <div ref={dropdownRef} style={{
-                      position: "absolute", top: "100%", left: 0, right: 0,
-                      background: "var(--lp-bg-card, #ffffff)",
-                      border: "1.5px solid var(--lp-border, #dee2e6)",
-                      borderRadius: "12px", marginTop: "6px", maxHeight: "250px",
-                      overflowY: "auto", zIndex: 100,
-                      boxShadow: "var(--lp-card-shadow, 0 8px 20px rgba(0,0,0,0.12))"
-                    }}>
+                    <div ref={dropdownRef} className="share-user-dropdown">
                       {filteredUsers.length > 0 ? (
                         filteredUsers.map(user => (
                           <div
@@ -689,8 +785,6 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                               setSearchTerm(user.email);
                               setIsDropdownOpen(false);
                             }}
-                            onMouseEnter={e => e.currentTarget.style.background = "var(--lp-bg-card-hover, #f8f9fa)"}
-                            onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                           >
                             <div className="share-user-dropdown-email">{user.email}</div>
                             <div className="share-user-dropdown-sub">
@@ -699,7 +793,7 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
                           </div>
                         ))
                       ) : (
-                        <div style={{ padding: "12px 16px", color: "var(--lp-text-secondary, #9ca3af)", fontSize: "12px" }}>
+                        <div style={{ padding: "12px 16px", color: "var(--clp-text-muted, #94a3b8)", fontSize: "12.5px" }}>
                           No users found
                         </div>
                       )}
@@ -728,30 +822,12 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
         </div>
 
         {/* Footer */}
-        <div
-          className="share-modal-footer"
-          style={{
-            display: "flex", justifyContent: "flex-end",
-            borderTop: "1px solid var(--lp-border, #f1f3f5)",
-            position: "sticky", bottom: 0,
-            background: "var(--lp-bg-card, #ffffff)"
-          }}
-        >
+        <div className="share-modal-footer">
           <button
+            type="button"
             onClick={handleAddPermission}
             disabled={!selectedUser}
             className="share-add-btn"
-            style={{
-              padding: "9px 28px",
-              background: !selectedUser ? "var(--lp-btn-secondary-bg, #9ca3af)" : "var(--lp-accent-primary, #111827)",
-              color: !selectedUser ? "var(--lp-text-muted, #fff)" : "#ffffff",
-              border: "1px solid var(--lp-border, transparent)", borderRadius: "10px",
-              fontSize: "14px", fontWeight: 600,
-              cursor: !selectedUser ? "not-allowed" : "pointer", fontFamily: "inherit",
-              transition: "all 0.15s ease",
-            }}
-            onMouseEnter={e => { if (selectedUser) e.currentTarget.style.opacity = "0.9"; }}
-            onMouseLeave={e => { if (selectedUser) e.currentTarget.style.opacity = "1"; }}
           >
             Add
           </button>
@@ -761,5 +837,4 @@ export default function ShareModal({ onClose, leadId, leadSeries, entityType, en
     document.body
   );
 }
-
 

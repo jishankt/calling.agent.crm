@@ -3198,6 +3198,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
       }
 
       const linkedOpportunityId = initState.opportunity_id || searchParams.get('opportunity_id') || null;
+      const linkedQuotationId = initState.quotation_id || searchParams.get('quotation_id') || null;
       const { custom_fields } = prepareCustomFieldsForSave(initState?.custom_fields || {});
       const submitData = {
         ...formData,
@@ -3214,6 +3215,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           ...custom_fields,
           ...(formData.custom_fields || {}),
           ...(linkedOpportunityId ? { opportunity_id: String(linkedOpportunityId) } : {}),
+          ...(linkedQuotationId ? { quotation_id: String(linkedQuotationId) } : {}),
           country: formData.primary_address_country || null,
           primary_address_country: formData.primary_address_country || null
         },

@@ -2,10 +2,11 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { API_BASE_URL } from "../../config";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { Pencil, Plus, ChevronDown, X } from "lucide-react";
+import { Plus, ChevronDown, X, Trash2 } from "lucide-react";
 import CompanyCreateModal from "../company/CompanyCreateModal";
-import RecordSidebar from "../common/RecordSidebar";
+import ActivityLog from "../common/ActivityLog";
 import ToggleSwitch from "../common/ToggleSwitch";
+import "../../styles/clp-theme.css";
 
 // --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
 function DepartmentSearchableSelect({
@@ -13,6 +14,7 @@ function DepartmentSearchableSelect({
   required = false,
   value,
   options = [],
+
   placeholder = "Select...",
   onChange,
   onCreateNew,
@@ -91,10 +93,10 @@ function DepartmentSearchableSelect({
   };
 
   return (
-    <div className="dd-fg" ref={containerRef} style={{ position: 'relative' }}>
+    <div className="prj-fg" ref={containerRef} style={{ position: 'relative' }}>
       {label && (
-        <label className="dd-label">
-          {label} {required && <span className="dd-star">*</span>}
+        <label className="prj-label">
+          {label} {required && <span className="prj-star">*</span>}
         </label>
       )}
 
@@ -102,7 +104,7 @@ function DepartmentSearchableSelect({
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
           <input
             type="text"
-            className="dd-input"
+            className="prj-input"
             disabled={disabled}
             placeholder={placeholder}
             value={searchTerm}
@@ -179,10 +181,10 @@ function DepartmentSearchableSelect({
               top: 'calc(100% + 4px)',
               left: 0,
               width: '100%',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
+              backgroundColor: 'var(--clp-card-bg, #ffffff)',
+              border: '1px solid var(--clp-border, #cbd5e1)',
               borderRadius: '8px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.12)',
               zIndex: 1050,
               maxHeight: '220px',
               overflowY: 'auto',
@@ -203,8 +205,8 @@ function DepartmentSearchableSelect({
                       padding: '8px 12px',
                       fontSize: '13px',
                       cursor: 'pointer',
-                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                      color: isSelected ? '#2563eb' : '#1e293b',
+                      backgroundColor: isSelected ? 'var(--clp-card-subtle, #f8fafc)' : 'transparent',
+                      color: isSelected ? 'var(--clp-primary, #2563eb)' : 'var(--clp-text-primary, #1e293b)',
                       fontWeight: isSelected ? '600' : '400',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -212,7 +214,7 @@ function DepartmentSearchableSelect({
                       transition: 'background-color 0.12s'
                     }}
                     onMouseEnter={(e) => {
-                      if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--clp-card-subtle, #f8fafc)';
                     }}
                     onMouseLeave={(e) => {
                       if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
@@ -220,7 +222,7 @@ function DepartmentSearchableSelect({
                   >
                     <span>{opt.label}</span>
                     {opt.sublabel && (
-                      <span style={{ fontSize: '11px', color: '#94a3b8', marginLeft: '8px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--clp-text-muted, #94a3b8)', marginLeft: '8px' }}>
                         {opt.sublabel}
                       </span>
                     )}
@@ -232,7 +234,7 @@ function DepartmentSearchableSelect({
                 style={{
                   padding: '10px 12px',
                   fontSize: '12.5px',
-                  color: '#94a3b8',
+                  color: 'var(--clp-text-muted, #94a3b8)',
                   fontStyle: 'italic'
                 }}
               >
@@ -257,14 +259,14 @@ function DepartmentSearchableSelect({
                   padding: '10px 12px',
                   fontWeight: 600,
                   fontSize: '13px',
-                  color: '#2563eb',
-                  backgroundColor: '#ffffff',
-                  borderTop: '1px solid #e2e8f0',
+                  color: 'var(--clp-primary, #2563eb)',
+                  backgroundColor: 'var(--clp-card-bg, #ffffff)',
+                  borderTop: '1px solid var(--clp-border, #e2e8f0)',
                   cursor: 'pointer',
                   transition: 'background-color 0.12s ease'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-subtle, #f8fafc)'}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--clp-card-bg, #ffffff)'}
               >
                 <Plus size={14} />
                 <span>{createNewText.replace(/^\+\s*/, '')}</span>
@@ -274,7 +276,7 @@ function DepartmentSearchableSelect({
         )}
       </div>
 
-      {hint && <span className="dd-hint">{hint}</span>}
+      {hint && <span className="prj-hint">{hint}</span>}
     </div>
   );
 }
@@ -286,8 +288,8 @@ const DetailDepartment = () => {
   const [dept, setDept] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activityRefreshKey, setActivityRefreshKey] = useState(0);
   const [formData, setFormData] = useState({
     department_name: '',
     company: '',
@@ -484,9 +486,13 @@ const DetailDepartment = () => {
     setError(null);
 
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/departments/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(formData)
       });
 
@@ -497,13 +503,33 @@ const DetailDepartment = () => {
 
       const updatedData = await response.json();
       setDept(updatedData);
-      setIsEditing(false);
+      setActivityRefreshKey(k => k + 1);
       alert("Department updated successfully!");
     } catch (err) {
       setError(err.message);
       console.error(err);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    const name = formData.department_name || dept?.department_name || `#${id}`;
+    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/departments/${id}`, {
+        method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || "Failed to delete department");
+      }
+      navigate("/departments");
+    } catch (err) {
+      setError(err.message);
+      console.error(err);
     }
   };
 
@@ -524,100 +550,88 @@ const DetailDepartment = () => {
     { key: "share", label: "Share" },
   ];
 
-  const renderApproverTable = (title, type, isEditingMode) => (
-    <div className="dd-card" style={{ marginBottom: 20 }}>
-      <div className="dd-card-header" style={{ marginBottom: 16 }}>
-        <div className="dd-section-badge" style={{ background: "#2563eb" }}>
+  const renderApproverTable = (title, type) => (
+    <div className="dd-subcard">
+      <div className="dd-subcard-header">
+        <div className="dd-section-badge">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 12, height: 12 }}>
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           </svg>
         </div>
-        <span className="dd-card-title">{title}</span>
-        <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
-          {formData[type].length} approver{formData[type].length > 1 ? 's' : ''}
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--clp-text-primary, #1e293b)" }}>{title}</span>
+        <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--clp-text-muted, #94a3b8)" }}>
+          {formData[type].length} approver{formData[type].length === 1 ? '' : 's'}
         </span>
       </div>
 
-      <div className="dd-table-wrap">
-        <table className="dd-table">
+      <div className="prj-table-wrap">
+        <table className="prj-table">
           <thead>
             <tr>
-              {isEditingMode && <th style={{ width: 40 }}><input type="checkbox" /></th>}
               <th style={{ width: 50 }}>No.</th>
-              <th>Approver {isEditingMode && <span className="dd-star">*</span>}</th>
-              {isEditingMode && <th style={{ width: 50, textAlign: "center" }}>✕</th>}
+              <th>Approver <span className="prj-star">*</span></th>
+              <th style={{ width: 50, textAlign: "center" }}>✕</th>
             </tr>
           </thead>
           <tbody>
             {formData[type].length === 0 ? (
               <tr>
-                <td colSpan={isEditingMode ? 4 : 3}>
-                  <div style={{ textAlign: "center", padding: "24px 0", color: "#94a3b8" }}>
-                    <div style={{ fontSize: 24, marginBottom: 4 }}>⚠️</div>
-                    <div style={{ fontSize: 13 }}>No approvers added yet</div>
-                    {isEditingMode && (
-                      <button
-                        type="button"
-                        onClick={() => addApproverRow(type)}
-                        className="dd-btn-ghost"
-                        style={{ marginTop: 8 }}
-                      >
-                        + Add First Approver
-                      </button>
-                    )}
-                  </div>
+                <td colSpan={3} className="prj-nodata">
+                  No approvers added yet.{" "}
+                  <button
+                    type="button"
+                    onClick={() => addApproverRow(type)}
+                    className="prj-btn-ghost"
+                    style={{ marginLeft: 8 }}
+                  >
+                    + Add Approver
+                  </button>
                 </td>
               </tr>
             ) : (
               formData[type].map((row, idx) => (
                 <tr key={row.id || idx}>
-                  {isEditingMode && <td><input type="checkbox" /></td>}
-                  <td style={{ color: "#94a3b8", fontSize: 12 }}>{idx + 1}</td>
+                  <td style={{ color: "var(--clp-text-muted, #94a3b8)", fontSize: 12 }}>{idx + 1}</td>
                   <td style={{ minWidth: 240 }}>
-                    {isEditingMode ? (
-                      <DepartmentSearchableSelect
-                        value={row.approver}
-                        placeholder="Select or enter approver..."
-                        options={users.map(u => ({
-                          id: u.email || u.username || u.name,
-                          label: u.name || u.full_name || u.username || u.email,
-                          sublabel: u.email && (u.name || u.full_name) ? u.email : ''
-                        }))}
-                        onChange={(val) => handleApproverChange(type, idx, val)}
-                        allowCustom={true}
-                      />
-                    ) : (
-                      <span style={{ color: "#1e293b" }}>{row.approver}</span>
-                    )}
+                    <DepartmentSearchableSelect
+                      value={row.approver}
+                      placeholder="Select or enter approver..."
+                      options={users.map(u => ({
+                        id: u.email || u.username || u.name,
+                        label: u.name || u.full_name || u.username || u.email,
+                        sublabel: u.email && (u.name || u.full_name) ? u.email : ''
+                      }))}
+                      onChange={(val) => handleApproverChange(type, idx, val)}
+                      allowCustom={true}
+                    />
                   </td>
-                  {isEditingMode && (
-                    <td style={{ textAlign: "center" }}>
-                      <button
-                        type="button"
-                        className="dd-del-btn"
-                        onClick={() => removeApproverRow(type, idx)}
-                        disabled={formData[type].length <= 1}
-                      >
-                        ?
-                      </button>
-                    </td>
-                  )}
+                  <td style={{ textAlign: "center" }}>
+                    <button
+                      type="button"
+                      className="dd-del-btn"
+                      onClick={() => removeApproverRow(type, idx)}
+                      disabled={formData[type].length <= 1}
+                      title="Remove row"
+                    >
+                      ✕
+                    </button>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
-      {isEditingMode && formData[type].length > 0 && (
-        <div className="dd-table-actions">
+      {formData[type].length > 0 && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
           <button
             type="button"
-            className="dd-btn-ghost"
+            className="prj-btn-ghost"
             onClick={() => addApproverRow(type)}
           >
             + Add Row
           </button>
-          <span className="dd-footer-hint">The first approver in the list will be set as default</span>
+          <span className="prj-hint">The first approver in the list will be set as default</span>
         </div>
       )}
     </div>
@@ -625,32 +639,26 @@ const DetailDepartment = () => {
 
   if (loading) {
     return (
-      <div className="dd-shell">
-        <div className="dd-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-          <div style={{ textAlign: "center", color: "#94a3b8" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>Loading department details...</div>
-          </div>
+      <div className="prj-container">
+        <div className="prj-loading" style={{ minHeight: "60vh" }}>
+          Fetching {getDoctypeAlias('Department')} Details...
         </div>
       </div>
     );
   }
 
-  if (error) {
+  if (error && !dept) {
     return (
-      <div className="dd-shell">
-        <div className="dd-main" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
-          <div style={{ textAlign: "center", color: "#ef4444" }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📦</div>
-            <div style={{ fontSize: 16, fontWeight: 500 }}>{error}</div>
-            <button
-              className="dd-btn dd-btn-primary"
-              onClick={() => navigate("/departments")}
-              style={{ marginTop: 16 }}
-            >
-              Back to List
-            </button>
-          </div>
+      <div className="prj-container">
+        <div className="prj-loading" style={{ minHeight: "60vh", flexDirection: "column", gap: 16 }}>
+          <div style={{ color: "#ef4444" }}>{error}</div>
+          <button
+            type="button"
+            className="prj-btn-save"
+            onClick={() => navigate("/departments")}
+          >
+            Back to List
+          </button>
         </div>
       </div>
     );
@@ -659,463 +667,252 @@ const DetailDepartment = () => {
   if (!dept) return null;
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    .dd-shell { background: #f4f5fa; min-height: 100vh; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; }
-    .dd-topbar { height: 58px; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 20; }
-    .dd-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .dd-topbar-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #2563eb, #1d4ed8); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dd-topbar-title { font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; color: #1c1b2e; }
-    .dd-topbar-sub { font-size: 12px; color: #9b98b8; font-weight: 400; margin-left: 6px; }
-    .dd-topbar-right { display: flex; align-items: center; gap: 10px; }
-    .dd-btn { height: 36px; padding: 0 18px; border-radius: 7px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.18s; border: none; display: flex; align-items: center; gap: 7px; outline: none; }
-    .dd-btn-secondary { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; }
-    .dd-btn-secondary:hover { background: #f8fafc; border-color: #94a3b8; }
-    .dd-btn-primary { background: #2563eb; color: #ffffff; border: 1px solid transparent; }
-    .dd-btn-primary:hover { background: #087f5b; }
-    .dd-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .dd-btn-warning { background: #2563eb; color: #ffffff; border: 1px solid transparent; }
-    .dd-btn-warning:hover { background: #d97706; }
-    .dd-btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 7px; background: #ffffff; border: 1px solid #e2e8f0; color: #64748b; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.18s; }
-    .dd-btn-icon:hover { background: #f8fafc; color: #1e293b; }
-    .dd-body { flex: 1; display: flex; overflow: hidden; }
-    .dd-sidebar { width: 220px; flex-shrink: 0; background: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 24px; }
-    .dd-sidebar::-webkit-scrollbar { width: 4px; }
-    .dd-sidebar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 4px; }
-    .dd-avatar-block { padding: 28px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-bottom: 1px solid #f1f5f9; }
-    .dd-avatar { width: 80px; height: 80px; border-radius: 16px; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 22px; font-weight: 700; color: #64748b; letter-spacing: 1px; flex-shrink: 0; }
-    .dd-avatar-name { font-size: 12.5px; font-weight: 600; color: #475569; text-align: center; word-break: break-all; }
-    .dd-nav { padding: 14px 10px 0; }
-    .dd-nav-link { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: #64748b; cursor: pointer; transition: all 0.15s; border: none; background: transparent; width: 100%; text-align: left; position: relative; }
-    .dd-nav-link:hover { background: #f8fafc; color: #1e293b; }
-    .dd-nav-link.active { background: #eff6ff; color: #2563eb; font-weight: 600; }
-    .dd-nav-link.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: #2563eb; border-radius: 0 3px 3px 0; }
-    .dd-nav-link-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.5; }
-    .dd-nav-link.active .dd-nav-link-dot { opacity: 1; }
-    .dd-meta-divider { height: 1px; background: #f1f5f9; margin: 14px 10px; }
-    .dd-meta-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; cursor: pointer; transition: background 0.15s; border-radius: 8px; margin: 1px 6px; }
-    .dd-meta-item:hover { background: #f8fafc; }
-    .dd-meta-item-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: #475569; }
-    .dd-meta-add { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; font-weight: 700; transition: all 0.15s; flex-shrink: 0; border: none; cursor: pointer; }
-    .dd-meta-add:hover { background: #e2e8f0; color: #1e293b; }
-    .dd-meta-expand { padding: 6px 20px 10px; font-size: 12px; color: #94a3b8; font-style: italic; }
-    .dd-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
-    .dd-main::-webkit-scrollbar { width: 6px; }
-    .dd-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .dd-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; }
-    .dd-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
-    .dd-section-badge { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; width: 26px; height: 26px; border-radius: 6px; font-size: 12px; font-weight: 700; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .dd-card-title { font-family: 'Inter', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
-    .dd-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
-    .dd-fg { display: flex; flex-direction: column; gap: 6px; }
-    .dd-label { font-size: 12.5px; font-weight: 600; color: #334155; text-transform: none; letter-spacing: 0; }
-    .dd-star { color: #ef4444; }
-    .dd-input { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'Inter', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
-    .dd-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-    .dd-input:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
-    .dd-checkbox-group { display: flex; align-items: center; gap: 20px; padding-top: 8px; flex-wrap: wrap; }
-    .dd-checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; cursor: pointer; }
-    .dd-checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
-    .dd-checkbox-label input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.6; }
-    .dd-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; }
-    .dd-table { min-width: 400px; width: 100%; border-collapse: collapse; }
-    .dd-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
-    .dd-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .dd-table tr:last-child td { border-bottom: none; }
-    .dd-ti { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .dd-ti:hover, .dd-ti:focus { border-color: #cbd5e1; background: #ffffff; }
-    .dd-ti:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
-    .dd-table-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
-    .dd-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
-    .dd-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
-    .dd-del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
-    .dd-del-btn:hover { color: #ef4444; background: #fef2f2; }
+    body { background-color: var(--clp-bg, #f3f7fa); font-family: 'Inter', sans-serif; }
+    .prj-container { width: 100%; max-width: 100%; margin: 0; display: flex; flex-direction: column; min-height: calc(100vh - 56px); background: var(--clp-bg, #f3f7fa); color: var(--clp-text-primary, #1e293b); }
+    .prj-topbar { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: var(--clp-card-bg, #fff); border-bottom: 1px solid var(--clp-border, #e2e8f0); border-top-left-radius: 8px; border-top-right-radius: 8px; }
+    .prj-title-area { display: flex; align-items: center; gap: 12px; }
+    .prj-title { font-size: 18px; font-weight: 600; color: var(--clp-text-primary, #1e293b); }
+    .prj-badge-edit { background: var(--clp-primary-tint, #dbeafe); color: var(--clp-primary, #1e40af); font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 500; border: 1px solid var(--clp-border, #bfdbfe); }
+    .prj-btn-save { background: #2563eb; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .prj-btn-save:hover { background: #1d4ed8; }
+    .prj-btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+    .dd-btn-delete { display: inline-flex; align-items: center; gap: 6px; background: #ef4444; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .dd-btn-delete:hover { background: #dc2626; }
+    .uiverse-back-btn { position: relative; height: 36px; width: 108px; background: var(--clp-card-bg, #fff); border: 1px solid var(--clp-border, #e2e8f0); border-radius: 10px; display: inline-flex; align-items: center; justify-content: flex-end; padding-right: 12px; cursor: pointer; outline: none; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); transition: border-color 0.3s ease, box-shadow 0.3s ease; flex-shrink: 0; }
+    .uiverse-back-btn:hover { border-color: #2563eb; box-shadow: 0 3px 10px rgba(37, 99, 235, 0.15); }
+    .uiverse-back-btn .green-box { position: absolute; left: 3px; top: 3px; height: 28px; width: 28px; background: #2563eb; border-radius: 7px; display: flex; align-items: center; justify-content: flex-start; padding-left: 7px; box-sizing: border-box; color: #fff; font-size: 14px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); z-index: 1; }
+    .uiverse-back-btn:hover .green-box { width: calc(100% - 6px); }
+    .uiverse-back-btn .btn-label { position: relative; font-size: 13px; font-weight: 600; color: var(--clp-text-primary, #0f172a); transition: color 0.25s ease; z-index: 2; }
+    .uiverse-back-btn:hover .btn-label { color: #fff; }
+    .prj-form-area { flex: 1; overflow-y: auto; background: var(--clp-card-bg, #fff); border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .prj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; margin-bottom: 24px; }
+    .prj-fg { display: flex; flex-direction: column; gap: 6px; }
+    .prj-label { font-size: 12px; font-weight: 500; color: var(--clp-text-secondary, #64748b); }
+    .prj-star { color: #ef4444; }
+    .prj-input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--clp-input-border, #cbd5e1); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; color: var(--clp-text-primary, #1e293b); background: var(--clp-input-bg, #fff); outline: none; transition: border-color 0.2s; }
+    .prj-input:focus { border-color: #2563eb; }
+    .prj-section { margin-bottom: 24px; border-top: 1px solid var(--clp-border-subtle, #f1f5f9); padding-top: 24px; }
+    .prj-section-header { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: var(--clp-text-primary, #1e293b); margin-bottom: 18px; }
+    .dd-section-badge { background: var(--clp-primary-tint, #eff6ff); color: var(--clp-primary, #2563eb); border: 1px solid var(--clp-border, #bfdbfe); width: 26px; height: 26px; border-radius: 6px; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .dd-subcard { background: var(--clp-card-bg, #ffffff); border: 1px solid var(--clp-border, #e2e8f0); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    .dd-subcard-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9); }
+    .prj-table-wrap { border: 1px solid var(--clp-border, #cbd5e1); border-radius: 6px; overflow: visible; margin-bottom: 12px; }
+    .prj-table { width: 100%; border-collapse: collapse; min-width: 500px; }
+    .prj-table th { background: var(--clp-card-subtle, #f8fafc); padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 500; color: var(--clp-text-secondary, #64748b); border-bottom: 1px solid var(--clp-border, #cbd5e1); border-right: 1px solid var(--clp-border, #cbd5e1); white-space: nowrap; }
+    .prj-table td { padding: 8px 12px; border-bottom: 1px solid var(--clp-border, #e2e8f0); border-right: 1px solid var(--clp-border, #e2e8f0); font-size: 13px; color: var(--clp-text-primary, #1e293b); }
+    .prj-nodata { text-align: center; padding: 32px; color: var(--clp-text-muted, #94a3b8); font-size: 13px; }
+    .prj-btn-ghost { background: var(--clp-card-bg, #fff); border: 1px solid var(--clp-border, #cbd5e1); padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--clp-text-secondary, #475569); }
+    .prj-hint { font-size: 11px; color: var(--clp-text-secondary, #64748b); }
+    .prj-loading { display: flex; justify-content: center; align-items: center; height: 100%; font-size: 16px; color: var(--clp-text-secondary, #64748b); }
+    .dd-checkbox-group { display: flex; align-items: center; gap: 20px; padding-top: 6px; flex-wrap: wrap; }
+    .dd-del-btn { cursor: pointer; color: var(--clp-text-muted, #94a3b8); font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px 8px; border-radius: 4px; }
+    .dd-del-btn:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
     .dd-del-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    .dd-footer { height: 62px; padding: 0 32px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-    .dd-footer-hint { font-size: 12px; color: #94a3b8; font-weight: 500; }
     .dd-error { padding: 12px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; margin-bottom: 20px; }
-    .dd-spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid #ffffff; border-top-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; }
-    .dd-status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
-    .dd-status-badge.view { background: #e0f2fe; color: #0284c7; }
-    .dd-status-badge.edit { background: #fef3c7; color: #d97706; }
-    .dd-hint { font-size: 11px; color: #94a3b8; margin-top: 4px; }
-    .dd-view-value { padding: 8px 0; font-size: 14px; color: #0f172a; font-weight: 500; }
-    .dd-view-value-empty { color: #94a3b8; font-style: italic; font-weight: 400; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (max-width: 768px) { 
-      .dd-sidebar { display: none; } 
-      .dd-main { padding: 16px; }
-      .dd-two-col { grid-template-columns: 1fr; }
-      .dd-topbar-title { font-size: 13px; }
-      .dd-topbar-sub { display: none; }
-      .dd-checkbox-group { flex-direction: column; gap: 10px; }
+    @media (max-width: 768px) {
+      .prj-grid { grid-template-columns: 1fr; }
+      .dd-checkbox-group { flex-direction: column; align-items: flex-start; gap: 10px; }
     }
   `;
 
   return (
     <>
       <style>{css}</style>
-      <div className="dd-shell">
-
-        {/* TOP BAR */}
-        <div className="dd-topbar">
-          <div className="dd-topbar-left">
-            <div className="dd-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <span className="dd-topbar-title">
-              {isEditing ? `Edit ${getDoctypeAlias('Department')}` : `${getDoctypeAlias('Department')} Details`}
-              <span className="dd-topbar-sub">
-                {isEditing ? "— Update fields" : `— #${dept.id}`}
-              </span>
-            </span>
+      <div className="prj-container">
+        {/* Top Navigation */}
+        <div className="prj-topbar">
+          <div className="prj-title-area">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate("/departments")}
+              title="Go Back"
+            >
+              <div className="green-box">←</div>
+              <span className="btn-label">Go Back</span>
+            </button>
+            <span className="prj-title">{formData.department_name || dept.department_name}</span>
+            <span className="prj-badge-edit">Editing</span>
           </div>
-
-          <div className="dd-topbar-right">
-            {!isEditing ? (
-              <>
-                <span className="dd-status-badge view">View Mode</span>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-warning"
-                  onClick={() => setIsEditing(true)}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                  </svg>
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-secondary"
-                  onClick={() => navigate("/departments")}
-                >
-                  Back
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="dd-status-badge edit" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Pencil size={12} /> Editing</span>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-secondary"
-                  onClick={() => {
-                    setIsEditing(false);
-                    setFormData({
-                      department_name: dept.department_name || '',
-                      company: dept.company || '',
-                      parent_department: dept.parent_department || '',
-                      is_group: dept.is_group || false,
-                      disabled: dept.disabled || false,
-                      payroll_cost_center: dept.payroll_cost_center || '',
-                      leave_block_list: dept.leave_block_list || '',
-                      shift_request_approvers: dept.shift_request_approvers || [],
-                      leave_approvers: dept.leave_approvers || [],
-                      expense_approvers: dept.expense_approvers || []
-                    });
-                  }}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-primary"
-                  onClick={handleUpdate}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="dd-spinner"></span>
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      Update
-                    </>
-                  )}
-                </button>
-              </>
-            )}
-
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              className="dd-btn-delete"
+              onClick={handleDelete}
+              disabled={isSubmitting}
+            >
+              <Trash2 size={14} />
+              Delete
+            </button>
+            <button
+              type="button"
+              className="prj-btn-save"
+              onClick={handleUpdate}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Updating..." : "Update Details"}
+            </button>
           </div>
         </div>
 
-        {/* body */}
-        <div className="dd-body" style={{ flexDirection: "row-reverse" }}>
+        {/* Form Body */}
+        <div className="prj-form-area">
+          <div style={{ display: "flex", gap: 8, borderBottom: "1px solid var(--clp-border, #e2e8f0)", marginBottom: 16 }}>
+            <button
+              type="button"
+              style={{
+                padding: "10px 16px",
+                border: "none",
+                borderBottom: "2px solid #2563eb",
+                background: "transparent",
+                color: "#2563eb",
+                fontWeight: 600,
+                fontSize: 13.5,
+                cursor: "pointer",
+              }}
+            >
+              Details
+            </button>
+          </div>
 
-          {/* SIDEBAR */}
-          <aside className="dd-sidebar" style={{ width: "300px", minWidth: "300px", padding: "16px 16px 16px 0", background: "transparent", borderRight: "none", display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "16px" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-                <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>Live Summary</span>
-                <span style={{ fontSize: "11px", fontWeight: 600, color: "#2563eb", background: "#eff6ff", padding: "2px 8px", borderRadius: "999px" }}>Department</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <div style={{ width: "36px", height: "36px", borderRadius: "10px", background: "#eff6ff", color: "#2563eb", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: "13px", flexShrink: 0 }}>
-                  {getInitials(formData.department_name || dept.department_name)}
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {formData.department_name || dept.department_name}
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {formData.company || dept.company || "No Company"}
-                  </div>
-                </div>
-              </div>
+          {error && (
+            <div className="dd-error">
+              {error}
             </div>
-            <RecordSidebar doctype="Department" docId={id} />
-          </aside>
+          )}
 
-          {/* MAIN */}
-          <main className="dd-main">
-            {error && (
-              <div className="dd-error">
-                {error}
+          <form onSubmit={(e) => { e.preventDefault(); handleUpdate(); }}>
+            {/* 1. General Details */}
+            <div style={{ marginBottom: 24 }}>
+              <div className="prj-section-header">
+                <div className="dd-section-badge">1</div>
+                <span>{getDoctypeAlias('General')} Details</span>
+                <span style={{ marginLeft: "auto", fontSize: 11.5, fontWeight: 500, color: "var(--clp-text-muted, #94a3b8)" }}>
+                  Dept #{dept.id}
+                </span>
               </div>
-            )}
-
-            <form onSubmit={(e) => { e.preventDefault(); handleUpdate(); }}>
-              {/* 1. General Details */}
-              <div className="dd-card">
-                <div className="dd-card-header">
-                  <div className="dd-section-badge">1</div>
-                  <span className="dd-card-title"> {getDoctypeAlias('General')} Details </span>
-                  <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
-                    Dept #{dept.id}
-                  </span>
+              <div className="prj-grid">
+                <div className="prj-fg">
+                  <label className="prj-label">Department Name <span className="prj-star">*</span></label>
+                  <input
+                    type="text"
+                    name="department_name"
+                    value={formData.department_name}
+                    onChange={handleInputChange}
+                    className="prj-input"
+                    placeholder="Enter department name..."
+                    required
+                  />
                 </div>
-                <div className="dd-two-col">
-                  <div className="dd-fg">
-                    <label className="dd-label">Department Name <span className="dd-star">*</span></label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        name="department_name"
-                        value={formData.department_name}
-                        onChange={handleInputChange}
-                        className="dd-input"
-                        placeholder="Enter department name..."
-                        required
+
+                <DepartmentSearchableSelect
+                  label="Company"
+                  required={true}
+                  value={formData.company}
+                  placeholder="Select or enter company..."
+                  options={companies.map(c => ({
+                    id: c.company_name || c.name,
+                    label: c.company_name || c.name,
+                    sublabel: c.country ? `${c.country}` : ''
+                  }))}
+                  onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
+                  onCreateNew={() => setShowCompanyModal(true)}
+                  createNewText="Create New Company"
+                  allowCustom={true}
+                />
+
+                <DepartmentSearchableSelect
+                  label="Parent Department"
+                  value={formData.parent_department}
+                  placeholder="Select parent department..."
+                  options={departments.filter(d => String(d.id) !== String(id)).map(d => ({
+                    id: d.department_name || d.name,
+                    label: d.department_name || d.name,
+                    sublabel: d.company ? `(${d.company})` : ''
+                  }))}
+                  onChange={(val) => setFormData(prev => ({ ...prev, parent_department: val }))}
+                  allowCustom={true}
+                />
+
+                <div className="prj-fg">
+                  <label className="prj-label">Settings</label>
+                  <div className="dd-checkbox-group" style={{ gap: "24px", flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontSize: "13px", color: "var(--clp-text-secondary, #334155)", fontWeight: 600 }}>Is Group:</span>
+                      <span style={{ fontSize: "12px", color: formData.is_group ? "var(--clp-text-primary, #0f172a)" : "var(--clp-text-muted, #94a3b8)", fontWeight: formData.is_group ? 600 : 400 }}>Active</span>
+                      <ToggleSwitch
+                        checked={!!formData.is_group}
+                        onChange={(e) => setFormData(prev => ({ ...prev, is_group: e?.target ? e.target.checked : !!e }))}
                       />
-                    ) : (
-                      <div className="dd-view-value">{dept.department_name}</div>
-                    )}
-                  </div>
-                  {isEditing ? (
-                    <DepartmentSearchableSelect
-                      label="Company"
-                      required={true}
-                      value={formData.company}
-                      placeholder="Select or enter company..."
-                      options={companies.map(c => ({
-                        id: c.company_name || c.name,
-                        label: c.company_name || c.name,
-                        sublabel: c.country ? `${c.country}` : ''
-                      }))}
-                      onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
-                      onCreateNew={() => setShowCompanyModal(true)}
-                      createNewText="Create New Company"
-                      allowCustom={true}
-                    />
-                  ) : (
-                    <div className="dd-fg">
-                      <label className="dd-label">Company <span className="dd-star">*</span></label>
-                      <div className="dd-view-value">{dept.company}</div>
+                      <span style={{ fontSize: "12px", color: !formData.is_group ? "var(--clp-text-primary, #0f172a)" : "var(--clp-text-muted, #94a3b8)", fontWeight: !formData.is_group ? 600 : 400 }}>Inactive</span>
                     </div>
-                  )}
-
-                  {isEditing ? (
-                    <DepartmentSearchableSelect
-                      label="Parent Department"
-                      value={formData.parent_department}
-                      placeholder="Select parent department..."
-                      options={departments.filter(d => String(d.id) !== String(id)).map(d => ({
-                        id: d.department_name || d.name,
-                        label: d.department_name || d.name,
-                        sublabel: d.company ? `(${d.company})` : ''
-                      }))}
-                      onChange={(val) => setFormData(prev => ({ ...prev, parent_department: val }))}
-                      allowCustom={true}
-                    />
-                  ) : (
-                    <div className="dd-fg">
-                      <label className="dd-label">Parent Department</label>
-                      <div className="dd-view-value">{dept.parent_department || <span className="dd-view-value-empty">—</span>}</div>
-                    </div>
-                  )}
-
-                  <div className="dd-fg">
-                    <label className="dd-label">Settings</label>
-                    <div className="dd-checkbox-group" style={{ gap: "24px", flexWrap: "wrap" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Is Group:</span>
-                        <span style={{ fontSize: "12px", color: formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: formData.is_group ? 600 : 400 }}>Active</span>
-                        <ToggleSwitch
-                          checked={!!formData.is_group}
-                          onChange={(e) => setFormData(prev => ({ ...prev, is_group: e?.target ? e.target.checked : !!e }))}
-                          disabled={!isEditing}
-                        />
-                        <span style={{ fontSize: "12px", color: !formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: !formData.is_group ? 600 : 400 }}>Inactive</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Disabled:</span>
-                        <span style={{ fontSize: "12px", color: formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: formData.disabled ? 600 : 400 }}>Active</span>
-                        <ToggleSwitch
-                          checked={!!formData.disabled}
-                          onChange={(e) => setFormData(prev => ({ ...prev, disabled: e?.target ? e.target.checked : !!e }))}
-                          disabled={!isEditing}
-                        />
-                        <span style={{ fontSize: "12px", color: !formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: !formData.disabled ? 600 : 400 }}>Inactive</span>
-                      </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontSize: "13px", color: "var(--clp-text-secondary, #334155)", fontWeight: 600 }}>Disabled:</span>
+                      <span style={{ fontSize: "12px", color: formData.disabled ? "var(--clp-text-primary, #0f172a)" : "var(--clp-text-muted, #94a3b8)", fontWeight: formData.disabled ? 600 : 400 }}>Active</span>
+                      <ToggleSwitch
+                        checked={!!formData.disabled}
+                        onChange={(e) => setFormData(prev => ({ ...prev, disabled: e?.target ? e.target.checked : !!e }))}
+                      />
+                      <span style={{ fontSize: "12px", color: !formData.disabled ? "var(--clp-text-primary, #0f172a)" : "var(--clp-text-muted, #94a3b8)", fontWeight: !formData.disabled ? 600 : 400 }}>Inactive</span>
                     </div>
                   </div>
-
-                  {isEditing ? (
-                    <DepartmentSearchableSelect
-                      label="Payroll Cost Center"
-                      value={formData.payroll_cost_center}
-                      placeholder="Select or enter cost center..."
-                      options={costCenters.map(cc => ({
-                        id: cc.cost_center_name || cc.costCenterName || cc.name,
-                        label: cc.cost_center_name || cc.costCenterName || cc.name,
-                        sublabel: cc.cost_center_number ? `#${cc.cost_center_number}` : ''
-                      }))}
-                      onChange={(val) => setFormData(prev => ({ ...prev, payroll_cost_center: val }))}
-                      onCreateNew={handleNavigateToCreateCostCenter}
-                      createNewText="Create New Cost Center"
-                      allowCustom={true}
-                    />
-                  ) : (
-                    <div className="dd-fg">
-                      <label className="dd-label">Payroll Cost Center</label>
-                      <div className="dd-view-value">{dept.payroll_cost_center || <span className="dd-view-value-empty">—</span>}</div>
-                    </div>
-                  )}
-
-                  {isEditing ? (
-                    <DepartmentSearchableSelect
-                      label="Leave Block List"
-                      value={formData.leave_block_list}
-                      placeholder="Select leave block list..."
-                      options={leaveBlockLists.map(lbl => ({
-                        id: lbl.leave_block_list_name || lbl.name,
-                        label: lbl.leave_block_list_name || lbl.name,
-                        sublabel: lbl.company ? `(${lbl.company})` : ''
-                      }))}
-                      onChange={(val) => setFormData(prev => ({ ...prev, leave_block_list: val }))}
-                      onCreateNew={handleNavigateToCreateLeaveBlockList}
-                      createNewText="Create New Leave Block List"
-                      allowCustom={true}
-                      hint="Days for which Holidays are blocked for this department."
-                    />
-                  ) : (
-                    <div className="dd-fg">
-                      <label className="dd-label">Leave Block List</label>
-                      <div className="dd-view-value">{dept.leave_block_list || <span className="dd-view-value-empty">—</span>}</div>
-                      <span className="dd-hint">Days for which Holidays are blocked for this department.</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* 2. Approvers Section */}
-              <div className="dd-card">
-                <div className="dd-card-header">
-                  <div className="dd-section-badge" style={{ background: "#2563eb" }}>2</div>
-                  <span className="dd-card-title">Approvers</span>
-                  <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
-                    {isEditing ? "Edit approvers" : "View approvers"}
-                  </span>
                 </div>
 
-                {renderApproverTable('Shift Request Approver', 'shift_request_approvers', isEditing)}
-                {renderApproverTable('Leave Approver', 'leave_approvers', isEditing)}
-                {renderApproverTable('Expense Approver', 'expense_approvers', isEditing)}
-              </div>
-            </form>
-          </main>
-        </div>
+                <DepartmentSearchableSelect
+                  label="Payroll Cost Center"
+                  value={formData.payroll_cost_center}
+                  placeholder="Select or enter cost center..."
+                  options={costCenters.map(cc => ({
+                    id: cc.cost_center_name || cc.costCenterName || cc.name,
+                    label: cc.cost_center_name || cc.costCenterName || cc.name,
+                    sublabel: cc.cost_center_number ? `#${cc.cost_center_number}` : ''
+                  }))}
+                  onChange={(val) => setFormData(prev => ({ ...prev, payroll_cost_center: val }))}
+                  onCreateNew={handleNavigateToCreateCostCenter}
+                  createNewText="Create New Cost Center"
+                  allowCustom={true}
+                />
 
-        {/* FOOTER */}
-        <div className="dd-footer">
-          <span className="dd-footer-hint">
-            {isEditing ? "Make changes and click Update" : "Click Edit to modify this department"}
-          </span>
-          <div style={{ display: "flex", gap: "10px" }}>
-            {!isEditing ? (
-              <>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-secondary"
-                  onClick={() => navigate("/departments")}
-                >
-                  ← Back to List
-                </button>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-warning"
-                  onClick={() => setIsEditing(true)}
-                >
-                  Edit {getDoctypeAlias('Department')}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-secondary"
-                  onClick={() => {
-                    setIsEditing(false);
-                    setFormData({
-                      department_name: dept.department_name || '',
-                      company: dept.company || '',
-                      parent_department: dept.parent_department || '',
-                      is_group: dept.is_group || false,
-                      disabled: dept.disabled || false,
-                      payroll_cost_center: dept.payroll_cost_center || '',
-                      leave_block_list: dept.leave_block_list || '',
-                      shift_request_approvers: dept.shift_request_approvers || [],
-                      leave_approvers: dept.leave_approvers || [],
-                      expense_approvers: dept.expense_approvers || []
-                    });
-                  }}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="dd-btn dd-btn-primary"
-                  onClick={handleUpdate}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="dd-spinner"></span>
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      Update Department
-                    </>
-                  )}
-                </button>
-              </>
-            )}
+                <DepartmentSearchableSelect
+                  label="Leave Block List"
+                  value={formData.leave_block_list}
+                  placeholder="Select leave block list..."
+                  options={leaveBlockLists.map(lbl => ({
+                    id: lbl.leave_block_list_name || lbl.name,
+                    label: lbl.leave_block_list_name || lbl.name,
+                    sublabel: lbl.company ? `(${lbl.company})` : ''
+                  }))}
+                  onChange={(val) => setFormData(prev => ({ ...prev, leave_block_list: val }))}
+                  onCreateNew={handleNavigateToCreateLeaveBlockList}
+                  createNewText="Create New Leave Block List"
+                  allowCustom={true}
+                  hint="Days for which Holidays are blocked for this department."
+                />
+              </div>
+            </div>
+
+            {/* 2. Approvers Section */}
+            <div className="prj-section">
+              <div className="prj-section-header">
+                <div className="dd-section-badge">2</div>
+                <span>Approvers</span>
+                <span style={{ marginLeft: "auto", fontSize: 11.5, fontWeight: 500, color: "var(--clp-text-muted, #94a3b8)" }}>
+                  Edit approvers
+                </span>
+              </div>
+              {renderApproverTable('Shift Request Approver', 'shift_request_approvers')}
+              {renderApproverTable('Leave Approver', 'leave_approvers')}
+              {renderApproverTable('Expense Approver', 'expense_approvers')}
+            </div>
+          </form>
+
+          {/* Activity Log */}
+          <div className="prj-section">
+            <ActivityLog doctype="Department" docId={id} refreshKey={activityRefreshKey} />
           </div>
         </div>
-
       </div>
 
       {/* Company Modal */}

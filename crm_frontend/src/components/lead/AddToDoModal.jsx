@@ -1,9 +1,292 @@
+import "../../styles/clp-theme.css";
 import { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import { X } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
-export default function AddToDoModal({ onClose, onSubmit, leadId }) {
+const todoModalCss = `
+  .todo-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 16px;
+    box-sizing: border-box;
+    font-family: var(--clp-font-family, 'Inter', sans-serif);
+  }
+  .todo-modal-dialog {
+    background: var(--clp-card-bg, #ffffff);
+    color: var(--clp-text-primary, #0f172a);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 12px;
+    width: 680px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    font-family: var(--clp-font-family, 'Inter', sans-serif);
+    box-shadow: var(--clp-card-elevated-shadow, 0 20px 25px -5px rgba(15, 23, 42, 0.12));
+    box-sizing: border-box;
+  }
+  .todo-modal-dialog *,
+  .todo-modal-dialog *::before,
+  .todo-modal-dialog *::after {
+    box-sizing: border-box;
+  }
+  .todo-modal-dialog::-webkit-scrollbar { width: 6px; }
+  .todo-modal-dialog::-webkit-scrollbar-thumb {
+    background: var(--clp-border, #e2e8f0);
+    border-radius: 10px;
+  }
+  .todo-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    position: sticky;
+    top: 0;
+    background: var(--clp-header-bg, #ffffff);
+    z-index: 10;
+  }
+  .todo-modal-title {
+    font-family: 'Sora', var(--clp-font-family, 'Inter', sans-serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--clp-text-primary, #0f172a);
+    line-height: 1.3;
+  }
+  .todo-modal-close {
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    color: var(--clp-text-secondary, #475569);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+  }
+  .todo-modal-close:hover {
+    background: var(--clp-card-subtle, #f8fafc);
+    border-color: var(--clp-border, #e2e8f0);
+    color: var(--clp-text-primary, #0f172a);
+  }
+  .todo-modal-body {
+    padding: 20px 24px;
+  }
+  .todo-field {
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .todo-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--clp-text-secondary, #475569);
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .todo-checkbox {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--clp-primary, #2563eb);
+    cursor: pointer;
+    margin: 0;
+  }
+  .todo-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-secondary, #475569);
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+  .todo-required-star {
+    color: #ef4444;
+    font-weight: 700;
+    margin-left: 1px;
+  }
+  .todo-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    transition: all 0.15s ease;
+  }
+  .todo-input:hover:not(:disabled) {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+  .todo-input:focus {
+    border-color: var(--clp-primary, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+  .todo-input:disabled {
+    background: var(--clp-card-subtle, #f8fafc);
+    color: var(--clp-text-muted, #94a3b8);
+    cursor: not-allowed;
+    opacity: 0.8;
+  }
+  .todo-input::placeholder,
+  .todo-textarea::placeholder {
+    color: var(--clp-text-muted, #94a3b8);
+  }
+  [data-theme="dark"] .todo-input[type="date"],
+  html[data-theme="dark"] .todo-input[type="date"] {
+    color-scheme: dark;
+  }
+  .todo-textarea {
+    width: 100%;
+    min-height: 104px;
+    padding: 10px 12px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    line-height: 1.5;
+    outline: none;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    resize: vertical;
+    transition: all 0.15s ease;
+  }
+  .todo-textarea:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+  }
+  .todo-textarea:focus {
+    border-color: var(--clp-primary, #2563eb);
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+  .todo-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .todo-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--clp-header-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 9px;
+    max-height: 260px;
+    overflow-y: auto;
+    z-index: 100;
+    box-shadow: var(--clp-card-elevated-shadow, 0 10px 25px -5px rgba(15, 23, 42, 0.12));
+  }
+  .todo-dropdown-search {
+    margin: 8px;
+    width: calc(100% - 16px);
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: var(--clp-text-primary, #0f172a);
+    background: var(--clp-input-bg, #ffffff);
+    outline: none;
+  }
+  .todo-dropdown-search:focus {
+    border-color: var(--clp-primary, #2563eb);
+    box-shadow: 0 0 0 2px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+  .todo-dropdown-item {
+    padding: 9px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+    transition: background 0.15s ease;
+    color: var(--clp-text-primary, #0f172a);
+  }
+  .todo-dropdown-item:last-child {
+    border-bottom: none;
+  }
+  .todo-dropdown-item:hover {
+    background: var(--clp-primary-tint, #eff6ff);
+  }
+  .todo-dropdown-item-title {
+    font-weight: 600;
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 13px;
+  }
+  .todo-dropdown-item-sub {
+    font-size: 11.5px;
+    color: var(--clp-text-muted, #94a3b8);
+    margin-top: 2px;
+  }
+  .todo-dropdown-empty {
+    padding: 12px 14px;
+    color: var(--clp-text-muted, #94a3b8);
+    font-size: 12.5px;
+  }
+  .todo-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 14px 24px;
+    border-top: 1px solid var(--clp-border, #e2e8f0);
+    position: sticky;
+    bottom: 0;
+    background: var(--clp-header-bg, #ffffff);
+    z-index: 10;
+  }
+  .todo-btn-primary {
+    height: 36px;
+    padding: 0 24px;
+    background-color: var(--clp-primary, #2563eb);
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    transition: all 0.15s ease;
+  }
+  .todo-btn-primary:hover {
+    background-image: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+  }
+  html[data-theme="dark"] .todo-btn-primary,
+  [data-theme="dark"] .todo-btn-primary {
+    background-color: #00a878;
+    background-image: linear-gradient(135deg, #10b981 0%, #00a878 50%, #008f66 100%);
+    border-color: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 2px 8px rgba(0, 168, 120, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+  }
+  html[data-theme="dark"] .todo-btn-primary:hover,
+  [data-theme="dark"] .todo-btn-primary:hover {
+    background-image: linear-gradient(135deg, #00a878 0%, #008f66 60%, #047857 100%);
+    box-shadow: 0 4px 12px rgba(0, 168, 120, 0.45);
+  }
+  @media (max-width: 640px) {
+    .todo-modal-header { padding: 14px 16px; }
+    .todo-modal-body { padding: 16px; }
+    .todo-two-col { grid-template-columns: 1fr; gap: 14px; }
+    .todo-modal-footer { padding: 12px 16px; }
+  }
+`;
+
+export default function AddToDoModal({ onClose, onSubmit }) {
   const [assignToMe, setAssignToMe] = useState(false);
   const [assignedTo, setAssignedTo] = useState("");
   const [assignToGroup, setAssignToGroup] = useState("");
@@ -139,334 +422,212 @@ export default function AddToDoModal({ onClose, onSubmit, leadId }) {
   };
 
   return ReactDOM.createPortal(
-    <div
-      onClick={onClose}
-      style={{
-        position: "fixed", inset: 0,
-        background: "rgba(0,0,0,0.5)",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 9999,
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          background: "white",
-          borderRadius: "20px",
-          width: "750px",
-          maxWidth: "95%",
-          maxHeight: "90vh",
-          overflowY: "auto",
-          fontFamily: "Inter, sans-serif",
-          boxShadow: "0 25px 50px rgba(0,0,0,0.25)"
-        }}
-      >
-        {/* Header */}
-        <div style={{
-          display: "flex", alignItems: "center", justifyContent: "space-between",
-          padding: "24px 32px 20px",
-          borderBottom: "1px solid #f1f3f5",
-          position: "sticky", top: 0, background: "white", zIndex: 10,
-        }}>
-          <span style={{ fontSize: "20px", fontWeight: 700, color: "#111827" }}>Add to ToDo</span>
-          <button
-            onClick={onClose}
-            style={{
-              background: "none", border: "none", cursor: "pointer",
-              color: "#6b7280", fontSize: "24px", lineHeight: 1,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: "36px", height: "36px", borderRadius: "8px",
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "#f3f4f6"}
-            onMouseLeave={e => e.currentTarget.style.background = "none"}
-          >
-            <X size={24} />
-          </button>
-        </div>
-
-        {/* body */}
-        <div style={{ padding: "28px 32px" }}>
-
-          {/* Assign to me checkbox */}
-          <div style={{ marginBottom: "20px" }}>
-            <label style={{
-              display: "flex", alignItems: "center", gap: "10px",
-              fontSize: "14px", color: "#374151", cursor: "pointer",
-              fontWeight: 500
-            }}>
-              <input
-                type="checkbox"
-                checked={assignToMe}
-                onChange={handleAssignToMeChange}
-                style={{
-                  width: "16px", height: "16px",
-                  accentColor: "#099268", cursor: "pointer"
-                }}
-              />
-              Assign to me
-            </label>
+    <>
+      <style>{todoModalCss}</style>
+      <div onClick={onClose} className="todo-modal-overlay">
+        <div onClick={e => e.stopPropagation()} className="todo-modal-dialog">
+          {/* Header */}
+          <div className="todo-modal-header">
+            <span className="todo-modal-title">Add to ToDo</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="todo-modal-close"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
           </div>
 
-          {/* Assigned To - Required */}
-          <div style={{ marginBottom: "20px", position: "relative" }}>
-            <label style={{
-              fontSize: "13px", fontWeight: 600, color: "#374151",
-              display: "block", marginBottom: "8px"
-            }}>
-              Assign To <span style={{ color: "#e53e3e" }}>*</span>
-            </label>
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <div style={{ flex: 1, position: "relative" }}>
+          {/* body */}
+          <div className="todo-modal-body">
+
+            {/* Assign to me checkbox */}
+            <div className="todo-field">
+              <label className="todo-checkbox-label">
                 <input
-                  ref={inputRef}
-                  type="text"
-                  value={userSearchTerm || assignedTo || ""}
-                  onChange={(e) => { setUserSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
-                  onFocus={() => setIsUserDropdownOpen(true)}
-                  placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
-                  disabled={assignToMe}
-                  style={{
-                    width: "100%", height: "44px", padding: "0 16px",
-                    border: assignToMe ? "1px solid #e2e8f0" : "1.5px solid #e2e8f0",
-                    borderRadius: "10px", fontSize: "14px", fontFamily: "inherit",
-                    outline: "none", color: "#111827", background: assignToMe ? "#f3f4f6" : "white",
-                    opacity: assignToMe ? 0.7 : 1,
-                  }}
+                  type="checkbox"
+                  checked={assignToMe}
+                  onChange={handleAssignToMeChange}
+                  className="todo-checkbox"
                 />
-                {isUserDropdownOpen && !usersLoading && !assignToMe && (
-                  <div ref={dropdownRef} style={{
-                    position: "absolute", top: "100%", left: 0, right: 0,
-                    background: "white", border: "1.5px solid #dee2e6",
-                    borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
-                    overflowY: "auto", zIndex: 100,
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.12)"
-                  }}>
-                    <input
-                      type="text"
-                      placeholder="Search users..."
-                      value={userSearchTerm}
-                      onChange={(e) => setUserSearchTerm(e.target.value)}
-                      style={{
-                        margin: "8px", width: "calc(100% - 16px)", height: "38px",
-                        padding: "0 12px", border: "1.5px solid #e2e6ea",
-                        borderRadius: "8px", fontSize: "13px", outline: "none"
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                    {filteredUsers.length > 0 ? (
-                      filteredUsers.map(user => (
-                        <div
-                          key={user.id}
-                          onClick={() => {
-                            setAssignedTo(user.email);
-                            setUserSearchTerm("");
-                            setIsUserDropdownOpen(false);
-                          }}
-                          style={{
-                            padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                            borderBottom: "1px solid #f1f3f5",
-                            transition: "background 0.15s"
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
-                          onMouseLeave={e => e.currentTarget.style.background = "white"}
-                        >
-                          <div style={{ fontWeight: 500 }}>{user.email}</div>
-                          <div style={{ fontSize: "12px", color: "#868e96" }}>
-                            {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
+                Assign to me
+              </label>
+            </div>
+
+            {/* Assigned To - Required */}
+            <div className="todo-field">
+              <label className="todo-label">
+                Assign To <span className="todo-required-star">*</span>
+              </label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div style={{ flex: 1, position: "relative" }}>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={userSearchTerm || assignedTo || ""}
+                    onChange={(e) => { setUserSearchTerm(e.target.value); setIsUserDropdownOpen(true); }}
+                    onFocus={() => setIsUserDropdownOpen(true)}
+                    placeholder={usersLoading ? "Loading users..." : "Type to search or select user..."}
+                    disabled={assignToMe}
+                    className="todo-input"
+                  />
+                  {isUserDropdownOpen && !usersLoading && !assignToMe && (
+                    <div ref={dropdownRef} className="todo-dropdown-menu">
+                      <input
+                        type="text"
+                        placeholder="Search users..."
+                        value={userSearchTerm}
+                        onChange={(e) => setUserSearchTerm(e.target.value)}
+                        className="todo-dropdown-search"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                      {filteredUsers.length > 0 ? (
+                        filteredUsers.map(user => (
+                          <div
+                            key={user.id}
+                            onClick={() => {
+                              setAssignedTo(user.email);
+                              setUserSearchTerm("");
+                              setIsUserDropdownOpen(false);
+                            }}
+                            className="todo-dropdown-item"
+                          >
+                            <div className="todo-dropdown-item-title">{user.email}</div>
+                            <div className="todo-dropdown-item-sub">
+                              {user.first_name} {user.last_name || ''} — {user.role || user.employee_type || 'User'}
+                            </div>
                           </div>
+                        ))
+                      ) : (
+                        <div className="todo-dropdown-empty">
+                          No users found matching &quot;{userSearchTerm}&quot;
                         </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: "12px 16px", color: "#9ca3af", fontSize: "14px" }}>
-                        No users found matching "{userSearchTerm}"
-                      </div>
-                    )}
-                  </div>
-                )}
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Assign To User Group */}
-          <div style={{ marginBottom: "24px", position: "relative" }}>
-            <label style={{
-              fontSize: "13px", fontWeight: 600, color: "#374151",
-              display: "block", marginBottom: "8px"
-            }}>
-              Assign To User Group
-            </label>
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <div style={{ flex: 1, position: "relative" }}>
-                <input
-                  ref={groupInputRef}
-                  type="text"
-                  value={groupSearchTerm || assignToGroup || ""}
-                  onChange={(e) => { setGroupSearchTerm(e.target.value); setIsGroupDropdownOpen(true); }}
-                  onFocus={() => setIsGroupDropdownOpen(true)}
-                  placeholder={groupsLoading ? "Loading groups..." : "Type to search or select group..."}
-                  style={{
-                    width: "100%", height: "44px", padding: "0 16px",
-                    border: "1.5px solid #e2e8f0", borderRadius: "10px",
-                    fontSize: "14px", fontFamily: "inherit", outline: "none",
-                    color: "#111827", background: "white",
-                  }}
-                />
-                {isGroupDropdownOpen && !groupsLoading && (
-                  <div ref={groupDropdownRef} style={{
-                    position: "absolute", top: "100%", left: 0, right: 0,
-                    background: "white", border: "1.5px solid #dee2e6",
-                    borderRadius: "12px", marginTop: "6px", maxHeight: "300px",
-                    overflowY: "auto", zIndex: 100,
-                    boxShadow: "0 8px 20px rgba(0,0,0,0.12)"
-                  }}>
-                    <input
-                      type="text"
-                      placeholder="Search groups..."
-                      value={groupSearchTerm}
-                      onChange={(e) => setGroupSearchTerm(e.target.value)}
-                      style={{
-                        margin: "8px", width: "calc(100% - 16px)", height: "38px",
-                        padding: "0 12px", border: "1.5px solid #e2e6ea",
-                        borderRadius: "8px", fontSize: "13px", outline: "none"
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    />
-                    {filteredGroups.length > 0 ? (
-                      filteredGroups.map(group => (
-                        <div
-                          key={group.id}
-                          onClick={() => {
-                            setAssignToGroup(group.name);
-                            setGroupSearchTerm("");
-                            setIsGroupDropdownOpen(false);
-                          }}
-                          style={{
-                            padding: "12px 16px", cursor: "pointer", fontSize: "14px",
-                            borderBottom: "1px solid #f1f3f5",
-                            transition: "background 0.15s"
-                          }}
-                          onMouseEnter={e => e.currentTarget.style.background = "#f8f9fa"}
-                          onMouseLeave={e => e.currentTarget.style.background = "white"}
-                        >
-                          <div style={{ fontWeight: 500 }}>{group.name}</div>
-                          <div style={{ fontSize: "12px", color: "#868e96" }}>
-                            {group.description || 'User Group'}
+            {/* Assign To User Group */}
+            <div className="todo-field">
+              <label className="todo-label">
+                Assign To User Group
+              </label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div style={{ flex: 1, position: "relative" }}>
+                  <input
+                    ref={groupInputRef}
+                    type="text"
+                    value={groupSearchTerm || assignToGroup || ""}
+                    onChange={(e) => { setGroupSearchTerm(e.target.value); setIsGroupDropdownOpen(true); }}
+                    onFocus={() => setIsGroupDropdownOpen(true)}
+                    placeholder={groupsLoading ? "Loading groups..." : "Type to search or select group..."}
+                    className="todo-input"
+                  />
+                  {isGroupDropdownOpen && !groupsLoading && (
+                    <div ref={groupDropdownRef} className="todo-dropdown-menu">
+                      <input
+                        type="text"
+                        placeholder="Search groups..."
+                        value={groupSearchTerm}
+                        onChange={(e) => setGroupSearchTerm(e.target.value)}
+                        className="todo-dropdown-search"
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                      {filteredGroups.length > 0 ? (
+                        filteredGroups.map(group => (
+                          <div
+                            key={group.id}
+                            onClick={() => {
+                              setAssignToGroup(group.name);
+                              setGroupSearchTerm("");
+                              setIsGroupDropdownOpen(false);
+                            }}
+                            className="todo-dropdown-item"
+                          >
+                            <div className="todo-dropdown-item-title">{group.name}</div>
+                            <div className="todo-dropdown-item-sub">
+                              {group.description || 'User Group'}
+                            </div>
                           </div>
+                        ))
+                      ) : (
+                        <div className="todo-dropdown-empty">
+                          No groups found matching &quot;{groupSearchTerm}&quot;
                         </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: "12px 16px", color: "#9ca3af", fontSize: "14px" }}>
-                        No groups found matching "{groupSearchTerm}"
-                      </div>
-                    )}
-                  </div>
-                )}
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Two column layout for Complete By and Priority */}
-          <div style={{
-            display: "grid", gridTemplateColumns: "1fr 1fr",
-            gap: "24px", marginBottom: "24px"
-          }}>
-            {/* Complete By - Date Picker */}
+            {/* Two column layout for Complete By and Priority */}
+            <div className="todo-two-col">
+              {/* Complete By - Date Picker */}
+              <div>
+                <label className="todo-label">
+                  Complete By
+                </label>
+                <input
+                  type="date"
+                  value={completeBy}
+                  onChange={(e) => setCompleteBy(e.target.value)}
+                  onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                  className="todo-input"
+                  style={{ cursor: "pointer" }}
+                />
+              </div>
+
+              {/* Priority - Dropdown */}
+              <div>
+                <label className="todo-label">
+                  Priority
+                </label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value)}
+                  className="todo-input"
+                  style={{ cursor: "pointer" }}
+                >
+                  <option value="">Select priority...</option>
+                  {priorityOptions.map(opt => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Comment - Text area */}
             <div>
-              <label style={{
-                fontSize: "13px", fontWeight: 600, color: "#374151",
-                display: "block", marginBottom: "8px"
-              }}>
-                Complete By
+              <label className="todo-label">
+                Comment
               </label>
-              <input
-                type="date"
-                value={completeBy}
-                onChange={(e) => setCompleteBy(e.target.value)}
-                onClick={(e) => e.target.showPicker && e.target.showPicker()}
-                style={{
-                  width: "100%", height: "44px", padding: "0 16px",
-                  border: "1.5px solid #e2e8f0", borderRadius: "10px",
-                  fontSize: "14px", fontFamily: "inherit", outline: "none",
-                  color: "#111827", background: "white", cursor: "pointer"
-                }}
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Add a comment..."
+                className="todo-textarea"
               />
             </div>
-
-            {/* Priority - Dropdown */}
-            <div>
-              <label style={{
-                fontSize: "13px", fontWeight: 600, color: "#374151",
-                display: "block", marginBottom: "8px"
-              }}>
-                Priority
-              </label>
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-                style={{
-                  width: "100%", height: "44px", padding: "0 16px",
-                  border: "1.5px solid #e2e8f0", borderRadius: "10px",
-                  fontSize: "14px", fontFamily: "inherit", outline: "none",
-                  color: "#111827", background: "white", cursor: "pointer"
-                }}
-              >
-                <option value="">Select priority...</option>
-                {priorityOptions.map(opt => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
           </div>
 
-          {/* Comment - Text area */}
-          <div style={{ marginBottom: "24px" }}>
-            <label style={{
-              fontSize: "13px", fontWeight: 600, color: "#374151",
-              display: "block", marginBottom: "8px"
-            }}>
-              Comment
-            </label>
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Add a comment..."
-              style={{
-                width: "100%", minHeight: "120px", padding: "12px 16px",
-                border: "1.5px solid #e2e8f0", borderRadius: "10px",
-                fontSize: "14px", fontFamily: "inherit", outline: "none",
-                color: "#111827", resize: "vertical",
-              }}
-            />
+          {/* Footer */}
+          <div className="todo-modal-footer">
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="todo-btn-primary"
+            >
+              Add
+            </button>
           </div>
-        </div>
-
-        {/* Footer */}
-        <div style={{
-          display: "flex", justifyContent: "flex-end",
-          padding: "20px 32px 28px",
-          borderTop: "1px solid #f1f3f5",
-          position: "sticky", bottom: 0, background: "white"
-        }}>
-          <button
-            onClick={handleSubmit}
-            style={{
-              padding: "10px 32px",
-              background: "#111827", color: "white",
-              border: "none", borderRadius: "10px",
-              fontSize: "14px", fontWeight: 600,
-              cursor: "pointer", fontFamily: "inherit",
-              transition: "background 0.12s",
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = "#1f2937"}
-            onMouseLeave={e => e.currentTarget.style.background = "#111827"}
-          >
-            Add
-          </button>
         </div>
       </div>
-    </div>,
+    </>,
     document.body
   );
 }
-
 

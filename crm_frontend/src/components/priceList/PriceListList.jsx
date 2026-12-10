@@ -1177,7 +1177,7 @@ export default function PriceListList({ currentModule, onModuleChange }) {
                                     background: '#10b981',
                                     color: '#ffffff',
                                     padding: '2px 8px',
-                                    borderRadius: '999px',
+                                    borderRadius: '6px',
                                     fontWeight: '600'
                                   }}>
                                     Default

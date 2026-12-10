@@ -156,6 +156,9 @@ import PaymentTermsTemplateModal from '../components/modeOfPayment/PaymentTermsT
 import PaymentTermModal from '../components/modeOfPayment/PaymentTermModal'
 import CreateProjectTemplate from '../components/ProjectTemplate/CreateProjectTemplate'
 import ListProjectTemplate from '../components/ProjectTemplate/ListProjectTemplate'
+import ListTask from '../components/Task/ListTask'
+import CreateTask from '../components/Task/CreateTask'
+import DetailTask from '../components/Task/DetailTask'
 import DetailProjectTemplate from '../components/ProjectTemplate/DetailProjectTemplate'
 import CreateTerms from '../components/TermsAndTemplates/CreateTerms'
 import ListTerms from '../components/TermsAndTemplates/ListTerms'
@@ -1085,6 +1088,9 @@ function UserRouter() {
         <Route path="/project-templates/new" element={<CreateProjectTemplate />} />
         <Route path="/project-templates" element={<ListProjectTemplate />} />
         <Route path="/project-templates/:id" element={<DetailProjectTemplate />} />
+        <Route path="/tasks/new" element={<CreateTask />} />
+        <Route path="/tasks" element={<ListTask />} />
+        <Route path="/tasks/:id" element={<DetailTask />} />
         <Route path="/terms/new" element={<CreateTerms />} />
         <Route path="/terms" element={<ListTerms />} />
         <Route path="/terms/:id" element={<DetailTerms />} />

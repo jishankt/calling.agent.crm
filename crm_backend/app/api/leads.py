@@ -861,9 +861,120 @@ async def delete_lead(
     if not has_permission(db, current_user["role"], "Lead", "delete", db_lead.assigned_to, current_user["email"]):
         raise HTTPException(403, "Not authorized to delete this lead")
 
+    lead_keys = [k for k in [lead_id, db_lead.series] if k]
+    linked_refs = []
+
+    linked_customer = db.query(models.Customer).filter(
+        models.Customer.lead_id.in_(lead_keys)
+    ).first()
+    if linked_customer:
+        linked_refs.append(f"Customer ({linked_customer.customer_name or linked_customer.id})")
+
+    linked_opportunity = db.query(models.Opportunity).filter(
+        (models.Opportunity.lead_id.in_(lead_keys)) |
+        ((models.Opportunity.opportunity_from == "Lead") & (models.Opportunity.lead_name.in_(lead_keys)))
+    ).first()
+    if linked_opportunity:
+        linked_refs.append(f"Opportunity ({linked_opportunity.series or linked_opportunity.id})")
+
+    linked_quotation = db.query(models.Quotation).filter(
+        models.Quotation.quotation_to == "Lead",
+        models.Quotation.customer.in_(lead_keys)
+    ).first()
+    if linked_quotation:
+        linked_refs.append(f"Quotation ({linked_quotation.series or linked_quotation.id})")
+
+    linked_sales_order = db.query(models.SalesOrder).filter(
+        models.SalesOrder.lead_id.in_(lead_keys)
+    ).first()
+    if linked_sales_order:
+        linked_refs.append(f"Sales Order ({linked_sales_order.series or linked_sales_order.id})")
+
+    if linked_refs:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete Lead '{db_lead.series or lead_id}' because it is linked with: {', '.join(linked_refs)}. Please delete the linked document(s) first."
+        )
+
     db.delete(db_lead)
     db.commit()
     return {"message": "Lead deleted"}
+
+
+def sync_lead_status(db: Session, lead_ref: Optional[str]):
+    """Recalculate a Lead's status from its remaining linked Customers, Sales Orders, Quotations, and Opportunities."""
+    if not lead_ref:
+        return
+    lead = db.query(models.Lead).filter(
+        (models.Lead.id == str(lead_ref)) | (models.Lead.series == str(lead_ref))
+    ).first()
+    if not lead:
+        return
+
+    lead_keys = [k for k in [lead.id, lead.series] if k]
+
+    # 1. Sales Order
+    active_so = db.query(models.SalesOrder).filter(
+        models.SalesOrder.lead_id.in_(lead_keys),
+        models.SalesOrder.doc_status != "Cancelled"
+    ).first()
+    if active_so:
+        lead.status = "Ordered"
+        return
+
+    # 2. Customer
+    linked_customer = db.query(models.Customer).filter(
+        models.Customer.lead_id.in_(lead_keys)
+    ).first()
+    if linked_customer:
+        lead.status = "Converted"
+        return
+
+    # 3. Quotations (directly for Lead, or via an Opportunity linked to this Lead)
+    lead_opp_ids = [
+        opp.id for opp in db.query(models.Opportunity.id).filter(
+            (models.Opportunity.lead_id.in_(lead_keys)) |
+            ((models.Opportunity.opportunity_from == "Lead") & (models.Opportunity.lead_name.in_(lead_keys)))
+        ).all()
+    ]
+    quot_query = db.query(models.Quotation).filter(
+        models.Quotation.docstatus != 2,
+        models.Quotation.status != "Cancelled"
+    )
+    if lead_opp_ids:
+        quot_query = quot_query.filter(
+            ((models.Quotation.quotation_to == "Lead") & (models.Quotation.customer.in_(lead_keys))) |
+            (models.Quotation.opportunity.in_(lead_opp_ids))
+        )
+    else:
+        quot_query = quot_query.filter(
+            models.Quotation.quotation_to == "Lead",
+            models.Quotation.customer.in_(lead_keys)
+        )
+    active_quotations = quot_query.all()
+    if active_quotations:
+        if all(q.status == "Lost" for q in active_quotations):
+            lead.status = "Lost Quotation"
+        else:
+            lead.status = "Quotation"
+        return
+
+    # 4. Open Opportunities
+    open_opp = db.query(models.Opportunity).filter(
+        (models.Opportunity.lead_id.in_(lead_keys)) |
+        ((models.Opportunity.opportunity_from == "Lead") & (models.Opportunity.lead_name.in_(lead_keys))),
+        models.Opportunity.status.notin_(["Lost", "Closed"])
+    ).first()
+    if open_opp:
+        lead.status = "Opportunity"
+        return
+
+    # 5. Revert downstream statuses back to Open / Lead when no linked records remain
+    if lead.status in ("Quotation", "Lost Quotation", "Opportunity", "Ordered", "Converted"):
+        if getattr(lead, "qualification_status", None) in ("Qualified", "In Process") or getattr(lead, "sales_stage", None):
+            lead.status = "Open"
+        else:
+            lead.status = "Lead"
 
 
 @router.get("/api/admin/all-leads", response_model=list[schemas.LeadResponse])

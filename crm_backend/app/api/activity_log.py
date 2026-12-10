@@ -1,8 +1,8 @@
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import Column, Integer, String, Text, DateTime
+from sqlalchemy import Column, Integer, String, Text, DateTime, select
 from sqlalchemy.orm import Session
 from app.database import Base, get_db
 from app.auth import get_current_user
@@ -62,6 +62,23 @@ def _norm_doctype(dt: str) -> str:
     return s
 
 
+def _get_doc_created_at(db: Session, target_norm: str, doc_id: str) -> Optional[str]:
+    for table in Base.metadata.tables.values():
+        if _norm_doctype(table.name) != target_norm:
+            continue
+        if "id" not in table.c or "created_at" not in table.c:
+            continue
+        try:
+            id_col = table.c.id
+            lookup_val = int(doc_id) if getattr(id_col.type, "python_type", None) is int else str(doc_id)
+            val = db.execute(select(table.c.created_at).where(id_col == lookup_val).limit(1)).scalar()
+            if val is not None:
+                return (val.isoformat() + "Z") if getattr(val, "tzinfo", None) is None else val.isoformat()
+        except Exception:
+            continue
+    return None
+
+
 @router.get("")
 def list_activity_logs(
     doctype: str = Query(...),
@@ -80,70 +97,53 @@ def list_activity_logs(
         .all()
     )
     rows = [r for r in all_rows if _norm_doctype(r.doctype) == target_norm][:limit]
+    items = [
+        {
+            "id": r.id,
+            "doctype": r.doctype,
+            "doc_id": r.doc_id,
+            "action": r.action,
+            "details": r.details,
+            "created_by": r.created_by,
+            "created_at": (r.created_at.isoformat() + "Z") if r.created_at and r.created_at.tzinfo is None else (r.created_at.isoformat() if r.created_at else None),
+            "_sort_ts": (r.created_at.replace(tzinfo=timezone.utc).timestamp() if r.created_at.tzinfo is None else r.created_at.timestamp()) if r.created_at else 0.0,
+        }
+        for r in rows
+    ]
+
+    try:
+        from app.models import ActivityLog as ModelActivityLog
+        model_rows = (
+            db.query(ModelActivityLog)
+            .filter(ModelActivityLog.entity_id == str(doc_id))
+            .order_by(ModelActivityLog.id.desc())
+            .limit(limit * 3)
+            .all()
+        )
+        for mr in model_rows:
+            if _norm_doctype(mr.entity_type) != target_norm:
+                continue
+            items.append({
+                "id": f"m-{mr.id}",
+                "doctype": mr.entity_type,
+                "doc_id": mr.entity_id,
+                "action": mr.action,
+                "details": mr.description,
+                "created_by": mr.user_email,
+                "created_at": mr.created_at.isoformat() if mr.created_at else None,
+                "_sort_ts": mr.created_at.timestamp() if mr.created_at else 0.0,
+            })
+    except Exception:
+        pass
+
+    items.sort(key=lambda x: x.get("_sort_ts", 0.0), reverse=True)
+    for it in items:
+        it.pop("_sort_ts", None)
+
+    doc_created_at = _get_doc_created_at(db, target_norm, str(doc_id))
     return {
-        "items": [
-            {
-                "id": r.id,
-                "doctype": r.doctype,
-                "doc_id": r.doc_id,
-                "action": r.action,
-                "details": r.details,
-                "created_by": r.created_by,
-                "created_at": (r.created_at.isoformat() + "Z") if r.created_at and r.created_at.tzinfo is None else (r.created_at.isoformat() if r.created_at else None),
-            }
-            for r in rows
-        ]
-    }
-
-
-@router.get("/all")
-def list_all_employee_activity_logs(
-    date: Optional[str] = Query(None),
-    created_by: Optional[str] = Query(None),
-    doctype: Optional[str] = Query(None),
-    action: Optional[str] = Query(None),
-    limit: int = Query(200, ge=1, le=500),
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
-):
-    from datetime import datetime as dt, timedelta
-
-    _ensure_table(db)
-    query = db.query(ActivityLog)
-
-    if created_by and created_by != "All":
-        query = query.filter(ActivityLog.created_by == created_by)
-    if doctype and doctype != "All":
-        query = query.filter(ActivityLog.doctype == doctype)
-    if action and action != "All":
-        query = query.filter(ActivityLog.action == action)
-    if date:
-        try:
-            start_dt = dt.strptime(date, "%Y-%m-%d")
-            end_dt = start_dt + timedelta(days=1)
-            query = query.filter(ActivityLog.created_at >= start_dt, ActivityLog.created_at < end_dt)
-        except ValueError:
-            pass
-
-    rows = query.order_by(ActivityLog.id.desc()).limit(limit).all()
-    employees = sorted({r[0] for r in db.query(ActivityLog.created_by).distinct().all() if r[0]})
-    doctypes = sorted({r[0] for r in db.query(ActivityLog.doctype).distinct().all() if r[0]})
-
-    return {
-        "items": [
-            {
-                "id": r.id,
-                "doctype": r.doctype,
-                "doc_id": r.doc_id,
-                "action": r.action,
-                "details": r.details,
-                "created_by": r.created_by,
-                "created_at": (r.created_at.isoformat() + "Z") if r.created_at and r.created_at.tzinfo is None else (r.created_at.isoformat() if r.created_at else None),
-            }
-            for r in rows
-        ],
-        "employees": employees,
-        "doctypes": doctypes,
+        "doc_created_at": doc_created_at,
+        "items": items[:limit],
     }
 
 

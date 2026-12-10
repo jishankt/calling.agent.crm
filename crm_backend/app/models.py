@@ -2638,6 +2638,29 @@ class ProjectTemplateTask(Base):
     template = relationship("ProjectTemplate", back_populates="tasks")
 
 
+class TaskDB(Base):
+    __tablename__ = "crm_tasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    subject = Column(String, nullable=False, index=True)
+    status = Column(String, default="Open")
+    project = Column(String, nullable=True)
+    priority = Column(String, default="Low")
+    issue = Column(String, nullable=True)
+    weight = Column(Float, default=0.0)
+    task_type = Column(String, nullable=True)
+    parent_task = Column(String, nullable=True)
+    color = Column(String, nullable=True)
+    is_group = Column(Boolean, default=False)
+    is_template = Column(Boolean, default=False)
+    task_date = Column(String, nullable=True)
+    task_time = Column(String, nullable=True)
+    description = Column(Text, nullable=True)
+    company_id = Column(String, nullable=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
 
 # TERMS AND CONDITIONS
 

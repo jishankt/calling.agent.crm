@@ -1,7 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
 import { useEffect, useState, useRef, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import CustomizeFormModal from "../CustomizeFormModal";
 import AddToDoModal from "../lead/AddToDoModal";
@@ -20,6 +20,7 @@ import RecordSidebar from "../common/RecordSidebar";
 import ClickToCopy from "../common/ClickToCopy";
 import SalesStageModal from "../salesStage/SalesStageModal";
 import NewSourcePage from "../subModals/NewSourcePage";
+import CreateUserModal from "../user/CreateUserModal";
 import { resolveDocumentLayout } from "../../utils/metaEngine";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import WhatsAppChatWidget from "../whatsapp/WhatsAppChatWidget";
@@ -990,7 +991,7 @@ const pageCss = `
   .clp-step-badge {
     width: 22px;
     height: 22px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: var(--lp-border-subtle);
     color: var(--lp-text-secondary);
     font-size: 11px;
@@ -1239,7 +1240,7 @@ const pageCss = `
   .clp-summary-count-badge {
     width: 19px;
     height: 19px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: #f1f5f9;
     color: #64748b;
     font-size: 10.5px;
@@ -2218,6 +2219,7 @@ const defaultFormState = {
 export default function DetailOpportunityPage() {
   const companyCurrency = useCompanyCurrency();
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
 
   // Active wizard step state
@@ -2290,6 +2292,8 @@ export default function DetailOpportunityPage() {
   const [leadSourceOptions, setLeadSourceOptions] = useState([]);
   const [oppTypeOptions, setOppTypeOptions] = useState([]);
   const [seriesOptions, setSeriesOptions] = useState([]);
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [createUserTargetField, setCreateUserTargetField] = useState('opportunityOwner');
   const [ownerOptions, setOwnerOptions] = useState([]);
   const [companyOptions, setCompanyOptions] = useState([]);
   const [stageOptions, setStageOptions] = useState([
@@ -2529,6 +2533,58 @@ export default function DetailOpportunityPage() {
 
           setAddresses(initialData.addresses || []);
 
+          const rawDraft = sessionStorage.getItem(`oppDetailDraft_${id}`);
+          let savedDraft = null;
+          if (rawDraft) {
+            try { savedDraft = JSON.parse(rawDraft); } catch { }
+          }
+
+          const newTerritory = sessionStorage.getItem('newlyCreatedTerritoryName') || sessionStorage.getItem('newlyCreatedTerritory');
+          const newOppType = sessionStorage.getItem('newlyCreatedOppType');
+          const newIndustry = sessionStorage.getItem('newlyCreatedIndustry');
+          const newMarketSegment = sessionStorage.getItem('newlyCreatedMarketSegment');
+          const newState = sessionStorage.getItem('newlyCreatedState');
+          let newSalesStage = location.state?.newlyCreatedSalesStage;
+          if (!newSalesStage) {
+            const storedStage = sessionStorage.getItem('newlyCreatedSalesStage');
+            if (storedStage) {
+              try { newSalesStage = JSON.parse(storedStage); } catch { newSalesStage = { name: storedStage }; }
+            }
+          }
+
+          const createdOverrides = {};
+          if (newTerritory) {
+            setTerritoryOptions(prev => prev.includes(newTerritory) ? prev : [...prev, newTerritory]);
+            createdOverrides.territory = newTerritory;
+          }
+          if (newOppType) {
+            setOppTypeOptions(prev => prev.includes(newOppType) ? prev : [...prev, newOppType]);
+            createdOverrides.opportunityType = newOppType;
+          }
+          if (newIndustry) {
+            setIndustryOptions(prev => prev.includes(newIndustry) ? prev : [...prev, newIndustry]);
+            createdOverrides.industry = newIndustry;
+          }
+          if (newMarketSegment) {
+            setMarketSegmentOptions(prev => prev.includes(newMarketSegment) ? prev : [...prev, newMarketSegment]);
+            createdOverrides.marketSegment = newMarketSegment;
+          }
+          if (newState) {
+            setStateProvinceOptions(prev => prev.includes(newState) ? prev : [...prev, newState]);
+            createdOverrides.stateProvince = newState;
+          }
+          if (newSalesStage) {
+            const stageName = typeof newSalesStage === 'string' ? newSalesStage : newSalesStage.name;
+            const stagePoints = typeof newSalesStage === 'object' ? newSalesStage.points : undefined;
+            if (stageName) {
+              setStageOptions(prev => prev.includes(stageName) ? prev : [...prev, stageName]);
+              createdOverrides.stage = stageName;
+              if (stagePoints !== undefined && stagePoints !== null) {
+                createdOverrides.probability = stagePoints;
+              }
+            }
+          }
+
           setFormData({
             series: initialData.series || 'CRM-OPP-.YYYY.-',
             title: initialData.title || '',
@@ -2577,7 +2633,24 @@ export default function DetailOpportunityPage() {
             tags: initialData.tags || '',
             notes: initialData.notes || '',
             custom_fields: initialData.custom_fields || {},
+            ...(savedDraft || {}),
+            ...createdOverrides,
           });
+
+          if (savedDraft || Object.keys(createdOverrides).length > 0) {
+            setIsDirty(true);
+          }
+          setTimeout(() => {
+            sessionStorage.removeItem(`oppDetailDraft_${id}`);
+            sessionStorage.removeItem('newlyCreatedTerritory');
+            sessionStorage.removeItem('newlyCreatedTerritoryName');
+            sessionStorage.removeItem('newlyCreatedTerritoryId');
+            sessionStorage.removeItem('newlyCreatedOppType');
+            sessionStorage.removeItem('newlyCreatedIndustry');
+            sessionStorage.removeItem('newlyCreatedMarketSegment');
+            sessionStorage.removeItem('newlyCreatedState');
+            sessionStorage.removeItem('newlyCreatedSalesStage');
+          }, 500);
 
           setCustomValues(initialData.custom_fields || {});
 
@@ -2617,17 +2690,32 @@ export default function DetailOpportunityPage() {
         const token = localStorage.getItem('access_token');
         const headers = { 'Authorization': `Bearer ${token}` };
 
-        const quotRes = await fetch(`${API_BASE_URL}/quotations`, { headers });
+        const [quotRes, oppRes, custRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/quotations`, { headers }),
+          fetch(`${API_BASE_URL}/opportunities/${id}`, { headers }),
+          fetch(`${API_BASE_URL}/customers`, { headers })
+        ]);
+
         if (quotRes.ok) {
           const quotData = await quotRes.json();
           const allQuots = Array.isArray(quotData) ? quotData : (quotData.data || []);
-          const linkedQuots = allQuots.filter(q => String(q.opportunity) === String(id) || String(q.opportunity_id) === String(id));
+          const linkedQuots = allQuots.filter(q =>
+            (String(q.opportunity) === String(id) || String(q.opportunity_id) === String(id)) &&
+            (q.docstatus === 1 || String(q.docstatus) === '1' || (q.docstatus == null && q.status === 'Submitted'))
+          );
           setQuotationCount(linkedQuots.length);
         }
 
-        const oppRes = await fetch(`${API_BASE_URL}/opportunities/${id}`, { headers });
-        if (oppRes.ok) {
-          const oppData = await oppRes.json();
+        const oppData = oppRes.ok ? await oppRes.json() : null;
+        if (custRes.ok) {
+          const custData = await custRes.json();
+          const allCusts = Array.isArray(custData) ? custData : (custData.data || []);
+          const linkedCusts = allCusts.filter(c =>
+            String(c.custom_fields?.opportunity_id || '') === String(id) ||
+            (oppData?.opportunity_from === 'Customer' && oppData?.lead_name && (c.customer_name === oppData.lead_name || c.id === oppData.lead_name))
+          );
+          setCustomerCount(linkedCusts.length);
+        } else if (oppData) {
           setCustomerCount(oppData.opportunity_from === 'Customer' ? 1 : 0);
         }
       } catch (error) {
@@ -2995,7 +3083,8 @@ export default function DetailOpportunityPage() {
         alert("Opportunity deleted successfully.");
         navigate("/opportunity");
       } else {
-        alert("Failed to delete opportunity.");
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.detail || "Failed to delete opportunity.");
       }
     } catch {
       alert("Network error while deleting opportunity.");
@@ -3186,14 +3275,35 @@ export default function DetailOpportunityPage() {
     setAddresses: (next) => { setAddresses(next); setIsDirty(true); },
     items,
     setItems: (next) => { setItems(next); setIsDirty(true); },
-    onCreateStage: () => setShowSalesStageModal(true),
-    onAdvSearchStage: () => setIsStageAdvSearchOpen(true),
+    onCreateStage: () => {
+      try { sessionStorage.setItem(`oppDetailDraft_${id}`, JSON.stringify(formData)); } catch { }
+      navigate('/sales-stages/new', { state: { returnTo: window.location.pathname } });
+    },
     onCreateSource: () => setShowNewSourceModal(true),
-    onCreateTerritory: () => navigate('/territories/new'),
-    onCreateOppType: () => navigate('/opportunity-types/new'),
-    onCreateIndustry: () => navigate('/industries/new'),
-    onCreateMarketSegment: () => navigate('/market-segments/new'),
-    onCreateState: () => navigate('/states/new'),
+    onCreateUser: (fieldname) => {
+      setCreateUserTargetField(fieldname === 'assigned_to' ? 'assignedTo' : 'opportunityOwner');
+      setShowCreateUserModal(true);
+    },
+    onCreateTerritory: () => {
+      try { sessionStorage.setItem(`oppDetailDraft_${id}`, JSON.stringify(formData)); } catch { }
+      navigate('/territories/new', { state: { returnUrl: window.location.pathname, returnTo: window.location.pathname } });
+    },
+    onCreateOppType: () => {
+      try { sessionStorage.setItem(`oppDetailDraft_${id}`, JSON.stringify(formData)); } catch { }
+      navigate('/opportunity-types/new', { state: { returnUrl: window.location.pathname, returnTo: window.location.pathname } });
+    },
+    onCreateIndustry: () => {
+      try { sessionStorage.setItem(`oppDetailDraft_${id}`, JSON.stringify(formData)); } catch { }
+      navigate('/industries/new', { state: { returnUrl: window.location.pathname, returnTo: window.location.pathname } });
+    },
+    onCreateMarketSegment: () => {
+      try { sessionStorage.setItem(`oppDetailDraft_${id}`, JSON.stringify(formData)); } catch { }
+      navigate('/market-segments/new', { state: { returnUrl: window.location.pathname, returnTo: window.location.pathname } });
+    },
+    onCreateState: () => {
+      try { sessionStorage.setItem(`oppDetailDraft_${id}`, JSON.stringify(formData)); } catch { }
+      navigate('/states/new', { state: { returnUrl: window.location.pathname, returnTo: window.location.pathname, country: formData.country } });
+    },
     fieldRenderers: {
       series: ({ label, required, value }) => (
         <div key="series" className="clp-form-group">
@@ -3285,7 +3395,7 @@ export default function DetailOpportunityPage() {
                   {formData.title || formData.series}
                 </span>
                 {isDirty && (
-                  <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                  <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '6px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                     Unsaved
                   </span>
                 )}
@@ -3797,7 +3907,7 @@ export default function DetailOpportunityPage() {
                               </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#ffffff', background: '#8b5cf6', padding: '2px 8px', borderRadius: '10px', minWidth: '20px', textAlign: 'center' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#ffffff', background: '#8b5cf6', padding: '2px 8px', borderRadius: '6px', minWidth: '20px', textAlign: 'center' }}>
                                 {customerCount}
                               </span>
                               <button
@@ -3826,7 +3936,7 @@ export default function DetailOpportunityPage() {
                               </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#ffffff', background: '#2563eb', padding: '2px 8px', borderRadius: '10px', minWidth: '20px', textAlign: 'center' }}>
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: '#ffffff', background: '#2563eb', padding: '2px 8px', borderRadius: '6px', minWidth: '20px', textAlign: 'center' }}>
                                 {quotationCount}
                               </span>
                               <button
@@ -3936,7 +4046,7 @@ export default function DetailOpportunityPage() {
                       <TrendingUp size={13} color="var(--lp-accent-primary, #2563eb)" />
                       <span>Deal Details</span>
                     </div>
-                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                    <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                       {formData.stage || 'Qualification'}
                     </span>
                   </div>
@@ -4185,7 +4295,7 @@ export default function DetailOpportunityPage() {
                     {formData.tags && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                         {formData.tags.split(',').map(t => t.trim()).filter(Boolean).map((t, idx) => (
-                          <span key={idx} style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '10px', background: 'var(--lp-tag-bg, #eff6ff)', color: 'var(--lp-tag-color, #1e40af)', border: '1px solid var(--lp-border, #edf0f5)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          <span key={idx} style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '6px', background: 'var(--lp-tag-bg, #eff6ff)', color: 'var(--lp-tag-color, #1e40af)', border: '1px solid var(--lp-border, #edf0f5)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                             {t}
                             <button
                               type="button"
@@ -4470,6 +4580,43 @@ export default function DetailOpportunityPage() {
         }
         entityType="Opportunity"
       />
+
+      {showCreateUserModal && (
+        <div className="sub-modal-overlay" onClick={() => setShowCreateUserModal(false)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <CreateUserModal
+              isOpen={showCreateUserModal}
+              onClose={() => setShowCreateUserModal(false)}
+              onSubmit={async (newUser) => {
+                try {
+                  const token = localStorage.getItem('access_token');
+                  const res = await fetch(`${API_BASE_URL}/users`, { headers: { Authorization: `Bearer ${token}` } });
+                  const data = res.ok ? await res.json() : {};
+                  const list = data.users || [];
+                  setOwnerOptions(list.map(u => ({
+                    email: u.email || u.id || "No Email",
+                    name: u.full_name || u.first_name || u.username || ""
+                  })));
+                  const targetId = newUser?.id ?? newUser?.user_id ?? newUser?.user?.id ?? newUser?.data?.id;
+                  const matched = targetId != null ? list.find(u => String(u.id) === String(targetId)) : null;
+                  const createdEmail =
+                    newUser?.email ||
+                    newUser?.user?.email ||
+                    newUser?.data?.email ||
+                    matched?.email;
+                  if (createdEmail) {
+                    setFormData(prev => ({ ...prev, [createUserTargetField]: createdEmail }));
+                    setIsDirty(true);
+                  }
+                } catch (e) {
+                  console.error('Failed to refresh users:', e);
+                }
+                setShowCreateUserModal(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {showCustomizeModal && (
         <CustomizeFormModal

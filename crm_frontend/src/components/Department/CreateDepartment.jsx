@@ -1,8 +1,9 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Plus, ChevronDown, X, Trash2 } from "lucide-react";
+import { Plus, ChevronDown, X, Trash2, CheckCircle2, MoreVertical, Settings } from "lucide-react";
 
 // In-place creation modal for Company
 import CompanyCreateModal from "../company/CompanyCreateModal";
@@ -301,6 +302,18 @@ const CreateDepartment = () => {
 
   const [loading, setLoading] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const actionMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
   const [error, setError] = useState(null);
   const [activeSection, setActiveSection] = useState("details");
   const [expandedSidebarItems, setExpandedSidebarItems] = useState({
@@ -646,30 +659,30 @@ const CreateDepartment = () => {
     .cd-main { flex: 1; overflow-y: auto; padding: 28px 32px 40px; background: #f4f5fa; }
     .cd-main::-webkit-scrollbar { width: 6px; }
     .cd-main::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .cd-card { background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; overflow: visible; }
-    .cd-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid #f1f5f9; }
+    .cd-card { background: var(--clp-card-bg, #ffffff); border: 1px solid var(--clp-border, #e9ecf2); border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 20px; overflow: visible; }
+    .cd-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9); }
     .cd-section-badge { background: #2563eb; color: #fff; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; font-family: 'Inter', sans-serif; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .cd-card-title { font-family: 'Inter', sans-serif; font-size: 14.5px; font-weight: 700; color: #0f172a; }
+    .cd-card-title { font-family: 'Inter', sans-serif; font-size: 14.5px; font-weight: 700; color: var(--clp-text-primary, #0f172a); }
     .cd-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
     .cd-fg { display: flex; flex-direction: column; gap: 6px; }
-    .cd-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+    .cd-label { font-size: 12px; font-weight: 600; color: var(--clp-text-secondary, #475569); }
     .cd-star { color: #ef4444; }
-    .cd-input { height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-family: 'Inter', sans-serif; color: #1e293b; background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
+    .cd-input { height: 38px; padding: 0 11px; border: 1px solid var(--clp-input-border, #cbd5e1); border-radius: 7px; font-size: 13.5px; font-family: 'Inter', sans-serif; color: var(--clp-text-primary, #1e293b); background: var(--clp-input-bg, #ffffff); outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s; }
     .cd-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-    .cd-input:disabled { background: #f8fafc; color: #64748b; cursor: not-allowed; }
+    .cd-input:disabled { background: var(--clp-card-subtle, #f8fafc); color: var(--clp-text-muted, #64748b); cursor: not-allowed; }
     .cd-checkbox-group { display: flex; align-items: center; gap: 20px; padding-top: 8px; flex-wrap: wrap; }
-    .cd-checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; cursor: pointer; }
+    .cd-checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--clp-text-secondary, #475569); cursor: pointer; }
     .cd-checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2563eb; cursor: pointer; }
-    .cd-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: visible; }
+    .cd-table-wrap { border: 1px solid var(--clp-border, #e2e8f0); border-radius: 8px; overflow: visible; }
     .cd-table { min-width: 400px; width: 100%; border-collapse: collapse; }
-    .cd-table th { background: #f8fafc; padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; white-space: nowrap; text-align: left; }
-    .cd-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .cd-table th { background: var(--clp-card-subtle, #f8fafc); padding: 10px 13px; font-size: 11.5px; font-weight: 600; color: var(--clp-text-secondary, #475569); border-bottom: 1px solid var(--clp-border, #e2e8f0); white-space: nowrap; text-align: left; }
+    .cd-table td { padding: 7px 10px; border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9); vertical-align: middle; color: var(--clp-text-primary, #1e293b); }
     .cd-table tr:last-child td { border-bottom: none; }
-    .cd-ti { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; outline: none; color: #1e293b; transition: border-color 0.15s; }
-    .cd-ti:hover, .cd-ti:focus { border-color: #cbd5e1; background: #ffffff; }
+    .cd-ti { width: 100%; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-family: 'Inter', sans-serif; background: transparent; outline: none; color: var(--clp-text-primary, #1e293b); transition: border-color 0.15s; }
+    .cd-ti:hover, .cd-ti:focus { border-color: var(--clp-input-border, #cbd5e1); background: var(--clp-input-bg, #ffffff); }
     .cd-table-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
-    .cd-btn-ghost { background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
-    .cd-btn-ghost:hover { background: #f8fafc; border-color: #94a3b8; }
+    .cd-btn-ghost { background: var(--clp-card-bg, #ffffff); border: 1px solid var(--clp-border, #e2e8f0); color: var(--clp-text-secondary, #475569); padding: 5px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+    .cd-btn-ghost:hover { background: var(--clp-card-subtle, #f8fafc); border-color: #94a3b8; }
     .cd-del-btn { cursor: pointer; color: #cbd5e1; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; transition: color 0.15s; background: none; border: none; padding: 4px; border-radius: 4px; }
     .cd-del-btn:hover { color: #ef4444; background: #fef2f2; }
     .cd-del-btn:disabled { opacity: 0.3; cursor: not-allowed; }
@@ -692,230 +705,263 @@ const CreateDepartment = () => {
   return (
     <>
       <style>{css}</style>
-      <div className="cd-shell">
-
-        {/* TOP BAR */}
-        <div className="cd-topbar">
-          <div className="cd-topbar-left">
-            <div className="cd-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <span className="cd-topbar-title">
-              Create Department
-              <span className="cd-topbar-sub">— Fill all required fields</span>
-            </span>
-          </div>
-
-          <div className="cd-topbar-right">
+      <div className="clp-page">
+        <header className="clp-header">
+          <div className="clp-header-left">
             <button
               type="button"
-              className="cd-btn"
-              style={{ background: "#f1f5f9", color: "#0f172a", border: "none", borderRadius: "8px", padding: "8px 14px", fontSize: "13px", fontWeight: 600 }}
-              onClick={() => setShowCustomizeModal(true)}
+              className="uiverse-back-btn"
+              onClick={() => navigate(-1)}
+              title="Go Back"
             >
-              ⚙ Customize Form
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
             </button>
 
+            <div className="clp-title-row">
+              <h1 className="clp-title">New {getDoctypeAlias("Department")}</h1>
+              <span className="clp-status-pill clp-status-draft">
+                <span className="clp-status-dot" />
+                Not Saved
+              </span>
+            </div>
+          </div>
+
+          <div className="clp-header-actions">
+            <div style={{ position: "relative" }} ref={actionMenuRef}>
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                style={{ width: 34, height: 34, padding: 0, justifyContent: "center" }}
+                onClick={() => setActionMenuOpen(prev => !prev)}
+                title="Actions"
+                aria-label="Actions (Customize Form)"
+              >
+                <MoreVertical size={16} />
+              </button>
+              {actionMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 4px)",
+                    right: 0,
+                    background: "var(--clp-card-bg, #ffffff)",
+                    border: "1px solid var(--clp-border, #e2e8f0)",
+                    borderRadius: 8,
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                    zIndex: 100,
+                    minWidth: 160,
+                    overflow: "hidden"
+                  }}
+                >
+                  <button
+                    type="button"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      width: "100%",
+                      padding: "10px 14px",
+                      border: "none",
+                      background: "transparent",
+                      cursor: "pointer",
+                      fontSize: 13,
+                      color: "var(--clp-text-primary, #1e293b)",
+                      textAlign: "left"
+                    }}
+                    onClick={() => {
+                      setActionMenuOpen(false);
+                      setShowCustomizeModal(true);
+                    }}
+                  >
+                    <Settings size={14} color="#64748b" />
+                    Customize Form
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
-              className="cd-btn cd-btn-primary"
+              className="primary-btn-3d clp-save-btn-compact"
               onClick={saveDepartment}
               disabled={loading}
             >
-              {loading ? (
-                <>
-                  <span className="cd-spinner"></span>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Save
-                </>
-              )}
+              <span className="button-outer">
+                <span className="button-inner">
+                  <span>
+                    {loading ? (
+                      <>
+                        <span className="cd-spinner" />
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={13} strokeWidth={2.5} />
+                        <span>Save {getDoctypeAlias("Department")}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </span>
             </button>
 
-          </div>
-        </div>
-
-        {/* BODY */}
-        <div className="cd-body">
-
-          {/* MAIN */}
-          <main className="cd-main">
-            {error && (
-              <div className="cd-error">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={(e) => { e.preventDefault(); saveDepartment(); }}>
-              {/* 1. General Details */}
-              <div className="cd-card">
-                <div className="cd-card-header">
-                  <div className="cd-section-badge">1</div>
-                  <span className="cd-card-title"> {getDoctypeAlias('General')} Details </span>
-                </div>
-                <div className="cd-two-col">
-                  <div className="cd-fg">
-                    <label className="cd-label">Department Name <span className="cd-star">*</span></label>
-                    <input
-                      type="text"
-                      name="department_name"
-                      value={formData.department_name}
-                      onChange={handleInputChange}
-                      className="cd-input"
-                      placeholder="Enter department name..."
-                      required
-                    />
-                  </div>
-
-                  {/* Company Dropdown */}
-                  <DepartmentSearchableSelect
-                    label="Company"
-                    required={true}
-                    value={formData.company}
-                    placeholder="Select or enter company..."
-                    options={companies.map(c => ({
-                      id: c.company_name || c.name,
-                      label: c.company_name || c.name,
-                      sublabel: c.country ? `${c.country}` : ''
-                    }))}
-                    onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
-                    onCreateNew={() => setShowCompanyModal(true)}
-                    createNewText="Create New Company"
-                    allowCustom={true}
-                  />
-
-                  {/* Parent Department Dropdown */}
-                  <DepartmentSearchableSelect
-                    label="Parent Department"
-                    value={formData.parent_department}
-                    placeholder="Select parent department..."
-                    options={departments.map(d => ({
-                      id: d.department_name || d.name,
-                      label: d.department_name || d.name,
-                      sublabel: d.company ? `(${d.company})` : ''
-                    }))}
-                    onChange={(val) => setFormData(prev => ({ ...prev, parent_department: val }))}
-                    allowCustom={true}
-                  />
-
-                  <div className="cd-fg">
-                    <label className="cd-label">Settings</label>
-                    <div className="cd-checkbox-group" style={{ gap: "24px", flexWrap: "wrap" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Is Group:</span>
-                        <span style={{ fontSize: "12px", color: formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: formData.is_group ? 600 : 400 }}>Active</span>
-                        <ToggleSwitch
-                          checked={!!formData.is_group}
-                          onChange={(e) => setFormData(prev => ({ ...prev, is_group: e?.target ? e.target.checked : !!e }))}
-                        />
-                        <span style={{ fontSize: "12px", color: !formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: !formData.is_group ? 600 : 400 }}>Inactive</span>
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Disabled:</span>
-                        <span style={{ fontSize: "12px", color: formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: formData.disabled ? 600 : 400 }}>Active</span>
-                        <ToggleSwitch
-                          checked={!!formData.disabled}
-                          onChange={(e) => setFormData(prev => ({ ...prev, disabled: e?.target ? e.target.checked : !!e }))}
-                        />
-                        <span style={{ fontSize: "12px", color: !formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: !formData.disabled ? 600 : 400 }}>Inactive</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Payroll Cost Center Dropdown */}
-                  <DepartmentSearchableSelect
-                    label="Payroll Cost Center"
-                    value={formData.payroll_cost_center}
-                    placeholder="Select or enter cost center..."
-                    options={costCenters.map(cc => ({
-                      id: cc.cost_center_name || cc.costCenterName || cc.name,
-                      label: cc.cost_center_name || cc.costCenterName || cc.name,
-                      sublabel: cc.cost_center_number ? `#${cc.cost_center_number}` : ''
-                    }))}
-                    onChange={(val) => setFormData(prev => ({ ...prev, payroll_cost_center: val }))}
-                    onCreateNew={handleNavigateToCreateCostCenter}
-                    createNewText="Create New Cost Center"
-                    allowCustom={true}
-                  />
-
-                  {/* Leave Block List Dropdown */}
-                  <DepartmentSearchableSelect
-                    label="Leave Block List"
-                    value={formData.leave_block_list}
-                    placeholder="Select leave block list..."
-                    options={leaveBlockLists.map(lbl => ({
-                      id: lbl.leave_block_list_name || lbl.name,
-                      label: lbl.leave_block_list_name || lbl.name,
-                      sublabel: lbl.company ? `(${lbl.company})` : ''
-                    }))}
-                    onChange={(val) => setFormData(prev => ({ ...prev, leave_block_list: val }))}
-                    onCreateNew={handleNavigateToCreateLeaveBlockList}
-                    createNewText="Create New Leave Block List"
-                    allowCustom={true}
-                    hint="Days for which Holidays are blocked for this department."
-                  />
-                </div>
-              </div>
-
-              {/* 2. Approvers Section */}
-              <div className="cd-card">
-                <div className="cd-card-header">
-                  <div className="cd-section-badge" style={{ background: "#2563eb" }}>2</div>
-                  <span className="cd-card-title">Approvers</span>
-                  <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
-                    The first Approver in the list will be set as the default Approver.
-                  </span>
-                </div>
-
-                {renderApproverTable('Shift Request Approver', 'shift_request_approvers')}
-                {renderApproverTable('Leave Approver', 'leave_approvers')}
-                {renderApproverTable('Expense Approver', 'expense_approvers')}
-              </div>
-            </form>
-          </main>
-        </div>
-
-        {/* FOOTER */}
-        <div className="cd-footer">
-          <span className="cd-footer-hint">Press Ctrl+S to save</span>
-          <div style={{ display: "flex", gap: "10px" }}>
             <button
               type="button"
-              className="cd-btn cd-btn-secondary"
+              className="clp-btn clp-btn-ghost"
               onClick={() => navigate(-1)}
+              disabled={loading}
             >
               Cancel
             </button>
-            <button
-              type="button"
-              className="cd-btn cd-btn-primary"
-              onClick={saveDepartment}
-              disabled={loading}
-            >
-              {loading ? (
-                <>
-                  <span className="cd-spinner"></span>
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  Save Department
-                </>
-              )}
-            </button>
+          </div>
+        </header>
+
+        <div className="clp-workspace">
+          <div className="clp-container">
+            <div className="clp-main-content-layout">
+              <div className="clp-form-column">
+                {error && (
+                  <div className="cd-error">
+                    {error}
+                  </div>
+                )}
+
+                <form onSubmit={(e) => { e.preventDefault(); saveDepartment(); }}>
+                  {/* 1. General Details */}
+                  <div className="cd-card">
+                    <div className="cd-card-header">
+                      <div className="cd-section-badge">01</div>
+                      <span className="cd-card-title">{getDoctypeAlias('General')} Details</span>
+                    </div>
+                    <div className="cd-two-col">
+                      <div className="cd-fg">
+                        <label className="cd-label">Department Name <span className="cd-star">*</span></label>
+                        <input
+                          type="text"
+                          name="department_name"
+                          value={formData.department_name}
+                          onChange={handleInputChange}
+                          className="cd-input"
+                          placeholder="Enter department name..."
+                          required
+                        />
+                      </div>
+
+                      {/* Company Dropdown */}
+                      <DepartmentSearchableSelect
+                        label="Company"
+                        required={true}
+                        value={formData.company}
+                        placeholder="Select or enter company..."
+                        options={companies.map(c => ({
+                          id: c.company_name || c.name,
+                          label: c.company_name || c.name,
+                          sublabel: c.country ? `${c.country}` : ''
+                        }))}
+                        onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
+                        onCreateNew={() => setShowCompanyModal(true)}
+                        createNewText="Create New Company"
+                        allowCustom={true}
+                      />
+
+                      {/* Parent Department Dropdown */}
+                      <DepartmentSearchableSelect
+                        label="Parent Department"
+                        value={formData.parent_department}
+                        placeholder="Select parent department..."
+                        options={departments.map(d => ({
+                          id: d.department_name || d.name,
+                          label: d.department_name || d.name,
+                          sublabel: d.company ? `(${d.company})` : ''
+                        }))}
+                        onChange={(val) => setFormData(prev => ({ ...prev, parent_department: val }))}
+                        allowCustom={true}
+                      />
+
+                      <div className="cd-fg">
+                        <label className="cd-label">Settings</label>
+                        <div className="cd-checkbox-group" style={{ gap: "24px", flexWrap: "wrap" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Is Group:</span>
+                            <span style={{ fontSize: "12px", color: formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: formData.is_group ? 600 : 400 }}>Active</span>
+                            <ToggleSwitch
+                              checked={!!formData.is_group}
+                              onChange={(e) => setFormData(prev => ({ ...prev, is_group: e?.target ? e.target.checked : !!e }))}
+                            />
+                            <span style={{ fontSize: "12px", color: !formData.is_group ? "#0f172a" : "#94a3b8", fontWeight: !formData.is_group ? 600 : 400 }}>Inactive</span>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "13px", color: "#334155", fontWeight: 600 }}>Disabled:</span>
+                            <span style={{ fontSize: "12px", color: formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: formData.disabled ? 600 : 400 }}>Active</span>
+                            <ToggleSwitch
+                              checked={!!formData.disabled}
+                              onChange={(e) => setFormData(prev => ({ ...prev, disabled: e?.target ? e.target.checked : !!e }))}
+                            />
+                            <span style={{ fontSize: "12px", color: !formData.disabled ? "#0f172a" : "#94a3b8", fontWeight: !formData.disabled ? 600 : 400 }}>Inactive</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Payroll Cost Center Dropdown */}
+                      <DepartmentSearchableSelect
+                        label="Payroll Cost Center"
+                        value={formData.payroll_cost_center}
+                        placeholder="Select or enter cost center..."
+                        options={costCenters.map(cc => ({
+                          id: cc.cost_center_name || cc.costCenterName || cc.name,
+                          label: cc.cost_center_name || cc.costCenterName || cc.name,
+                          sublabel: cc.cost_center_number ? `#${cc.cost_center_number}` : ''
+                        }))}
+                        onChange={(val) => setFormData(prev => ({ ...prev, payroll_cost_center: val }))}
+                        onCreateNew={handleNavigateToCreateCostCenter}
+                        createNewText="Create New Cost Center"
+                        allowCustom={true}
+                      />
+
+                      {/* Leave Block List Dropdown */}
+                      <DepartmentSearchableSelect
+                        label="Leave Block List"
+                        value={formData.leave_block_list}
+                        placeholder="Select leave block list..."
+                        options={leaveBlockLists.map(lbl => ({
+                          id: lbl.leave_block_list_name || lbl.name,
+                          label: lbl.leave_block_list_name || lbl.name,
+                          sublabel: lbl.company ? `(${lbl.company})` : ''
+                        }))}
+                        onChange={(val) => setFormData(prev => ({ ...prev, leave_block_list: val }))}
+                        onCreateNew={handleNavigateToCreateLeaveBlockList}
+                        createNewText="Create New Leave Block List"
+                        allowCustom={true}
+                        hint="Days for which Holidays are blocked for this department."
+                      />
+                    </div>
+                  </div>
+
+                  {/* 2. Approvers Section */}
+                  <div className="cd-card">
+                    <div className="cd-card-header">
+                      <div className="cd-section-badge" style={{ background: "#2563eb" }}>02</div>
+                      <span className="cd-card-title">Approvers</span>
+                      <span style={{ marginLeft: "auto", fontSize: 11, color: "#94a3b8" }}>
+                        The first Approver in the list will be set as the default Approver.
+                      </span>
+                    </div>
+
+                    {renderApproverTable('Shift Request Approver', 'shift_request_approvers')}
+                    {renderApproverTable('Leave Approver', 'leave_approvers')}
+                    {renderApproverTable('Expense Approver', 'expense_approvers')}
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
-
       </div>
 
       {/* In-place Company Create Modal */}

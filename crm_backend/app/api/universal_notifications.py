@@ -34,6 +34,18 @@ class UniversalSSEManager:
         self._listeners: Dict[str, List[tuple]] = {}
         self._all_queues: List[tuple] = []
         self._main_loop: Optional[asyncio.AbstractEventLoop] = None
+        self._shutting_down: bool = False
+
+    def shutdown(self):
+        self._shutting_down = True
+        for q, loop in list(self._all_queues):
+            try:
+                if loop and loop.is_running():
+                    loop.call_soon_threadsafe(q.put_nowait, None)
+                else:
+                    q.put_nowait(None)
+            except Exception:
+                pass
 
     def set_loop(self, loop: asyncio.AbstractEventLoop):
         self._main_loop = loop
@@ -1438,8 +1450,12 @@ async def notification_stream(
             yield "retry: 5000\n\n"
             yield f"event: connected\ndata: {json.dumps({'message': 'Connected to KyleCRM Universal Notification Stream'})}\n\n"
             while True:
+                if sse_manager._shutting_down or await request.is_disconnected():
+                    break
                 try:
-                    message = await asyncio.wait_for(queue.get(), timeout=20.0)
+                    message = await asyncio.wait_for(queue.get(), timeout=5.0)
+                    if message is None:
+                        break
                     yield message
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"

@@ -39,9 +39,25 @@ def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session 
     db.add(db_journal_entry)
     db.commit()
     db.refresh(db_journal_entry)
+    try:
+        from app.api.activity_log import log_doc_activity
+        user_label = current_user.get("email") or current_user.get("sub") or "User"
+        entry_vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
+        entry_status = getattr(db_journal_entry, "status", "Draft")
+        log_doc_activity(
+            db=db,
+            doctype="Journal Entry",
+            doc_id=str(db_journal_entry.id),
+            action="Created",
+            details=f"Created {db_journal_entry.entry_type} ({entry_vno}) · Status: {entry_status}",
+            created_by=user_label,
+        )
+        db.commit()
+    except Exception as log_err:
+        print(f"[JournalEntry] Activity log create warning: {log_err}")
     from app.services.gl_service import make_gl_entries
     vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
-    if new_docstatus in ["Submitted", 1, "1"]:
+    if getattr(db_journal_entry, "docstatus", None) in ["Submitted", 1, "1"]:
         p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
         gl_map = [
             {
@@ -61,7 +77,7 @@ def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session 
         ]
         if gl_map:
             make_gl_entries(gl_map, db)
-    elif new_docstatus in ["Cancelled", 2, "2"]:
+    elif getattr(db_journal_entry, "docstatus", None) in ["Cancelled", 2, "2"]:
         make_gl_entries([{"voucher_type": "Journal Entry", "voucher_no": vno}], db, cancel=True)
     return db_journal_entry
 
@@ -129,9 +145,16 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
     else:
         check_doc_permission(db, current_user, "JournalEntry", "write", record=db_journal_entry)
         
+    old_status = getattr(db_journal_entry, "status", "Draft")
     # Update main fields
     update_data = journal_entry.model_dump(exclude={"accounts"})
+    changed_fields = []
     for key, value in update_data.items():
+        if key == "custom_fields":
+            continue
+        old_val = getattr(db_journal_entry, key, None)
+        if str(old_val or "") != str(value or ""):
+            changed_fields.append(key.replace("_", " ").title())
         setattr(db_journal_entry, key, value)
     if "custom_fields" in update_data:
         flag_modified(db_journal_entry, "custom_fields")
@@ -145,9 +168,45 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
         
     db.commit()
     db.refresh(db_journal_entry)
+    try:
+        from app.api.activity_log import log_doc_activity
+        user_label = current_user.get("email") or current_user.get("sub") or "User"
+        updated_vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
+        new_status = getattr(db_journal_entry, "status", old_status)
+        if old_status != new_status:
+            if new_status == "Submitted":
+                act_name = "Submitted"
+                act_details = f"Submitted Journal Entry ({updated_vno})"
+            elif new_status == "Cancelled":
+                act_name = "Cancelled"
+                act_details = f"Cancelled Journal Entry ({updated_vno})"
+            elif old_status == "Cancelled" and new_status == "Draft":
+                act_name = "Amended"
+                act_details = f"Amended Journal Entry to {updated_vno}"
+            else:
+                act_name = "Updated"
+                act_details = f"Status changed from {old_status} to {new_status}"
+        else:
+            act_name = "Updated"
+            act_details = (
+                f"Updated fields: {', '.join(changed_fields[:5])}"
+                if changed_fields
+                else f"Updated accounting entries ({len(journal_entry.accounts)} row(s))"
+            )
+        log_doc_activity(
+            db=db,
+            doctype="Journal Entry",
+            doc_id=str(journal_entry_id),
+            action=act_name,
+            details=act_details,
+            created_by=user_label,
+        )
+        db.commit()
+    except Exception as log_err:
+        print(f"[JournalEntry] Activity log update warning: {log_err}")
     from app.services.gl_service import make_gl_entries
     vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
-    if new_docstatus in ["Submitted", 1, "1"]:
+    if getattr(db_journal_entry, "docstatus", None) in ["Submitted", 1, "1"]:
         p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
         gl_map = [
             {
@@ -167,6 +226,6 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
         ]
         if gl_map:
             make_gl_entries(gl_map, db)
-    elif new_docstatus in ["Cancelled", 2, "2"]:
+    elif getattr(db_journal_entry, "docstatus", None) in ["Cancelled", 2, "2"]:
         make_gl_entries([{"voucher_type": "Journal Entry", "voucher_no": vno}], db, cancel=True)
     return db_journal_entry

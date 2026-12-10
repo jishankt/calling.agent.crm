@@ -3331,7 +3331,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   .clp-step-badge {
     width: 22px;
     height: 22px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: #f1f5f9;
     color: #1e293b;
     font-size: 11px;
@@ -4002,7 +4002,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   .clp-summary-count-badge {
     width: 19px;
     height: 19px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: #f1f5f9;
     color: #64748b;
     font-size: 10.5px;
@@ -8638,6 +8638,35 @@ export default function LeadScreen() {
       })
       .catch(() => { });
   }, []);
+
+  useEffect(() => {
+    let createdStage = location.state?.newlyCreatedSalesStage;
+    if (!createdStage) {
+      const stored = sessionStorage.getItem("newlyCreatedSalesStage");
+      if (stored) {
+        try {
+          createdStage = JSON.parse(stored);
+        } catch {
+          createdStage = { name: stored };
+        }
+      }
+    }
+    if (createdStage) {
+      const stageName = typeof createdStage === "string" ? createdStage : createdStage.name;
+      const stagePoints = typeof createdStage === "object" ? createdStage.points : undefined;
+      if (stageName) {
+        setSalesStagesList(prev => {
+          if (prev.some(s => s.name === stageName)) return prev;
+          return [...prev, { name: stageName, points: stagePoints ?? 0 }];
+        });
+        setForm(prev => prev ? ({
+          ...prev,
+          sales_stage: stageName,
+          ...(stagePoints !== undefined && stagePoints !== null ? { probability: stagePoints } : {}),
+        }) : prev);
+      }
+    }
+  }, [location.state]);
   const [gendersLoading, setGendersLoading] = useState(false);
   const [sourceOptions, setSourceOptions] = useState(DEFAULT_SOURCES);
   const [sourceImages, setSourceImages] = useState({});
@@ -11014,6 +11043,25 @@ export default function LeadScreen() {
       const mobParsed = parsePhone(raw.mobile_no, raw.country_code);
       const waParsed = parsePhone(raw.whatsapp, raw.country_code);
       const pcParsed = parsePhone(raw.custom_fields?.primary_contact_number, raw.country_code);
+      let cs = location.state?.newlyCreatedSalesStage;
+      if (!cs) {
+        const storedCs = sessionStorage.getItem("newlyCreatedSalesStage");
+        if (storedCs) {
+          try {
+            cs = JSON.parse(storedCs);
+          } catch {
+            cs = { name: storedCs };
+          }
+        }
+      }
+      const draftKey = `leadDetailDraft_${id}`;
+      let savedDraft = null;
+      try {
+        const rawDraft = sessionStorage.getItem(draftKey);
+        if (rawDraft) {
+          savedDraft = JSON.parse(rawDraft);
+        }
+      } catch { }
 
       setForm({
         image: raw.image || "",
@@ -11041,7 +11089,14 @@ export default function LeadScreen() {
         phoneExt: raw.phone_ext || "",
         organizationName: raw.organization_name || raw.company || "",
         company: raw.company || "",
-        annualRevenue: raw.annual_revenue || "",
+        annualRevenue: (() => {
+          const val = raw.annual_revenue;
+          if (val !== "" && val !== null && val !== undefined && !isNaN(Number(val))) {
+            const leadCurr = raw.currency || companyCurrency || "INR";
+            return Number(val).toFixed(getCurrencyDecimals(leadCurr));
+          }
+          return val || "";
+        })(),
         territory: raw.territory || "",
         noOfEmployees: raw.employee_count || raw.no_of_employees || "1-10",
         industry: raw.industry || "",
@@ -11083,8 +11138,19 @@ export default function LeadScreen() {
         addressType: raw.address_type || "Office",
         countryDateFormat: "dd-mm-yyyy",
         disposition: raw.disposition || "",
+        ...(savedDraft || {}),
+        ...(cs ? {
+          sales_stage: typeof cs === "string" ? cs : cs.name,
+          ...(typeof cs === "object" && cs.points !== undefined && cs.points !== null ? { probability: cs.points } : {})
+        } : {})
       });
-      setIsDirty(false);
+      if (savedDraft) {
+        setTimeout(() => sessionStorage.removeItem(draftKey), 500);
+      }
+      if (cs) {
+        setTimeout(() => sessionStorage.removeItem("newlyCreatedSalesStage"), 500);
+      }
+      setIsDirty(Boolean(savedDraft || cs));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -12084,7 +12150,12 @@ export default function LeadScreen() {
                 }}
                 placeholder="Select sales stage..."
                 entityName="Sales Stage"
-                onCreateNew={() => navigate("/sales-stages/new", { state: { returnTo: window.location.pathname } })}
+                onCreateNew={() => {
+                  try {
+                    sessionStorage.setItem(`leadDetailDraft_${id}`, JSON.stringify(form));
+                  } catch { }
+                  navigate("/sales-stages/new", { state: { returnTo: window.location.pathname } });
+                }}
                 disabled={finalReadOnly}
               />
             </div>
@@ -12443,7 +12514,9 @@ export default function LeadScreen() {
             />
           </div>
         );
-      case 'annualRevenue':
+      case 'annualRevenue': {
+        const revCurr = form.currency || companyCurrency || "INR";
+        const revDecimals = getCurrencyDecimals(revCurr);
         return (
           <div className="clp-form-group clp-field-compact" key="annualRevenue">
             <label className="clp-label">
@@ -12451,16 +12524,29 @@ export default function LeadScreen() {
             </label>
             <input
               type="text"
+              inputMode="decimal"
               className="clp-input"
               value={form.annualRevenue || ""}
-              onChange={e => handleChange('annualRevenue', e.target.value)}
-              placeholder="e.g. 5,000,000"
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                  handleChange('annualRevenue', val);
+                }
+              }}
+              onBlur={(e) => {
+                const val = e.target.value.trim();
+                if (val !== "" && !isNaN(Number(val))) {
+                  handleChange('annualRevenue', Number(val).toFixed(revDecimals));
+                }
+              }}
+              placeholder={`0.${"0".repeat(revDecimals)}`}
               disabled={finalReadOnly}
               readOnly={finalReadOnly}
               style={{ ...readOnlyInputStyle, textAlign: "right" }}
             />
           </div>
         );
+      }
       case 'territory':
         return (
           <div className="clp-form-group clp-field-compact" key="territory">
@@ -13089,7 +13175,7 @@ export default function LeadScreen() {
             <div className="details-grid">
               {renderField('leadOwner', 'Lead Owner', form.leadOwner)}
               {renderField('status', 'Lead Status', form.status, 'select', STATUS_OPTIONS, true)}
-              {renderField('sales_stage', 'Sales Stage', form.sales_stage || '', 'select', [
+              {renderField('sales_stage', 'Sales Stage', form.sales_stage || '', 'select', salesStagesList.length > 0 ? ['', ...salesStagesList.map(s => s.name)] : [
                 '',
                 'New Inquiry',
                 'Qualification',
@@ -14166,7 +14252,7 @@ export default function LeadScreen() {
                   {form?.organizationName || form?.companyName || fullName || "Lead"}
                 </span>
                 {isDirty && (
-                  <span className="clp-unsaved-badge" style={{ height: '20px', padding: '1px 7px', background: '#fef3c7', color: '#92400e', borderRadius: '10px', fontSize: '10.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                  <span className="clp-unsaved-badge" style={{ height: '20px', padding: '1px 7px', background: '#fef3c7', color: '#92400e', borderRadius: '6px', fontSize: '10.5px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
                     Unsaved changes
                   </span>
                 )}
@@ -17250,7 +17336,7 @@ export default function LeadScreen() {
                         <GitBranch size={13} color="var(--clp-primary)" />
                         <span>Pipeline</span>
                       </div>
-                      <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                      <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                         {form?.status || 'Lead'}
                       </span>
                     </div>
@@ -17300,7 +17386,7 @@ export default function LeadScreen() {
                         <LayoutDashboard size={13} color="var(--clp-primary)" />
                         <span>Overview</span>
                       </div>
-                      <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                      <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '6px', fontSize: '10px' }}>
                         {form?.status || 'Lead'}
                       </span>
                     </div>

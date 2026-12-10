@@ -847,7 +847,7 @@ export default function SalesStageModal({
     setDescription("");
 
     if (location.state?.returnTo) {
-      navigate(location.state.returnTo);
+      navigate(location.state.returnTo, { replace: true });
     } else if (onClose) {
       onClose();
     } else if (close) {
@@ -892,7 +892,26 @@ export default function SalesStageModal({
 
       if (response.ok) {
         const savedStage = await response.json();
-        if (onSuccess) onSuccess(savedStage.name || name.trim());
+        const createdStageName = savedStage.name || name.trim();
+        const typedPoints = parseInt(points, 10) || 0;
+        const createdStagePoints =
+          savedStage.points !== undefined && savedStage.points !== null && savedStage.points !== 0
+            ? savedStage.points
+            : typedPoints;
+        if (onSuccess) onSuccess(createdStageName);
+        if (location.state?.returnTo) {
+          sessionStorage.setItem(
+            "newlyCreatedSalesStage",
+            JSON.stringify({ name: createdStageName, points: createdStagePoints })
+          );
+          navigate(location.state.returnTo, {
+            replace: true,
+            state: {
+              newlyCreatedSalesStage: { name: createdStageName, points: createdStagePoints },
+            },
+          });
+          return;
+        }
         handleClose();
       } else {
         const errData = await response.json().catch(() => null);

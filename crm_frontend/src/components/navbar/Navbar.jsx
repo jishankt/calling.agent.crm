@@ -2292,6 +2292,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/opportunity-types/") && pathname !== "/opportunity-types") return `${getDoctypeAlias('Opportunity Type')} Details`;
   if (pathname.includes("/sales-stages/") && pathname !== "/sales-stages") return `${getDoctypeAlias('Sales Stage')} Details`;
   if (pathname.includes("/customer-groups/") && pathname !== "/customer-groups") return `${getDoctypeAlias('Customer Group')} Details`;
+  if (pathname === "/mode-of-payment/new") return "New Mode of Payment";
   if (pathname.includes("/mode-of-payment/") && pathname !== "/mode-of-payment") return "Mode of Payment Details";
   if (pathname.includes("/payment-terms/") && pathname !== "/payment-terms") return "Payment Term Details";
   if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return `${getDoctypeAlias('Payment Terms Template')} Details`;
@@ -2402,6 +2403,7 @@ const getParentBreadcrumb = (pageTitle) => {
     [`${a('Opportunity Type')} Details`]: { title: a('Opportunity') + " Types", path: "/opportunity-types" },
     [`${a('Sales Stage')} Details`]: { title: "Sales Stages", path: "/sales-stages" },
     [`${a('Customer Group')} Details`]: { title: a('Customer') + " Groups", path: "/customer-groups" },
+    "New Mode of Payment": { title: "Mode of Payment", path: "/mode-of-payment" },
     "Mode of Payment Details": { title: "Mode of Payment", path: "/mode-of-payment" },
     "Payment Term Details": { title: "Payment Terms", path: "/payment-terms" },
     [`${a('Payment Terms Template')} Details`]: { title: "Payment Terms Templates", path: "/payment-terms-templates" },

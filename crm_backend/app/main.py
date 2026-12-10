@@ -67,7 +67,7 @@ from app.api import purchase_invoice
 from app.api import project
 from app.api import cost_center
 from app.api import purchase_tax_template
-from app.api import project_template
+from app.api import project_template, task
 from app.api import terms
 from app.api import print_format_router
 from app.api import letter_head_router
@@ -420,6 +420,8 @@ def sync_erp_leads_job():
         print(f"[ERP POLLING ERROR] Exception: {e}")
 
 async def poll_erp_leads():
+    # Temporarily disabled to prevent unreachable ERP host timeouts from stalling the backend
+    return
     if os.getenv("DISABLE_ERP_POLLING", "").lower() in ("1", "true", "yes"):
         return
     # Wait for the app to fully boot
@@ -491,6 +493,11 @@ async def poll_due_reminders():
 @app.on_event("startup")
 async def start_polling():
     asyncio.create_task(poll_erp_leads())
+
+@app.on_event("shutdown")
+async def shutdown_sse_streams():
+    from app.api.universal_notifications import sse_manager
+    sse_manager.shutdown()
 
 @app.get("/api/run-migrations-test")
 def run_migrations_test():
@@ -693,6 +700,7 @@ app.include_router(purchase_invoice.router)
 app.include_router(project.router)
 app.include_router(cost_center.router)
 app.include_router(project_template.router)
+app.include_router(task.router)
 app.include_router(terms.router)
 app.include_router(print_format_router.router)
 app.include_router(letter_head_router.router)

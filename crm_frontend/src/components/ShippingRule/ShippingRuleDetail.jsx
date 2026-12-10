@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Settings, Pencil } from "lucide-react";
+import "../../styles/clp-theme.css";
+import ToggleSwitch from "../common/ToggleSwitch";
 import ShippingRuleRowEditorModal from "./ShippingRuleRowEditorModal";
 import {
     getShippingRule,
@@ -280,7 +282,7 @@ const css = `
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 9.5px;
     font-weight: 700;
     background: #f1f5f9;
@@ -608,6 +610,16 @@ const css = `
     gap: 4px;
     justify-content: flex-end;
     min-height: 32px;
+  }
+  .sr-disabled-toggle-group {
+    padding-top: 21px;
+    min-height: 55px;
+    justify-content: center;
+  }
+  .sr-disabled-toggle .clp-switch-track {
+    transform: scale(1.22);
+    transform-origin: left center;
+    margin-right: 8px;
   }
   .pl-checkbox-label {
     display: flex;
@@ -1578,7 +1590,7 @@ const css = `
   .mr-conn-badge {
     width: 26px;
     height: 26px;
-    border-radius: 50%;
+    border-radius: 6px;
     background: #e2e8f0;
     color: #64748b;
     font-size: 11.5px;
@@ -2541,7 +2553,7 @@ export default function ShippingRuleDetail() {
                 cost_center_id: data.cost_center_id ? String(data.cost_center_id) : "",
                 project_id: data.project_id ? String(data.project_id) : "",
                 calculate_based_on: data.calculate_based_on || "Fixed",
-                shipping_amount: String(data.shipping_amount ?? "0.00"),
+                shipping_amount: Number(data.shipping_amount ?? 0).toFixed(2),
             };
 
             const conds = data.conditions || data.shipping_rule_conditions || [];
@@ -3644,16 +3656,13 @@ export default function ShippingRuleDetail() {
 
                                                 {/* Right Column */}
                                                 <div className="pl-col">
-                                                    <div className="pl-checkbox-group">
-                                                        <label className="pl-checkbox-label">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="pl-checkbox"
-                                                                checked={formData.disabled}
-                                                                onChange={(e) => handleFieldChange("disabled", e.target.checked)}
-                                                            />
-                                                            <span>Disabled</span>
-                                                        </label>
+                                                    <div className="pl-checkbox-group sr-disabled-toggle-group">
+                                                        <ToggleSwitch
+                                                            className="sr-disabled-toggle"
+                                                            checked={formData.disabled}
+                                                            onChange={(e) => handleFieldChange("disabled", e.target.checked)}
+                                                            label="Disabled"
+                                                        />
                                                     </div>
                                                 </div>
                                             </div>
@@ -3815,9 +3824,24 @@ export default function ShippingRuleDetail() {
                                                             step="0.01"
                                                             min="0"
                                                             className="pl-input"
+                                                            style={{ textAlign: 'right' }}
                                                             placeholder="0.00"
                                                             value={formData.shipping_amount}
+                                                            onFocus={(e) => {
+                                                                const val = e.target.value;
+                                                                if (val === "" || Number(val) === 0) {
+                                                                    handleFieldChange("shipping_amount", "");
+                                                                }
+                                                            }}
                                                             onChange={(e) => handleFieldChange("shipping_amount", e.target.value)}
+                                                            onBlur={(e) => {
+                                                                const val = e.target.value;
+                                                                if (val === "") {
+                                                                    handleFieldChange("shipping_amount", "0.00");
+                                                                } else if (!Number.isNaN(Number(val))) {
+                                                                    handleFieldChange("shipping_amount", Number(val).toFixed(2));
+                                                                }
+                                                            }}
                                                             required
                                                         />
                                                     </div>
@@ -3839,135 +3863,151 @@ export default function ShippingRuleDetail() {
                                             </div>
                                             <div className="clp-section-body">
                                                 <div className="pl-table-wrapper">
-                                                <table className="pl-table">
-                                                    <thead>
-                                                        <tr>
-                                                            <th style={{ width: '40px', textAlign: 'center' }}>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    className="pl-checkbox"
-                                                                    checked={conditions.length > 0 && selectedConditionIndices.size === conditions.length}
-                                                                    onChange={handleToggleSelectAllConditions}
-                                                                />
-                                                            </th>
-                                                            <th style={{ width: '45px', textAlign: 'center' }}>No.</th>
-                                                            <th style={{ width: '32%' }}>
-                                                                From Value <span className="req">*</span>
-                                                            </th>
-                                                            <th style={{ width: '32%' }}>To Value</th>
-                                                            <th style={{ width: '32%' }}>
-                                                                Shipping Amount <span className="req">*</span>
-                                                            </th>
-                                                            <th style={{ width: '40px', textAlign: 'center' }}>
-                                                                <Settings size={14} style={{ color: 'var(--pl-th-color, #64748b)', display: 'inline-block', verticalAlign: 'middle' }} />
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {conditions.length === 0 ? (
+                                                    <table className="pl-table">
+                                                        <thead>
                                                             <tr>
-                                                                <td colSpan="6">
-                                                                    <div className="pl-empty-table">
-                                                                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
-                                                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                                                            <polyline points="14 2 14 8 20 8" />
-                                                                            <line x1="16" y1="13" x2="8" y2="13" />
-                                                                            <line x1="16" y1="17" x2="8" y2="17" />
-                                                                        </svg>
-                                                                        <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, marginTop: '8px' }}>
-                                                                            No Conditions Added
-                                                                        </span>
-                                                                    </div>
-                                                                </td>
+                                                                <th style={{ width: '40px', textAlign: 'center' }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        className="pl-checkbox"
+                                                                        checked={conditions.length > 0 && selectedConditionIndices.size === conditions.length}
+                                                                        onChange={handleToggleSelectAllConditions}
+                                                                    />
+                                                                </th>
+                                                                <th style={{ width: '45px', textAlign: 'center' }}>No.</th>
+                                                                <th style={{ width: '32%' }}>
+                                                                    From Value <span className="req">*</span>
+                                                                </th>
+                                                                <th style={{ width: '32%' }}>To Value</th>
+                                                                <th style={{ width: '32%' }}>
+                                                                    Shipping Amount <span className="req">*</span>
+                                                                </th>
+                                                                <th style={{ width: '40px', textAlign: 'center' }}>
+                                                                    <Settings size={14} style={{ color: 'var(--pl-th-color, #64748b)', display: 'inline-block', verticalAlign: 'middle' }} />
+                                                                </th>
                                                             </tr>
-                                                        ) : (
-                                                            conditions.map((row, idx) => (
-                                                                <tr key={row.id || idx}>
-                                                                    <td style={{ textAlign: 'center' }}>
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            className="pl-checkbox"
-                                                                            checked={selectedConditionIndices.has(idx)}
-                                                                            onChange={() => handleToggleSelectCondition(idx)}
-                                                                        />
-                                                                    </td>
-                                                                    <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)' }}>
-                                                                        {idx + 1}
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            step="0.01"
-                                                                            min="0"
-                                                                            className="pl-table-input"
-                                                                            value={row.from_value}
-                                                                            onChange={(e) => handleConditionChange(idx, "from_value", e.target.value)}
-                                                                            required
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            step="0.01"
-                                                                            min="0"
-                                                                            className="pl-table-input"
-                                                                            placeholder="Optional"
-                                                                            value={row.to_value}
-                                                                            onChange={(e) => handleConditionChange(idx, "to_value", e.target.value)}
-                                                                        />
-                                                                    </td>
-                                                                    <td>
-                                                                        <input
-                                                                            type="number"
-                                                                            step="0.01"
-                                                                            min="0"
-                                                                            className="pl-table-input"
-                                                                            value={row.shipping_amount}
-                                                                            onChange={(e) => handleConditionChange(idx, "shipping_amount", e.target.value)}
-                                                                            required
-                                                                        />
-                                                                    </td>
-                                                                    <td style={{ textAlign: 'center' }}>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="pl-row-action-btn"
-                                                                            title="Edit row"
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                openRowEditor(idx, "conditions");
-                                                                            }}
-                                                                        >
-                                                                            <Pencil size={13} strokeWidth={1.8} />
-                                                                        </button>
+                                                        </thead>
+                                                        <tbody>
+                                                            {conditions.length === 0 ? (
+                                                                <tr>
+                                                                    <td colSpan="6">
+                                                                        <div className="pl-empty-table">
+                                                                            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
+                                                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                                                                <polyline points="14 2 14 8 20 8" />
+                                                                                <line x1="16" y1="13" x2="8" y2="13" />
+                                                                                <line x1="16" y1="17" x2="8" y2="17" />
+                                                                            </svg>
+                                                                            <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, marginTop: '8px' }}>
+                                                                                No Conditions Added
+                                                                            </span>
+                                                                        </div>
                                                                     </td>
                                                                 </tr>
-                                                            ))
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
+                                                            ) : (
+                                                                conditions.map((row, idx) => (
+                                                                    <tr key={row.id || idx}>
+                                                                        <td style={{ textAlign: 'center' }}>
+                                                                            <input
+                                                                                type="checkbox"
+                                                                                className="pl-checkbox"
+                                                                                checked={selectedConditionIndices.has(idx)}
+                                                                                onChange={() => handleToggleSelectCondition(idx)}
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)' }}>
+                                                                            {idx + 1}
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="0.01"
+                                                                                min="0"
+                                                                                className="pl-table-input"
+                                                                                value={row.from_value}
+                                                                                onChange={(e) => handleConditionChange(idx, "from_value", e.target.value)}
+                                                                                required
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="0.01"
+                                                                                min="0"
+                                                                                className="pl-table-input"
+                                                                                placeholder="Optional"
+                                                                                value={row.to_value}
+                                                                                onChange={(e) => handleConditionChange(idx, "to_value", e.target.value)}
+                                                                            />
+                                                                        </td>
+                                                                        <td>
+                                                                            <input
+                                                                                type="number"
+                                                                                step="0.01"
+                                                                                min="0"
+                                                                                className="pl-table-input"
+                                                                                style={{ textAlign: 'right' }}
+                                                                                placeholder="0.00"
+                                                                                value={row.shipping_amount}
+                                                                                onFocus={(e) => {
+                                                                                    const val = e.target.value;
+                                                                                    if (val === "" || Number(val) === 0) {
+                                                                                        handleConditionChange(idx, "shipping_amount", "");
+                                                                                    }
+                                                                                }}
+                                                                                onChange={(e) => handleConditionChange(idx, "shipping_amount", e.target.value)}
+                                                                                onBlur={(e) => {
+                                                                                    const val = e.target.value;
+                                                                                    if (val === "") {
+                                                                                        handleConditionChange(idx, "shipping_amount", "0.00");
+                                                                                    } else if (!Number.isNaN(Number(val))) {
+                                                                                        handleConditionChange(idx, "shipping_amount", Number(val).toFixed(2));
+                                                                                    }
+                                                                                }}
+                                                                                required
+                                                                            />
+                                                                        </td>
+                                                                        <td style={{ textAlign: 'center' }}>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="pl-row-action-btn"
+                                                                                title="Edit row"
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    openRowEditor(idx, "conditions");
+                                                                                }}
+                                                                            >
+                                                                                <Pencil size={13} strokeWidth={1.8} />
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))
+                                                            )}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
 
-                                            {/* Table Action Footer */}
-                                            <div className="pl-table-footer">
-                                                <button
-                                                    type="button"
-                                                    className="pl-btn-secondary"
-                                                    onClick={handleAddConditionRow}
-                                                >
-                                                    Add Row
-                                                </button>
-
-                                                {selectedConditionIndices.size > 0 && (
+                                                {/* Table Action Footer */}
+                                                <div className="pl-table-footer">
                                                     <button
                                                         type="button"
                                                         className="pl-btn-secondary"
-                                                        onClick={handleDeleteSelectedConditions}
-                                                        style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                                                        onClick={handleAddConditionRow}
                                                     >
-                                                        Delete Selected ({selectedConditionIndices.size})
+                                                        Add Row
                                                     </button>
-                                                )}
-                                            </div>
+
+                                                    {selectedConditionIndices.size > 0 && (
+                                                        <button
+                                                            type="button"
+                                                            className="pl-btn-secondary"
+                                                            onClick={handleDeleteSelectedConditions}
+                                                            style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                                                        >
+                                                            Delete Selected ({selectedConditionIndices.size})
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     )}
@@ -3986,112 +4026,112 @@ export default function ShippingRuleDetail() {
                                         </div>
                                         <div className="clp-section-body">
                                             <div className="pl-table-wrapper">
-                                        <table className="pl-table">
-                                            <thead>
-                                                <tr>
-                                                    <th style={{ width: '40px', textAlign: 'center' }}>
-                                                        <input
-                                                            type="checkbox"
-                                                            className="pl-checkbox"
-                                                            checked={countries.length > 0 && selectedCountryIndices.size === countries.length}
-                                                            onChange={handleToggleSelectAllCountries}
-                                                        />
-                                                    </th>
-                                                    <th style={{ width: '45px', textAlign: 'center' }}>No.</th>
-                                                    <th style={{ width: '85%' }}>
-                                                        Country <span className="req">*</span>
-                                                    </th>
-                                                    <th style={{ width: '40px', textAlign: 'center' }}>
-                                                        <Settings size={14} style={{ color: 'var(--pl-th-color, #64748b)', display: 'inline-block', verticalAlign: 'middle' }} />
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {countries.length === 0 ? (
-                                                    <tr>
-                                                        <td colSpan="4">
-                                                            <div className="pl-empty-table">
-                                                                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
-                                                                    <circle cx="12" cy="12" r="10" />
-                                                                    <line x1="2" y1="12" x2="22" y2="12" />
-                                                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                                                                </svg>
-                                                                <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, marginTop: '8px' }}>
-                                                                    Valid for all countries (No restrictions)
-                                                                </span>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ) : (
-                                                    countries.map((row, idx) => (
-                                                        <tr key={row.id || idx}>
-                                                            <td style={{ textAlign: 'center' }}>
+                                                <table className="pl-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th style={{ width: '40px', textAlign: 'center' }}>
                                                                 <input
                                                                     type="checkbox"
                                                                     className="pl-checkbox"
-                                                                    checked={selectedCountryIndices.has(idx)}
-                                                                    onChange={() => handleToggleSelectCountry(idx)}
+                                                                    checked={countries.length > 0 && selectedCountryIndices.size === countries.length}
+                                                                    onChange={handleToggleSelectAllCountries}
                                                                 />
-                                                            </td>
-                                                            <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)' }}>
-                                                                {idx + 1}
-                                                            </td>
-                                                            <td>
-                                                                <StatusStyleDropdown
-                                                                    compact={true}
-                                                                    showSearchBox={true}
-                                                                    searchPlaceholder="Search Country..."
-                                                                    value={row.country_name || (row.country_id ? String(row.country_id) : "")}
-                                                                    placeholder="Select Country..."
-                                                                    options={countriesList.map(c => ({
-                                                                        value: c.country_name || String(c.id),
-                                                                        label: c.country_name,
-                                                                        sublabel: c.code ? `Code: ${c.code}` : null,
-                                                                    }))}
-                                                                    onChange={(val) => handleCountryChange(idx, val)}
-                                                                />
-                                                            </td>
-                                                            <td style={{ textAlign: 'center' }}>
-                                                                <button
-                                                                    type="button"
-                                                                    className="pl-row-action-btn"
-                                                                    title="Edit row"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        openRowEditor(idx, "countries");
-                                                                    }}
-                                                                >
-                                                                    <Pencil size={13} strokeWidth={1.8} />
-                                                                </button>
-                                                            </td>
+                                                            </th>
+                                                            <th style={{ width: '45px', textAlign: 'center' }}>No.</th>
+                                                            <th style={{ width: '85%' }}>
+                                                                Country <span className="req">*</span>
+                                                            </th>
+                                                            <th style={{ width: '40px', textAlign: 'center' }}>
+                                                                <Settings size={14} style={{ color: 'var(--pl-th-color, #64748b)', display: 'inline-block', verticalAlign: 'middle' }} />
+                                                            </th>
                                                         </tr>
-                                                    ))
+                                                    </thead>
+                                                    <tbody>
+                                                        {countries.length === 0 ? (
+                                                            <tr>
+                                                                <td colSpan="4">
+                                                                    <div className="pl-empty-table">
+                                                                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5">
+                                                                            <circle cx="12" cy="12" r="10" />
+                                                                            <line x1="2" y1="12" x2="22" y2="12" />
+                                                                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                                                                        </svg>
+                                                                        <span style={{ fontSize: '13px', color: '#64748b', fontWeight: 500, marginTop: '8px' }}>
+                                                                            Valid for all countries (No restrictions)
+                                                                        </span>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ) : (
+                                                            countries.map((row, idx) => (
+                                                                <tr key={row.id || idx}>
+                                                                    <td style={{ textAlign: 'center' }}>
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            className="pl-checkbox"
+                                                                            checked={selectedCountryIndices.has(idx)}
+                                                                            onChange={() => handleToggleSelectCountry(idx)}
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: 'center', color: 'var(--pl-text-muted)' }}>
+                                                                        {idx + 1}
+                                                                    </td>
+                                                                    <td>
+                                                                        <StatusStyleDropdown
+                                                                            compact={true}
+                                                                            showSearchBox={true}
+                                                                            searchPlaceholder="Search Country..."
+                                                                            value={row.country_name || (row.country_id ? String(row.country_id) : "")}
+                                                                            placeholder="Select Country..."
+                                                                            options={countriesList.map(c => ({
+                                                                                value: c.country_name || String(c.id),
+                                                                                label: c.country_name,
+                                                                                sublabel: c.code ? `Code: ${c.code}` : null,
+                                                                            }))}
+                                                                            onChange={(val) => handleCountryChange(idx, val)}
+                                                                        />
+                                                                    </td>
+                                                                    <td style={{ textAlign: 'center' }}>
+                                                                        <button
+                                                                            type="button"
+                                                                            className="pl-row-action-btn"
+                                                                            title="Edit row"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                openRowEditor(idx, "countries");
+                                                                            }}
+                                                                        >
+                                                                            <Pencil size={13} strokeWidth={1.8} />
+                                                                        </button>
+                                                                    </td>
+                                                                </tr>
+                                                            ))
+                                                        )}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+
+                                            {/* Table Action Footer */}
+                                            <div className="pl-table-footer">
+                                                <button
+                                                    type="button"
+                                                    className="pl-btn-secondary"
+                                                    onClick={handleAddCountryRow}
+                                                >
+                                                    Add Row
+                                                </button>
+
+                                                {selectedCountryIndices.size > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        className="pl-btn-secondary"
+                                                        onClick={handleDeleteSelectedCountries}
+                                                        style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                                                    >
+                                                        Delete Selected ({selectedCountryIndices.size})
+                                                    </button>
                                                 )}
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    {/* Table Action Footer */}
-                                    <div className="pl-table-footer">
-                                        <button
-                                            type="button"
-                                            className="pl-btn-secondary"
-                                            onClick={handleAddCountryRow}
-                                        >
-                                            Add Row
-                                        </button>
-
-                                        {selectedCountryIndices.size > 0 && (
-                                            <button
-                                                type="button"
-                                                className="pl-btn-secondary"
-                                                onClick={handleDeleteSelectedCountries}
-                                                style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-                                            >
-                                                Delete Selected ({selectedCountryIndices.size})
-                                            </button>
-                                        )}
-                                    </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

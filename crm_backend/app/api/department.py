@@ -75,3 +75,18 @@ def get_department(
         raise HTTPException(status_code=404, detail="Department not found")
     check_doc_permission(db, current_user, "Department", "read", record=dept)
     return dept
+
+
+@router.delete("/{dept_id}")
+def delete_department(
+    dept_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    dept = db.query(models.Department).filter(models.Department.id == dept_id).first()
+    if not dept:
+        raise HTTPException(status_code=404, detail="Department not found")
+    check_doc_permission(db, current_user, "Department", "delete", record=dept)
+    db.delete(dept)
+    db.commit()
+    return {"message": "Department deleted successfully"}

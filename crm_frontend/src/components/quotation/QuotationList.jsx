@@ -1232,6 +1232,8 @@ const css = `
   }
 `;
 
+export const QUOTATION_LIST_CSS = css;
+
 const calculateTimeElapsed = (createdAt) => {
   if (!createdAt) return 'N/A';
   const created = new Date(createdAt);
@@ -1382,27 +1384,36 @@ const QuotationList = () => {
       const token = localStorage.getItem('access_token');
       if (!token) throw new Error('No authentication token');
 
+      let firstErrorDetail = '';
       for (const quotationId of selectedQuotations) {
         const url = `${API_BASE_URL}/quotations/${quotationId}`;
         const response = await fetch(url, {
           method: 'DELETE',
           headers: { 'Authorization': `Bearer ${token}` },
         });
-        if (!response.ok) failedCount++;
+        if (!response.ok) {
+          failedCount++;
+          if (!firstErrorDetail) {
+            const errData = await response.json().catch(() => ({}));
+            firstErrorDetail = errData.detail || '';
+          }
+        }
       }
 
       if (failedCount === 0) {
         setQuotations(prev => prev.filter(q => !selectedQuotations.includes(q.id)));
         setSelectedQuotations([]);
         setSuccessMessage(`${selectedQuotations.length} quotations deleted successfully`);
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
       } else {
-        setSuccessMessage(`Deleted ${selectedQuotations.length - failedCount} out of ${selectedQuotations.length}. Check console for errors.`);
+        fetchQuotations();
+        setSelectedQuotations([]);
+        alert(firstErrorDetail || `Failed to delete ${failedCount} quotation(s).`);
       }
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error('Bulk delete error:', err);
-      setError(err.message);
+      alert(err.message || 'Network error while deleting quotations.');
     } finally {
       setDeleteLoading(false);
     }
@@ -1434,8 +1445,8 @@ const QuotationList = () => {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Server responded with ${response.status}: ${errorText}`);
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || `Failed to delete quotation (${response.status})`);
       }
 
       setQuotations(prev => prev.filter(q => q.id !== quotationId));
@@ -1444,10 +1455,7 @@ const QuotationList = () => {
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error('Delete error:', err);
-      setError(err.message);
-      setSuccessMessage(`Delete failed: ${err.message}`);
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 5000);
+      alert(err.message || 'Failed to delete quotation.');
     } finally {
       setDeleteLoading(false);
     }
@@ -1499,7 +1507,10 @@ const QuotationList = () => {
       const raw = data.data || data;
       let mappedQuots = (Array.isArray(raw) ? raw : [raw]).map(mapQuotation);
       if (oppIdParam) {
-        mappedQuots = mappedQuots.filter(q => String(q.opportunity) === String(oppIdParam) || String(q.opportunity_id) === String(oppIdParam));
+        mappedQuots = mappedQuots.filter(q =>
+          (String(q.opportunity) === String(oppIdParam) || String(q.opportunity_id) === String(oppIdParam)) &&
+          (q.docstatus === 1 || String(q.docstatus) === '1' || (q.docstatus == null && q.status === 'Submitted'))
+        );
       }
       mappedQuots = mappedQuots.map(q => {
         let displayName = q.customer;
@@ -1943,7 +1954,7 @@ const QuotationList = () => {
                 {/* Table Pagination */}
                 <div className="pagination">
                   <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                    {totalPages > 1 && (<>
+                  {totalPages > 1 && (<>
                     <button
                       className="page-btn"
                       disabled={currentPage === 1}
@@ -1967,9 +1978,9 @@ const QuotationList = () => {
                     >
                       Next
                     </button>
-                  
-                    </>)}
-                  </div>
+
+                  </>)}
+                </div>
               </div>
             </div>
           )}
@@ -2035,8 +2046,8 @@ const QuotationList = () => {
 
               {/* Card View Pagination */}
               <div className="pagination" style={{ marginTop: '12px' }}>
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                  {totalPages > 1 && (<>
+                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                {totalPages > 1 && (<>
                   <button
                     className="page-btn"
                     disabled={currentPage === 1}
@@ -2078,9 +2089,9 @@ const QuotationList = () => {
                   >
                     Next
                   </button>
-                
-                  </>)}
-                </div>
+
+                </>)}
+              </div>
             </div>
           )}
 

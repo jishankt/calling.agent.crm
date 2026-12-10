@@ -1782,6 +1782,20 @@ const CreateQuotation = () => {
     }
   }, [location.state, opportunityId, leadId]);
 
+  // Handle returning with a newly created Customer or Lead from /customers/new or /lead/new
+  useEffect(() => {
+    const newId = location.state?.newCustomerId || location.state?.newLeadId;
+    const newName = location.state?.newCustomer || location.state?.newLead;
+    if (newId) {
+      setSelectedParty(newId);
+      setHeader(prev => ({ ...prev, customer: newId }));
+      if (newName) setPartySearch(newName);
+    } else if (newName) {
+      setHeader(prev => ({ ...prev, customer: newName }));
+      setPartySearch(newName);
+    }
+  }, [location.state?.newCustomerId, location.state?.newLeadId, location.state?.newCustomer, location.state?.newLead]);
+
   // Auto-match party if we have a text search but no selected ID
   useEffect(() => {
     if (!selectedParty && partySearch && partyList.length > 0) {
@@ -2293,13 +2307,11 @@ const CreateQuotation = () => {
             })}
             placeholder={`Search ${quotationTo}...`}
             onCreateNew={() => {
+              const returnPath = `${location.pathname}${location.search || ''}`;
               if (quotationTo === 'Customer') {
-                sessionStorage.setItem('fromQuotation', 'true');
-                sessionStorage.setItem('quotationReturnPath', window.location.pathname);
-                sessionStorage.setItem('openCreateCustomerModal', 'true');
-                navigate('/customers');
+                navigate('/customers/new', { state: { returnUrl: returnPath } });
               } else {
-                window.open('/lead/new', '_blank');
+                navigate('/lead/new', { state: { returnTo: returnPath } });
               }
             }}
             createNewText={`+ Create a new ${quotationTo}`}
@@ -2538,6 +2550,7 @@ const CreateQuotation = () => {
                 className="clp-more-menu-btn"
                 onClick={() => setShowMoreMenu(!showMoreMenu)}
                 title="More Options"
+                aria-label="More Actions - Customize Form"
               >
                 <MoreVertical size={14} />
               </button>
@@ -2699,13 +2712,11 @@ const CreateQuotation = () => {
                                       })}
                                       placeholder={`Search ${quotationTo}...`}
                                       onCreateNew={() => {
+                                        const returnPath = `${location.pathname}${location.search || ''}`;
                                         if (quotationTo === 'Customer') {
-                                          sessionStorage.setItem('fromQuotation', 'true');
-                                          sessionStorage.setItem('quotationReturnPath', window.location.pathname);
-                                          sessionStorage.setItem('openCreateCustomerModal', 'true');
-                                          navigate('/customers');
+                                          navigate('/customers/new', { state: { returnUrl: returnPath } });
                                         } else {
-                                          window.open('/lead/new', '_blank');
+                                          navigate('/lead/new', { state: { returnTo: returnPath } });
                                         }
                                       }}
                                       createNewText={`+ Create a new ${quotationTo}`}
@@ -4014,7 +4025,6 @@ const CreateQuotation = () => {
 };
 
 export default CreateQuotation;
-
 
 
 

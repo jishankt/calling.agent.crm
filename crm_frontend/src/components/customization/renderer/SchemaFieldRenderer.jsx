@@ -5,6 +5,7 @@ import ToggleSwitch from "../../common/ToggleSwitch";
 import SearchableSelect from "../../common/SearchableSelect";
 import { getWidgetEntry } from "../widgets/widgetRegistry";
 import { normalizeFieldToken } from "../grid/getSectionGridProps";
+import { getCurrencyDecimals } from "../../../hooks/useCompanyCurrency";
 
 /**
  * Resolve field value seamlessly whether form state uses snake_case (DB authoritative)
@@ -345,6 +346,16 @@ export default function SchemaFieldRenderer({
 
     // Currency / Number input (supports optional currency prefix badge)
     if (["int", "float", "currency", "percent"].includes(lowerType)) {
+      const currencyDecimals =
+        lowerType === "currency"
+          ? fieldCtx.decimals ??
+          getCurrencyDecimals(
+            fieldCtx.currency ||
+            formData?.currency ||
+            localStorage.getItem("company_currency") ||
+            "INR"
+          )
+          : 2;
       return (
         <div className="clp-form-group" key={fn}>
           <label className="clp-label">
@@ -374,15 +385,46 @@ export default function SchemaFieldRenderer({
             )}
             <input
               type="number"
-              step={lowerType === "int" ? "1" : "any"}
+              step={
+                lowerType === "int"
+                  ? "1"
+                  : lowerType === "currency"
+                    ? currencyDecimals === 3
+                      ? "0.001"
+                      : "0.01"
+                    : "any"
+              }
               className="clp-input"
               value={value ?? ""}
+              onFocus={() => {
+                if (
+                  lowerType === "currency" &&
+                  value !== "" &&
+                  value !== null &&
+                  value !== undefined &&
+                  Number(value) === 0
+                ) {
+                  handleValueChange("");
+                }
+              }}
+              onBlur={(e) => {
+                if (lowerType === "currency") {
+                  const raw = String(e.target.value ?? "").trim();
+                  if (raw === "") {
+                    handleValueChange((0).toFixed(currencyDecimals));
+                  } else if (!isNaN(Number(raw))) {
+                    handleValueChange(Number(raw).toFixed(currencyDecimals));
+                  }
+                }
+              }}
               onChange={(e) => handleValueChange(e.target.value)}
               placeholder={placeholder}
               disabled={finalReadOnly}
               readOnly={finalReadOnly}
               style={{
                 ...(fieldCtx.prefix ? { borderRadius: "0 8px 8px 0" } : {}),
+                ...(lowerType === "currency" ? { textAlign: "right" } : {}),
+                ...(fieldCtx.inputStyle || {}),
                 ...readOnlyInputStyle,
               }}
             />
