@@ -86,6 +86,11 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
+        try:
+            from app.api.activity_log import set_activity_user
+            set_activity_user(email)
+        except Exception:
+            pass
         
         # Trial Expiry & Start Logic
         trial_ends_at_str = payload.get("trial_ends_at")

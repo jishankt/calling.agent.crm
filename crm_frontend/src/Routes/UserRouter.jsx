@@ -78,6 +78,8 @@ import AccountDetail from '../components/accounts/AccountDetail'
 import WarehouseList from '../components/warehouse/WarehouseList'
 import WarehouseDetail from '../components/warehouse/WarehouseDetail'
 import WarehouseModal from '../components/warehouse/WarehouseModal'
+import WarehouseTypeList from '../components/warehouse/WarehouseTypeList'
+import WarehouseTypeDetail from '../components/warehouse/WarehouseTypeDetail'
 import ContactList from '../components/contact/ContactList'
 import CreateContact from '../components/contact/CreateContact'
 import ItemGroupList from '../components/item/ItemGroupList'
@@ -364,6 +366,7 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/item-attributes(?:\/|$)/, doctype: "ItemAttribute", action: "read" },
   { pattern: /^\/warehouses\/new(?:\/|$)/, doctype: "Warehouse", action: "create" },
   { pattern: /^\/warehouses(?:\/|$)/, doctype: "Warehouse", action: "read" },
+  { pattern: /^\/(?:warehouse-types|app\/Dynamic\/warehousetype)(?:\/|$)/, doctype: "WarehouseType", action: "read" },
   { pattern: /^\/stock-entries\/new(?:\/|$)/, doctype: "StockEntry", action: "create" },
   { pattern: /^\/stock-entries(?:\/|$)/, doctype: "StockEntry", action: "read" },
   { pattern: /^\/(?:stock-ledger|app\/stock-ledger)(?:\/|$)/, doctype: "StockEntry", action: "read" },
@@ -994,6 +997,9 @@ function UserRouter() {
         <Route path="/warehouses/new" element={<WarehouseRouteWrapper />} />
         <Route path="/warehouses/:id" element={<WarehouseDetail />} />
         <Route path='/contact-list' element={<ContactList />} />
+        <Route path="/warehouse-types" element={<WarehouseTypeList />} />
+        <Route path="/warehouse-types/:id" element={<WarehouseTypeDetail />} />
+        <Route path="/app/Dynamic/warehousetype" element={<WarehouseTypeList />} />
         <Route path='/create-contact' element={<CreateContact />} />
         <Route path="/items/groups" element={<ItemGroupList />} />
         <Route path="/items/groups/new" element={<ItemGroupCreateRouteWrapper />} />

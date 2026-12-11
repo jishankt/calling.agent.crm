@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List
 from app import models, schemas
@@ -14,8 +15,14 @@ router = APIRouter(
 @router.post("/", response_model=schemas.BankResponse, status_code=status.HTTP_201_CREATED)
 def create_bank(bank: schemas.BankCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "Bank", "create")
+    clean_name = (bank.bank_name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Bank Name is required.")
+    existing = db.query(models.Bank).filter(func.lower(models.Bank.bank_name) == clean_name.lower()).first()
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Bank '{clean_name}' already exists.")
     db_bank = models.Bank(
-        bank_name=bank.bank_name,
+        bank_name=clean_name,
         website=bank.website,
         swift_number=bank.swift_number
     )

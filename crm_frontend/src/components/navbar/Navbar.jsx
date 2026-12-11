@@ -1932,7 +1932,9 @@ export const PAGES = [
   { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "addresses", "location", "geo"] },
   { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account", "accounts", "customer account", "client account"] },
   { title: "Chart of Accounts", path: "/chart-of-accounts", icon: "COA", keywords: ["chart of accounts", "coa", "accounting tree", "ledgers"] },
+  { title: "GL Entries", path: "/accounting/gl-entry", icon: "GL", keywords: ["gl entry", "general ledger", "gl", "ledger"] },
   { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "warehouses", "storage", "inventory"] },
+  { title: "Warehouse Types", path: "/warehouse-types", icon: "WT", keywords: ["warehouse type", "warehouse types", "storage type"] },
   { title: "Contact", path: "/contact-list", icon: "C", keywords: ["contacts", "contacts"] },
   { title: "Item Groups", path: "/items/groups", icon: "IG", keywords: ["item group", "item groups", "group", "category"] },
   { title: "Items", path: "/items", icon: "I", keywords: ["item", "products", "inventory"] },
@@ -2043,8 +2045,11 @@ const getPages = () => [
   { title: "Addresses", path: "/addresses", icon: "A", keywords: ["address", "location"] },
   { title: "Accounts", path: "/accounts", icon: "A", keywords: ["account"] },
   { title: "Chart of Accounts", path: "/chart-of-accounts", icon: "COA", keywords: ["chart of accounts", "ledgers"] },
+  { title: "GL Entries", path: "/accounting/gl-entry", icon: "GL", keywords: ["gl entry", "general ledger", "gl", "ledger"] },
   { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "storage"] },
+  { title: "Warehouse Types", path: "/warehouse-types", icon: "WT", keywords: ["warehouse type", "warehouse types", "storage type"] },
   { title: pluralize(getDoctypeAlias('Contact')), path: "/contact-list", icon: "C", keywords: ["contacts"] },
+
   { title: getDoctypeAlias('Item') + " Groups", path: "/items/groups", icon: "IG", keywords: ["item group"] },
   { title: pluralize(getDoctypeAlias('Item')), path: "/items", icon: "I", keywords: ["item", "products", "inventory"] },
   { title: pluralize(getDoctypeAlias('Quotation')), path: "/quotations", icon: "Q", keywords: ["quotation", "quotes"] },
@@ -2176,7 +2181,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/payment-terms-templates") return "Payment Terms Templates";
   if (pathname === "/addresses") return "Addresses";
   if (pathname === "/accounts") return "Accounts";
+  if (pathname === "/accounting/gl-entry" || pathname === "/app/Dynamic/glentry" || pathname === "/app/Dynamic/gl-entry") return "GL Entries";
   if (pathname === "/warehouses") return "Warehouses";
+  if (pathname === "/warehouse-types" || pathname === "/app/Dynamic/warehousetype") return "Warehouse Types";
   if (pathname === "/integration/new") return "Create Integration";
   if (pathname.startsWith("/integration/") && pathname !== "/integration/new") return "Integration Details";
   if (pathname === "/create-contact") return "Create " + getDoctypeAlias('Contact');
@@ -2298,6 +2305,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/payment-terms-templates/") && pathname !== "/payment-terms-templates") return `${getDoctypeAlias('Payment Terms Template')} Details`;
   if (pathname.includes("/addresses/") && pathname !== "/addresses") return "Address Details";
   if (pathname.includes("/accounts/") && pathname !== "/accounts") return "Account Details";
+  if (pathname.startsWith("/accounting/gl-entry/")) return `${getDoctypeAlias('GL Entry')} Details`;
   if (pathname.includes("/warehouses/") && pathname !== "/warehouses") return `${getDoctypeAlias('Warehouse')} Details`;
   if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return `${getDoctypeAlias('Item Group')} Details`;
   if (pathname.includes("/items/") && pathname !== "/items") return `${getDoctypeAlias('Item')} Details`;
@@ -2339,7 +2347,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/project-types/") && pathname !== "/project-types" && pathname !== "/project-types/new") return "Project Type Details";
   if (pathname.includes("/user-groups/") && pathname !== "/user-groups" && pathname !== "/user-groups/new") return "User Group Details";
   if (pathname.includes("/reports/") && pathname !== "/reports" && pathname !== "/reports/new" && !pathname.includes("/reports/view/")) return "Report Details";
-
+  if (pathname.includes("/warehouse-types/") && pathname !== "/warehouse-types") return `${getDoctypeAlias('Warehouse Type')} Details`;
   if (pathname.startsWith("/reports/view/")) {
     return decodeURIComponent(pathname.replace("/reports/view/", ""));
   }
@@ -2409,8 +2417,11 @@ const getParentBreadcrumb = (pageTitle) => {
     [`${a('Payment Terms Template')} Details`]: { title: "Payment Terms Templates", path: "/payment-terms-templates" },
     "Address Details": { title: "Addresses", path: "/addresses" },
     "Account Details": { title: "Accounts", path: "/accounts" },
+    [`${a('GL Entry')} Details`]: { title: "GL Entries", path: "/accounting/gl-entry" },
     [`${a('Warehouse')} Details`]: { title: "Warehouses", path: "/warehouses" },
+    [`${a('Warehouse Type')} Details`]: { title: "Warehouse Types", path: "/warehouse-types" },
     [`${a('Item Group')} Details`]: { title: a('Item') + " Groups", path: "/items/groups" },
+
     [`${a('Item')} Details`]: { title: a('Item') + "s", path: "/items" },
     ["Create " + a('Item')]: { title: a('Item') + "s", path: "/items" },
     [`${a('Quotation')} Details`]: { title: a('Quotation') + "s", path: "/quotations" },
