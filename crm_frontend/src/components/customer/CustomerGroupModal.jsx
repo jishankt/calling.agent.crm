@@ -1930,8 +1930,12 @@ export default function CustomerGroupModal({
 
       if (response.ok) {
         const savedData = await response.json().catch(() => ({}));
-        if (onSubmit) onSubmit(savedData);
-        if (onSuccess) onSuccess(savedData);
+        const groupName = savedData?.group_name || formData.group_name;
+        if (!isEditing && groupName) {
+          sessionStorage.setItem('newlyCreatedCustomerGroup', groupName);
+        }
+        if (onSubmit) await onSubmit(savedData);
+        if (onSuccess) await onSuccess(savedData);
         if (!isEditing) setFormData(INITIAL_FORM);
         if (onClose) {
           onClose();

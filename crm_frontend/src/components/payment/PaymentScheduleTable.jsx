@@ -44,8 +44,14 @@ export default function PaymentScheduleTable({
     const newSchedule = [...payment_schedule];
     const updatedRow = { ...newSchedule[index], [field]: value };
 
-    // Auto-calculate Due Date if payment_term is selected or changed
+    // Auto-calculate Due Date and Description if payment_term is selected or changed
     if (field === "payment_term" && value) {
+      const matchedTerm = Array.isArray(paymentTermsList)
+        ? paymentTermsList.find(t => t.term_name === value || t.name === value || (t.id && String(t.id) === String(value)))
+        : null;
+      if (matchedTerm?.description) {
+        updatedRow.description = matchedTerm.description;
+      }
       const calculatedDate = calculateDueDateForTerm(value);
       if (calculatedDate) {
         updatedRow.due_date = calculatedDate;
@@ -324,4 +330,3 @@ export default function PaymentScheduleTable({
     </>
   );
 }
-

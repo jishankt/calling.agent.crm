@@ -5824,3 +5824,58 @@ class Incoterm(Base):
     description = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+# ==============================================================================
+# PDC (POST-DATED CHEQUE) MANAGEMENT MODELS
+# ==============================================================================
+
+class PDCEntry(Base):
+    __tablename__ = "pdc_entries"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    pdc_number = Column(String(100), unique=True, index=True, nullable=False)
+    pdc_type = Column(String(20), nullable=False, default="Received")  # Received | Issued
+    company = Column(String(255), nullable=True)
+    posting_date = Column(Date, nullable=False)
+    cheque_date = Column(Date, nullable=False, index=True)
+    status = Column(String(30), nullable=False, default="Draft", index=True)
+    currency = Column(String(20), nullable=True, default="AED")
+
+    # Party & Reference
+    party_type = Column(String(30), nullable=False, default="Customer")  # Customer | Supplier
+    party = Column(String(255), nullable=False)
+    party_name = Column(String(255), nullable=True)
+    reference_doctype = Column(String(60), nullable=True)  # Sales Invoice | Purchase Invoice
+    reference_name = Column(String(120), nullable=True)
+
+    # Cheque Details
+    cheque_number = Column(String(120), nullable=False, index=True)
+    bank_name = Column(String(255), nullable=True)
+    bank_account = Column(String(255), nullable=True)
+    cheque_amount = Column(Float, nullable=False, default=0.0)
+    attachment = Column(Text, nullable=True)
+    remarks = Column(Text, nullable=True)
+
+    # Accounting
+    pdc_account = Column(String(255), nullable=True)
+    bank_ledger_account = Column(String(255), nullable=True)
+    party_account = Column(String(255), nullable=True)
+    journal_entry_id = Column(Integer, nullable=True)
+    journal_entry_no = Column(String(120), nullable=True)
+    clearance_journal_entry_id = Column(Integer, nullable=True)
+    clearance_journal_entry_no = Column(String(120), nullable=True)
+    reversal_journal_entry_id = Column(Integer, nullable=True)
+    reversal_journal_entry_no = Column(String(120), nullable=True)
+    accounting_status = Column(String(30), nullable=False, default="Pending")  # Pending | Posted | Cleared | Reversed
+    payment_reference = Column(String(120), nullable=True)
+
+    # Bounce / Cancel / Audit
+    bounce_date = Column(Date, nullable=True)
+    bounce_reason = Column(Text, nullable=True)
+    cancel_reason = Column(Text, nullable=True)
+    approved_by = Column(String(255), nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    created_by = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

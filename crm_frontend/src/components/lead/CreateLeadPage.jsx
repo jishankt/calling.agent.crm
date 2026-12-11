@@ -2328,9 +2328,9 @@ const INITIAL_LAYOUT = [
     fields: [
       { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
-      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
+      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
-      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
+      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true }
     ]
   },
@@ -2346,7 +2346,7 @@ const INITIAL_LAYOUT = [
       { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
       { fieldname: "stateProvince", label: "State / Province", fieldtype: "Data", is_default: true },
       { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
-      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
+      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true }
     ]
   },
@@ -2356,7 +2356,7 @@ const INITIAL_LAYOUT = [
     desc: "Email, phone numbers, WhatsApp, and website",
     icon: <Phone size={16} />,
     fields: [
-      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
+      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
       { fieldname: "whatsapp", label: "WhatsApp", fieldtype: "Data", is_default: true },
@@ -4821,6 +4821,22 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     if (!isIndividual && (normKeySet.has("organization") || normKeySet.has("organizationdetails")) && !orgProp.hidden && orgProp.required !== false && !formData.organizationName?.trim()) {
       return "Organization Name is required in Organization section.";
     }
+    const terProp = leadCustom.getFieldProperty("territory", { required: true });
+    if ((normKeySet.has("organization") || normKeySet.has("organizationdetails")) && !terProp.hidden && terProp.required !== false && !formData.territory?.trim()) {
+      return "Territory is required in Organization section.";
+    }
+    const indProp = leadCustom.getFieldProperty("industry", { required: true });
+    if ((normKeySet.has("organization") || normKeySet.has("organizationdetails")) && !indProp.hidden && indProp.required !== false && !formData.industry?.trim()) {
+      return "Industry is required in Organization section.";
+    }
+    const ctryProp = leadCustom.getFieldProperty("country", { required: true });
+    if ((normKeySet.has("address") || normKeySet.has("addressinfo")) && !ctryProp.hidden && ctryProp.required !== false && !formData.country?.trim()) {
+      return "Country is required in Address section.";
+    }
+    const emailProp = leadCustom.getFieldProperty("email", { required: true });
+    if ((normKeySet.has("contactinfo") || normKeySet.has("contact")) && !emailProp.hidden && emailProp.required !== false && !formData.email?.trim()) {
+      return "Email is required in Contact Information.";
+    }
     const mobProp = leadCustom.getFieldProperty("mobile_no", { required: true });
     if ((normKeySet.has("contactinfo") || normKeySet.has("contact")) && !mobProp.hidden && mobProp.required !== false && !formData.mobileNo?.trim()) {
       return "Mobile Number is required in Contact Information.";
@@ -4831,17 +4847,19 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
   const handleStepClick = (targetStepId) => {
     const targetIdx = STEP_CONFIG.findIndex(s => s.id === targetStepId);
+    let validationErr = null;
     if (targetIdx > currentStepIndex) {
       for (let i = currentStepIndex; i < targetIdx; i++) {
         const errorMsg = validateSection(STEP_CONFIG[i].id);
         if (errorMsg) {
-          setError(errorMsg);
+          validationErr = errorMsg;
           break;
         }
       }
-    } else {
-      setError("");
+    } else if (targetIdx !== -1 && targetIdx < currentStepIndex) {
+      validationErr = validateSection(STEP_CONFIG[currentStepIndex].id);
     }
+    setError(validationErr || "");
     scrollToSection(targetStepId);
   };
 
@@ -5032,9 +5050,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                       "series", "job_title", "salutation", "first_name", "middle_name", "last_name",
                       "lead_category", "status", "gender", "source", "date", "next_follow_up",
                       "estimated_value", "currency", "request_type",
-                      "annual_revenue", "territory", "no_of_employees", "industry", "market_segment",
+                      "annual_revenue", "no_of_employees", "market_segment",
                       "address_line_1", "address_line_2", "landmark", "city", "state_province",
-                      "postal_code", "country", "address_type", "email",
+                      "postal_code", "address_type",
                       "website", "primary_contact", "campaign_name", "company", "disabled",
                       "unsubscribed", "blog_subscriber"
                     ].map((fn) => [
@@ -5043,6 +5061,16 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                         renderDefaultField(toCamel(fn), label, required, fieldRO, field)
                     ])
                   ),
+                  territory: ({ label, readOnly: fieldRO, field }) =>
+                    renderDefaultField("territory", label, true, fieldRO, field),
+                  industry: ({ label, readOnly: fieldRO, field }) =>
+                    renderDefaultField("industry", label, true, fieldRO, field),
+                  country: ({ label, readOnly: fieldRO, field }) =>
+                    renderDefaultField("country", label, true, fieldRO, field),
+                  email: ({ label, readOnly: fieldRO, field }) =>
+                    renderDefaultField("email", label, true, fieldRO, field),
+                  mobile_no: ({ label, readOnly: fieldRO, field }) =>
+                    renderDefaultField("mobileNo", label, true, fieldRO, field),
                   organization_name: ({ label, readOnly: fieldRO, field }) =>
                     formData.leadCategory === "Individual"
                       ? <></>
@@ -5050,7 +5078,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
                 },
               }}
               activeStep={activeStep}
-              onStepChange={(stepId) => scrollToSection(stepId)}
+              onStepChange={(stepId) => handleStepClick(stepId)}
               onSubmit={handleSubmit}
               isSubmitting={loading}
               submitLabel={isEditing ? "Update Lead" : "Save Lead"}

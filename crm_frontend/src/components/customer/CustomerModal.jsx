@@ -2471,11 +2471,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
 
   const fetchCustomerGroups = async (token) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/customer-groups`, {
+      const response = await fetch(`${API_BASE_URL}/customer-groups?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
-        const data = await response.json();
+        const raw = await response.json();
+        const data = Array.isArray(raw) ? raw : (raw?.data || []);
         setCustomerGroupsData(data);
         return data.map(g => g.group_name);
       }
@@ -2641,13 +2642,14 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   };
 
   const refreshCustomerGroups = async () => {
-    const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
     try {
-      const res = await fetch(`${API_BASE_URL}/customer-groups`, {
+      const res = await fetch(`${API_BASE_URL}/customer-groups?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
-        const data = await res.json();
+        const raw = await res.json();
+        const data = Array.isArray(raw) ? raw : (raw?.data || []);
         setCustomerGroupsData(data);
         setMeta(prev => ({ ...prev, customer_groups: data.map(g => g.group_name) }));
       }
@@ -2685,75 +2687,42 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   };
 
   const fetchMeta = async () => {
-    setLoading(true);
-    try {
-      const token = localStorage.getItem('access_token');
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    setLoading(false);
 
-      const [
-        territories,
-        salutations,
-        genders,
-        countries,
-        currencies,
-        sources,
-        campaigns,
-        salesStages,
-        customerGroups,
-        taxCategories,
-        priceLists,
-        paymentTermsTemplates,
-        salesPersons
-      ] = await Promise.all([
-        fetchTerritories(token),
-        fetchSalutations(token),
-        fetchGenders(token),
-        fetchCountries(token),
-        fetchCurrencies(token),
-        fetchSources(token),
-        fetchCampaigns(token),
-        fetchSalesStages(token),
-        fetchCustomerGroups(token),
-        fetchTaxCategories(token),
-        fetchPriceLists(token),
-        fetchPaymentTermsTemplates(token),
-        fetchSalesPersons(token)
-      ]);
+    const bind = (promise, key) =>
+      promise
+        .then(val => setMeta(prev => ({ ...prev, [key]: val })))
+        .catch(() => { });
 
-      const res = await fetch(`${API_BASE_URL}/customers/meta`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+    bind(fetchTerritories(token), 'territories');
+    bind(fetchSalutations(token), 'salutations');
+    bind(fetchGenders(token), 'genders');
+    bind(fetchCountries(token), 'countries');
+    bind(fetchCurrencies(token), 'currencies');
+    bind(fetchSources(token), 'lead_sources');
+    bind(fetchCampaigns(token), 'campaigns');
+    bind(fetchSalesStages(token), 'sales_stages');
+    bind(fetchCustomerGroups(token), 'customer_groups');
+    bind(fetchTaxCategories(token), 'tax_categories');
+    bind(fetchPriceLists(token), 'price_lists');
+    bind(fetchPaymentTermsTemplates(token), 'payment_terms_templates');
+    bind(fetchSalesPersons(token), 'sales_persons');
 
-      let metaData = {};
-      if (res.ok) {
-        metaData = await res.json();
-      }
-
-      setMeta({
-        territories: territories,
-        salutations: salutations,
-        genders: genders,
-        countries: countries,
-        currencies: currencies,
-        lead_sources: sources,
-        campaigns: campaigns,
-        sales_stages: salesStages,
-        customer_groups: customerGroups,
-        tax_categories: taxCategories,
-        price_lists: priceLists,
-        payment_terms_templates: paymentTermsTemplates,
-        sales_persons: salesPersons,
-        customer_types: metaData.customer_types || [],
-        loyalty_programs: metaData.loyalty_programs || [],
-        customer_categories: metaData.customer_categories || [],
-        document_types: metaData.document_types || []
-      });
-
-    } catch (err) {
-      console.error("Failed to fetch meta data:", err);
-      setError("Error loading form data. Please refresh the page.");
-    } finally {
-      setLoading(false);
-    }
+    fetch(`${API_BASE_URL}/customers/meta`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => (res.ok ? res.json() : {}))
+      .then(metaData => {
+        setMeta(prev => ({
+          ...prev,
+          customer_types: metaData.customer_types || [],
+          loyalty_programs: metaData.loyalty_programs || [],
+          customer_categories: metaData.customer_categories || [],
+          document_types: metaData.document_types || []
+        }));
+      })
+      .catch(err => console.error("Failed to fetch customer meta:", err));
   };
 
   const loadCustomerData = () => {
@@ -3673,9 +3642,16 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
           section="sec-2-contact"
           customization={customerCustom}
           label="Customer Primary Contact"
+          showLabel={false}
           className="clp-form-group customer-group"
           labelClassName="clp-label customer-label"
         >
+          <label className="clp-label customer-label">
+            Customer Primary Contact{" "}
+            <span style={{ fontSize: '11px', fontWeight: 400, color: 'var(--clp-text-muted)' }}>
+              (Reselect, if the chosen contact is edited after save)
+            </span>
+          </label>
           <SearchableSelect
             name="customer_primary_contact"
             options={linkedContactsData.map(c =>
@@ -3717,9 +3693,6 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             loading={loadingContacts}
             className="clp-input customer-input"
           />
-          <div style={{ fontSize: '11px', color: 'var(--clp-text-muted)', marginTop: '2px' }}>
-            Reselect, if the chosen contact is edited after save
-          </div>
         </CustomFormField>
       )
     },
@@ -6184,9 +6157,18 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         <CustomerGroupModal
           isOpen={true}
           onClose={closeSubModal}
-          onSubmit={async (newGroup) => {
-            await refreshCustomerGroups();
-            if (newGroup?.group_name) handleChange("customer_group", newGroup.group_name);
+          onSubmit={(newGroup) => {
+            if (newGroup?.group_name) {
+              setCustomerGroupsData(prev => (prev.some(g => g.group_name === newGroup.group_name) ? prev : [...prev, newGroup]));
+              setMeta(prev => ({
+                ...prev,
+                customer_groups: prev.customer_groups?.includes(newGroup.group_name)
+                  ? prev.customer_groups
+                  : [...(prev.customer_groups || []), newGroup.group_name]
+              }));
+              handleChange("customer_group", newGroup.group_name);
+            }
+            refreshCustomerGroups();
             closeSubModal();
           }}
           initialData={null}

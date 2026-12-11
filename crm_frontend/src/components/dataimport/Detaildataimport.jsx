@@ -84,7 +84,7 @@ const DetailDataImport = () => {
         console.error("Failed to fetch record count:", err);
       }
     };
-    
+
     // Add debounce to avoid spamming the API while typing
     const timeoutId = setTimeout(() => {
       fetchCount();
@@ -104,7 +104,7 @@ const DetailDataImport = () => {
 
   const fetchOptionsForDocType = async (doctype, fieldname) => {
     if (fieldOptions[fieldname]) return; // already fetched
-    
+
     try {
       const token = localStorage.getItem("token") || localStorage.getItem("access_token");
 
@@ -133,15 +133,15 @@ const DetailDataImport = () => {
         if (doctype === 'Address') {
           lbl = item.address_title ? `${item.address_title} - ${item.address_type || ''}\n${item.country || ''}`.trim() : lbl;
         }
-        
+
         // If the user is specifically filtering a code field (like item_code), show the actual code!
         if (fieldname && fieldname.endsWith('_code') && item[fieldname]) {
-            lbl = item[fieldname];
+          lbl = item[fieldname];
         }
-        
+
         let val = item.id || item.item_code || item.customer_code || item.supplier_code || item.name || item.series || lbl;
         if (fieldname && (fieldname.endsWith('_name') || fieldname.endsWith('Name'))) {
-            val = item[fieldname] || lbl;
+          val = item[fieldname] || lbl;
         }
 
         return {
@@ -161,14 +161,14 @@ const DetailDataImport = () => {
 
     if (key === 'field') {
       const fieldMeta = doctypeFields.find(f => f.fieldname === value);
-      
+
       let forcedLink = null;
       if (fieldMeta && fieldMeta.fieldtype === 'Link' && fieldMeta.options) {
         forcedLink = fieldMeta.options;
       } else {
         forcedLink = getDoctypeFromFieldname(value);
       }
-      
+
       if (value === 'id' || value === 'name' || value === 'series') {
         fetchOptionsForDocType(formData.document_type, value);
       } else if (forcedLink) {
@@ -270,10 +270,10 @@ const DetailDataImport = () => {
           if (res.data.status !== "In Progress") {
             setFormData(res.data);
             clearInterval(interval);
-            
+
             const timeTakenStr = res.data.time_taken || "";
             const timeTakenLower = timeTakenStr.toLowerCase();
-            
+
             if (timeTakenLower.includes('failed') || timeTakenLower.includes('error')) {
               const nullMatch = timeTakenStr.match(/null value in column "(.*?)"/i);
               if (timeTakenLower.includes('not-null constraint') || nullMatch) {
@@ -290,7 +290,7 @@ const DetailDataImport = () => {
                 return;
               }
               if (
-                timeTakenLower.includes('invalid input syntax for type uuid') || 
+                timeTakenLower.includes('invalid input syntax for type uuid') ||
                 timeTakenLower.includes('foreign key constraint')
               ) {
                 let failedDetail = "A mapped related record";
@@ -312,7 +312,7 @@ const DetailDataImport = () => {
                 return;
               }
             }
-            
+
             let statusMsg = '';
             if (res.data.status === 'Failed') {
               statusMsg = `\nError: ${timeTakenStr}`;
@@ -339,7 +339,7 @@ const DetailDataImport = () => {
       exportFilters.forEach(filter => {
         const value = filter.field;
         if (!value) return;
-        
+
         const fieldMeta = doctypeFields.find(f => f.fieldname === value);
         let forcedLink = null;
         if (fieldMeta && fieldMeta.fieldtype === 'Link' && fieldMeta.options) {
@@ -347,7 +347,7 @@ const DetailDataImport = () => {
         } else {
           forcedLink = getDoctypeFromFieldname(value);
         }
-        
+
         if (value === 'id' || value === 'name' || value === 'series') {
           fetchOptionsForDocType(formData.document_type, value);
         } else if (forcedLink) {
@@ -452,17 +452,17 @@ const DetailDataImport = () => {
           alert(`Missing some required field${colName ? `: ${colName}` : ''}`);
           return;
         }
-        
+
         // When UUID parsing fails because the name wasn't resolved to an ID
         if (
-          timeTakenLower.includes('invalid input syntax for type uuid') || 
+          timeTakenLower.includes('invalid input syntax for type uuid') ||
           timeTakenLower.includes('foreign key constraint')
         ) {
           let failedDetail = "A mapped related record";
-          
+
           const uuidMatch = timeTakenStr.match(/type uuid: "(.*?)"/i) || timeTakenStr.match(/type uuid: '(.*?)'/i);
           const fkMatch = timeTakenStr.match(/Key \((.*?)\)=/i) || timeTakenStr.match(/foreign key constraint "(.*?)"/i);
-          
+
           if (uuidMatch && uuidMatch[1]) {
             failedDetail = `Record with name '${uuidMatch[1]}'`;
           } else if (fkMatch && fkMatch[1]) {
@@ -475,17 +475,17 @@ const DetailDataImport = () => {
             }
             if (failedDetail === "A mapped related record") failedDetail = col;
           } else {
-             // Fallback to searching mapping for any matches in the error string if it's very short
-             for (const targetField of Object.values(fieldMapping)) {
-                if (targetField !== "-- Ignore Column --") {
-                   const dbFieldMatch = targetField.match(/\((.*?)\)/);
-                   if (dbFieldMatch && timeTakenLower.includes(`"${dbFieldMatch[1].toLowerCase()}"`)) {
-                      failedDetail = targetField.split('(')[0].trim();
-                   }
+            // Fallback to searching mapping for any matches in the error string if it's very short
+            for (const targetField of Object.values(fieldMapping)) {
+              if (targetField !== "-- Ignore Column --") {
+                const dbFieldMatch = targetField.match(/\((.*?)\)/);
+                if (dbFieldMatch && timeTakenLower.includes(`"${dbFieldMatch[1].toLowerCase()}"`)) {
+                  failedDetail = targetField.split('(')[0].trim();
                 }
-             }
+              }
+            }
           }
-          
+
           alert(`${failedDetail} is not existing with that name`);
           return;
         }
@@ -1028,7 +1028,7 @@ const DetailDataImport = () => {
 
                     {(() => {
                       const fieldMeta = doctypeFields.find(f => f.fieldname === filter.field);
-                      
+
                       let forcedLink = null;
                       if (fieldMeta && fieldMeta.fieldtype === 'Link' && fieldMeta.options) {
                         forcedLink = fieldMeta.options;
@@ -1052,7 +1052,7 @@ const DetailDataImport = () => {
                               className="clp-input"
                               onCreateNew={(linkOptions === 'Currency' || filter.field === 'id') ? undefined : () => {
                                 const targetRoute = isSeriesField ? '/naming-series' : getDoctypeRoute(linkOptions);
-                                
+
                                 // Preserve modal state before navigating
                                 sessionStorage.setItem('dataImportModalState', JSON.stringify({
                                   isExportModalOpen: true,

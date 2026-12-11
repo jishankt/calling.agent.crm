@@ -259,7 +259,7 @@ def list_delivery_notes(
 @router.get("/api/delivery-notes/count-by-sales-order/{sales_order_id}")
 def count_delivery_notes_by_sales_order(
     sales_order_id: str, 
-    request: Request = None, 
+    request: Request, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -282,7 +282,7 @@ def count_delivery_notes_by_sales_order(
 @router.get("/api/delivery-notes/count-by-sales-invoice/{sales_invoice_id}")
 def count_delivery_notes_by_sales_invoice(
     sales_invoice_id: str, 
-    request: Request = None, 
+    request: Request, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -394,9 +394,20 @@ def update_delivery_note(
             check_doc_permission(db, current_user, "DeliveryNote", "submit", record=db_note)
         if is_cancelling:
             check_doc_permission(db, current_user, "DeliveryNote", "cancel", record=db_note)
+            from app.utils import check_no_linked_docs
+            dn_keys = [str(db_note.id)] + ([db_note.series] if db_note.series else [])
+            check_no_linked_docs(
+                db,
+                "Delivery Note",
+                str(db_note.series or db_note.id),
+                [
+                    (models.SalesInvoice, models.SalesInvoice.delivery_note.in_(dn_keys), "Sales Invoice", "series"),
+                ],
+                action="cancel",
+            )
 
         # Update scalar fields
-        update_data = note.dict(exclude={"items", "sales_taxes", "sales_team"})
+        update_data = note.model_dump(exclude={"items", "sales_taxes", "sales_team"})
         if 'series' in update_data:
             del update_data['series']
         if 'amended_from' in update_data:
@@ -412,9 +423,9 @@ def update_delivery_note(
 
         if is_submitting and getattr(db_note, "amended_from", None):
             import re
-            original_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == int(db_note.amended_from)).first()
+            original_note = db.query(models.DeliveryNote).filter(models.DeliveryNote.id == int(str(db_note.amended_from))).first()
             if original_note:
-                base_series = original_note.series
+                base_series = str(original_note.series or "")
                 if base_series:
                     match = re.search(r'-([1-9]\d*)$', base_series)
                     if match:
@@ -499,6 +510,18 @@ def delete_delivery_note(
 
     if db_note.doc_status == "Submitted":
         raise HTTPException(status_code=400, detail="Cannot delete a Submitted delivery note. Cancel it first.")
+
+    from app.utils import check_no_linked_docs
+    dn_keys = [str(db_note.id)] + ([db_note.series] if db_note.series else [])
+    check_no_linked_docs(
+        db,
+        "Delivery Note",
+        str(db_note.series or db_note.id),
+        [
+            (models.SalesInvoice, models.SalesInvoice.delivery_note.in_(dn_keys), "Sales Invoice", "series"),
+        ],
+        action="delete",
+    )
 
     try:
         _delete_children(db, note_id)

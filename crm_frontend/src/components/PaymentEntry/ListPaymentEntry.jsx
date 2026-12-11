@@ -623,6 +623,26 @@ const listCss = `
     color: #0284c7;
   }
 
+  .series-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 136px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: rgba(56, 189, 248, 0.12);
+    color: #38bdf8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  [data-theme="light"] .series-badge {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0284c7;
+  }
+
   .party-cell {
     font-weight: 600;
     color: #f8fafc;
@@ -686,10 +706,14 @@ const listCss = `
     width: 112px;
     padding: 0 10px;
     border-radius: 6px;
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(148, 163, 184, 0.12);
     font-weight: 700;
     font-size: 11px;
+  }
+  [data-theme="light"] .type-badge {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
   }
   .type-receive { color: #34d399; }
   .type-pay { color: #f87171; }
@@ -1121,7 +1145,7 @@ const ListPaymentEntry = () => {
                               />
                             </td>
                             <td className="series-cell">
-                              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "136px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0284c7", fontFamily: "'JetBrains Mono', monospace", fontSize: "11px", fontWeight: 600 }}>
+                              <span className="series-badge">
                                 {entry.series || `PE-${entry.id}`}
                               </span>
                             </td>

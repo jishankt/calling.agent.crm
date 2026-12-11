@@ -1993,7 +1993,7 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
   const fetchLeadSources = async () => {
     try {
       const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/sources`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE_URL}/sources?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
         const data = await res.json();
         const raw = Array.isArray(data) ? data : (data.data || []);
@@ -2336,10 +2336,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
         alert(`Opportunity successfully ${isEdit ? 'updated' : 'created'}!`);
         const newOppId = data?.id || data?.opportunity_id || data?.data?.id || (data?.opportunity && data.opportunity.id);
+        const returnPath = location.state?.returnTo || location.state?.returnUrl || (location.pathname.startsWith('/lead') ? location.pathname + (location.search || '') : null);
         if (newOppId) {
-          navigate(`/opportunity/${newOppId}`, { replace: true });
-        } else if (location.state?.returnTo) {
-          navigate(location.state.returnTo, { replace: true });
+          navigate(`/opportunity/${newOppId}`, { replace: true, state: returnPath ? { returnUrl: returnPath } : undefined });
+        } else if (returnPath) {
+          navigate(returnPath, { replace: true });
         } else {
           navigate('/opportunity', { replace: true });
         }
@@ -2832,8 +2833,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
           isOpen={showNewSourceModal}
           onClose={() => setShowNewSourceModal(false)}
           onSuccess={(newSource) => {
+            if (newSource) {
+              setLeadSourceOptions(prev => (prev.includes(newSource) ? prev : [...prev, newSource]));
+              setFormData(prev => ({ ...prev, leadSource: newSource, source: newSource }));
+            }
             fetchLeadSources();
-            handleChange('leadSource', newSource);
             setShowNewSourceModal(false);
           }}
         />

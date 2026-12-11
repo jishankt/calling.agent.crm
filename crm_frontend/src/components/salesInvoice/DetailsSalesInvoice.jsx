@@ -959,10 +959,14 @@ const DetailsSalesInvoice = () => {
                     calculatedDueDate = row.due_date;
                 }
 
+                const matchedTerm = Array.isArray(paymentTermsList)
+                    ? paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)))
+                    : null;
+
                 return {
                     id: Date.now() + Math.random(),
                     payment_term: termName,
-                    description: termData.description || row.description || '',
+                    description: row.description || termData.description || matchedTerm?.description || ptFull.description || '',
                     due_date: calculatedDueDate,
                     invoice_portion: String(portion),
                     payment_amount: (grandTotal * (portion / 100)).toFixed(2)
@@ -972,6 +976,12 @@ const DetailsSalesInvoice = () => {
             setIsDirty(true);
         }
     };
+
+    useEffect(() => {
+        if (formData.payment_terms && paymentTermTemplates.length > 0 && (!payment_schedule || payment_schedule.length === 0 || payment_schedule.every(r => !r.payment_term))) {
+            applyPaymentTermsTemplate(formData.payment_terms, paymentTermTemplates);
+        }
+    }, [formData.payment_terms, paymentTermTemplates, paymentTermsList]);
 
     const launchItemCreationForm = (rowIndex) => {
         sessionStorage.setItem('itemTableRowIndex', rowIndex);
@@ -1250,21 +1260,23 @@ const DetailsSalesInvoice = () => {
                     let savedDetail = null;
                     if (savedDetailStr) {
                         try { savedDetail = JSON.parse(savedDetailStr); } catch (_) { savedDetail = null; }
-                        sessionStorage.removeItem('siDetailFormData');
+                        setTimeout(() => sessionStorage.removeItem('siDetailFormData'), 500);
                     }
                     const newProject = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
                     if (newProject) sessionStorage.removeItem('newlyCreatedProject');
+                    const newPaymentTermsTemplate = location.state?.newPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
                     setFormData(prev => ({
                         ...data,
                         ...(savedDetail || {}),
                         ...(newProject ? { project: newProject } : {}),
+                        ...(newPaymentTermsTemplate ? { payment_terms: newPaymentTermsTemplate } : {}),
                         series: (data.name && !data.name.includes('#')) ? data.name : (data.series && !data.series.includes('#')) ? data.series : (prev.series && !prev.series.includes('#')) ? prev.series : data.name || data.series || id,
                         custom_fields: data.custom_fields || {}
                     }));
                     setDocStatus(data.doc_status || "Draft");
                     if (data.items) setItems(data.items);
                     if (data.sales_taxes) setTaxes(data.sales_taxes);
-                    if (data.payment_schedule) setPaymentSchedule(data.payment_schedule);
+                    if (data.payment_schedule && !newPaymentTermsTemplate) setPaymentSchedule(data.payment_schedule);
                     if (data.sales_team) setSalesTeam(data.sales_team);
                     if (data.advances) setAdvances(data.advances);
                     if (data.tc_details) setTcDetails(data.tc_details);
@@ -1480,9 +1492,9 @@ const DetailsSalesInvoice = () => {
                     .then(data => {
                         const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
                         setPaymentTermTemplates(list);
-                        const newTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+                        const newTemplate = location.state?.newPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
                         if (newTemplate) {
-                            sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+                            setTimeout(() => sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate'), 500);
                             setFormData(prev => ({ ...prev, payment_terms: newTemplate }));
                             applyPaymentTermsTemplate(newTemplate, list);
                         }
@@ -1972,7 +1984,7 @@ const DetailsSalesInvoice = () => {
       align-items: center !important;
       justify-content: center !important;
       padding: 2px 8px !important;
-      border-radius: 9999px !important;
+      border-radius: 4px !important;
       background: #eff6ff !important;
       color: #2563eb !important;
       font-size: 11px !important;
@@ -3333,7 +3345,7 @@ const DetailsSalesInvoice = () => {
                                                                     isReadOnly={isReadOnly}
                                                                     onCreateNew={() => {
                                                                         sessionStorage.setItem('siDetailFormData', JSON.stringify(formData));
-                                                                        navigate("/create-payment-terms-template");
+                                                                        navigate("/create-payment-terms-template", { state: { returnUrl: location.pathname + (location.search || '') } });
                                                                     }}
                                                                     createNewText="+ Create a new Template"
                                                                 />
@@ -3513,12 +3525,12 @@ const DetailsSalesInvoice = () => {
                                         bgColor: "#ecfdf5",
                                         icon: <Truck size={18} />,
                                         onClick: () => navigate(`/delivery-notes?sales_invoice_id=${encodeURIComponent(formData.series || id)}&sales_invoice_pk=${encodeURIComponent(id)}`),
-                                        onCreate: () => navigate('/delivery-notes/new', {
+                                        onCreate: docStatus === "Submitted" ? () => navigate('/delivery-notes/new', {
                                             state: {
                                                 sourceData: { ...formData, id, items, taxes, sales_team: salesTeam, isFromSalesInvoice: true, sales_invoice_id: formData.series || id, sales_invoice_pk: id },
                                                 returnTo: `/sales-invoices/${id}`
                                             }
-                                        }),
+                                        }) : undefined,
                                         createTitle: "Create Delivery Note",
                                         viewTitle: "View linked Delivery Notes"
                                     },
@@ -3532,12 +3544,12 @@ const DetailsSalesInvoice = () => {
                                         bgColor: "#eff6ff",
                                         icon: <CreditCard size={18} />,
                                         onClick: () => navigate(`/payment-entries?sales_invoice_id=${encodeURIComponent(formData.series || id)}&sales_invoice_pk=${encodeURIComponent(id)}`),
-                                        onCreate: () => navigate('/payment-entries/new', {
+                                        onCreate: docStatus === "Submitted" ? () => navigate('/payment-entries/new', {
                                             state: {
                                                 sourceData: { ...formData, id, items, taxes, payment_schedule, advances, isFromSalesInvoice: true },
                                                 returnTo: `/sales-invoices/${id}`
                                             }
-                                        }),
+                                        }) : undefined,
                                         createTitle: "Create Payment Entry",
                                         viewTitle: "View linked Payment Entries"
                                     },
@@ -3551,7 +3563,7 @@ const DetailsSalesInvoice = () => {
                                         bgColor: "#f5f3ff",
                                         icon: <RotateCcw size={18} />,
                                         onClick: () => navigate(`/sales-invoices?return_against=${encodeURIComponent(id)}&return_against_series=${encodeURIComponent(formData.series || id)}`),
-                                        onCreate: handleCreateCreditNote,
+                                        onCreate: docStatus === "Submitted" ? handleCreateCreditNote : undefined,
                                         createTitle: "Create Credit Note",
                                         viewTitle: "View linked Credit Notes"
                                     }
@@ -3805,7 +3817,7 @@ const DetailsSalesInvoice = () => {
                                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", borderRadius: "6px", background: "var(--clp-bg-subtle, #f8fafc)" }}>
                                                 <span onClick={() => { navigate(`/payment-entries?sales_invoice_id=${id}`); }} style={{ fontSize: "13px", color: "var(--clp-text-primary)", cursor: "pointer", fontWeight: 500 }}>Payment Entry</span>
                                                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                                                    <span style={{ fontSize: "11px", fontWeight: 600, color: "#2563eb", background: "#dbeafe", padding: "2px 8px", borderRadius: "10px" }}>{paymentEntryCount}</span>
+                                                    <span style={{ fontSize: "11px", fontWeight: 600, color: "#2563eb", background: "#dbeafe", padding: "2px 8px", borderRadius: "4px" }}>{paymentEntryCount}</span>
                                                     <button type="button" onClick={(e) => {
                                                         e.stopPropagation();
                                                         navigate('/payment-entries/new', { state: { sourceData: { ...formData, items, taxes, payment_schedule, advances, isFromSalesInvoice: true } } });

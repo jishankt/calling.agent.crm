@@ -10,7 +10,18 @@ const CreateBankAccount = () => {
     const location = useLocation();
 
     const [loading, setLoading] = useState(false);
-    
+    const isSavingRef = React.useRef(false);
+
+    useEffect(() => {
+        const ret = location.state?.returnTo || location.state?.returnUrl;
+        if (ret && ret !== location.pathname) {
+            sessionStorage.setItem('bankAccountReturnState', JSON.stringify({
+                returnTo: ret,
+                targetField: location.state?.targetField
+            }));
+        }
+    }, [location.state, location.pathname]);
+
     const [accounts, setAccounts] = useState([]);
     const [companies, setCompanies] = useState([]);
     const [banksList, setBanksList] = useState([]);
@@ -26,7 +37,7 @@ const CreateBankAccount = () => {
             .then(res => res.ok ? res.json() : [])
             .then(data => setAccounts(Array.isArray(data) ? data : data.data || []))
             .catch(err => console.error("Error fetching accounts:", err));
-            
+
         fetch(`${API_BASE_URL}/companies`, { headers })
             .then(res => res.ok ? res.json() : [])
             .then(data => setCompanies(Array.isArray(data) ? data : data.data || []))
@@ -47,7 +58,7 @@ const CreateBankAccount = () => {
             .then(data => setBankAccountSubtypes(Array.isArray(data) ? data : []))
             .catch(err => console.error("Error fetching bank account subtypes:", err));
     }, []);
-    
+
     const [formData, setFormData] = useState(() => {
         let initial = {
             account_name: "",
@@ -86,13 +97,13 @@ const CreateBankAccount = () => {
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        
+
         if (name === "company_account" && value === "CREATE_NEW") {
             sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/accounts/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }
-        
+
         if (name === "company" && value === "CREATE_NEW") {
             sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
             navigate("/companies/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
@@ -101,6 +112,7 @@ const CreateBankAccount = () => {
 
         if (name === "bank" && value === "CREATE_NEW") {
             sessionStorage.setItem('bankAccountFormDraft', JSON.stringify({ ...formData, [name]: "" }));
+            sessionStorage.setItem('bankReturnUrl', location.pathname);
             navigate("/banks/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
             return;
         }
@@ -124,11 +136,13 @@ const CreateBankAccount = () => {
     };
 
     const handleSave = async () => {
+        if (isSavingRef.current || loading) return;
         if (!formData.account_name || !formData.company_account || !formData.bank) {
             alert("Please fill in all required fields (Account Name, Company Account, Bank).");
             return;
         }
 
+        isSavingRef.current = true;
         setLoading(true);
         const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         const headers = {
@@ -154,12 +168,20 @@ const CreateBankAccount = () => {
             if (res.ok) {
                 const responseData = await res.json();
                 alert("Bank Account Created Successfully!");
-                const returnTarget = location.state?.returnTo || location.state?.returnUrl;
+                let savedReturn = null;
+                try {
+                    const raw = sessionStorage.getItem('bankAccountReturnState');
+                    if (raw) savedReturn = JSON.parse(raw);
+                } catch (e) { }
+                sessionStorage.removeItem('bankAccountReturnState');
+                const stateReturn = location.state?.returnTo || location.state?.returnUrl;
+                const returnTarget = (stateReturn && stateReturn !== location.pathname) ? stateReturn : savedReturn?.returnTo;
+                const targetField = location.state?.targetField || savedReturn?.targetField;
                 if (returnTarget) {
                     navigate(returnTarget, {
                         state: {
                             newBankAccount: responseData.account_name || responseData.name,
-                            targetField: location.state.targetField
+                            targetField
                         }
                     });
                 } else {
@@ -173,6 +195,7 @@ const CreateBankAccount = () => {
             console.error("Error saving bank account:", error);
             alert("Network error while saving Bank Account.");
         } finally {
+            isSavingRef.current = false;
             setLoading(false);
         }
     };
@@ -664,7 +687,17 @@ const CreateBankAccount = () => {
                         <button
                             type="button"
                             className="uiverse-back-btn cba-back-btn"
-                            onClick={() => navigate('/bank-accounts')}
+                            onClick={() => {
+                                let savedReturn = null;
+                                try {
+                                    const raw = sessionStorage.getItem('bankAccountReturnState');
+                                    if (raw) savedReturn = JSON.parse(raw);
+                                } catch (e) { }
+                                sessionStorage.removeItem('bankAccountReturnState');
+                                const stateReturn = location.state?.returnTo || location.state?.returnUrl;
+                                const returnTarget = (stateReturn && stateReturn !== location.pathname) ? stateReturn : savedReturn?.returnTo;
+                                navigate(returnTarget || '/bank-accounts');
+                            }}
                             title="Go Back"
                         >
                             <div className="green-box">
@@ -715,7 +748,7 @@ const CreateBankAccount = () => {
                         <div className="clp-main-content-layout">
                             <div className="clp-form-column">
                                 <form onSubmit={(e) => { e.preventDefault(); handleSave(); }} style={{ margin: 0, padding: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                                    
+
                                     {/* 01: BASIC DETAILS */}
                                     <div className="clp-section-card" data-section-key="details" data-section-label="Details">
                                         <div className="clp-section-header">

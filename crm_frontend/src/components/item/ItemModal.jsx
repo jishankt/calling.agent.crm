@@ -3429,6 +3429,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
         sessionStorage.removeItem('itemModalOpen');
         sessionStorage.removeItem('navigatingFromItemModal');
         sessionStorage.removeItem('itemModalActiveTab');
+        sessionStorage.removeItem('itemModalReturnPath');
         closeSubModal();
         if (window.location.hash === '#itemModal') {
             window.location.hash = '';
@@ -3451,6 +3452,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const navigateAway = (path, pendingField = null, pendingIndex = null) => {
         saveModalState(pendingField, pendingIndex);
         const returnPath = window.location.pathname + window.location.search;
+        sessionStorage.setItem('itemModalReturnPath', returnPath);
         navigate(path, {
             state: {
                 returnUrl: returnPath,
@@ -4077,10 +4079,15 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             const ig = JSON.parse(lastIG);
                             if (ig?.id || ig?.name) {
                                 parsedData.item_group_id = ig.id || ig.name;
+                                setItemGroupsData(prev => (prev.some(g => String(g.id) === String(ig.id)) ? prev : [...prev, ig]));
+                                if (ig.name) {
+                                    setItemGroups(prev => (prev.includes(ig.name) ? prev : [...prev, ig.name]));
+                                }
                             }
                         } catch (_) {
                             parsedData.item_group_id = lastIG;
                         }
+                        refreshItemGroups();
                         sessionStorage.removeItem('newlyCreatedItemGroup');
                     }
 
@@ -4335,6 +4342,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     sessionStorage.removeItem('itemModalFormData');
                     sessionStorage.removeItem('itemModalOpen');
                     sessionStorage.removeItem('itemModalActiveTab');
+                    sessionStorage.removeItem('itemModalReturnPath');
                 } catch (err) {
                     console.error("Error restoring form data:", err);
                 }
@@ -4385,6 +4393,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     sessionStorage.removeItem('itemModalFormData');
                     sessionStorage.removeItem('itemModalOpen');
                     sessionStorage.removeItem('itemModalActiveTab');
+                    sessionStorage.removeItem('itemModalReturnPath');
                 } catch (err) {
                     console.error("Error restoring form data on back navigation:", err);
                 }
@@ -4427,6 +4436,7 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                     sessionStorage.removeItem('itemModalFormData');
                     sessionStorage.removeItem('itemModalOpen');
                     sessionStorage.removeItem('itemModalActiveTab');
+                    sessionStorage.removeItem('itemModalReturnPath');
                 } catch (err) {
                     console.error("Error restoring form data on back navigation:", err);
                 }

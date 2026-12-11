@@ -57,7 +57,8 @@ def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session 
         print(f"[JournalEntry] Activity log create warning: {log_err}")
     from app.services.gl_service import make_gl_entries
     vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
-    if getattr(db_journal_entry, "docstatus", None) in ["Submitted", 1, "1"]:
+    je_status = getattr(db_journal_entry, "status", None) or getattr(db_journal_entry, "docstatus", None)
+    if je_status in ["Submitted", 1, "1"]:
         p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
         gl_map = [
             {
@@ -71,13 +72,13 @@ def create_journal_entry(journal_entry: schemas.JournalEntryCreate, db: Session 
                 "voucher_no": vno,
                 "cost_center": getattr(acc, "cost_center", None),
                 "project": getattr(acc, "project", None),
-                "company": getattr(db_journal_entry, "company", None),
+                "company": getattr(db_journal_entry, "company", None) or getattr(db_journal_entry, "company_id", None),
             }
             for acc in db_journal_entry.accounts
         ]
         if gl_map:
             make_gl_entries(gl_map, db)
-    elif getattr(db_journal_entry, "docstatus", None) in ["Cancelled", 2, "2"]:
+    elif je_status in ["Cancelled", 2, "2"]:
         make_gl_entries([{"voucher_type": "Journal Entry", "voucher_no": vno}], db, cancel=True)
     return db_journal_entry
 
@@ -206,26 +207,33 @@ def update_journal_entry(journal_entry_id: int, journal_entry: schemas.JournalEn
         print(f"[JournalEntry] Activity log update warning: {log_err}")
     from app.services.gl_service import make_gl_entries
     vno = getattr(db_journal_entry, "series", None) or str(db_journal_entry.id)
-    if getattr(db_journal_entry, "docstatus", None) in ["Submitted", 1, "1"]:
-        p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
-        gl_map = [
-            {
-                "posting_date": p_date,
-                "account": acc.account,
-                "party_type": getattr(acc, "party_type", None),
-                "party": getattr(acc, "party", None),
-                "debit": float(getattr(acc, "debit", 0.0) or 0.0),
-                "credit": float(getattr(acc, "credit", 0.0) or 0.0),
-                "voucher_type": "Journal Entry",
-                "voucher_no": vno,
-                "cost_center": getattr(acc, "cost_center", None),
-                "project": getattr(acc, "project", None),
-                "company": getattr(db_journal_entry, "company", None),
-            }
-            for acc in db_journal_entry.accounts
-        ]
-        if gl_map:
-            make_gl_entries(gl_map, db)
-    elif getattr(db_journal_entry, "docstatus", None) in ["Cancelled", 2, "2"]:
+    je_status = getattr(db_journal_entry, "status", None) or getattr(db_journal_entry, "docstatus", None)
+    if je_status in ["Submitted", 1, "1"]:
+        existing_gle = db.query(models.GLEntry).filter(
+            models.GLEntry.voucher_type == "Journal Entry",
+            models.GLEntry.voucher_no == vno,
+            models.GLEntry.is_cancelled == 0,
+        ).first()
+        if not existing_gle:
+            p_date = str(getattr(db_journal_entry, "posting_date", "") or "")
+            gl_map = [
+                {
+                    "posting_date": p_date,
+                    "account": acc.account,
+                    "party_type": getattr(acc, "party_type", None),
+                    "party": getattr(acc, "party", None),
+                    "debit": float(getattr(acc, "debit", 0.0) or 0.0),
+                    "credit": float(getattr(acc, "credit", 0.0) or 0.0),
+                    "voucher_type": "Journal Entry",
+                    "voucher_no": vno,
+                    "cost_center": getattr(acc, "cost_center", None),
+                    "project": getattr(acc, "project", None),
+                    "company": getattr(db_journal_entry, "company", None) or getattr(db_journal_entry, "company_id", None),
+                }
+                for acc in db_journal_entry.accounts
+            ]
+            if gl_map:
+                make_gl_entries(gl_map, db)
+    elif je_status in ["Cancelled", 2, "2"]:
         make_gl_entries([{"voucher_type": "Journal Entry", "voucher_no": vno}], db, cancel=True)
     return db_journal_entry

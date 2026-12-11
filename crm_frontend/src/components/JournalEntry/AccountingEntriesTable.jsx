@@ -32,13 +32,13 @@ export default function AccountingEntriesTable({
       fetch(`${API_BASE_URL}/cost-centers/`, { headers })
         .then((r) => (r.ok ? r.json() : []))
         .then((d) => setCostCenters(Array.isArray(d) ? d : d?.data || []))
-        .catch(() => {});
+        .catch(() => { });
     }
     if (projects.length === 0) {
       fetch(`${API_BASE_URL}/projects/`, { headers })
         .then((r) => (r.ok ? r.json() : []))
         .then((d) => setProjects(Array.isArray(d) ? d : d?.data || []))
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [editingRowIdx]);
 
@@ -660,4 +660,3 @@ export default function AccountingEntriesTable({
     </div>
   );
 }
-

@@ -415,7 +415,7 @@ def read_sales_invoices(
 
 
 @router.get("/count-by-sales-order/{sales_order_id}")
-def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def count_invoices_by_sales_order(sales_order_id: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "SalesInvoice", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
@@ -433,7 +433,7 @@ def count_invoices_by_sales_order(sales_order_id: str, request: Request = None, 
 
 
 @router.get("/count-by-delivery-note/{delivery_note_id}")
-def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def count_invoices_by_delivery_note(delivery_note_id: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "SalesInvoice", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
@@ -452,7 +452,7 @@ def count_invoices_by_delivery_note(delivery_note_id: str, request: Request = No
 
 
 @router.get("/count-returns/{invoice_id}")
-def count_returns_by_sales_invoice(invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def count_returns_by_sales_invoice(invoice_id: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "SalesInvoice", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
@@ -487,12 +487,40 @@ def read_sales_invoice(invoice_id: int, db: Session = Depends(get_db), current_u
     return invoice
 
 
+def _check_linked_payment_entries(db: Session, invoice: models.SalesInvoice, action: str):
+    """Ensure no active (or any, on delete) Payment Entry references this Sales Invoice."""
+    from app.utils import check_no_linked_docs
+    si_keys = [str(invoice.id)] + ([invoice.series] if invoice.series else [])
+    check_no_linked_docs(
+        db,
+        "Sales Invoice",
+        str(invoice.series or invoice.id),
+        [
+            (
+                models.PaymentEntry,
+                models.PaymentEntry.references.any(
+                    (models.PaymentEntryReference.reference_doctype == "Sales Invoice")
+                    & (models.PaymentEntryReference.reference_name.in_(si_keys))
+                ),
+                "Payment Entry",
+                "series",
+            ),
+        ],
+        action=action,
+    )
+
+
 @router.delete("/{invoice_id}")
 def delete_sales_invoice(invoice_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == invoice_id).first()
     if invoice is None:
         raise HTTPException(status_code=404, detail="Sales Invoice not found")
     check_doc_permission(db, current_user, "SalesInvoice", "delete", record=invoice)
+    if invoice.doc_status == "Submitted":
+        raise HTTPException(status_code=400, detail="Cannot delete a Submitted sales invoice. Cancel it first.")
+
+    _check_linked_payment_entries(db, invoice, action="delete")
+
     db.delete(invoice)
     db.commit()
     return {"message": "Sales Invoice deleted successfully"}
@@ -534,6 +562,7 @@ def update_sales_invoice(
             check_doc_permission(db, current_user, "SalesInvoice", "submit", record=db_invoice)
         if is_cancelling:
             check_doc_permission(db, current_user, "SalesInvoice", "cancel", record=db_invoice)
+            _check_linked_payment_entries(db, db_invoice, action="cancel")
 
         changes = []
         for key, value in invoice_data.items():
@@ -570,9 +599,9 @@ def update_sales_invoice(
         if is_submitting and getattr(db_invoice, "amended_from", None):
             import re
             
-            original_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == int(db_invoice.amended_from)).first()
+            original_invoice = db.query(models.SalesInvoice).filter(models.SalesInvoice.id == int(str(db_invoice.amended_from))).first()
             if original_invoice:
-                base_series = original_invoice.series
+                base_series = str(original_invoice.series or "")
                 if base_series:
                     match = re.search(r'-([1-9]\d*)$', base_series)
                     if match:
@@ -734,6 +763,8 @@ def cancel_sales_invoice(
     check_doc_permission(db, current_user, "SalesInvoice", "cancel", record=db_invoice)
     if db_invoice.doc_status != "Submitted":
         raise HTTPException(status_code=400, detail="Only Submitted sales invoices can be cancelled")
+
+    _check_linked_payment_entries(db, db_invoice, action="cancel")
 
     try:
         db_invoice.doc_status = "Cancelled"

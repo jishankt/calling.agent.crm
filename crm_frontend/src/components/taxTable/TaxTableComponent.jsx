@@ -6,29 +6,29 @@ const styles = `
 .tx-wrap {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 13px;
-    color: #1e293b;
+    color: var(--clp-text-primary, #1e293b);
 }
 .tx-table-wrap {
     overflow: visible;
-    border: 1px solid #dde3ea;
+    border: 1px solid var(--clp-border, #dde3ea);
     border-radius: 6px;
-    background: #ffffff;
+    background: var(--clp-card-bg, #ffffff);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 .tx-table {
     width: 100%;
     border-collapse: collapse;
-    background: #fff;
+    background: var(--clp-card-bg, #fff);
 }
 .tx-table thead th {
-    background: #f8fafc;
-    color: #64748b;
+    background: var(--clp-card-header-bg, #f8fafc);
+    color: var(--clp-text-secondary, #64748b);
     font-weight: 600;
     font-size: 12px;
     text-align: left;
     padding: 10px 12px;
-    border-bottom: 1px solid #dde3ea;
-    border-right: 1px solid #eef1f5;
+    border-bottom: 1px solid var(--clp-border, #dde3ea);
+    border-right: 1px solid var(--clp-border-subtle, #eef1f5);
     white-space: nowrap;
 }
 .tx-table thead th:last-child {
@@ -40,8 +40,8 @@ const styles = `
 }
 .tx-table tbody td {
     padding: 6px 10px;
-    border-bottom: 1px solid #eef1f5;
-    border-right: 1px solid #eef1f5;
+    border-bottom: 1px solid var(--clp-border-subtle, #eef1f5);
+    border-right: 1px solid var(--clp-border-subtle, #eef1f5);
     vertical-align: middle;
     height: 42px;
 }
@@ -65,38 +65,38 @@ const styles = `
     outline: none;
     background: transparent;
     font-size: 13px;
-    color: #1e293b;
+    color: var(--clp-text-primary, #1e293b);
     padding: 6px 8px;
     box-sizing: border-box;
     transition: all 0.15s;
 }
 .tx-ti::placeholder {
-    color: #94a3b8;
+    color: var(--clp-text-muted, #94a3b8);
 }
 .tx-ti:hover, .tx-ti:focus {
-    background: #ffffff;
-    border-color: #cbd5e1;
+    background: var(--clp-input-bg, #ffffff);
+    border-color: var(--clp-input-border, #cbd5e1);
 }
 .tx-ti.num {
     text-align: right;
-    background: #fafbfc;
-    border: 1px solid #e2e8f0;
+    background: var(--clp-card-subtle, #fafbfc);
+    border: 1px solid var(--clp-border, #e2e8f0);
 }
 select.tx-ti {
     appearance: auto;
     cursor: pointer;
-    color: #334155;
+    color: var(--clp-text-primary, #334155);
 }
 select.tx-ti:disabled, input.tx-ti:disabled {
-    background: #f8fafc;
-    color: #94a3b8;
+    background: var(--clp-input-disabled-bg, #f8fafc);
+    color: var(--clp-text-muted, #94a3b8);
     cursor: not-allowed;
     border-color: transparent;
 }
 .tx-btn-ghost {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: #334155;
+    background: var(--clp-card-subtle, #ffffff);
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    color: var(--clp-text-primary, #334155);
     padding: 6px 14px;
     border-radius: 6px;
     font-size: 13px;
@@ -109,13 +109,13 @@ select.tx-ti:disabled, input.tx-ti:disabled {
     gap: 6px;
 }
 .tx-btn-ghost:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
+    background: var(--clp-btn-ghost-hover, #f8fafc);
+    border-color: var(--clp-input-hover, #94a3b8);
 }
 .del-btn {
     background: none;
     border: none;
-    color: #cbd5e1;
+    color: var(--clp-text-muted, #cbd5e1);
     font-size: 15px;
     cursor: pointer;
     padding: 4px;
@@ -127,12 +127,12 @@ select.tx-ti:disabled, input.tx-ti:disabled {
 }
 .del-btn:hover {
     color: #ef4444;
-    background: #fef2f2;
+    background: rgba(239, 68, 68, 0.12);
 }
 .tx-empty-state {
     padding: 40px 20px;
     text-align: center;
-    color: #64748b;
+    color: var(--clp-text-secondary, #64748b);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -142,7 +142,7 @@ select.tx-ti:disabled, input.tx-ti:disabled {
 .tx-empty-icon {
     width: 40px;
     height: 40px;
-    color: #cbd5e1;
+    color: var(--clp-text-muted, #cbd5e1);
 }
 `;
 
@@ -407,4 +407,3 @@ const TaxTableComponent = ({
 };
 
 export default TaxTableComponent;
-

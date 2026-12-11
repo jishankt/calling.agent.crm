@@ -443,11 +443,11 @@ def _find_linked_quotation_docs(db: Session, quotation: models.Quotation, includ
     est_query = db.query(models.Estimation).filter(models.Estimation.quotation_id.in_(quot_keys))
     if not include_cancelled:
         est_query = est_query.filter(
-            (models.Estimation.doc_status != "Cancelled") | (models.Estimation.doc_status.is_(None))
+            (models.Estimation.status != "Cancelled") | (models.Estimation.status.is_(None))
         )
     linked_estimation = est_query.first()
     if linked_estimation:
-        linked_refs.append(f"Estimation ({linked_estimation.series or linked_estimation.id})")
+        linked_refs.append(f"Estimation ({linked_estimation.estimation_id or linked_estimation.id})")
 
     so_rows = db.query(
         models.SalesOrder.id,

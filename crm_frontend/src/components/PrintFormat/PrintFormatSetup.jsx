@@ -11,6 +11,7 @@ import {
   createPrintFormatFromTemplate,
 } from '../../services/printFormatService';
 import { API_BASE_URL } from '../../config';
+import '../../styles/clp-theme.css';
 
 export default function PrintFormatSetup() {
   const navigate = useNavigate();
@@ -148,22 +149,22 @@ export default function PrintFormatSetup() {
   };
 
   return (
-    <div style={{ padding: '24px 28px', width: '100%', boxSizing: 'border-box', fontFamily: 'Inter, sans-serif' }}>
+    <div className="clp-page" style={{ padding: '24px 28px', width: '100%', minHeight: '100vh', boxSizing: 'border-box', fontFamily: 'Inter, sans-serif', background: 'var(--clp-bg)', color: 'var(--clp-text-primary)' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <button
             type="button"
             onClick={() => navigate('/print-format-list')}
-            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500 }}
+            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-bg)', color: 'var(--clp-text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500 }}
           >
             <ArrowLeft size={15} /> Back
           </button>
           <div>
-            <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: 'var(--clp-text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Sparkles size={20} color="#2563eb" /> Print Format Template Gallery
             </h1>
-            <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748b' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--clp-text-secondary)' }}>
               Select a document type, preview ready-made designs, and customize your own copy.
             </p>
           </div>
@@ -172,46 +173,46 @@ export default function PrintFormatSetup() {
           type="button"
           onClick={handleCreateBlank}
           disabled={saving || !selectedDocType}
-          style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#334155', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+          style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
         >
           + Start Blank
         </button>
       </div>
 
       {error && (
-        <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#b91c1c', marginBottom: '16px', fontSize: '13px' }}>
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.35)', borderRadius: '8px', color: '#ef4444', marginBottom: '16px', fontSize: '13px' }}>
           {error}
         </div>
       )}
 
       {/* Step 1 & Filters */}
-      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '18px 20px', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', borderRadius: '12px', padding: '18px 20px', marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between', boxShadow: 'var(--clp-card-shadow)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Document Type:</label>
+          <label style={{ fontSize: '13px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>Document Type:</label>
           {loadingDocTypes ? (
-            <span style={{ fontSize: '13px', color: '#64748b' }}>Loading...</span>
+            <span style={{ fontSize: '13px', color: 'var(--clp-text-secondary)' }}>Loading...</span>
           ) : (
             <div style={{ position: 'relative', minWidth: '240px' }}>
               <button
                 type="button"
                 onClick={() => setDocTypeDropdownOpen((o) => !o)}
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13.5px', fontWeight: 500, background: '#fff', textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', fontSize: '13.5px', fontWeight: 500, background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
               >
                 <span>{selectedDocType ? `${selectedDocType}${templateCounts[selectedDocType] ? ` (${templateCounts[selectedDocType]})` : ''}` : 'Select Document Type...'}</span>
-                <span style={{ fontSize: '10px', color: '#64748b' }}>▼</span>
+                <span style={{ fontSize: '10px', color: 'var(--clp-text-secondary)' }}>▼</span>
               </button>
               {docTypeDropdownOpen && (
                 <>
                   <div onClick={() => setDocTypeDropdownOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 99 }} />
-                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15,23,42,0.12)', zIndex: 100, overflow: 'hidden' }}>
-                    <div style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>
+                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '4px', background: 'var(--clp-card-bg)', border: '1px solid var(--clp-input-border)', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15,23,42,0.25)', zIndex: 100, overflow: 'hidden' }}>
+                    <div style={{ padding: '8px', borderBottom: '1px solid var(--clp-border)' }}>
                       <input
                         type="text"
                         autoFocus
                         placeholder="Search DocType..."
                         value={docTypeSearch}
                         onChange={(e) => setDocTypeSearch(e.target.value)}
-                        style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', boxSizing: 'border-box', outline: 'none' }}
+                        style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', boxSizing: 'border-box', outline: 'none' }}
                       />
                     </div>
                     <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
@@ -229,8 +230,8 @@ export default function PrintFormatSetup() {
                               padding: '8px 12px',
                               fontSize: '13px',
                               cursor: 'pointer',
-                              background: dt === selectedDocType ? '#eff6ff' : '#fff',
-                              color: dt === selectedDocType ? '#2563eb' : '#0f172a',
+                              background: dt === selectedDocType ? 'var(--clp-primary-tint)' : 'var(--clp-card-bg)',
+                              color: dt === selectedDocType ? 'var(--clp-primary)' : 'var(--clp-text-primary)',
                               fontWeight: dt === selectedDocType ? 600 : 400,
                             }}
                           >
@@ -246,13 +247,13 @@ export default function PrintFormatSetup() {
         </div>
 
         <div style={{ position: 'relative', minWidth: '260px', flex: '0 1 320px' }}>
-          <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--clp-text-muted)' }} />
           <input
             type="text"
             placeholder="Search templates..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', boxSizing: 'border-box' }}
+            style={{ width: '100%', padding: '8px 12px 8px 34px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '13px', boxSizing: 'border-box', outline: 'none' }}
           />
         </div>
       </div>
@@ -269,9 +270,9 @@ export default function PrintFormatSetup() {
               style={{
                 padding: '6px 14px',
                 borderRadius: '8px',
-                border: active ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                background: active ? '#2563eb' : '#ffffff',
-                color: active ? '#ffffff' : '#475569',
+                border: active ? '1px solid var(--clp-primary)' : '1px solid var(--clp-border)',
+                background: active ? 'var(--clp-primary)' : 'var(--clp-card-bg)',
+                color: active ? '#ffffff' : 'var(--clp-text-secondary)',
                 fontSize: '12.5px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -285,15 +286,15 @@ export default function PrintFormatSetup() {
 
       {/* Template Grid */}
       {loadingTemplates ? (
-        <div style={{ padding: '60px', textAlign: 'center', color: '#64748b' }}>
+        <div style={{ padding: '60px', textAlign: 'center', color: 'var(--clp-text-secondary)' }}>
           <Loader2 className="animate-spin" size={26} style={{ marginBottom: '8px' }} />
           <div>Loading templates for {selectedDocType}...</div>
         </div>
       ) : templates.length === 0 ? (
-        <div style={{ padding: '56px 24px', textAlign: 'center', background: '#ffffff', border: '1px dashed #cbd5e1', borderRadius: '12px' }}>
-          <Layers size={36} color="#94a3b8" style={{ marginBottom: '10px' }} />
-          <h3 style={{ margin: '0 0 6px', fontSize: '16px', color: '#1e293b' }}>No predefined templates for {selectedDocType}</h3>
-          <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#64748b' }}>
+        <div style={{ padding: '56px 24px', textAlign: 'center', background: 'var(--clp-card-bg)', border: '1px dashed var(--clp-input-border)', borderRadius: '12px' }}>
+          <Layers size={36} color="var(--clp-text-muted)" style={{ marginBottom: '10px' }} />
+          <h3 style={{ margin: '0 0 6px', fontSize: '16px', color: 'var(--clp-text-primary)' }}>No predefined templates for {selectedDocType}</h3>
+          <p style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--clp-text-secondary)' }}>
             You can start with a blank format and use dynamic fields in the editor.
           </p>
           <button
@@ -310,17 +311,17 @@ export default function PrintFormatSetup() {
             <div
               key={tpl.template_id}
               style={{
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
+                background: 'var(--clp-card-bg)',
+                border: '1px solid var(--clp-border)',
                 borderRadius: '12px',
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                boxShadow: 'var(--clp-card-shadow)',
               }}
             >
               {/* Visual Mini-Document Thumbnail */}
-              <div style={{ background: '#f1f5f9', padding: '16px', display: 'flex', justifyContent: 'center' }}>
+              <div style={{ background: 'var(--clp-card-subtle)', borderBottom: '1px solid var(--clp-border-subtle)', padding: '16px', display: 'flex', justifyContent: 'center' }}>
                 <div style={{ width: '100%', maxWidth: '210px', height: '140px', background: '#ffffff', borderRadius: '6px', border: '1px solid #cbd5e1', padding: '10px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
                     <div style={{ height: '14px', width: '55%', background: tpl.accent_color || '#099268', borderRadius: '3px', marginBottom: '6px' }} />
@@ -342,15 +343,15 @@ export default function PrintFormatSetup() {
               <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '999px', background: '#ecfdf5', color: '#047857' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.14)', color: '#10b981' }}>
                       {tpl.category}
                     </span>
-                    <span style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <span style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <FileText size={12} /> {tpl.doc_type}
                     </span>
                   </div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{tpl.name}</h3>
-                  <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: '#64748b', lineHeight: 1.45 }}>{tpl.description}</p>
+                  <h3 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>{tpl.name}</h3>
+                  <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: 'var(--clp-text-secondary)', lineHeight: 1.45 }}>{tpl.description}</p>
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px' }}>
@@ -358,7 +359,7 @@ export default function PrintFormatSetup() {
                     type="button"
                     onClick={() => handlePreview(tpl)}
                     disabled={previewLoading}
-                    style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                    style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                   >
                     <Eye size={14} /> Preview
                   </button>
@@ -379,11 +380,11 @@ export default function PrintFormatSetup() {
       {/* Full Preview Modal */}
       {previewData && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.65)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-          <div style={{ background: '#ffffff', borderRadius: '12px', width: '100%', maxWidth: '860px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '14px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', color: 'var(--clp-text-primary)', borderRadius: '12px', width: '100%', maxWidth: '860px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--clp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>{previewData.template?.name} — Live Sample Preview</h3>
-                <span style={{ fontSize: '12px', color: '#64748b' }}>DocType: {previewData.doc_type}</span>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>{previewData.template?.name} — Live Sample Preview</h3>
+                <span style={{ fontSize: '12px', color: 'var(--clp-text-secondary)' }}>DocType: {previewData.doc_type}</span>
               </div>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                 <button
@@ -393,14 +394,14 @@ export default function PrintFormatSetup() {
                 >
                   Use This Template
                 </button>
-                <button type="button" onClick={() => setPreviewData(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                <button type="button" onClick={() => setPreviewData(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--clp-text-secondary)' }}>
                   <X size={20} />
                 </button>
               </div>
             </div>
-            <div style={{ padding: '24px', overflowY: 'auto', background: '#f8fafc', flex: 1 }}>
+            <div style={{ padding: '24px', overflowY: 'auto', background: 'var(--clp-bg)', flex: 1 }}>
               <div
-                style={{ background: '#ffffff', padding: '28px', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: '794px', margin: '0 auto' }}
+                style={{ background: '#ffffff', color: '#0f172a', padding: '28px', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: '794px', margin: '0 auto' }}
                 dangerouslySetInnerHTML={{ __html: previewData.html }}
               />
             </div>
@@ -411,25 +412,25 @@ export default function PrintFormatSetup() {
       {/* Use Template Modal */}
       {useModalTemplate && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-          <form onSubmit={handleConfirmUseTemplate} style={{ background: '#ffffff', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '22px' }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '17px', fontWeight: 700 }}>Save New Print Format</h3>
-            <p style={{ margin: '0 0 16px', fontSize: '12.5px', color: '#64748b' }}>
+          <form onSubmit={handleConfirmUseTemplate} style={{ background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', color: 'var(--clp-text-primary)', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '22px' }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '17px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>Save New Print Format</h3>
+            <p style={{ margin: '0 0 16px', fontSize: '12.5px', color: 'var(--clp-text-secondary)' }}>
               Creates an independent editable copy of <strong>{useModalTemplate.name}</strong> for <strong>{selectedDocType}</strong>.
             </p>
-            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '6px' }}>Format Name *</label>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, marginBottom: '6px', color: 'var(--clp-text-primary)' }}>Format Name *</label>
             <input
               type="text"
               required
               value={formatName}
               onChange={(e) => setFormatName(e.target.value)}
-              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13.5px', marginBottom: '14px', boxSizing: 'border-box' }}
+              style={{ width: '100%', padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '13.5px', marginBottom: '14px', boxSizing: 'border-box', outline: 'none' }}
             />
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', marginBottom: '18px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', marginBottom: '18px', color: 'var(--clp-text-primary)' }}>
               <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
               Set as default print format for {selectedDocType}
             </label>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-              <button type="button" onClick={() => setUseModalTemplate(null)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '13px' }}>
+              <button type="button" onClick={() => setUseModalTemplate(null)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '13px' }}>
                 Cancel
               </button>
               <button type="submit" disabled={saving} style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}>

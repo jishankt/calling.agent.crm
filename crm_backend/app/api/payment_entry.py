@@ -59,7 +59,7 @@ def _sync_payment_references(db: Session, db_pe: models.PaymentEntry, references
 
 
 @router.get("/count-by-sales-invoice/{sales_invoice_id}")
-def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "PaymentEntry", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
@@ -76,7 +76,7 @@ def count_payment_entries_by_sales_invoice(sales_invoice_id: str, request: Reque
     return {"count": result or 0}
 
 @router.get("/count-by-purchase-invoice/{purchase_invoice_id}")
-def count_payment_entries_by_purchase_invoice(purchase_invoice_id: str, request: Request = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def count_payment_entries_by_purchase_invoice(purchase_invoice_id: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     check_doc_permission(db, current_user, "PaymentEntry", "read")
     from sqlalchemy import text
     schema = getattr(db, 'active_schema', 'public')
@@ -339,6 +339,8 @@ def delete_payment_entry(payment_entry_id: int, db: Session = Depends(get_db), c
     if not db_payment_entry:
         raise HTTPException(status_code=404, detail="Payment Entry not found")
     check_doc_permission(db, current_user, "PaymentEntry", "delete", record=db_payment_entry)
+    if str(db_payment_entry.docstatus) in ["Submitted", "1"]:
+        raise HTTPException(status_code=400, detail="Cannot delete a Submitted payment entry. Cancel it first.")
         
     db.query(models.PaymentEntryTax).filter(models.PaymentEntryTax.payment_entry_id == payment_entry_id).delete()
     

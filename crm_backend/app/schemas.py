@@ -7689,3 +7689,86 @@ class IncotermResponse(IncotermBase):
     updated_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ==============================================================================
+# PDC (POST-DATED CHEQUE) MANAGEMENT SCHEMAS
+# ==============================================================================
+
+class PDCEntryBase(BaseModel):
+    pdc_type: str = "Received"
+    company: Optional[str] = None
+    posting_date: date
+    cheque_date: date
+    currency: Optional[str] = "AED"
+    party_type: str = "Customer"
+    party: str
+    party_name: Optional[str] = None
+    reference_doctype: Optional[str] = None
+    reference_name: Optional[str] = None
+    cheque_number: str
+    bank_name: Optional[str] = None
+    bank_account: Optional[str] = None
+    cheque_amount: float
+    attachment: Optional[str] = None
+    remarks: Optional[str] = None
+    pdc_account: Optional[str] = None
+    bank_ledger_account: Optional[str] = None
+    party_account: Optional[str] = None
+    payment_reference: Optional[str] = None
+
+
+class PDCEntryCreate(PDCEntryBase):
+    pass
+
+
+class PDCEntryUpdate(BaseModel):
+    pdc_type: Optional[str] = None
+    company: Optional[str] = None
+    posting_date: Optional[date] = None
+    cheque_date: Optional[date] = None
+    currency: Optional[str] = None
+    party_type: Optional[str] = None
+    party: Optional[str] = None
+    party_name: Optional[str] = None
+    reference_doctype: Optional[str] = None
+    reference_name: Optional[str] = None
+    cheque_number: Optional[str] = None
+    bank_name: Optional[str] = None
+    bank_account: Optional[str] = None
+    cheque_amount: Optional[float] = None
+    attachment: Optional[str] = None
+    remarks: Optional[str] = None
+    pdc_account: Optional[str] = None
+    bank_ledger_account: Optional[str] = None
+    party_account: Optional[str] = None
+    payment_reference: Optional[str] = None
+
+
+class PDCStatusTransition(BaseModel):
+    target_status: str
+    bounce_date: Optional[date] = None
+    reason: Optional[str] = None
+
+
+class PDCEntryResponse(PDCEntryBase):
+    id: int
+    pdc_number: str
+    status: str
+    journal_entry_id: Optional[int] = None
+    journal_entry_no: Optional[str] = None
+    clearance_journal_entry_id: Optional[int] = None
+    clearance_journal_entry_no: Optional[str] = None
+    reversal_journal_entry_id: Optional[int] = None
+    reversal_journal_entry_no: Optional[str] = None
+    accounting_status: str
+    bounce_date: Optional[date] = None
+    bounce_reason: Optional[str] = None
+    cancel_reason: Optional[str] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

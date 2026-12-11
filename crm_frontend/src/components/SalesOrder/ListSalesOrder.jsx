@@ -167,7 +167,8 @@ const ListSalesOrder = () => {
         setOrders(orders.filter(order => order.id !== id));
         setSelectedOrders(prev => prev.filter(selectedId => selectedId !== id));
       } else {
-        alert("Failed to delete the order");
+        const errData = await response.json().catch(() => ({}));
+        alert(errData.detail || "Failed to delete the order");
       }
     } catch (err) {
       console.error(err);
@@ -187,22 +188,30 @@ const ListSalesOrder = () => {
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-      const deletePromises = selectedOrders.map(id =>
-        fetch(`${API_BASE_URL}/sales-orders/${id}`, {
-          method: 'DELETE',
-          headers: {
-            "Authorization": `Bearer ${token}`
-          }
+      const results = await Promise.all(
+        selectedOrders.map(async (id) => {
+          const res = await fetch(`${API_BASE_URL}/sales-orders/${id}`, {
+            method: 'DELETE',
+            headers: {
+              "Authorization": `Bearer ${token}`
+            }
+          });
+          if (res.ok) return { id, ok: true };
+          const errData = await res.json().catch(() => ({}));
+          return { id, ok: false, detail: errData.detail };
         })
       );
 
-      const responses = await Promise.all(deletePromises);
-      const failed = responses.filter(r => !r.ok);
+      const succeededIds = results.filter(r => r.ok).map(r => r.id);
+      const failed = results.filter(r => !r.ok);
       if (failed.length > 0) {
-        alert(`Failed to delete ${failed.length} orders.`);
+        const firstDetail = failed.find(f => f.detail)?.detail;
+        alert(firstDetail || `Failed to delete ${failed.length} orders.`);
       }
 
-      setOrders(orders.filter(order => !selectedOrders.includes(order.id)));
+      if (succeededIds.length > 0) {
+        setOrders(orders.filter(order => !succeededIds.includes(order.id)));
+      }
       setSelectedOrders([]);
     } catch (err) {
       console.error(err);

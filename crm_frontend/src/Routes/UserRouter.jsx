@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Route, Routes, useLocation, useNavigate, Outlet, Navigate } from 'react-router-dom'
 import GLEntryList from '../components/accounting/GLEntryList'
 import GLEntryDetail from '../components/accounting/GLEntryDetail'
@@ -80,6 +81,10 @@ import WarehouseDetail from '../components/warehouse/WarehouseDetail'
 import WarehouseModal from '../components/warehouse/WarehouseModal'
 import WarehouseTypeList from '../components/warehouse/WarehouseTypeList'
 import WarehouseTypeDetail from '../components/warehouse/WarehouseTypeDetail'
+import PDCList from '../components/pdc/PDCList'
+import CreatePDC from '../components/pdc/CreatePDC'
+import DetailPDC from '../components/pdc/DetailPDC'
+import PDCDashboard from '../components/pdc/PDCDashboard'
 import ContactList from '../components/contact/ContactList'
 import CreateContact from '../components/contact/CreateContact'
 import ItemGroupList from '../components/item/ItemGroupList'
@@ -644,9 +649,12 @@ function TaxCategoryRouteWrapper() {
 function ItemGroupCreateRouteWrapper() {
   const navigate = useNavigate();
   const location = useLocation();
+  const hasClosedRef = useRef(false);
   const handleClose = () => {
+    if (hasClosedRef.current) return;
+    hasClosedRef.current = true;
     const returnTo = resolveReturnDestination(location);
-    if (returnTo) {
+    if (returnTo && returnTo !== location.pathname) {
       navigate(returnTo, { state: { ...location.state, returnTo, returnUrl: returnTo }, replace: true });
     } else if (window.history.length > 1) {
       window.history.back();
@@ -658,7 +666,6 @@ function ItemGroupCreateRouteWrapper() {
     if (newGroup) {
       sessionStorage.setItem('newlyCreatedItemGroup', JSON.stringify(newGroup));
     }
-    handleClose();
   };
   return <ItemGroupCreate isOpen={true} onClose={handleClose} onSuccess={handleSuccess} />;
 }
@@ -1244,6 +1251,10 @@ function UserRouter() {
         <Route path="/app/Dynamic/glentry" element={<GLEntryList />} />
         <Route path="/app/Dynamic/gl-entry" element={<GLEntryList />} />
         <Route path="/doctypes" element={<DoctypeList />} />
+        <Route path="/pdc" element={<PDCList />} />
+        <Route path="/pdc/dashboard" element={<PDCDashboard />} />
+        <Route path="/pdc/new" element={<CreatePDC />} />
+        <Route path="/pdc/:id" element={<DetailPDC />} />
         <Route path="/modules" element={<ListModules />} />
         <Route path="/modules/:id" element={<DetailModule />} />
         <Route path="/create-module" element={<CreateModule />} />

@@ -11,6 +11,7 @@ import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from "../lead/ShareModal";
 import RecordSidebar from "../common/RecordSidebar";
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
+import { generateScheduleFromTemplate } from "../../utils/paymentTermsHelper";
 import TermsandCondition from "../Terms/TermsandCondition";
 import SalesPersonTable from "../salesperson/SalesPersonTable";
 import SearchableSelect from "../common/SearchableSelect";
@@ -856,13 +857,21 @@ const DetailsSalesOrder = () => {
 
 
         // Fetch Payment Terms Templates
-        fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             console.log("🔥 Payment Term Templates Data:", data);
-            if (Array.isArray(data)) setPaymentTermTemplates(data);
-            else if (data && Array.isArray(data.data)) setPaymentTermTemplates(data.data);
-            else setPaymentTermTemplates([]);
+            const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+            setPaymentTermTemplates(list);
+            const newTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+            if (newTemplate) {
+              sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+              setFormData(prev => ({ ...prev, payment_terms: newTemplate }));
+              const ptFull = list.find(t => t.template_name === newTemplate || t.name === newTemplate || (t.id && String(t.id) === String(newTemplate)));
+              if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+                setPaymentSchedule(generateScheduleFromTemplate(ptFull, formData.grand_total || formData.net_total || 0, formData.current_date, paymentTermsList));
+              }
+            }
           })
           .catch(err => console.error("Error fetching templates:", err));
 
@@ -1248,10 +1257,14 @@ const DetailsSalesOrder = () => {
               }
             }
 
+            const matchedTerm = Array.isArray(paymentTermsList)
+              ? paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)))
+              : null;
+
             return {
               id: Date.now() + Math.random(),
               payment_term: termName,
-              description: row.description || row.payment_term?.description || "",
+              description: row.description || row.payment_term?.description || matchedTerm?.description || foundTemplate.description || "",
               due_date: calculatedDueDate,
               invoice_portion: portion,
               payment_amount: (netTotal * portion) / 100
@@ -1264,6 +1277,18 @@ const DetailsSalesOrder = () => {
       return newData;
     });
   };
+
+  useEffect(() => {
+    if (formData.payment_terms && paymentTermTemplates.length > 0 && (!payment_schedule || payment_schedule.length === 0 || payment_schedule.every(r => !r.payment_term))) {
+      const foundTemplate = paymentTermTemplates.find(t =>
+        t.template_name === formData.payment_terms || t.name === formData.payment_terms || (t.id && t.id.toString() === String(formData.payment_terms))
+      );
+      if (foundTemplate && foundTemplate.rows && foundTemplate.rows.length > 0) {
+        const netTotal = formData.grand_total || formData.net_total || 0;
+        setPaymentSchedule(generateScheduleFromTemplate(foundTemplate, netTotal, formData.current_date, paymentTermsList));
+      }
+    }
+  }, [formData.payment_terms, paymentTermTemplates, paymentTermsList]);
 
   const [isScanningBarcode, setIsScanningBarcode] = useState(false);
   const handleBarcodeScan = async (e) => {
@@ -2445,7 +2470,7 @@ const DetailsSalesOrder = () => {
               </PermissionGuard>
             )}
 
-            {(isSubmitted || isCancelled) && (
+            {isSubmitted && (
               <div style={{ position: "relative" }}>
                 <button
                   type="button"
@@ -3391,12 +3416,12 @@ const DetailsSalesOrder = () => {
                         bgColor: "#eff6ff",
                         icon: <Receipt size={18} />,
                         onClick: () => navigate(`/sales-invoices?sales_order_id=${encodeURIComponent(formData.series || id)}&sales_order_pk=${encodeURIComponent(id)}`),
-                        onCreate: () => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, {
+                        onCreate: isSubmitted ? () => navigate(`/sales-invoices/new?sales_order_id=${formData.series || id}`, {
                           state: {
                             sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam, isFromSalesOrder: true },
                             returnTo: `/sales-orders/${id}`
                           }
-                        }),
+                        }) : undefined,
                         createTitle: "Create Sales Invoice",
                         viewTitle: "View linked Sales Invoices"
                       },
@@ -3410,12 +3435,12 @@ const DetailsSalesOrder = () => {
                         bgColor: "#ecfdf5",
                         icon: <Truck size={18} />,
                         onClick: () => navigate(`/delivery-notes?sales_order_id=${encodeURIComponent(formData.series || id)}&sales_order_pk=${encodeURIComponent(id)}`),
-                        onCreate: () => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, {
+                        onCreate: isSubmitted ? () => navigate(`/delivery-notes/new?sales_order_id=${formData.series || id}`, {
                           state: {
                             sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam, isFromSalesOrder: true },
                             returnTo: `/sales-orders/${id}`
                           }
-                        }),
+                        }) : undefined,
                         createTitle: "Create Delivery Note",
                         viewTitle: "View linked Delivery Notes"
                       },
@@ -3429,12 +3454,12 @@ const DetailsSalesOrder = () => {
                         bgColor: "#f5f3ff",
                         icon: <CreditCard size={18} />,
                         onClick: () => navigate(`/payment-entries?sales_order_id=${encodeURIComponent(formData.series || id)}&sales_order_pk=${encodeURIComponent(id)}`),
-                        onCreate: () => navigate(`/payment-entries/new?sales_order_id=${encodeURIComponent(formData.series || id)}`, {
+                        onCreate: isSubmitted ? () => navigate(`/payment-entries/new?sales_order_id=${encodeURIComponent(formData.series || id)}`, {
                           state: {
                             sourceData: { ...formData, items, sales_taxes, payment_schedule, addresses, sales_team: salesTeam, isFromSalesOrder: true, sales_order_id: formData.series || id, sales_order_pk: id },
                             returnTo: `/sales-orders/${id}`
                           }
-                        }),
+                        }) : undefined,
                         createTitle: "Create Payment Entry",
                         viewTitle: "View linked Payment Entries"
                       }
@@ -3543,7 +3568,7 @@ const DetailsSalesOrder = () => {
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
                           <span>Financial &amp; Totals</span>
                         </div>
-                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10.5px' }}>
+                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10.5px' }}>
                           {formData.currency || companyCurrency || 'INR'}
                         </span>
                       </div>
@@ -3577,7 +3602,7 @@ const DetailsSalesOrder = () => {
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                           <span>Customer &amp; Order</span>
                         </div>
-                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
                           {String(docStatus || 'Draft')}
                         </span>
                       </div>
@@ -3619,7 +3644,7 @@ const DetailsSalesOrder = () => {
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
                                 <span>Items &amp; Pricing</span>
                               </div>
-                              <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                              <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
                                 {itemCount} item{itemCount !== 1 ? 's' : ''}
                               </span>
                             </div>
@@ -3662,7 +3687,7 @@ const DetailsSalesOrder = () => {
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
                                 <span>Addresses &amp; Terms</span>
                               </div>
-                              <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                              <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
                                 {addrCount} addr
                               </span>
                             </div>
@@ -3701,7 +3726,7 @@ const DetailsSalesOrder = () => {
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
                           <span>More Information</span>
                         </div>
-                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '10px', fontSize: '10px' }}>
+                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
                           {formData.currency || companyCurrency || 'INR'}
                         </span>
                       </div>

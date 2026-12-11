@@ -12,6 +12,7 @@ import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
+import { generateScheduleFromTemplate } from "../../utils/paymentTermsHelper";
 import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from "../lead/ShareModal";
 import RecordSidebar from "../common/RecordSidebar";
@@ -411,7 +412,11 @@ const CreateSalesOrder = () => {
   const [payment_schedule, setPaymentSchedule] = useState(() => {
     const hasPrefill = location.state?.soPrefillData || sessionStorage.getItem('soPrefillData');
     const saved = sessionStorage.getItem('soPaymentScheduleData');
-    return (saved && !hasPrefill) ? JSON.parse(saved) : [];
+    try {
+      const parsed = (saved && !hasPrefill) ? JSON.parse(saved) : null;
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (_) { }
+    return [{ id: Date.now(), payment_term: "", description: "", due_date: "", invoice_portion: 0, payment_amount: 0 }];
   });
   const [tcDetails, setTcDetails] = useState("");
   const [justSavedOrder, setJustSavedOrder] = useState(false);
@@ -757,7 +762,21 @@ const CreateSalesOrder = () => {
 
     const newPaymentTermsTemplate = nextState.newPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
     if (newPaymentTermsTemplate) {
-      handleChange({ target: { name: "payment_terms", value: newPaymentTermsTemplate } });
+      setFormData(prev => ({ ...prev, payment_terms: newPaymentTermsTemplate }));
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, {
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }
+      })
+        .then(res => (res.ok ? res.json() : []))
+        .then(data => {
+          const list = Array.isArray(data) ? data : (data?.data || []);
+          setPaymentTermTemplates(list);
+          const ptFull = list.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate || (t.id && String(t.id) === String(newPaymentTermsTemplate)));
+          if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+            setPaymentSchedule(generateScheduleFromTemplate(ptFull, formData.grand_total || formData.net_total || 0, formData.current_date, paymentTermsList));
+          }
+        })
+        .catch(() => { });
       delete nextState.newPaymentTermsTemplate;
       sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
       updated = true;
@@ -943,7 +962,7 @@ const CreateSalesOrder = () => {
 
 
         // Fetch Payment Terms Templates
-        fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
           .then(data => {
             console.log("Ã°Å¸â€Â¥ Payment Term Templates Data:", data);
@@ -1161,57 +1180,18 @@ const CreateSalesOrder = () => {
         }
       }
 
-      if (name === "payment_terms" && value && value !== "CREATE_NEW") {
-        const foundTemplate = paymentTermTemplates.find(t =>
-          t.template_name === value || t.name === value || (t.id && t.id.toString() === value)
-        );
-
-        if (foundTemplate && foundTemplate.rows) {
-          const netTotal = newData.grand_total || newData.net_total || 0;
-          const newSchedule = foundTemplate.rows.map(row => {
-            const portion = parseFloat(row.invoice_portion) || 0;
-            const termName = row.payment_term?.term_name || row.payment_term?.name || "";
-
-            // Auto calculate due date based on term credit days or name
-            let days = null;
-            if (row.payment_term && row.payment_term.credit_days !== undefined && row.payment_term.credit_days !== null && Number(row.payment_term.credit_days) > 0) {
-              days = Number(row.payment_term.credit_days);
-            } else if (paymentTermsList && paymentTermsList.length > 0) {
-              const matched = paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)));
-              if (matched && matched.credit_days && Number(matched.credit_days) > 0) {
-                days = Number(matched.credit_days);
-              }
-            }
-            if (days === null) {
-              const match = String(termName || row.description || "").match(/(\d+)\s*(?:day|days|d)?/i);
-              if (match) days = parseInt(match[1], 10);
-            }
-
-            let calculatedDueDate = "";
-            if (days !== null && !isNaN(days)) {
-              const base = newData.current_date ? new Date(newData.current_date) : new Date();
-              if (!isNaN(base.getTime())) {
-                const target = new Date(base.getTime());
-                target.setDate(target.getDate() + days);
-                calculatedDueDate = target.toISOString().split('T')[0];
-              }
-            }
-
-            return {
-              id: Date.now() + Math.random(),
-              payment_term: termName,
-              description: row.description || row.payment_term?.description || "",
-              due_date: calculatedDueDate,
-              invoice_portion: portion,
-              payment_amount: (netTotal * portion) / 100
-            };
-          });
-          setPaymentSchedule(newSchedule);
-        }
-      }
-
       return newData;
     });
+
+    if (name === "payment_terms" && value && value !== "CREATE_NEW") {
+      const foundTemplate = paymentTermTemplates.find(t =>
+        t.template_name === value || t.name === value || (t.id && t.id.toString() === value)
+      );
+      if (foundTemplate && foundTemplate.rows && foundTemplate.rows.length > 0) {
+        const netTotal = formData.grand_total || formData.net_total || 0;
+        setPaymentSchedule(generateScheduleFromTemplate(foundTemplate, netTotal, formData.current_date, paymentTermsList));
+      }
+    }
 
     if (name === "currency" && value) {
       fetchExchangeRate(value);
@@ -2575,10 +2555,16 @@ const CreateSalesOrder = () => {
   ], [formData.payment_terms, paymentTermTemplates, isReadOnly, handleChange, getFieldProperty, getFieldOrder, isFieldRequired, isFieldReadOnly, navigate]);
 
   useEffect(() => {
-    if (formData.payment_terms && paymentTermTemplates.length > 0 && (!payment_schedule || payment_schedule.length === 0)) {
-      handleChange({ target: { name: "payment_terms", value: formData.payment_terms } });
+    if (formData.payment_terms && paymentTermTemplates.length > 0 && (!payment_schedule || payment_schedule.length === 0 || payment_schedule.every(r => !r.payment_term))) {
+      const foundTemplate = paymentTermTemplates.find(t =>
+        t.template_name === formData.payment_terms || t.name === formData.payment_terms || (t.id && t.id.toString() === String(formData.payment_terms))
+      );
+      if (foundTemplate && foundTemplate.rows && foundTemplate.rows.length > 0) {
+        const netTotal = formData.grand_total || formData.net_total || 0;
+        setPaymentSchedule(generateScheduleFromTemplate(foundTemplate, netTotal, formData.current_date, paymentTermsList));
+      }
     }
-  }, [formData.payment_terms, paymentTermTemplates]);
+  }, [formData.payment_terms, paymentTermTemplates, paymentTermsList]);
 
   const allStandardSalesOrderFields = useMemo(() => [
     ...standardGeneralFields,
@@ -3508,6 +3494,5 @@ const CreateSalesOrder = () => {
 };
 
 export default CreateSalesOrder;
-
 
 

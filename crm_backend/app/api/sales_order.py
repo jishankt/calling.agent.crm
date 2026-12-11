@@ -409,7 +409,7 @@ def update_sales_order(
         if is_cancelling:
             check_doc_permission(db, current_user, "SalesOrder", "cancel", record=db_order)
             # pyrefly: ignore[missing-import]
-            from app.utils.linked_doc_guard import check_no_linked_docs
+            from app.utils import check_no_linked_docs
             so_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
             check_no_linked_docs(
                 db,
@@ -418,6 +418,15 @@ def update_sales_order(
                 [
                     (models.DeliveryNote, models.DeliveryNote.sales_order.in_(so_keys), "Delivery Note", "series"),
                     (models.SalesInvoice, models.SalesInvoice.sales_order.in_(so_keys), "Sales Invoice", "series"),
+                    (
+                        models.PaymentEntry,
+                        models.PaymentEntry.references.any(
+                            (models.PaymentEntryReference.reference_doctype == "Sales Order")
+                            & (models.PaymentEntryReference.reference_name.in_(so_keys))
+                        ),
+                        "Payment Entry",
+                        "series",
+                    ),
                 ],
                 action="cancel",
             )
@@ -593,7 +602,7 @@ def delete_sales_order(
     check_doc_permission(db, current_user, "SalesOrder", "delete", record=db_order)
 
     # pyrefly: ignore[missing-import]
-    from app.utils.linked_doc_guard import check_no_linked_docs
+    from app.utils import check_no_linked_docs
     so_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
     check_no_linked_docs(
         db,
@@ -602,6 +611,15 @@ def delete_sales_order(
         [
             (models.DeliveryNote, models.DeliveryNote.sales_order.in_(so_keys), "Delivery Note", "series"),
             (models.SalesInvoice, models.SalesInvoice.sales_order.in_(so_keys), "Sales Invoice", "series"),
+            (
+                models.PaymentEntry,
+                models.PaymentEntry.references.any(
+                    (models.PaymentEntryReference.reference_doctype == "Sales Order")
+                    & (models.PaymentEntryReference.reference_name.in_(so_keys))
+                ),
+                "Payment Entry",
+                "series",
+            ),
         ],
         action="delete",
     )

@@ -112,7 +112,14 @@ const CreateSalesTaxesTemplate = () => {
       const response = await axios.get(`${API_BASE_URL}/companies`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setCompanyList(response.data || []);
+      const companies = Array.isArray(response.data) ? response.data : [];
+      setCompanyList(companies);
+      if (companies.length === 1) {
+        const defaultCompanyName = companies[0].company_name || companies[0].name || companies[0].title || "";
+        if (defaultCompanyName) {
+          setTemplate((prev) => ({ ...prev, company: prev.company || defaultCompanyName }));
+        }
+      }
     } catch (err) {
       console.error("Error fetching companies:", err);
     }

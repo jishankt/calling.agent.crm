@@ -3365,7 +3365,7 @@ export default function DetailOpportunityPage() {
             <button
               type="button"
               className="uiverse-back-btn"
-              onClick={() => navigate('/opportunity')}
+              onClick={() => navigate(location.state?.returnUrl || location.state?.returnTo || '/opportunity')}
               title="Go Back"
             >
               <div className="green-box">

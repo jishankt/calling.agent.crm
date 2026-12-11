@@ -102,7 +102,7 @@ def _backfill_gl_entries(db: Session):
         ], db)
 
     # 4. Submitted Journal Entries
-    for je in db.query(models.JournalEntryDB).filter(models.JournalEntryDB.docstatus.in_(["Submitted", 1, "1"])).all():
+    for je in db.query(models.JournalEntryDB).filter(models.JournalEntryDB.status.in_(["Submitted", "1"])).all():
         vno = getattr(je, "series", None) or str(je.id)
         p_date = str(getattr(je, "posting_date", "") or "")
         gl_map = [

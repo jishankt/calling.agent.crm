@@ -309,7 +309,7 @@ const css = `
     box-shadow: 0 0 0 3px rgba(217, 70, 239, 0.2); 
   }
 
-  .filter-input.search-field { width: 220px; flex-shrink: 1; min-width: 140px; }
+  .filter-input.search-field { width: 240px; flex-shrink: 1; min-width: 195px; }
   .filter-input.id { width: 90px; flex-shrink: 1; min-width: 70px; }
 
   .filter-input-container {
@@ -1855,7 +1855,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
                 <input
                   type="text"
                   className="filter-input search-field"
-                  placeholder={`Search ${getDoctypeAlias('Opportunity').toLowerCase()}s...`}
+                  placeholder={`Search ${pluralize(getDoctypeAlias('Opportunity')).toLowerCase()}...`}
                   value={searchTerm}
                   onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                 />

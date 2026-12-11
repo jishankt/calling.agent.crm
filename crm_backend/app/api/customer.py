@@ -10,7 +10,7 @@ from app.permissions import has_permission, check_doc_permission, filter_query_b
 from app.auth import get_current_user
 from app.database import get_db
 from fastapi import Depends
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.models import Customer, CustomerAddress, CustomerContact, CustomerDocument, CustomerBankAccount
 from app.schemas import (
     CustomerCreate, CustomerUpdate, CustomerResponse,CustomerAddressResponse,CustomerContactResponse,
@@ -264,7 +264,7 @@ def create_customer(
             raise HTTPException(400, f"Customer with name '{customer_data.customer_name}' already exists")
     
     # Create customer
-    customer_dict = customer_data.dict(exclude={'addresses', 'contacts', 'documents', 'bank_accounts'})
+    customer_dict = customer_data.model_dump(exclude={'addresses', 'contacts', 'documents', 'bank_accounts'})
     customer_country = customer_dict.pop('country', None)
     
     # Auto-create Price List based on customer name (only if separate pricing)
@@ -305,27 +305,27 @@ def create_customer(
     now = datetime.utcnow()
     
     # Add addresses
-    for addr in customer_data.addresses:
-        address_dict = addr.dict()
+    for addr in (customer_data.addresses or []):
+        address_dict = addr.model_dump()
         new_address = CustomerAddress(customer_id=customer_id, **address_dict)
         db.add(new_address)
     
     # Add contacts
-    for contact in customer_data.contacts:
-        contact_dict = contact.dict()
+    for contact in (customer_data.contacts or []):
+        contact_dict = contact.model_dump()
         contact_dict['full_name'] = f"{contact_dict.get('first_name', '')} {contact_dict.get('middle_name', '')} {contact_dict.get('last_name', '')}".strip()
         new_contact = CustomerContact(customer_id=customer_id, **contact_dict)
         db.add(new_contact)
     
     # Add documents
-    for doc in customer_data.documents:
-        doc_dict = doc.dict()
+    for doc in (customer_data.documents or []):
+        doc_dict = doc.model_dump()
         new_doc = CustomerDocument(customer_id=customer_id, **doc_dict)
         db.add(new_doc)
     
     # Add bank accounts
-    for bank in customer_data.bank_accounts:
-        bank_dict = bank.dict()
+    for bank in (customer_data.bank_accounts or []):
+        bank_dict = bank.model_dump()
         new_bank = CustomerBankAccount(customer_id=customer_id, **bank_dict)
         db.add(new_bank)
     
@@ -424,7 +424,7 @@ def update_customer(
         validate_tax_registration(customer_data.tax_registration_no, effective_country)
 
     # Update main customer fields
-    update_data = customer_data.dict(exclude_unset=True, exclude={
+    update_data = customer_data.model_dump(exclude_unset=True, exclude={
         'addresses', 'contacts', 'documents', 'bank_accounts'
     })
     update_data['updated_by'] = current_user.get("email")
@@ -441,7 +441,7 @@ def update_customer(
     if customer_data.addresses is not None:
         db.query(CustomerAddress).filter(CustomerAddress.customer_id == customer_id).delete()
         for addr in customer_data.addresses:
-            address_dict = addr.dict()
+            address_dict = addr.model_dump()
             new_address = CustomerAddress(
                 customer_id=customer_id,
                 address_type=address_dict.get('address_type', 'Billing'),
@@ -468,7 +468,7 @@ def update_customer(
     if customer_data.contacts is not None:
         db.query(CustomerContact).filter(CustomerContact.customer_id == customer_id).delete()
         for contact in customer_data.contacts:
-            contact_dict = contact.dict()
+            contact_dict = contact.model_dump()
             first = contact_dict.get('first_name', '')
             middle = contact_dict.get('middle_name', '')
             last = contact_dict.get('last_name', '')
@@ -498,7 +498,7 @@ def update_customer(
     if customer_data.documents is not None:
         db.query(CustomerDocument).filter(CustomerDocument.customer_id == customer_id).delete()
         for doc in customer_data.documents:
-            doc_dict = doc.dict()
+            doc_dict = doc.model_dump()
             new_doc = CustomerDocument(
                 customer_id=customer_id,
                 document_type=doc_dict.get('document_type', ''),
@@ -518,7 +518,7 @@ def update_customer(
     if customer_data.bank_accounts is not None:
         db.query(CustomerBankAccount).filter(CustomerBankAccount.customer_id == customer_id).delete()
         for bank in customer_data.bank_accounts:
-            bank_dict = bank.dict()
+            bank_dict = bank.model_dump()
             new_bank = CustomerBankAccount(
                 customer_id=customer_id,
                 bank_name=bank_dict.get('bank_name', ''),
@@ -674,8 +674,17 @@ def get_customer_groups(
     if not has_permission(db, current_user["role"], "CustomerGroup", "read", current_user_email=current_user.get("email")):
         raise HTTPException(403, "No permission to view customer groups")
 
-    ensure_default_customer_groups(db)
-    groups = db.query(CustomerGroup).order_by(CustomerGroup.group_name).all()
+    if db.query(CustomerGroup.id).first() is None:
+        ensure_default_customer_groups(db)
+    groups = (
+        db.query(CustomerGroup)
+        .options(
+            joinedload(CustomerGroup.credit_limits),
+            joinedload(CustomerGroup.children)
+        )
+        .order_by(CustomerGroup.group_name)
+        .all()
+    )
 
     # Build a lookup dict to avoid N+1 queries for parent names
     group_map = {g.id: g.group_name for g in groups}
@@ -741,7 +750,7 @@ def create_customer_group(
     db.flush()  # Get ID without committing
 
     # Add credit limits if provided
-    for limit in group_data.credit_limits:
+    for limit in (group_data.credit_limits or []):
         new_limit = CustomerGroupCreditLimit(
             group_id=new_group.id,
             **limit.model_dump()

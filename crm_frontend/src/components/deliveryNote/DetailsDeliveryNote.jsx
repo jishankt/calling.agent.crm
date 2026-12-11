@@ -1396,7 +1396,7 @@ const DetailsDeliveryNote = () => {
         const isLast = currentIndex === STEP_CONFIG.length - 1;
 
         return (
-            <div className="nav-buttons-container" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--lp-border, #e9ecf2)' }}>
+            <div className="nav-buttons-container" style={{ display: 'flex', justifyContent: 'space-between', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--lp-border, #e9ecf2)', order: 999 }}>
                 <div>
                     {hasPrev && (
                         <button type="button" className="clp-btn-nav clp-btn-nav-primary" onClick={() => handleTabChange(STEP_CONFIG[currentIndex - 1].id)}>
@@ -1627,10 +1627,11 @@ const DetailsDeliveryNote = () => {
     .clp-btn-nav {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 9px 20px;
-      border-radius: 8px;
-      font-size: 13px;
+      gap: 4px;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -3527,7 +3528,7 @@ const DetailsDeliveryNote = () => {
                                         bgColor: "#f5f3ff",
                                         icon: <RotateCcw size={18} />,
                                         onClick: () => navigate(`/delivery-notes?return_against=${encodeURIComponent(id)}&return_against_series=${encodeURIComponent(formData.series || id)}`),
-                                        onCreate: () => {
+                                        onCreate: docStatus === "Submitted" ? () => {
                                             const returnItems = items.map(item => ({ ...item, qty: -Math.abs(item.qty || 0), amount: -Math.abs(item.amount || 0), total: -Math.abs(item.total || 0) }));
                                             const returnTaxes = sales_taxes.map(tax => ({ ...tax, amount: -Math.abs(tax.amount || 0), total: -Math.abs(tax.total || 0) }));
                                             navigate('/delivery-notes/new', {
@@ -3536,7 +3537,7 @@ const DetailsDeliveryNote = () => {
                                                     returnTo: `/delivery-notes/${id}`
                                                 }
                                             });
-                                        },
+                                        } : undefined,
                                         createTitle: "Create Sales Return",
                                         viewTitle: "View linked Sales Returns"
                                     },
@@ -3550,12 +3551,12 @@ const DetailsDeliveryNote = () => {
                                         bgColor: "#eff6ff",
                                         icon: <Receipt size={18} />,
                                         onClick: () => navigate(`/sales-invoices?delivery_note_id=${encodeURIComponent(formData.series || id)}&delivery_note_pk=${encodeURIComponent(id)}`),
-                                        onCreate: () => navigate(`/sales-invoices/new?delivery_note_id=${encodeURIComponent(formData.series || id)}`, {
+                                        onCreate: docStatus === "Submitted" ? () => navigate(`/sales-invoices/new?delivery_note_id=${encodeURIComponent(formData.series || id)}`, {
                                             state: {
                                                 sourceData: { ...formData, id, items, sales_taxes, sales_team: salesTeam, isFromDeliveryNote: true, delivery_note_pk: id },
                                                 returnTo: `/delivery-notes/${id}`
                                             }
-                                        }),
+                                        }) : undefined,
                                         createTitle: "Create Sales Invoice",
                                         viewTitle: "View linked Sales Invoices"
                                     },
@@ -3569,12 +3570,12 @@ const DetailsDeliveryNote = () => {
                                         bgColor: "#ecfdf5",
                                         icon: <Truck size={18} />,
                                         onClick: () => navigate(`/delivery-trips?delivery_note_id=${encodeURIComponent(formData.series || id)}&delivery_note_pk=${encodeURIComponent(id)}`),
-                                        onCreate: () => navigate('/delivery-trips/new', {
+                                        onCreate: docStatus === "Submitted" ? () => navigate('/delivery-trips/new', {
                                             state: {
                                                 sourceData: { ...formData, items, isFromDeliveryNote: true, deliveryNoteId: formData.series || id },
                                                 returnTo: `/delivery-notes/${id}`
                                             }
-                                        }),
+                                        }) : undefined,
                                         createTitle: "Create Delivery Trip",
                                         viewTitle: "View linked Delivery Trips"
                                     }

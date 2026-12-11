@@ -1792,6 +1792,9 @@ export default function CreateShippingRule() {
             if (Array.isArray(comps)) {
                 setCompaniesList(comps);
                 companiesListRef.current = comps;
+                if (!isEditMode && comps.length === 1) {
+                    setFormData(prev => (prev.company_id ? prev : { ...prev, company_id: comps[0].id }));
+                }
             }
             setCostCentersList(Array.isArray(ccs) ? ccs : []);
             setProjectsList(Array.isArray(projs) ? projs : []);

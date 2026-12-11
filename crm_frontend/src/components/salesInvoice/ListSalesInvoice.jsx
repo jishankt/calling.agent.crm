@@ -1445,7 +1445,8 @@ const ListSalesInvoice = () => {
         setShowSuccess(true);
         setTimeout(() => setShowSuccess(false), 3000);
       } else {
-        alert("Failed to delete the invoice");
+        const errData = await response.json().catch(() => ({}));
+        alert(errData.detail || "Failed to delete the invoice");
       }
     } catch (err) {
       console.error(err);
@@ -1468,26 +1469,34 @@ const ListSalesInvoice = () => {
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
-      const deletePromises = selectedInvoices.map(id =>
-        fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
-          method: 'DELETE',
-          headers: {
-            "Authorization": `Bearer ${token}`
-          }
+      const results = await Promise.all(
+        selectedInvoices.map(async (id) => {
+          const res = await fetch(`${API_BASE_URL}/sales-invoices/${id}`, {
+            method: 'DELETE',
+            headers: {
+              "Authorization": `Bearer ${token}`
+            }
+          });
+          if (res.ok) return { id, ok: true };
+          const errData = await res.json().catch(() => ({}));
+          return { id, ok: false, detail: errData.detail };
         })
       );
 
-      const responses = await Promise.all(deletePromises);
-      const failed = responses.filter(r => !r.ok);
+      const succeededIds = results.filter(r => r.ok).map(r => r.id);
+      const failed = results.filter(r => !r.ok);
       if (failed.length > 0) {
-        alert(`Failed to delete ${failed.length} invoices.`);
+        const firstDetail = failed.find(f => f.detail)?.detail;
+        alert(firstDetail || `Failed to delete ${failed.length} invoices.`);
       }
 
-      setInvoices(prev => prev.filter(inv => !selectedInvoices.includes(inv.id)));
+      if (succeededIds.length > 0) {
+        setInvoices(prev => prev.filter(inv => !succeededIds.includes(inv.id)));
+        setSuccessMessage(`${succeededIds.length} invoices deleted successfully`);
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      }
       setSelectedInvoices([]);
-      setSuccessMessage(`${selectedInvoices.length} invoices deleted successfully`);
-      setShowSuccess(true);
-      setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error(err);
       alert("Network error while deleting.");
@@ -1866,7 +1875,7 @@ const ListSalesInvoice = () => {
                             <td>
                               <span className="series-badge">{invoice.series}</span>
                               {invoice.is_return && (
-                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "10px", fontWeight: "700" }}>
+                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "4px", fontWeight: "700" }}>
                                   Credit Note
                                 </span>
                               )}

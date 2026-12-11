@@ -517,7 +517,16 @@ const CreateQuotation = () => {
     warehouse: false,
     valuation_rate: false
   });
-  const [showItemModal, setShowItemModal] = useState(false);
+  const [showItemModal, setShowItemModal] = useState(() => {
+    const ret = sessionStorage.getItem('itemModalReturnPath') || sessionStorage.getItem('itemReturnUrl') || '';
+    return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (ret.includes('/quotations') || ret.includes('/create-quotation'));
+  });
+  useEffect(() => {
+    const ret = sessionStorage.getItem('itemModalReturnPath') || sessionStorage.getItem('itemReturnUrl') || '';
+    if (sessionStorage.getItem('navigatingFromItemModal') === 'true' && (ret.includes('/quotations') || ret.includes('/create-quotation'))) {
+      setShowItemModal(true);
+    }
+  }, [location]);
   const [showUomModal, setShowUomModal] = useState(false);
   const [taxes, setTaxes] = useState([]);
   const [termsData, setTermsData] = useState({
@@ -804,7 +813,7 @@ const CreateQuotation = () => {
   const fetchPaymentTermsTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const response = await axios.get(`${API_BASE_URL}/payment-terms-templates`, {
+      const response = await axios.get(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
@@ -1084,7 +1093,11 @@ const CreateQuotation = () => {
   };
 
   const launchItemCreationForm = (rowIndex) => {
+    saveFormStateToStorage();
     setPendingItemRowIndex(rowIndex);
+    if (rowIndex !== null && rowIndex !== undefined) {
+      sessionStorage.setItem('itemTableRowIndex', String(rowIndex));
+    }
     setShowItemModal(true);
   };
 
@@ -1227,32 +1240,22 @@ const CreateQuotation = () => {
           parsed.termsData.payment_terms_template = newPaymentTermsTemplate;
           updatedParsed = true;
 
-          const token = localStorage.getItem('access_token');
-          fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
-            .then(res => res.json())
-            .then(data => {
-              const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate);
-              if (ptFull && ptFull.rows) {
+          const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+          fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, { headers: { 'Authorization': `Bearer ${token}` } })
+            .then(res => (res.ok ? res.json() : []))
+            .then(raw => {
+              const data = Array.isArray(raw) ? raw : (raw?.data || []);
+              setPaymentTermsTemplateList(data);
+              const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate || (t.id && String(t.id) === String(newPaymentTermsTemplate)));
+              if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
                 const currentNetTotal = (parsed.totals?.grand_total || totals.grand_total || 0);
-                const newSchedules = ptFull.rows.map(row => {
-                  const portion = parseFloat(row.invoice_portion) || 0;
-                  const termName = row.payment_term?.term_name || row.payment_term?.name || '';
-                  const dueDate = calculateDueDateFromBase(termName, row.payment_term, parsed.header?.date || header.date);
-                  return {
-                    id: Date.now() + Math.random(),
-                    payment_term: termName,
-                    description: row.payment_term?.description || '',
-                    due_date: dueDate,
-                    invoice_portion: portion,
-                    payment_amount: (currentNetTotal * (portion / 100)).toFixed(2)
-                  };
-                });
+                const newSchedules = generateScheduleFromTemplate(ptFull, currentNetTotal, parsed.header?.date || header.date, paymentTermsList);
                 setPaymentSchedules(newSchedules);
-                // Also update the parsed state and save it
                 parsed.paymentSchedules = newSchedules;
                 sessionStorage.setItem('quotationCreateFormState', JSON.stringify(parsed));
               }
-            });
+            })
+            .catch(err => console.error('Error applying new payment terms template:', err));
 
           sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
         }
@@ -1373,29 +1376,19 @@ const CreateQuotation = () => {
         // or let a separate effect handle the population. It's safer to just set the name for now,
         // and rely on the user to manually trigger or let another effect handle it, but for a 
         // new template, we can just do a direct fetch.
-        const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-        fetch(`${API_BASE_URL}/payment-terms-templates`, { headers: { 'Authorization': `Bearer ${token}` } })
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+        fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, { headers: { 'Authorization': `Bearer ${token}` } })
           .then(res => (res.ok ? res.json() : []))
           .then(raw => {
             const data = Array.isArray(raw) ? raw : raw?.data || [];
-            const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate);
-            if (ptFull && ptFull.rows) {
+            setPaymentTermsTemplateList(data);
+            const ptFull = data.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate || (t.id && String(t.id) === String(newPaymentTermsTemplate)));
+            if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
               const currentNetTotal = (totals.grand_total || 0);
-              setPaymentSchedules(ptFull.rows.map(row => {
-                const portion = parseFloat(row.invoice_portion) || 0;
-                const termName = row.payment_term?.term_name || row.payment_term?.name || '';
-                const dueDate = calculateDueDateFromBase(termName, row.payment_term, header.date);
-                return {
-                  id: Date.now() + Math.random(),
-                  payment_term: termName,
-                  description: row.payment_term?.description || '',
-                  due_date: dueDate,
-                  invoice_portion: portion,
-                  payment_amount: (currentNetTotal * (portion / 100)).toFixed(2)
-                };
-              }));
+              setPaymentSchedules(generateScheduleFromTemplate(ptFull, currentNetTotal, header.date, paymentTermsList));
             }
-          });
+          })
+          .catch(err => console.error('Error applying new payment terms template:', err));
 
         sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
       }
@@ -2002,19 +1995,12 @@ const CreateQuotation = () => {
         t.template_name === templateName || t.name === templateName || (t.id && t.id.toString() === templateName)
       );
 
-      if (foundTemplate && foundTemplate.rows) {
+      if (foundTemplate && foundTemplate.rows && foundTemplate.rows.length > 0) {
         const netTotal = totals.grand_total || totals.net_total || 0;
-        const newSchedules = foundTemplate.rows.map((row) => {
-          const portion = parseFloat(row.invoice_portion) || 0;
-          return {
-            selected: false,
-            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
-            description: row.description || row.payment_term?.description || "",
-            due_date: "",
-            invoice_portion: portion,
-            payment_amount: (netTotal * portion) / 100
-          };
-        });
+        const newSchedules = generateScheduleFromTemplate(foundTemplate, netTotal, header.date, paymentTermsList).map(s => ({
+          ...s,
+          selected: false
+        }));
         setPaymentSchedules(newSchedules);
       }
     }
@@ -2047,12 +2033,22 @@ const CreateQuotation = () => {
   };
 
   const applyPaymentTermsTemplate = (templateName, templateList) => {
-    const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName);
+    const ptFull = templateList.find(t => t.template_name === templateName || t.name === templateName || (t.id && String(t.id) === String(templateName)));
     if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
-      const newSchedules = generateScheduleFromTemplate(ptFull, totals.grand_total, header.date, paymentTermsList);
+      const newSchedules = generateScheduleFromTemplate(ptFull, totals.grand_total || totals.net_total || 0, header.date, paymentTermsList);
       setPaymentSchedules(newSchedules);
     }
   };
+
+  useEffect(() => {
+    if (
+      termsData.payment_terms_template &&
+      paymentTermsTemplateList.length > 0 &&
+      (!paymentSchedules || paymentSchedules.length === 0 || paymentSchedules.every(r => !r.payment_term))
+    ) {
+      applyPaymentTermsTemplate(termsData.payment_terms_template, paymentTermsTemplateList);
+    }
+  }, [termsData.payment_terms_template, paymentTermsTemplateList, paymentTermsList]);
 
   // ---------- Calculations ----------
   useEffect(() => {
@@ -2193,7 +2189,10 @@ const CreateQuotation = () => {
       }
       alert(`Success! Quotation saved with ID: ${response.data.quotation_id}`);
       sessionStorage.removeItem('quotationCreateFormState');
-      navigate(`/quotations/${response.data.quotation_id}`);
+      const returnPath = location.state?.returnTo || location.state?.returnUrl || (opportunityId ? `/opportunity/${opportunityId}` : null);
+      navigate(`/quotations/${response.data.quotation_id}`, {
+        state: returnPath ? { returnUrl: returnPath } : undefined
+      });
     } catch (error) {
       console.error('Error saving quotation:', error.response?.data || error);
       let errMsg = 'Failed to save quotation.';
@@ -2493,7 +2492,7 @@ const CreateQuotation = () => {
               className="uiverse-back-btn"
               onClick={() => {
                 sessionStorage.removeItem('quotationCreateFormState');
-                navigate('/quotations');
+                navigate(location.state?.returnTo || location.state?.returnUrl || '/quotations');
               }}
               title="Go Back"
             >
@@ -2523,7 +2522,7 @@ const CreateQuotation = () => {
               className="clp-btn clp-btn-ghost"
               onClick={() => {
                 sessionStorage.removeItem('quotationCreateFormState');
-                navigate('/quotations');
+                navigate(location.state?.returnTo || location.state?.returnUrl || '/quotations');
               }}
             >
               Cancel
@@ -3953,6 +3952,7 @@ const CreateQuotation = () => {
             sessionStorage.removeItem('itemModalActiveTab');
             sessionStorage.removeItem('itemModalReturnPath');
             sessionStorage.removeItem('itemReturnUrl');
+            sessionStorage.removeItem('itemTableRowIndex');
             fetchItemMaster();
             setPendingItemRowIndex(null);
           }}
@@ -3964,8 +3964,12 @@ const CreateQuotation = () => {
             sessionStorage.removeItem('itemModalActiveTab');
             sessionStorage.removeItem('itemModalReturnPath');
             sessionStorage.removeItem('itemReturnUrl');
+            const storedRowIdx = sessionStorage.getItem('itemTableRowIndex');
+            sessionStorage.removeItem('itemTableRowIndex');
             fetchItemMaster();
-            const rowIdx = pendingItemRowIndex;
+            const rowIdx = pendingItemRowIndex !== null && pendingItemRowIndex !== undefined
+              ? pendingItemRowIndex
+              : (storedRowIdx !== null ? Number(storedRowIdx) : null);
             if (newItem) {
               setItems(prevItems => {
                 const updatedItems = Array.isArray(prevItems) && prevItems.length > 0 ? [...prevItems] : [{ item_code: '', item_name: '', uom: '', stock_uom: '', conversion_factor: 1.0, warehouse: '', valuation_rate: 0, qty: 0, rate: 0, amount: 0 }];
@@ -4026,7 +4030,6 @@ const CreateQuotation = () => {
 };
 
 export default CreateQuotation;
-
 
 
 

@@ -1934,6 +1934,8 @@ export const PAGES = [
   { title: "Chart of Accounts", path: "/chart-of-accounts", icon: "COA", keywords: ["chart of accounts", "coa", "accounting tree", "ledgers"] },
   { title: "GL Entries", path: "/accounting/gl-entry", icon: "GL", keywords: ["gl entry", "general ledger", "gl", "ledger"] },
   { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "warehouses", "storage", "inventory"] },
+  { title: "PDC Entries", path: "/pdc", icon: "PDC", keywords: ["pdc", "post dated cheque", "cheque", "cheques"] },
+  { title: "PDC Dashboard", path: "/pdc/dashboard", icon: "PD", keywords: ["pdc dashboard", "cheque dashboard", "overdue cheques"] },
   { title: "Warehouse Types", path: "/warehouse-types", icon: "WT", keywords: ["warehouse type", "warehouse types", "storage type"] },
   { title: "Contact", path: "/contact-list", icon: "C", keywords: ["contacts", "contacts"] },
   { title: "Item Groups", path: "/items/groups", icon: "IG", keywords: ["item group", "item groups", "group", "category"] },
@@ -2049,6 +2051,8 @@ const getPages = () => [
   { title: "Warehouses", path: "/warehouses", icon: "W", keywords: ["warehouse", "storage"] },
   { title: "Warehouse Types", path: "/warehouse-types", icon: "WT", keywords: ["warehouse type", "warehouse types", "storage type"] },
   { title: pluralize(getDoctypeAlias('Contact')), path: "/contact-list", icon: "C", keywords: ["contacts"] },
+  { title: "PDC Entries", path: "/pdc", icon: "PDC", keywords: ["pdc", "post dated cheque", "cheque", "cheques"] },
+  { title: "PDC Dashboard", path: "/pdc/dashboard", icon: "PD", keywords: ["pdc dashboard", "cheque dashboard", "overdue cheques"] },
 
   { title: getDoctypeAlias('Item') + " Groups", path: "/items/groups", icon: "IG", keywords: ["item group"] },
   { title: pluralize(getDoctypeAlias('Item')), path: "/items", icon: "I", keywords: ["item", "products", "inventory"] },
@@ -2310,6 +2314,10 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/items/groups/") && pathname !== "/items/groups") return `${getDoctypeAlias('Item Group')} Details`;
   if (pathname.includes("/items/") && pathname !== "/items") return `${getDoctypeAlias('Item')} Details`;
   if (pathname.includes("/quotations/") && pathname !== "/quotations" && pathname !== "/quotations/new") return `${getDoctypeAlias('Quotation')} Details`;
+  if (pathname === "/pdc") return "PDC Entries";
+  if (pathname === "/pdc/dashboard") return "PDC Dashboard";
+  if (pathname === "/pdc/new") return "Create PDC Entry";
+  if (pathname.startsWith("/pdc/")) return "PDC Details";
   if (pathname.includes("/estimations/") && pathname !== "/estimations" && pathname !== "/estimations/new") return "Estimation Details";
   if (pathname.includes("/uom/") && pathname !== "/uom") return "Unit of Measure Details";
   if (pathname.includes("/uom/conversions/") && pathname !== "/uom/conversions") return "UOM Conversion Details";
@@ -2426,6 +2434,9 @@ const getParentBreadcrumb = (pageTitle) => {
     ["Create " + a('Item')]: { title: a('Item') + "s", path: "/items" },
     [`${a('Quotation')} Details`]: { title: a('Quotation') + "s", path: "/quotations" },
     "Estimation Details": { title: "Estimations", path: "/estimations" },
+    "PDC Dashboard": { title: "PDC Entries", path: "/pdc" },
+    "Create PDC Entry": { title: "PDC Entries", path: "/pdc" },
+    "PDC Details": { title: "PDC Entries", path: "/pdc" },
     "Unit of Measure Details": { title: "UOM List", path: "/uom" },
     "UOM Conversion Details": { title: "UOM Conversion List", path: "/uom/conversions" },
     [`${a('Item Attribute')} Details`]: { title: a('Item') + " Attributes", path: "/item-attributes" },

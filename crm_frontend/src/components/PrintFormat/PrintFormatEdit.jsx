@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Save, ArrowLeft, Undo2, Redo2, Eye, Code, Layout, Plus, Trash2, Copy,
+  Save, Undo2, Redo2, Eye, Code, Layout, Plus, Trash2, Copy,
   ChevronUp, ChevronDown, Search, Image as ImageIcon, Table as TableIcon,
   Type, Minus, FileText, Loader2, Upload, X
 } from 'lucide-react';
+import '../../styles/clp-theme.css';
 import {
   getPrintFormatDetails,
   updatePrintFormat,
@@ -442,21 +443,22 @@ export default function PrintFormatEdit() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 64px)', fontFamily: 'Inter, sans-serif', background: '#f1f5f9' }}>
+    <div className="clp-page" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 64px)', fontFamily: 'Inter, sans-serif', background: 'var(--clp-bg)', color: 'var(--clp-text-primary)' }}>
       {/* Top Toolbar */}
-      <div style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '10px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <div style={{ background: 'var(--clp-header-bg)', borderBottom: '1px solid var(--clp-border)', padding: '10px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button type="button" onClick={() => navigate('/print-format-list')} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12.5px' }}>
-            <ArrowLeft size={14} /> Formats
+          <button type="button" className="uiverse-back-btn" onClick={() => navigate('/print-format-list')} title="Go Back">
+            <div className="green-box">←</div>
+            <span className="btn-label">Go Back</span>
           </button>
-          <input value={formatName} onChange={(e) => { setFormatName(e.target.value); setDirty(true); }} style={{ fontWeight: 700, fontSize: '15px', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '5px 10px' }} />
-          <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '999px', background: '#ecfdf5', color: '#047857', fontWeight: 600 }}>{docType}</span>
-          {dirty && <span style={{ fontSize: '11.5px', color: '#d97706', fontWeight: 600 }}>• Unsaved</span>}
+          <input value={formatName} onChange={(e) => { setFormatName(e.target.value); setDirty(true); }} style={{ fontWeight: 700, fontSize: '15px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', borderRadius: '6px', padding: '5px 10px' }} />
+          <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '6px', background: 'rgba(16, 185, 129, 0.14)', color: '#10b981', fontWeight: 600 }}>{docType}</span>
+          {dirty && <span style={{ fontSize: '11.5px', color: '#f59e0b', fontWeight: 600 }}>• Unsaved</span>}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button type="button" onClick={handleUndo} disabled={history.length === 0} title="Undo" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}><Undo2 size={15} /></button>
-          <button type="button" onClick={handleRedo} disabled={redoStack.length === 0} title="Redo" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}><Redo2 size={15} /></button>
+          <button type="button" onClick={handleUndo} disabled={history.length === 0} title="Undo" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer' }}><Undo2 size={15} /></button>
+          <button type="button" onClick={handleRedo} disabled={redoStack.length === 0} title="Redo" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer' }}><Redo2 size={15} /></button>
           <button
             type="button"
             onClick={() => {
@@ -469,38 +471,38 @@ export default function PrintFormatEdit() {
                 setMode('visual');
               }
             }}
-            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#f8fafc', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}
+            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}
           >
             {mode === 'visual' ? <><Code size={14} /> HTML</> : <><Layout size={14} /> Visual</>}
           </button>
-          <button type="button" onClick={() => setPreviewOpen(true)} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <button type="button" onClick={() => setPreviewOpen(true)} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
             <Eye size={14} /> Preview
           </button>
-          <button type="button" onClick={handleSaveAs} disabled={saving} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}>Save As</button>
+          <button type="button" onClick={handleSaveAs} disabled={saving} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}>Save As</button>
           <button type="button" onClick={handleSave} disabled={saving} style={{ padding: '7px 16px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Save size={14} /> {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>
 
-      {error && <div style={{ background: '#fef2f2', color: '#b91c1c', padding: '8px 18px', fontSize: '12.5px', borderBottom: '1px solid #fecaca' }}>{error}</div>}
+      {error && <div style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', padding: '8px 18px', fontSize: '12.5px', borderBottom: '1px solid rgba(239, 68, 68, 0.35)' }}>{error}</div>}
 
       {mode === 'code' ? (
         <div style={{ padding: '20px', flex: 1, overflowY: 'auto' }}>
-          <textarea rows={22} value={customHtml} onChange={(e) => { setCustomHtml(e.target.value); setDirty(true); }} style={{ width: '100%', fontFamily: 'monospace', fontSize: '13px', padding: '14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#1e293b', color: '#f8fafc', boxSizing: 'border-box' }} />
+          <textarea rows={22} value={customHtml} onChange={(e) => { setCustomHtml(e.target.value); setDirty(true); }} style={{ width: '100%', fontFamily: 'monospace', fontSize: '13px', padding: '14px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: '#1e293b', color: '#f8fafc', boxSizing: 'border-box' }} />
         </div>
       ) : (
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
           {/* LEFT PANEL: Element Library */}
-          <aside style={{ width: '270px', background: '#ffffff', borderRight: '1px solid #e2e8f0', overflowY: 'auto', padding: '14px' }}>
-            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '8px' }}>Content & Media</div>
+          <aside style={{ width: '270px', background: 'var(--clp-card-bg)', borderRight: '1px solid var(--clp-border)', color: 'var(--clp-text-primary)', overflowY: 'auto', padding: '14px' }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--clp-text-secondary)', marginBottom: '8px' }}>Content & Media</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '14px' }}>
               {[...CONTENT_ELEMENTS, ...MEDIA_ELEMENTS].map((el) => (
                 <div
                   key={el.type}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('application/json', JSON.stringify({ kind: 'element', element: el }))}
-                  style={{ padding: '7px 8px', border: '1px solid #e2e8f0', borderRadius: '6px', fontSize: '11.5px', fontWeight: 500, cursor: 'grab', background: '#f8fafc', display: 'flex', alignItems: 'center', gap: '5px' }}
+                  style={{ padding: '7px 8px', border: '1px solid var(--clp-border)', borderRadius: '6px', fontSize: '11.5px', fontWeight: 500, cursor: 'grab', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', display: 'flex', alignItems: 'center', gap: '5px' }}
                 >
                   {el.type === 'divider' ? <Minus size={12} /> : el.type === 'logo' || el.type === 'image' ? <ImageIcon size={12} /> : <Type size={12} />}
                   {el.label}
@@ -510,14 +512,14 @@ export default function PrintFormatEdit() {
 
             {fieldsData?.child_tables?.length > 0 && (
               <>
-                <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '8px' }}>Tables</div>
+                <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--clp-text-secondary)', marginBottom: '8px' }}>Tables</div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '14px' }}>
                   {fieldsData.child_tables.map((ct) => (
                     <div
                       key={ct.fieldname}
                       draggable
                       onDragStart={(e) => e.dataTransfer.setData('application/json', JSON.stringify({ kind: 'table', table: ct }))}
-                      style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'grab', background: '#ecfdf5', color: '#047857', display: 'flex', alignItems: 'center', gap: '6px' }}
+                      style={{ padding: '7px 10px', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'grab', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px' }}
                     >
                       <TableIcon size={13} /> {ct.label}
                     </div>
@@ -526,10 +528,10 @@ export default function PrintFormatEdit() {
               </>
             )}
 
-            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', marginBottom: '6px' }}>Document Fields</div>
+            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--clp-text-secondary)', marginBottom: '6px' }}>Document Fields</div>
             <div style={{ position: 'relative', marginBottom: '8px' }}>
-              <Search size={13} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-              <input placeholder="Filter fields..." value={fieldSearch} onChange={(e) => setFieldSearch(e.target.value)} style={{ width: '100%', padding: '6px 8px 6px 26px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+              <Search size={13} style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', color: 'var(--clp-text-muted)' }} />
+              <input placeholder="Filter fields..." value={fieldSearch} onChange={(e) => setFieldSearch(e.target.value)} style={{ width: '100%', padding: '6px 8px 6px 26px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12px', boxSizing: 'border-box' }} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               {allFields.map((f) => (
@@ -537,18 +539,18 @@ export default function PrintFormatEdit() {
                   key={f.fieldname}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData('application/json', JSON.stringify({ kind: 'field', field: f }))}
-                  style={{ padding: '6px 8px', border: '1px solid #e2e8f0', borderRadius: '6px', fontSize: '11.5px', cursor: 'grab', background: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  style={{ padding: '6px 8px', border: '1px solid var(--clp-border)', borderRadius: '6px', fontSize: '11.5px', cursor: 'grab', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
                   <span>{f.label}</span>
-                  <span style={{ fontSize: '10px', color: '#94a3b8' }}>{f.category}</span>
+                  <span style={{ fontSize: '10px', color: 'var(--clp-text-muted)' }}>{f.category}</span>
                 </div>
               ))}
             </div>
           </aside>
 
           {/* CENTER PANEL: Page Canvas */}
-          <main style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center' }} onClick={() => setSelectedLoc(null)}>
-            <div style={{ width: `${pageW * scalePx}px`, minHeight: `${Math.round(pageH * scalePx)}px`, height: 'auto', flexShrink: 0, display: 'flex', flexDirection: 'column', background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderRadius: '4px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px ${design.page.margins.bottom * 2}px ${design.page.margins.left * 2}px`, boxSizing: 'border-box', fontFamily: design.styles.fontFamily }}>
+          <main style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', background: 'var(--clp-bg)' }} onClick={() => setSelectedLoc(null)}>
+            <div style={{ width: `${pageW * scalePx}px`, minHeight: `${Math.round(pageH * scalePx)}px`, height: 'auto', flexShrink: 0, display: 'flex', flexDirection: 'column', background: '#ffffff', color: '#0f172a', boxShadow: '0 4px 16px rgba(0,0,0,0.08)', borderRadius: '4px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px ${design.page.margins.bottom * 2}px ${design.page.margins.left * 2}px`, boxSizing: 'border-box', fontFamily: design.styles.fontFamily }}>
               {/* Selected Letter Head Header Preview */}
               {(() => {
                 const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
@@ -577,10 +579,10 @@ export default function PrintFormatEdit() {
               {design.body.sections.map((sec, sIdx) => (
                 <div key={sec.id} style={{ border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px', marginBottom: '12px', resize: 'both', overflow: 'auto', maxWidth: '100%', flexShrink: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', borderBottom: '1px solid #f1f5f9', paddingBottom: '4px' }}>
-                    <input value={sec.title} onClick={(e) => e.stopPropagation()} onChange={(e) => commitDesign((p) => { const c = JSON.parse(JSON.stringify(p)); c.body.sections[sIdx].title = e.target.value; return c; })} style={{ border: 'none', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: design.styles.accentColor, outline: 'none' }} />
+                    <input value={sec.title} onClick={(e) => e.stopPropagation()} onChange={(e) => commitDesign((p) => { const c = JSON.parse(JSON.stringify(p)); c.body.sections[sIdx].title = e.target.value; return c; })} style={{ border: 'none', background: 'transparent', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: design.styles.accentColor, outline: 'none' }} />
                     <div style={{ display: 'flex', gap: '4px' }}>
-                      <button type="button" onClick={(e) => { e.stopPropagation(); moveSection(sIdx, -1); }} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><ChevronUp size={13} /></button>
-                      <button type="button" onClick={(e) => { e.stopPropagation(); moveSection(sIdx, 1); }} style={{ border: 'none', background: 'none', cursor: 'pointer' }}><ChevronDown size={13} /></button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); moveSection(sIdx, -1); }} style={{ border: 'none', background: 'none', color: '#475569', cursor: 'pointer' }}><ChevronUp size={13} /></button>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); moveSection(sIdx, 1); }} style={{ border: 'none', background: 'none', color: '#475569', cursor: 'pointer' }}><ChevronDown size={13} /></button>
                       <button type="button" onClick={(e) => { e.stopPropagation(); deleteSection(sIdx); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444' }}><Trash2 size={13} /></button>
                     </div>
                   </div>
@@ -604,7 +606,7 @@ export default function PrintFormatEdit() {
               {/* Add Section Bar */}
               <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', margin: '12px 0', flexShrink: 0 }}>
                 {[1, 2, 3, 4].map((cols) => (
-                  <button key={cols} type="button" onClick={(e) => { e.stopPropagation(); addSection(cols); }} style={{ padding: '5px 10px', borderRadius: '6px', border: '1px dashed #94a3b8', background: '#f8fafc', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <button key={cols} type="button" onClick={(e) => { e.stopPropagation(); addSection(cols); }} style={{ padding: '5px 10px', borderRadius: '6px', border: '1px dashed #94a3b8', background: '#f8fafc', color: '#334155', fontSize: '11.5px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <Plus size={12} /> {cols}-Col Section
                   </button>
                 ))}
@@ -622,25 +624,25 @@ export default function PrintFormatEdit() {
           </main>
 
           {/* RIGHT PANEL: Properties Editor */}
-          <aside style={{ width: '280px', background: '#ffffff', borderLeft: '1px solid #e2e8f0', overflowY: 'auto', padding: '14px' }}>
+          <aside style={{ width: '280px', background: 'var(--clp-card-bg)', borderLeft: '1px solid var(--clp-border)', color: 'var(--clp-text-primary)', overflowY: 'auto', padding: '14px' }}>
             {selectedEl ? (
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: '#0f172a' }}>{selectedEl.type} Properties</span>
+                  <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--clp-text-primary)' }}>{selectedEl.type} Properties</span>
                   <div style={{ display: 'flex', gap: '6px' }}>
-                    <button type="button" onClick={duplicateSelectedElement} title="Duplicate" style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}><Copy size={13} /></button>
-                    <button type="button" onClick={deleteSelectedElement} title="Delete" style={{ border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}><Trash2 size={13} /></button>
+                    <button type="button" onClick={duplicateSelectedElement} title="Duplicate" style={{ border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}><Copy size={13} /></button>
+                    <button type="button" onClick={deleteSelectedElement} title="Delete" style={{ border: '1px solid rgba(239, 68, 68, 0.35)', background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}><Trash2 size={13} /></button>
                   </div>
                 </div>
 
                 {selectedEl.type === 'field' && (
                   <>
-                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Label</label>
-                    <input value={selectedEl.label || ''} onChange={(e) => updateSelectedElement({ label: e.target.value })} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', marginBottom: '8px' }}>
+                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Label</label>
+                    <input value={selectedEl.label || ''} onChange={(e) => updateSelectedElement({ label: e.target.value })} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', marginBottom: '8px', color: 'var(--clp-text-primary)' }}>
                       <input type="checkbox" checked={selectedEl.showLabel !== false} onChange={(e) => updateSelectedElement({ showLabel: e.target.checked })} /> Show Label
                     </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', marginBottom: '12px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', marginBottom: '12px', color: 'var(--clp-text-primary)' }}>
                       <input type="checkbox" checked={Boolean(selectedEl.hideIfEmpty)} onChange={(e) => updateSelectedElement({ hideIfEmpty: e.target.checked })} /> Hide when empty
                     </label>
                   </>
@@ -648,14 +650,14 @@ export default function PrintFormatEdit() {
 
                 {(selectedEl.type === 'heading' || selectedEl.type === 'text' || selectedEl.type === 'paragraph') && (
                   <>
-                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Content</label>
-                    <textarea rows={3} value={selectedEl.content || ''} onChange={(e) => updateSelectedElement({ content: e.target.value })} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Content</label>
+                    <textarea rows={3} value={selectedEl.content || ''} onChange={(e) => updateSelectedElement({ content: e.target.value })} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
                   </>
                 )}
 
                 {(selectedEl.type === 'logo' || selectedEl.type === 'image' || selectedEl.type === 'signature') && (
                   <>
-                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Upload Image</label>
+                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Upload Image</label>
                     <input
                       type="file"
                       accept="image/*"
@@ -670,28 +672,28 @@ export default function PrintFormatEdit() {
                           setError(err.message);
                         }
                       }}
-                      style={{ fontSize: '11.5px', marginBottom: '10px' }}
+                      style={{ fontSize: '11.5px', marginBottom: '10px', color: 'var(--clp-text-primary)' }}
                     />
                   </>
                 )}
 
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Font Size (px)</label>
-                <input type="number" min={8} max={48} value={selectedEl.style?.fontSize || 12} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, fontSize: Number(e.target.value) } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Font Size (px)</label>
+                <input type="number" min={8} max={48} value={selectedEl.style?.fontSize || 12} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, fontSize: Number(e.target.value) } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
 
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Text Color</label>
-                <input type="color" value={selectedEl.style?.color || '#1e293b'} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, color: e.target.value } }))} style={{ width: '100%', height: '32px', borderRadius: '6px', border: '1px solid #cbd5e1', marginBottom: '10px' }} />
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Text Color</label>
+                <input type="color" value={selectedEl.style?.color || '#1e293b'} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, color: e.target.value } }))} style={{ width: '100%', height: '32px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', marginBottom: '10px' }} />
 
                 {selectedEl.type === 'table' && (
                   <>
-                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Table Header Color</label>
-                    <input type="color" value={selectedEl.style?.headerBg || design.styles.accentColor || '#099268'} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, headerBg: e.target.value } }))} style={{ width: '100%', height: '32px', borderRadius: '6px', border: '1px solid #cbd5e1', marginBottom: '10px' }} />
-                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Table Width (%)</label>
-                    <input type="number" min={20} max={100} value={selectedEl.style?.tableWidth || 100} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, tableWidth: Number(e.target.value) } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Table Header Color</label>
+                    <input type="color" value={selectedEl.style?.headerBg || design.styles.accentColor || '#099268'} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, headerBg: e.target.value } }))} style={{ width: '100%', height: '32px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', marginBottom: '10px' }} />
+                    <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Table Width (%)</label>
+                    <input type="number" min={20} max={100} value={selectedEl.style?.tableWidth || 100} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, tableWidth: Number(e.target.value) } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '10px', boxSizing: 'border-box' }} />
                   </>
                 )}
 
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Alignment</label>
-                <select value={selectedEl.style?.textAlign || 'left'} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, textAlign: e.target.value } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px' }}>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Alignment</label>
+                <select value={selectedEl.style?.textAlign || 'left'} onChange={(e) => updateSelectedElement((el) => ({ ...el, style: { ...el.style, textAlign: e.target.value } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px' }}>
                   <option value="left">Left</option>
                   <option value="center">Center</option>
                   <option value="right">Right</option>
@@ -699,63 +701,63 @@ export default function PrintFormatEdit() {
               </div>
             ) : (
               <div>
-                <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: '#0f172a', marginBottom: '12px' }}>Page Settings</div>
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Page Size</label>
-                <select value={design.page.size} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, size: e.target.value } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '10px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--clp-text-primary)', marginBottom: '12px' }}>Page Settings</div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Page Size</label>
+                <select value={design.page.size} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, size: e.target.value } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '10px' }}>
                   {Object.keys(PAGE_DIMENSIONS_MM).map((sz) => <option key={sz} value={sz}>{sz}</option>)}
                 </select>
 
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Orientation</label>
-                <select value={design.page.orientation} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, orientation: e.target.value } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '10px' }}>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Orientation</label>
+                <select value={design.page.orientation} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, orientation: e.target.value } }))} style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '10px' }}>
                   <option value="portrait">Portrait</option>
                   <option value="landscape">Landscape</option>
                 </select>
 
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Accent Color</label>
-                <input type="color" value={design.styles.accentColor || '#099268'} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, accentColor: e.target.value } }))} style={{ width: '100%', height: '32px', borderRadius: '6px', border: '1px solid #cbd5e1', marginBottom: '12px' }} />
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Accent Color</label>
+                <input type="color" value={design.styles.accentColor || '#099268'} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, accentColor: e.target.value } }))} style={{ width: '100%', height: '32px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', marginBottom: '12px' }} />
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '8px', color: 'var(--clp-text-primary)' }}>
                   <input type="checkbox" checked={isDefault} onChange={(e) => { setIsDefault(e.target.checked); setDirty(true); }} /> Set as Default Format
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '8px', color: 'var(--clp-text-primary)' }}>
                   <input type="checkbox" checked={isEnabled} onChange={(e) => { setIsEnabled(e.target.checked); setDirty(true); }} /> Enabled
                 </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '12px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '12px', color: 'var(--clp-text-primary)' }}>
                   <input type="checkbox" checked={showPageNumber} onChange={(e) => { setShowPageNumber(e.target.checked); setDirty(true); }} /> Show Page Number
                 </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', marginBottom: '8px', color: 'var(--clp-text-primary)' }}>
                   <input type="checkbox" checked={Boolean(design.styles.pageBorder)} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, pageBorder: e.target.checked } }))} /> Show Page Outline Border
                 </label>
                 {design.styles.pageBorder && (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
                     <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px' }}>Border (px)</label>
-                      <input type="number" min={1} max={10} placeholder="1" value={design.styles.pageBorderWidth ?? ''} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, pageBorderWidth: e.target.value === '' ? '' : Number(e.target.value) } }))} style={{ width: '100%', padding: '5px 7px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px', color: 'var(--clp-text-secondary)' }}>Border (px)</label>
+                      <input type="number" min={1} max={10} placeholder="1" value={design.styles.pageBorderWidth ?? ''} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, pageBorderWidth: e.target.value === '' ? '' : Number(e.target.value) } }))} style={{ width: '100%', padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12px', boxSizing: 'border-box' }} />
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px' }}>Border Color</label>
-                      <input type="color" value={design.styles.pageBorderColor || '#ffffff'} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, pageBorderColor: e.target.value } }))} style={{ width: '100%', height: '28px', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
+                      <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px', color: 'var(--clp-text-secondary)' }}>Border Color</label>
+                      <input type="color" value={design.styles.pageBorderColor || '#ffffff'} onChange={(e) => commitDesign((p) => ({ ...p, styles: { ...p.styles, pageBorderColor: e.target.value } }))} style={{ width: '100%', height: '28px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)' }} />
                     </div>
                   </div>
                 )}
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px' }}>Width (mm)</label>
-                    <input type="number" min={50} max={500} placeholder="210" value={design.page.customWidth || ''} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, customWidth: e.target.value ? Number(e.target.value) : undefined } }))} style={{ width: '100%', padding: '5px 7px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px', color: 'var(--clp-text-secondary)' }}>Width (mm)</label>
+                    <input type="number" min={50} max={500} placeholder="210" value={design.page.customWidth || ''} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, customWidth: e.target.value ? Number(e.target.value) : undefined } }))} style={{ width: '100%', padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12px', boxSizing: 'border-box' }} />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px' }}>Height (mm)</label>
-                    <input type="number" min={50} max={800} placeholder="297" value={design.page.customHeight || ''} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, customHeight: e.target.value ? Number(e.target.value) : undefined } }))} style={{ width: '100%', padding: '5px 7px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', boxSizing: 'border-box' }} />
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, marginBottom: '3px', color: 'var(--clp-text-secondary)' }}>Height (mm)</label>
+                    <input type="number" min={50} max={800} placeholder="297" value={design.page.customHeight || ''} onChange={(e) => commitDesign((p) => ({ ...p, page: { ...p.page, customHeight: e.target.value ? Number(e.target.value) : undefined } }))} style={{ width: '100%', padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12px', boxSizing: 'border-box' }} />
                   </div>
                 </div>
 
-                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px' }}>Letter Head</label>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 600, marginBottom: '4px', color: 'var(--clp-text-secondary)' }}>Letter Head</label>
                 <select
                   value={letterHeadId}
                   onChange={(e) => { setLetterHeadId(e.target.value); setDirty(true); }}
-                  style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12.5px', marginBottom: '8px' }}
+                  style={{ width: '100%', padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12.5px', marginBottom: '8px' }}
                 >
                   <option value="">No Letter Head</option>
                   {letterHeads.map((lh) => (
@@ -768,7 +770,7 @@ export default function PrintFormatEdit() {
                   const selLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
                   if (!selLh) return null;
                   return (
-                    <div style={{ fontSize: '11px', color: '#475569', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '8px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border)', borderRadius: '6px', padding: '8px' }}>
                       <div><strong>Header:</strong> {selLh.header_type} | <strong>Footer:</strong> {selLh.footer_type}</div>
                     </div>
                   );
@@ -785,10 +787,10 @@ export default function PrintFormatEdit() {
           onClick={(e) => { if (e.target === e.currentTarget) setPreviewOpen(false); }}
           style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 100050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box' }}
         >
-          <div style={{ background: '#fff', borderRadius: '12px', width: '100%', maxWidth: '920px', maxHeight: 'calc(100vh - 48px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(15,23,42,0.28)' }}>
-            <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', flexShrink: 0 }}>
+          <div style={{ background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', color: 'var(--clp-text-primary)', borderRadius: '12px', width: '100%', maxWidth: '920px', maxHeight: 'calc(100vh - 48px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(15,23,42,0.28)' }}>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--clp-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', flexShrink: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>{formatName} — Live Preview</h3>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--clp-text-primary)' }}>{formatName} — Live Preview</h3>
                 <select
                   value={previewMode}
                   onChange={async (e) => {
@@ -802,7 +804,7 @@ export default function PrintFormatEdit() {
                       setSampleData(await fetchPrintSampleData(docType, rid).catch(() => null));
                     }
                   }}
-                  style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+                  style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12px' }}
                 >
                   <option value="sample">Sample Data</option>
                   {recordsList.length > 0 && <option value="record">Actual CRM Record</option>}
@@ -815,17 +817,17 @@ export default function PrintFormatEdit() {
                       setSelectedRecordId(rid);
                       setSampleData(await fetchPrintSampleData(docType, rid).catch(() => null));
                     }}
-                    style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', maxWidth: '200px' }}
+                    style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-input-bg)', color: 'var(--clp-text-primary)', fontSize: '12px', maxWidth: '200px' }}
                   >
                     {recordsList.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
                   </select>
                 )}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <button type="button" onClick={() => setPreviewZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))} style={{ padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', cursor: 'pointer', fontSize: '12px' }}>-</button>
-                <span style={{ fontSize: '12px', minWidth: '42px', textAlign: 'center' }}>{Math.round(previewZoom * 100)}%</span>
-                <button type="button" onClick={() => setPreviewZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(1)))} style={{ padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', cursor: 'pointer', fontSize: '12px' }}>+</button>
-                <button type="button" onClick={() => setPreviewZoom(1)} style={{ padding: '4px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', cursor: 'pointer', fontSize: '11.5px' }}>100%</button>
+                <button type="button" onClick={() => setPreviewZoom((z) => Math.max(0.5, +(z - 0.1).toFixed(1)))} style={{ padding: '4px 8px', border: '1px solid var(--clp-input-border)', borderRadius: '4px', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12px' }}>-</button>
+                <span style={{ fontSize: '12px', minWidth: '42px', textAlign: 'center', color: 'var(--clp-text-primary)' }}>{Math.round(previewZoom * 100)}%</span>
+                <button type="button" onClick={() => setPreviewZoom((z) => Math.min(1.5, +(z + 0.1).toFixed(1)))} style={{ padding: '4px 8px', border: '1px solid var(--clp-input-border)', borderRadius: '4px', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12px' }}>+</button>
+                <button type="button" onClick={() => setPreviewZoom(1)} style={{ padding: '4px 8px', border: '1px solid var(--clp-input-border)', borderRadius: '4px', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '11.5px' }}>100%</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -840,11 +842,11 @@ export default function PrintFormatEdit() {
                 >
                   Download PDF
                 </button>
-                <button type="button" onClick={() => setPreviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: '6px' }}><X size={20} /></button>
+                <button type="button" onClick={() => setPreviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: '6px', color: 'var(--clp-text-secondary)' }}><X size={20} /></button>
               </div>
             </div>
-            <div style={{ padding: '24px', overflow: 'auto', background: '#f8fafc', flex: 1 }}>
-              <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', background: '#fff', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px`, borderRadius: '8px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: `${pageW * scalePx}px`, margin: '0 auto' }}>
+            <div style={{ padding: '24px', overflow: 'auto', background: 'var(--clp-bg)', flex: 1 }}>
+              <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', background: '#fff', color: '#0f172a', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px`, borderRadius: '8px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: `${pageW * scalePx}px`, margin: '0 auto' }}>
                 {(() => {
                   const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
                   if (!activeLh) return null;

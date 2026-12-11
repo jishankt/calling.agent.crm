@@ -8603,7 +8603,10 @@ export default function LeadScreen() {
   const [currencyOptions, setCurrencyOptions] = useState([]);
   const [currenciesLoading, setCurrenciesLoading] = useState(false);
   const [currencyIdMap, setCurrencyIdMap] = useState({});
-  const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(false);
+  const [showCreateCustomerModal, setShowCreateCustomerModal] = useState(() => {
+    return sessionStorage.getItem('customerModalIsOpen') === 'true' &&
+      sessionStorage.getItem('navigatingFromCustomerModal') === 'true';
+  });
   const [showAddNoteModal, setShowAddNoteModal] = useState(false);
   const [showDispositionDropdown, setShowDispositionDropdown] = useState(false);
 
@@ -18709,12 +18712,20 @@ export default function LeadScreen() {
       {showCreateCustomerModal && (
         <CustomerModal
           isOpen={showCreateCustomerModal}
-          onClose={() => setShowCreateCustomerModal(false)}
+          onClose={() => {
+            sessionStorage.removeItem('customerModalIsOpen');
+            sessionStorage.removeItem('navigatingFromCustomerModal');
+            setShowCreateCustomerModal(false);
+          }}
           onSuccess={async (newCustomer) => {
+            sessionStorage.removeItem('customerModalIsOpen');
+            sessionStorage.removeItem('navigatingFromCustomerModal');
             setShowCreateCustomerModal(false);
             await fetchCustomerCount();
             if (newCustomer?.id) {
-              navigate(`/customers/${newCustomer.id}`);
+              navigate(`/customers/${newCustomer.id}`, {
+                state: { returnUrl: location.pathname + (location.search || '') }
+              });
             }
           }}
           initialData={{

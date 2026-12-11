@@ -23,7 +23,7 @@ import { toSnake } from "../../utils/metaEngine";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import "../../styles/clp-theme.css";
-import { ChevronLeft, ChevronRight, Check, Trash2, Plus, Barcode, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Check, Trash2, Plus, Barcode, MoreVertical, Settings } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import PermissionGuard from "../PermissionGuard";
 
@@ -760,6 +760,18 @@ const CreateSalesInvoice = () => {
 
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
     const [discoveredSections, setDiscoveredSections] = useState([]);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const handleOpenCustomize = () => {
         const formEl = document.getElementById('sales-invoice-form');
@@ -1068,10 +1080,14 @@ const CreateSalesInvoice = () => {
                     calculatedDueDate = row.due_date;
                 }
 
+                const matchedTerm = Array.isArray(paymentTermsList)
+                    ? paymentTermsList.find(pt => pt.term_name === termName || pt.name === termName || (row.payment_term_id && String(pt.id) === String(row.payment_term_id)))
+                    : null;
+
                 return {
                     id: Date.now() + Math.random(),
                     payment_term: termName,
-                    description: termData.description || row.description || '',
+                    description: row.description || termData.description || matchedTerm?.description || ptFull.description || '',
                     due_date: calculatedDueDate,
                     invoice_portion: String(portion),
                     payment_amount: (grandTotal * (portion / 100)).toFixed(2)
@@ -1080,6 +1096,12 @@ const CreateSalesInvoice = () => {
             setPaymentSchedule(newSchedules);
         }
     };
+
+    useEffect(() => {
+        if (formData.payment_terms && paymentTermTemplates.length > 0 && (!payment_schedule || payment_schedule.length === 0 || payment_schedule.every(r => !r.payment_term))) {
+            applyPaymentTermsTemplate(formData.payment_terms, paymentTermTemplates);
+        }
+    }, [formData.payment_terms, paymentTermTemplates, paymentTermsList]);
 
     const launchItemCreationForm = (rowIndex) => {
         sessionStorage.setItem('itemTableRowIndex', rowIndex);
@@ -1706,16 +1728,6 @@ const CreateSalesInvoice = () => {
                         </div>
                     </div>
                     <div className="clp-header-actions">
-                        <button
-                            type="button"
-                            className="clp-btn clp-btn-ghost"
-                            onClick={handleOpenCustomize}
-                            title="Customize Form"
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                        >
-                            <Settings size={14} />
-                            <span>Customize</span>
-                        </button>
                         <button type="button" className="clp-btn clp-btn-ghost" onClick={() => navigate('/sales-invoices')}>Cancel</button>
                         {docStatus === "Draft" && (!isSaved || isDirty) && (
                             <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSaveDocument}>
@@ -1747,6 +1759,31 @@ const CreateSalesInvoice = () => {
                                 <button type="button" className="clp-btn clp-btn-primary" onClick={handleAmendDocument} style={{ background: "#2563eb" }}>Amend</button>
                             </PermissionGuard>
                         )}
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setShowMoreMenu(prev => !prev)}
+                                title="More Options"
+                                aria-label="More Actions - Customize Form"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        className="clp-more-dropdown-item"
+                                        onClick={() => {
+                                            setShowMoreMenu(false);
+                                            handleOpenCustomize();
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 

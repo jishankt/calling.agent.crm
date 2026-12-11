@@ -902,7 +902,13 @@ const QuotationDetail = () => {
         const newShippingRule = backendDocstatus === 0 ? (location.state?.newlyCreatedShippingRule || sessionStorage.getItem('newlyCreatedShippingRule')) : null;
         const newIncoterm = backendDocstatus === 0 ? (location.state?.newlyCreatedIncoterm || sessionStorage.getItem('newlyCreatedIncoterm')) : null;
         const newSalesTaxTemplate = backendDocstatus === 0 ? (location.state?.newlyCreatedSalesTaxesTemplate || sessionStorage.getItem('newlyCreatedSalesTaxesTemplate')) : null;
-        const newPaymentTermsTemplate = backendDocstatus === 0 ? (location.state?.newlyCreatedPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate')) : null;
+        const hasPaymentReturnContext = Boolean(draftData || location.state?.newPaymentTermsTemplate || location.state?.newlyCreatedPaymentTermsTemplate);
+        const newPaymentTermsTemplate = (backendDocstatus === 0 && hasPaymentReturnContext)
+          ? (location.state?.newPaymentTermsTemplate || location.state?.newlyCreatedPaymentTermsTemplate || sessionStorage.getItem('newlyCreatedPaymentTermsTemplate'))
+          : null;
+        if (backendDocstatus === 0 && !hasPaymentReturnContext && sessionStorage.getItem('newlyCreatedPaymentTermsTemplate')) {
+          sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+        }
         const newTerms = backendDocstatus === 0 ? (location.state?.newlyCreatedTerms || sessionStorage.getItem('newlyCreatedTerms')) : null;
         const newTerritory = backendDocstatus === 0 ? (location.state?.newlyCreatedTerritory || sessionStorage.getItem('newlyCreatedTerritory')) : null;
         const newSupplierQuotation = backendDocstatus === 0 ? (location.state?.newlyCreatedSupplierQuotation || sessionStorage.getItem('newlyCreatedSupplierQuotation')) : null;
@@ -991,6 +997,7 @@ const QuotationDetail = () => {
         else if (data.taxes && data.taxes.length > 0 && !newSalesTaxTemplate) setTaxes(data.taxes);
         if (draftData?.paymentSchedules) setPaymentSchedules(draftData.paymentSchedules);
         else if (data.payment_schedules && data.payment_schedules.length > 0) setPaymentSchedules(data.payment_schedules);
+        else if (!newPaymentTermsTemplate) setPaymentSchedules([]);
 
         setTotals({
           total_qty: data.total_qty || 0,
@@ -1010,6 +1017,24 @@ const QuotationDetail = () => {
           ...(newPaymentTermsTemplate ? { payment_terms_template: newPaymentTermsTemplate } : {}),
           ...(newTerms ? { terms: newTerms } : {}),
         });
+
+        if (newPaymentTermsTemplate) {
+          const tkn = localStorage.getItem('access_token') || localStorage.getItem('token');
+          fetch(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, {
+            headers: { 'Authorization': `Bearer ${tkn}` }
+          })
+            .then(res => (res.ok ? res.json() : []))
+            .then(raw => {
+              const list = Array.isArray(raw) ? raw : (raw?.data || []);
+              setPaymentTermsTemplateList(list);
+              const ptFull = list.find(t => t.template_name === newPaymentTermsTemplate || t.name === newPaymentTermsTemplate || (t.id && String(t.id) === String(newPaymentTermsTemplate)));
+              if (ptFull && ptFull.rows && ptFull.rows.length > 0) {
+                const netTotal = Number(data.grand_total || data.net_total || 0);
+                setPaymentSchedules(generateScheduleFromTemplate(ptFull, netTotal, data.date || '', paymentTermsList).map(s => ({ ...s, selected: false })));
+              }
+            })
+            .catch(err => console.error('Error applying newly created payment terms template:', err));
+        }
 
         // 5. Set More Info Data (Flattened data)
         const baseMoreInfo = draftData?.moreInfoData || {
@@ -1047,8 +1072,15 @@ const QuotationDetail = () => {
             sessionStorage.removeItem('newlyCreatedTerms');
             sessionStorage.removeItem('newlyCreatedTerritory');
             sessionStorage.removeItem('newlyCreatedSupplierQuotation');
+            if (location.state?.newPaymentTermsTemplate || location.state?.newlyCreatedPaymentTermsTemplate) {
+              const cleanedState = { ...location.state };
+              delete cleanedState.newPaymentTermsTemplate;
+              delete cleanedState.newlyCreatedPaymentTermsTemplate;
+              navigate(location.pathname + (location.search || ''), { replace: true, state: cleanedState });
+            }
           }, 500);
         } else {
+          sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
           setIsDirty(false);
         }
 
@@ -1113,7 +1145,7 @@ const QuotationDetail = () => {
   const fetchPaymentTermsTemplates = async () => {
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const response = await axios.get(`${API_BASE_URL}/payment-terms-templates`, {
+      const response = await axios.get(`${API_BASE_URL}/payment-terms-templates?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
@@ -1664,6 +1696,28 @@ const QuotationDetail = () => {
       }
     }
   };
+
+  useEffect(() => {
+    if (
+      termsData.payment_terms_template &&
+      paymentTermsTemplateList.length > 0 &&
+      (!paymentSchedules || paymentSchedules.length === 0 || paymentSchedules.every(r => !r.payment_term))
+    ) {
+      const foundTemplate = paymentTermsTemplateList.find(t =>
+        t.template_name === termsData.payment_terms_template ||
+        t.name === termsData.payment_terms_template ||
+        (t.id && t.id.toString() === String(termsData.payment_terms_template))
+      );
+      if (foundTemplate && foundTemplate.rows && foundTemplate.rows.length > 0) {
+        const netTotal = totals.grand_total || totals.net_total || 0;
+        const newSchedules = generateScheduleFromTemplate(foundTemplate, netTotal, header.date, paymentTermsList).map(s => ({
+          ...s,
+          selected: false
+        }));
+        setPaymentSchedules(newSchedules);
+      }
+    }
+  }, [termsData.payment_terms_template, paymentTermsTemplateList, paymentTermsList]);
 
   const handlePaymentScheduleChange = (index, field, value) => {
     const updatedSchedules = [...paymentSchedules];
@@ -5453,7 +5507,7 @@ const QuotationDetail = () => {
             <button
               type="button"
               className="uiverse-back-btn"
-              onClick={() => navigate('/quotations')}
+              onClick={() => navigate(location.state?.returnUrl || location.state?.returnTo || '/quotations')}
               title="Go Back"
             >
               <div className="green-box">
@@ -7695,7 +7749,6 @@ const QuotationDetail = () => {
 };
 
 export default QuotationDetail;
-
 
 
 

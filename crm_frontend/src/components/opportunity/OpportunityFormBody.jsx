@@ -71,7 +71,7 @@ export default function OpportunityFormBody({
     if (!formData) return {};
     return {
       ...formData,
-      source: formData.source ?? formData.leadSource ?? "",
+      source: formData.leadSource || formData.source || "",
     };
   }, [formData]);
 
@@ -133,10 +133,10 @@ export default function OpportunityFormBody({
                         <span className="clp-review-value">
                           {enrichedFormData.dealValue && enrichedFormData.probability
                             ? `${enrichedFormData.currency || ""} ${(
-                                (parseFloat(enrichedFormData.dealValue) *
-                                  parseFloat(enrichedFormData.probability)) /
-                                100
-                              ).toLocaleString()}`
+                              (parseFloat(enrichedFormData.dealValue) *
+                                parseFloat(enrichedFormData.probability)) /
+                              100
+                            ).toLocaleString()}`
                             : "--"}
                         </span>
                       </div>
@@ -223,4 +223,3 @@ export default function OpportunityFormBody({
 }
 
 export { resolveFormTabs };
-

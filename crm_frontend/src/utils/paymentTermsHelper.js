@@ -83,17 +83,29 @@ export function generateScheduleFromTemplate(template, totalAmount = 0, baseDate
   return template.rows.map(row => {
     const portion = parseFloat(row.invoice_portion) || 0;
     const termData = row.payment_term || {};
-    const termName = termData.term_name || termData.name || row.term_name || '';
-    const dueDate = row.due_date || calculateDueDate(baseDate, termName, termData, paymentTermsList);
+    const matchedFromList = Array.isArray(paymentTermsList)
+      ? paymentTermsList.find(pt =>
+        (row.payment_term_id && String(pt.id) === String(row.payment_term_id)) ||
+        (termData.term_name && pt.term_name === termData.term_name) ||
+        (termData.name && pt.name === termData.name)
+      )
+      : null;
+    const termName = termData.term_name || termData.name || matchedFromList?.term_name || matchedFromList?.name || row.term_name || '';
+    const resolvedTerm = {
+      ...(matchedFromList || {}),
+      ...termData,
+      description: row.description || termData.description || matchedFromList?.description || template.description || '',
+      credit_days: termData.credit_days ?? matchedFromList?.credit_days
+    };
+    const dueDate = row.due_date || calculateDueDate(baseDate, termName, resolvedTerm, paymentTermsList);
 
     return {
       id: Date.now() + Math.random(),
       payment_term: termName,
-      description: row.description || termData.description || '',
+      description: resolvedTerm.description,
       due_date: dueDate,
       invoice_portion: portion,
       payment_amount: ((total * portion) / 100).toFixed(2)
     };
   });
 }
-

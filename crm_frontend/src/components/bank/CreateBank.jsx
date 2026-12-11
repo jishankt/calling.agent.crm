@@ -1,5 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import "../../styles/clp-theme.css";
@@ -9,7 +9,15 @@ const CreateBank = () => {
     const location = useLocation();
 
     const [loading, setLoading] = useState(false);
+    const isSavingRef = useRef(false);
     const [isDataImportOpen, setIsDataImportOpen] = useState(true);
+
+    useEffect(() => {
+        const ret = location.state?.returnUrl || location.state?.returnTo;
+        if (ret && ret !== location.pathname) {
+            sessionStorage.setItem('bankReturnUrl', ret);
+        }
+    }, [location.state, location.pathname]);
 
     const [formData, setFormData] = useState({
         bank_name: "",
@@ -70,11 +78,13 @@ const CreateBank = () => {
     };
 
     const handleSave = async () => {
-        if (!formData.bank_name) {
+        if (isSavingRef.current || loading) return;
+        if (!formData.bank_name || !formData.bank_name.trim()) {
             alert("Please fill in the required field: Bank Name.");
             return;
         }
 
+        isSavingRef.current = true;
         setLoading(true);
         const token = localStorage.getItem("access_token") || localStorage.getItem("token");
         const headers = {
@@ -94,8 +104,10 @@ const CreateBank = () => {
             if (res.ok) {
                 const responseData = await res.json().catch(() => ({}));
                 alert("Bank Created Successfully!");
-                if (location.state && location.state.returnUrl) {
-                    navigate(location.state.returnUrl, { state: { returnTo: location.state.returnTo, newBank: responseData.bank_name || formData.bank_name } });
+                const returnTarget = location.state?.returnUrl || location.state?.returnTo || sessionStorage.getItem('bankReturnUrl');
+                sessionStorage.removeItem('bankReturnUrl');
+                if (returnTarget && returnTarget !== location.pathname) {
+                    navigate(returnTarget, { state: { returnTo: location.state?.returnTo || returnTarget, newBank: responseData.bank_name || formData.bank_name.trim() } });
                 } else {
                     navigate('/banks');
                 }
@@ -107,6 +119,7 @@ const CreateBank = () => {
             console.error("Error saving bank:", error);
             alert("Network error while saving Bank.");
         } finally {
+            isSavingRef.current = false;
             setLoading(false);
         }
     };
@@ -662,8 +675,10 @@ const CreateBank = () => {
                             type="button"
                             className="uiverse-back-btn cba-back-btn"
                             onClick={() => {
-                                if (location.state && location.state.returnUrl) {
-                                    navigate(location.state.returnUrl);
+                                const returnTarget = location.state?.returnUrl || location.state?.returnTo || sessionStorage.getItem('bankReturnUrl');
+                                sessionStorage.removeItem('bankReturnUrl');
+                                if (returnTarget && returnTarget !== location.pathname) {
+                                    navigate(returnTarget);
                                 } else {
                                     navigate('/banks');
                                 }
@@ -718,7 +733,7 @@ const CreateBank = () => {
                         <div className="clp-main-content-layout">
                             <div className="clp-form-column">
                                 <form onSubmit={(e) => { e.preventDefault(); handleSave(); }} style={{ margin: 0, padding: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                                    
+
                                     {/* 01: BASIC DETAILS */}
                                     <div className="clp-section-card" data-section-key="details" data-section-label="Details">
                                         <div className="clp-section-header">
@@ -779,8 +794,8 @@ const CreateBank = () => {
 
                                     {/* 02: DATA IMPORT CONFIGURATION */}
                                     <div className="clp-section-card" data-section-key="data_import" data-section-label="Data Import Configuration">
-                                        <div 
-                                            className="clp-section-header" 
+                                        <div
+                                            className="clp-section-header"
                                             onClick={() => setIsDataImportOpen(!isDataImportOpen)}
                                             style={{ cursor: 'pointer', userSelect: 'none' }}
                                         >
@@ -792,17 +807,17 @@ const CreateBank = () => {
                                                 </div>
                                             </div>
                                             <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}>
-                                                <svg 
-                                                    viewBox="0 0 24 24" 
-                                                    width="16" 
-                                                    height="16" 
-                                                    stroke="currentColor" 
-                                                    fill="none" 
-                                                    strokeWidth="2" 
-                                                    style={{ 
-                                                        transform: isDataImportOpen ? 'rotate(180deg)' : 'rotate(0deg)', 
-                                                        transition: 'transform 0.2s', 
-                                                        color: 'var(--clp-text-secondary, #64748b)' 
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    width="16"
+                                                    height="16"
+                                                    stroke="currentColor"
+                                                    fill="none"
+                                                    strokeWidth="2"
+                                                    style={{
+                                                        transform: isDataImportOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                                        transition: 'transform 0.2s',
+                                                        color: 'var(--clp-text-secondary, #64748b)'
                                                     }}
                                                 >
                                                     <polyline points="6 9 12 15 18 9" />
@@ -820,8 +835,8 @@ const CreateBank = () => {
                                                         <thead>
                                                             <tr>
                                                                 <th style={{ width: "36px", textAlign: "center" }}>
-                                                                    <input 
-                                                                        type="checkbox" 
+                                                                    <input
+                                                                        type="checkbox"
                                                                         checked={formData.transaction_mapping.length > 0 && formData.transaction_mapping.every(r => r.selected)}
                                                                         onChange={handleToggleAllRows}
                                                                     />
@@ -836,8 +851,8 @@ const CreateBank = () => {
                                                             {formData.transaction_mapping.map((row, idx) => (
                                                                 <tr key={row.id}>
                                                                     <td style={{ textAlign: "center" }}>
-                                                                        <input 
-                                                                            type="checkbox" 
+                                                                        <input
+                                                                            type="checkbox"
                                                                             checked={Boolean(row.selected)}
                                                                             onChange={(e) => handleMappingChange(idx, 'selected', e.target.checked)}
                                                                         />
@@ -846,26 +861,26 @@ const CreateBank = () => {
                                                                         {idx + 1}
                                                                     </td>
                                                                     <td>
-                                                                        <input 
-                                                                            type="text" 
-                                                                            className="bank-mapping-input" 
-                                                                            value={row.field_in_bank_transaction} 
+                                                                        <input
+                                                                            type="text"
+                                                                            className="bank-mapping-input"
+                                                                            value={row.field_in_bank_transaction}
                                                                             onChange={(e) => handleMappingChange(idx, 'field_in_bank_transaction', e.target.value)}
                                                                             placeholder="unallocated_amount"
                                                                         />
                                                                     </td>
                                                                     <td>
-                                                                        <input 
-                                                                            type="text" 
-                                                                            className="bank-mapping-input" 
+                                                                        <input
+                                                                            type="text"
+                                                                            className="bank-mapping-input"
                                                                             value={row.column_in_bank_file}
                                                                             onChange={(e) => handleMappingChange(idx, 'column_in_bank_file', e.target.value)}
                                                                             placeholder="Column in Bank File"
                                                                         />
                                                                     </td>
                                                                     <td style={{ textAlign: "center" }}>
-                                                                        <button 
-                                                                            type="button" 
+                                                                        <button
+                                                                            type="button"
                                                                             className="trash-btn"
                                                                             title="Delete row"
                                                                             onClick={() => deleteRow(idx)}
@@ -894,9 +909,9 @@ const CreateBank = () => {
                                                 </div>
 
                                                 <div style={{ display: 'flex', gap: '8px', marginTop: '12px', alignItems: 'center' }}>
-                                                    <button 
-                                                        type="button" 
-                                                        className="clp-btn clp-btn-ghost" 
+                                                    <button
+                                                        type="button"
+                                                        className="clp-btn clp-btn-ghost"
                                                         onClick={addRow}
                                                         style={{
                                                             height: '28px',
@@ -915,9 +930,9 @@ const CreateBank = () => {
                                                         Add Row
                                                     </button>
                                                     {formData.transaction_mapping.some(r => r.selected) && (
-                                                        <button 
-                                                            type="button" 
-                                                            className="clp-btn" 
+                                                        <button
+                                                            type="button"
+                                                            className="clp-btn"
                                                             onClick={deleteSelectedRows}
                                                             style={{
                                                                 height: '28px',

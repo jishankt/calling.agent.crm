@@ -1,7 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import ToggleSwitch from "../common/ToggleSwitch";
 import { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import {
   User, ChevronLeft, ChevronRight, Printer, MoreVertical,
@@ -1950,6 +1950,7 @@ function AdvancedSearchModal({ title, options, onSelect, onClose }) {
 export default function CustomerDetailScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSubModalState, setActiveSubModalState] = useState(null);
   const activeSubModal = activeSubModalState || searchParams.get('modal');
@@ -2256,12 +2257,13 @@ export default function CustomerDetailScreen() {
 
   const fetchCustomerGroups = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/customer-groups`, {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/customer-groups?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
-        const data = await response.json();
+        const raw = await response.json();
+        const data = Array.isArray(raw) ? raw : (raw?.data || []);
         setCustomerGroupsData(data);
       }
     } catch (err) { console.error(err); }
@@ -3166,7 +3168,7 @@ export default function CustomerDetailScreen() {
         <div className="clp-header">
           <div className="clp-header-left">
             <div className="clp-title-row">
-              <button type="button" className="uiverse-back-btn" onClick={() => navigate('/customers')} title="Back to Customer List">
+              <button type="button" className="uiverse-back-btn" onClick={() => navigate(location.state?.returnUrl || '/customers')} title={location.state?.returnUrl ? "Go Back" : "Back to Customer List"}>
                 <div className="green-box back-arrow-box">
                   <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M19 12H5M12 19l-7-7 7-7" />
@@ -3204,8 +3206,8 @@ export default function CustomerDetailScreen() {
             <button
               type="button"
               className="uiverse-back-btn"
-              onClick={() => navigate('/customers')}
-              title={`Return to ${getDoctypeAlias('Customer')} List`}
+              onClick={() => navigate(location.state?.returnUrl || '/customers')}
+              title={location.state?.returnUrl ? "Go Back" : `Return to ${getDoctypeAlias('Customer')} List`}
             >
               <div className="green-box back-arrow-box">
                 <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -4531,7 +4533,7 @@ export default function CustomerDetailScreen() {
       )}
 
       {activeSubModal === 'new-customer-group' && (
-        <CustomerGroupModal isOpen={true} onClose={closeSubModal} onSubmit={async (newGroup) => { await fetchCustomerGroups(); if (newGroup?.group_name) handleChange("customer_group", newGroup.group_name); closeSubModal(); }} initialData={null} isEditing={false} />
+        <CustomerGroupModal isOpen={true} onClose={closeSubModal} onSubmit={(newGroup) => { if (newGroup?.group_name) { setCustomerGroupsData(prev => (prev.some(g => g.group_name === newGroup.group_name) ? prev : [...prev, newGroup])); handleChange("customer_group", newGroup.group_name); } fetchCustomerGroups(); closeSubModal(); }} initialData={null} isEditing={false} />
       )}
 
       {activeSubModal === 'new-gender' && (
@@ -4592,4 +4594,3 @@ export default function CustomerDetailScreen() {
     </div>
   );
 }
-

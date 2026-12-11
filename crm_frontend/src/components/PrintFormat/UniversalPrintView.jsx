@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Printer, ArrowLeft, Loader2, Download } from 'lucide-react';
+import { Printer, Loader2, Download } from 'lucide-react';
 
 import { API_BASE_URL } from '../../config';
 import { fetchLetterHeads } from '../../services/letterHeadService';
+import '../../styles/clp-theme.css';
 
 export default function UniversalPrintView() {
   const { doctype, id } = useParams();
@@ -89,39 +90,97 @@ export default function UniversalPrintView() {
   };
 
   return (
-    <div style={{ display: 'flex', backgroundColor: '#f1f5f9', minHeight: 'calc(100vh - 70px)' }}>
+    <div style={{ display: 'flex', backgroundColor: 'var(--clp-bg, #f4f5fa)', minHeight: 'calc(100vh - 70px)', fontFamily: "'Inter', sans-serif", color: 'var(--clp-text-primary, #0f172a)' }}>
+      <style>{`
+        .upv-sidebar {
+          width: 300px;
+          background: var(--clp-card-bg, #ffffff);
+          border-right: 1px solid var(--clp-border, #e2e8f0);
+          padding: 20px;
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+          height: calc(100vh - 70px);
+          position: sticky;
+          top: 0;
+          box-shadow: 1px 0 10px rgba(0, 0, 0, 0.03);
+        }
+        .upv-label {
+          display: block;
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--clp-text-secondary, #64748b);
+          margin-bottom: 6px;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+        .upv-select {
+          width: 100%;
+          height: 36px;
+          padding: 0 12px;
+          border-radius: 8px;
+          border: 1px solid var(--clp-input-border, #cbd5e1);
+          font-size: 13px;
+          font-weight: 500;
+          font-family: 'Inter', sans-serif;
+          color: var(--clp-text-primary, #1e293b);
+          background-color: var(--clp-input-bg, #f8fafc);
+          outline: none;
+          cursor: pointer;
+        }
+        .upv-select:focus {
+          border-color: #2563eb;
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .upv-btn-secondary {
+          width: 100%;
+          height: 36px;
+          background: var(--clp-card-subtle, #f8fafc);
+          color: var(--clp-text-primary, #1e293b);
+          border: 1px solid var(--clp-border, #cbd5e1);
+          border-radius: 8px;
+          cursor: pointer;
+          font-weight: 600;
+          font-size: 13px;
+          font-family: 'Inter', sans-serif;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 8px;
+          transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .upv-btn-secondary:hover {
+          border-color: #2563eb;
+        }
+      `}</style>
 
       {/* Sidebar Controls - hidden during print */}
-      <div className="no-print" style={{
-        width: '300px',
-        backgroundColor: '#fff',
-        borderRight: '1px solid #e2e8f0',
-        padding: '24px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '24px',
-        height: 'calc(100vh - 70px)',
-        position: 'sticky',
-        top: 0,
-        boxShadow: '1px 0 10px rgba(0,0,0,0.03)'
-      }}>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button onClick={() => { if (window.history.length > 1) { navigate(-1); } else { window.close(); navigate('/print-format-list'); } }} style={{ padding: '8px 14px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 500, color: '#475569', transition: 'all 0.2s' }}>
-            <ArrowLeft size={16} /> Back
+      <div className="no-print upv-sidebar">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+          <button
+            type="button"
+            className="uiverse-back-btn"
+            onClick={() => { if (window.history.length > 1) { navigate(-1); } else { window.close(); navigate('/print-format-list'); } }}
+            title="Go Back"
+          >
+            <div className="green-box">←</div>
+            <span className="btn-label">Go Back</span>
           </button>
+          <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--clp-text-secondary, #64748b)' }}>
+            Print Preview
+          </span>
         </div>
 
-        <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '24px' }}>
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Select Layout</label>
-          <select value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', color: '#1e293b', outline: 'none', backgroundColor: '#f8fafc', cursor: 'pointer', marginBottom: '16px' }}>
+        <div style={{ borderTop: '1px solid var(--clp-border-subtle, #f1f5f9)', paddingTop: '18px' }}>
+          <label className="upv-label">Select Layout</label>
+          <select className="upv-select" value={selectedFormat} onChange={(e) => setSelectedFormat(e.target.value)} style={{ marginBottom: '16px' }}>
             {formats.map(fmt => (
               <option key={fmt.id} value={fmt.id}>{fmt.format_name}</option>
             ))}
           </select>
 
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#64748b', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Letter Head</label>
-          <select value={selectedLetterHead} onChange={(e) => setSelectedLetterHead(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '14px', color: '#1e293b', outline: 'none', backgroundColor: '#f8fafc', cursor: 'pointer' }}>
+          <label className="upv-label">Letter Head</label>
+          <select className="upv-select" value={selectedLetterHead} onChange={(e) => setSelectedLetterHead(e.target.value)}>
             <option value="">Default / Format Letter Head</option>
             <option value="none">No Letter Head</option>
             {letterHeads.map(lh => (
@@ -130,23 +189,34 @@ export default function UniversalPrintView() {
           </select>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: 'auto' }}>
-          <button onClick={handleDownloadPDF} style={{ width: '100%', padding: '12px', background: '#e2e8f0', color: '#1e293b', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '14px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', transition: 'background 0.2s' }}>
-            <Download size={16} /> Download PDF
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: 'auto' }}>
+          <button type="button" className="upv-btn-secondary" onClick={handleDownloadPDF}>
+            <Download size={15} /> Download PDF
           </button>
 
-          <button onClick={() => window.print()} style={{ width: '100%', padding: '14px', background: '#00897b', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '15px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', boxShadow: '0 4px 6px -1px rgba(0,137,123,0.2)' }}>
-            <Printer size={18} /> Print Document
+          <button
+            type="button"
+            className="primary-btn-3d"
+            style={{ width: '100%' }}
+            onClick={() => window.print()}
+          >
+            <span className="button-outer" style={{ width: '100%' }}>
+              <span className="button-inner" style={{ width: '100%', justifyContent: 'center', height: '38px' }}>
+                <span style={{ justifyContent: 'center', fontSize: '13px' }}>
+                  <Printer size={15} /> Print Document
+                </span>
+              </span>
+            </span>
           </button>
         </div>
       </div>
 
       {/* Main Printable Document area */}
-      <div style={{ flex: 1, padding: '40px', display: 'flex', justifyContent: 'center', overflowY: 'auto' }}>
-        <div id="printable-document" className="print-canvas-wrapper" style={{ backgroundColor: '#fff', width: '100%', maxWidth: '800px', minHeight: '297mm', padding: '40px', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+      <div style={{ flex: 1, padding: '32px', display: 'flex', justifyContent: 'center', overflowY: 'auto' }}>
+        <div id="printable-document" className="print-canvas-wrapper" style={{ backgroundColor: '#fff', color: '#0f172a', width: '100%', maxWidth: '800px', minHeight: '297mm', padding: '40px', boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)', borderRadius: '10px', border: '1px solid var(--clp-border, #e2e8f0)', fontFamily: "'Inter', sans-serif" }}>
           {loading ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#64748b', gap: '10px', fontSize: '16px', fontWeight: 500 }}>
-              <Loader2 size={24} /> Compiling Document...
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#64748b', gap: '10px', fontSize: '14px', fontWeight: 500 }}>
+              <Loader2 size={20} /> Compiling Document...
             </div>
           ) : (
             <div dangerouslySetInnerHTML={{ __html: compiledHtml }} />
@@ -157,9 +227,9 @@ export default function UniversalPrintView() {
       {/* PDF Preview Modal */}
       {pdfPreviewUrl && (
         <div className="no-print" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)', zIndex: 100050, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box' }}>
-          <div style={{ background: '#fff', borderRadius: '12px', width: '100%', maxWidth: '960px', height: '90vh', maxHeight: 'calc(100vh - 48px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(15,23,42,0.28)' }}>
-            <div style={{ padding: '12px 20px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
-              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>PDF Preview — {doctype} #{id}</h3>
+          <div style={{ background: 'var(--clp-card-bg, #fff)', border: '1px solid var(--clp-border, #e2e8f0)', borderRadius: '12px', width: '100%', maxWidth: '960px', height: '90vh', maxHeight: 'calc(100vh - 48px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 50px rgba(15,23,42,0.28)' }}>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--clp-border, #e2e8f0)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
+              <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: 'var(--clp-text-primary, #0f172a)' }}>PDF Preview — {doctype} #{id}</h3>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <a
                   href={pdfPreviewUrl}
@@ -174,7 +244,7 @@ export default function UniversalPrintView() {
                     window.URL.revokeObjectURL(pdfPreviewUrl);
                     setPdfPreviewUrl('');
                   }}
-                  style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}
+                  style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid var(--clp-border, #cbd5e1)', background: 'var(--clp-card-bg, #fff)', color: 'var(--clp-text-primary, #0f172a)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}
                 >
                   Close
                 </button>
@@ -187,4 +257,3 @@ export default function UniversalPrintView() {
     </div>
   );
 }
-

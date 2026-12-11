@@ -887,7 +887,7 @@ const DetailsPaymentEntry = () => {
     
     .pe-page {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-        background: var(--clp-page-bg, #f8f9fa);
+        background: var(--clp-bg, #f8f9fa);
         min-height: 100vh;
         color: var(--clp-text-primary, #1e293b);
     }
@@ -925,9 +925,9 @@ const DetailsPaymentEntry = () => {
     }
 
     .so-section-badge {
-        background: #eff6ff;
-        color: #2563eb;
-        border: 1px solid #dbeafe;
+        background: var(--clp-primary-tint, #eff6ff);
+        color: var(--clp-primary, #2563eb);
+        border: 1px solid rgba(37, 99, 235, 0.25);
         width: 24px;
         height: 24px;
         border-radius: 6px;
@@ -1193,9 +1193,25 @@ const DetailsPaymentEntry = () => {
         font-weight: 600;
         padding: 2px 8px;
         border-radius: 6px;
-        background: #eff6ff;
-        color: #2563eb;
-        border: 1px solid #dbeafe;
+        background: var(--clp-primary-tint, #eff6ff);
+        color: var(--clp-primary, #2563eb);
+        border: 1px solid rgba(37, 99, 235, 0.25);
+    }
+
+    .pe-page .clp-btn-secondary {
+        background: var(--clp-card-subtle, #f8fafc);
+        color: var(--clp-text-primary, #1e293b);
+        border: 1px solid var(--clp-input-border, #cbd5e1);
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pe-page .clp-btn-secondary:hover {
+        background: var(--clp-btn-ghost-hover, #e2e8f0);
     }
 
     .pe-summary-acc {
@@ -1412,7 +1428,7 @@ const DetailsPaymentEntry = () => {
                 {/* METRIC STRIP (Matching Quotation Detail) */}
                 <div className="clp-metric-strip">
                     <div className="clp-metric-card">
-                        <div className="clp-metric-icon" style={{ background: "#eff6ff", color: "#2563eb" }}>
+                        <div className="clp-metric-icon" style={{ background: "rgba(37, 99, 235, 0.14)", color: "#3b82f6" }}>
                             <FileText size={16} />
                         </div>
                         <div style={{ minWidth: 0 }}>
@@ -1421,7 +1437,7 @@ const DetailsPaymentEntry = () => {
                         </div>
                     </div>
                     <div className="clp-metric-card">
-                        <div className="clp-metric-icon" style={{ background: "#ecfdf5", color: "#059669" }}>
+                        <div className="clp-metric-icon" style={{ background: "rgba(5, 150, 105, 0.14)", color: "#10b981" }}>
                             <DollarSign size={16} />
                         </div>
                         <div style={{ minWidth: 0 }}>
@@ -1432,7 +1448,7 @@ const DetailsPaymentEntry = () => {
                         </div>
                     </div>
                     <div className="clp-metric-card">
-                        <div className="clp-metric-icon" style={{ background: "#eef2ff", color: "#4f46e5" }}>
+                        <div className="clp-metric-icon" style={{ background: "rgba(79, 70, 229, 0.14)", color: "#6366f1" }}>
                             <Calendar size={16} />
                         </div>
                         <div style={{ minWidth: 0 }}>
@@ -1441,7 +1457,7 @@ const DetailsPaymentEntry = () => {
                         </div>
                     </div>
                     <div className="clp-metric-card">
-                        <div className="clp-metric-icon" style={{ background: "#f0f9ff", color: "#0284c7" }}>
+                        <div className="clp-metric-icon" style={{ background: "rgba(2, 132, 199, 0.14)", color: "#0ea5e9" }}>
                             <User size={16} />
                         </div>
                         <div style={{ minWidth: 0 }}>
@@ -1450,7 +1466,7 @@ const DetailsPaymentEntry = () => {
                         </div>
                     </div>
                     <div className="clp-metric-card">
-                        <div className="clp-metric-icon" style={{ background: "#f8fafc", color: "#475569" }}>
+                        <div className="clp-metric-icon" style={{ background: "var(--clp-card-subtle, #f8fafc)", color: "var(--clp-text-secondary, #475569)" }}>
                             <Activity size={16} />
                         </div>
                         <div style={{ minWidth: 0 }}>
@@ -1934,87 +1950,91 @@ const DetailsPaymentEntry = () => {
                                     </div>
                                 )}
 
-                                {/* 4b. Amount & Reference */}
-                                <div className="so-card" data-section="amount_and_reference" style={{ order: 4 }}>
-                                    <div className="so-card-header">
-                                        <div className="so-section-badge">05</div>
-                                        <span className="so-card-title">Amount & Reference</span>
-                                    </div>
-                                    <div className="so-card-body">
-                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
-                                            <div className="so-fg">
-                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Paid Amount</label>
-                                                <input
-                                                    type="text"
-                                                    className="so-input"
-                                                    readOnly
-                                                    style={{ textAlign: "right" }}
-                                                    value={Number(formData?.paid_amount || formData?.received_amount || 0).toFixed(2)}
-                                                />
-                                            </div>
+                                {/* 4b. Amount & Reference (only when created from Sales Invoice) */}
+                                {Boolean(formData?.sales_invoice_id || (formData?.references || []).some(r => r.reference_doctype === "Sales Invoice")) && (
+                                    <div className="so-card" data-section="amount_and_reference" style={{ order: 4 }}>
+                                        <div className="so-card-header">
+                                            <div className="so-section-badge">05</div>
+                                            <span className="so-card-title">Amount & Reference</span>
                                         </div>
-                                        <div style={{ overflowX: "auto", marginBottom: "12px" }}>
-                                            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
-                                                <thead>
-                                                    <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b" }}>
-                                                        <th style={{ padding: "8px" }}>Type</th>
-                                                        <th style={{ padding: "8px" }}>Name</th>
-                                                        <th style={{ padding: "8px", textAlign: "right" }}>Allocated</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {(!formData?.references || formData.references.length === 0) ? (
-                                                        <tr>
-                                                            <td colSpan={3} style={{ padding: "16px", textAlign: "center", color: "#94a3b8" }}>
-                                                                No rows
-                                                            </td>
+                                        <div className="so-card-body">
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "14px" }}>
+                                                <div className="so-fg">
+                                                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Paid Amount</label>
+                                                    <input
+                                                        type="text"
+                                                        className="so-input"
+                                                        readOnly
+                                                        style={{ textAlign: "right" }}
+                                                        value={Number(formData?.paid_amount || formData?.received_amount || 0).toFixed(2)}
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div style={{ overflowX: "auto", marginBottom: "12px" }}>
+                                                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                                                    <thead>
+                                                        <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b" }}>
+                                                            <th style={{ padding: "8px" }}>Type</th>
+                                                            <th style={{ padding: "8px" }}>Name</th>
+                                                            <th style={{ padding: "8px", textAlign: "right" }}>Allocated</th>
                                                         </tr>
-                                                    ) : (
-                                                        formData.references.map((r, idx) => (
-                                                            <tr key={r.id || idx} style={{ borderTop: "1px solid #f1f5f9" }}>
-                                                                <td style={{ padding: "8px" }}>{r.reference_doctype}</td>
-                                                                <td style={{ padding: "8px", fontWeight: 600 }}>{r.reference_name}</td>
-                                                                <td style={{ padding: "8px", textAlign: "right" }}>{Number(r.allocated_amount || 0).toFixed(2)}</td>
+                                                    </thead>
+                                                    <tbody>
+                                                        {(!formData?.references || formData.references.length === 0) ? (
+                                                            <tr>
+                                                                <td colSpan={3} style={{ padding: "16px", textAlign: "center", color: "#94a3b8" }}>
+                                                                    No rows
+                                                                </td>
                                                             </tr>
-                                                        ))
-                                                    )}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-                                            <div className="so-fg">
-                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Total Allocated Amount</label>
-                                                <input
-                                                    type="text"
-                                                    className="so-input"
-                                                    style={{ textAlign: "right" }}
-                                                    readOnly
-                                                    value={(formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0).toFixed(2)}
-                                                />
+                                                        ) : (
+                                                            formData.references.map((r, idx) => (
+                                                                <tr key={r.id || idx} style={{ borderTop: "1px solid #f1f5f9" }}>
+                                                                    <td style={{ padding: "8px" }}>{r.reference_doctype}</td>
+                                                                    <td style={{ padding: "8px", fontWeight: 600 }}>{r.reference_name}</td>
+                                                                    <td style={{ padding: "8px", textAlign: "right" }}>{Number(r.allocated_amount || 0).toFixed(2)}</td>
+                                                                </tr>
+                                                            ))
+                                                        )}
+                                                    </tbody>
+                                                </table>
                                             </div>
-                                            <div className="so-fg">
-                                                <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Unallocated Amount</label>
-                                                <input
-                                                    type="text"
-                                                    className="so-input"
-                                                    style={{ textAlign: "right" }}
-                                                    readOnly
-                                                    value={Math.max(
-                                                        0,
-                                                        Number(formData?.paid_amount || formData?.received_amount || 0) -
-                                                        (formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0)
-                                                    ).toFixed(2)}
-                                                />
+                                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                                                <div className="so-fg">
+                                                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Total Allocated Amount</label>
+                                                    <input
+                                                        type="text"
+                                                        className="so-input"
+                                                        style={{ textAlign: "right" }}
+                                                        readOnly
+                                                        value={(formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0).toFixed(2)}
+                                                    />
+                                                </div>
+                                                <div className="so-fg">
+                                                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#475569" }}>Unallocated Amount</label>
+                                                    <input
+                                                        type="text"
+                                                        className="so-input"
+                                                        style={{ textAlign: "right" }}
+                                                        readOnly
+                                                        value={Math.max(
+                                                            0,
+                                                            Number(formData?.paid_amount || formData?.received_amount || 0) -
+                                                            (formData?.references || []).reduce((s, r) => s + Number(r.allocated_amount || 0), 0)
+                                                        ).toFixed(2)}
+                                                    />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                )}
 
                                 {/* 5. Accounting Dimensions */}
                                 {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
                                     <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
                                         <div className="so-card-header">
-                                            <div className="so-section-badge">05</div>
+                                            <div className="so-section-badge">
+                                                {(formData?.sales_invoice_id || (formData?.references || []).some(r => r.reference_doctype === "Sales Invoice")) ? '06' : '05'}
+                                            </div>
                                             <span className="so-card-title">
                                                 {paymentEntryCustom?.getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' })?.label || 'Accounting Dimensions'}
                                             </span>
@@ -2074,7 +2094,9 @@ const DetailsPaymentEntry = () => {
                                     return (
                                         <div key={sec.key} className="so-card" data-section={sec.key} style={{ order: paymentEntryCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
                                             <div className="so-card-header">
-                                                <div className="so-section-badge">{String(6 + sIdx).padStart(2, '0')}</div>
+                                                <div className="so-section-badge">
+                                                    {String(((formData?.sales_invoice_id || (formData?.references || []).some(r => r.reference_doctype === "Sales Invoice")) ? 7 : 6) + sIdx).padStart(2, '0')}
+                                                </div>
                                                 <span className="so-card-title">{sec.label}</span>
                                             </div>
                                             <div className="so-two-col">
@@ -2189,6 +2211,5 @@ const DetailsPaymentEntry = () => {
 };
 
 export default DetailsPaymentEntry;
-
 
 

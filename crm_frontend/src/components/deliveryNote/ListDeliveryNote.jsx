@@ -1345,859 +1345,860 @@ const css = `
 `;
 
 const mapDeliveryNote = (raw, companyCurrency = '') => {
-    const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
-    const initials = customerInitial;
+  const customerInitial = raw.customer?.[0]?.toUpperCase() || '?';
+  const initials = customerInitial;
 
-    const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : (raw.total_aed != null ? Number(raw.total_aed) : 0);
-    const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency, companyCurrency);
+  const grandTotalVal = raw.grand_total != null ? Number(raw.grand_total) : (raw.total_aed != null ? Number(raw.total_aed) : 0);
+  const grandTotalStr = formatListCurrency(grandTotalVal, raw.currency, companyCurrency);
 
-    const status = raw.doc_status || (raw.docstatus === 1 ? 'Submitted' : raw.docstatus === 2 ? 'Cancelled' : 'Draft');
+  const status = raw.doc_status || (raw.docstatus === 1 ? 'Submitted' : raw.docstatus === 2 ? 'Cancelled' : 'Draft');
 
-    const rawDate = raw.posting_date || raw.date;
-    const formattedDate = rawDate
-        ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-        : 'N/A';
+  const rawDate = raw.posting_date || raw.date;
+  const formattedDate = rawDate
+    ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : 'N/A';
 
-    const defaultSeries = raw._type === 'sales_return' || raw.is_return
-        ? `RET-${raw.id}`
-        : `DEL-${raw.id}`;
+  const defaultSeries = raw._type === 'sales_return' || raw.is_return
+    ? `RET-${raw.id}`
+    : `DEL-${raw.id}`;
 
-    return {
-        ...raw,
-        id: raw.id,
-        _uid: raw._uid || `${raw._type === 'sales_return' ? 'sr' : 'dn'}_${raw.id}`,
-        customer: raw.customer || 'Unknown Customer',
-        status: status,
-        date: formattedDate,
-        rawDate: rawDate,
-        company: raw.company || '—',
-        grandTotal: grandTotalStr,
-        grandTotalNum: grandTotalVal,
-        series: raw.series || defaultSeries,
-        initials,
-        is_return: raw.is_return || raw._type === 'sales_return' || false,
-        _type: raw._type || (raw.is_return ? 'sales_return' : 'delivery_note'),
-    };
+  return {
+    ...raw,
+    id: raw.id,
+    _uid: raw._uid || `${raw._type === 'sales_return' ? 'sr' : 'dn'}_${raw.id}`,
+    customer: raw.customer || 'Unknown Customer',
+    status: status,
+    date: formattedDate,
+    rawDate: rawDate,
+    company: raw.company || '—',
+    grandTotal: grandTotalStr,
+    grandTotalNum: grandTotalVal,
+    series: raw.series || defaultSeries,
+    initials,
+    is_return: raw.is_return || raw._type === 'sales_return' || false,
+    _type: raw._type || (raw.is_return ? 'sales_return' : 'delivery_note'),
+  };
 };
 
 const ListDeliveryNote = () => {
-    const navigate = useNavigate();
-    const companyCurrency = useCompanyCurrency();
-    const [notes, setNotes] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [viewMode, setViewMode] = useState('table');
-    const [searchParams] = useSearchParams();
-    const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
-    const customerIdFilter = searchParams.get('customer_id');
-    const customerNameFilter = (searchParams.get('customer_name') || '').trim().toLowerCase();
-    const salesOrderIdFilter = searchParams.get('sales_order_id');
-    const salesOrderPkFilter = searchParams.get('sales_order_pk');
-    const salesInvoiceIdFilter = searchParams.get('sales_invoice_id');
-    const salesInvoicePkFilter = searchParams.get('sales_invoice_pk');
-    const returnAgainstFilter = searchParams.get('return_against');
-    const returnAgainstSeriesFilter = searchParams.get('return_against_series');
-    const [statusFilter, setStatusFilter] = useState('all');
-    const [sortField, setSortField] = useState('date');
-    const [sortDirection, setSortDirection] = useState('desc');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
-    const [showSuccess, setShowSuccess] = useState(false);
-    const [successMessage, setSuccessMessage] = useState('');
-    const [deleteLoading, setDeleteLoading] = useState(false);
-    const [selectedNotes, setSelectedNotes] = useState([]);
-    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
-    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const navigate = useNavigate();
+  const companyCurrency = useCompanyCurrency();
+  const [notes, setNotes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [viewMode, setViewMode] = useState('table');
+  const [searchParams] = useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '');
+  const customerIdFilter = searchParams.get('customer_id');
+  const customerNameFilter = (searchParams.get('customer_name') || '').trim().toLowerCase();
+  const salesOrderIdFilter = searchParams.get('sales_order_id');
+  const salesOrderPkFilter = searchParams.get('sales_order_pk');
+  const salesInvoiceIdFilter = searchParams.get('sales_invoice_id');
+  const salesInvoicePkFilter = searchParams.get('sales_invoice_pk');
+  const returnAgainstFilter = searchParams.get('return_against');
+  const returnAgainstSeriesFilter = searchParams.get('return_against_series');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortField, setSortField] = useState('date');
+  const [sortDirection, setSortDirection] = useState('desc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [selectedNotes, setSelectedNotes] = useState([]);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
-    const tableScrollContainerRef = useRef(null);
-    const theadRef = useRef(null);
+  const tableScrollContainerRef = useRef(null);
+  const theadRef = useRef(null);
 
-    // Dynamic responsive itemsPerPage calculation
-    const updateItemsPerPage = useCallback(() => {
-        if (typeof window !== 'undefined' && window.innerWidth > 1024) {
-            // Global page size controlled by PageSizeSelector
-            return;
-        }
-        const container = tableScrollContainerRef.current;
-        if (!container) return;
-        const containerHeight = container.clientHeight;
-        if (!containerHeight) return;
+  // Dynamic responsive itemsPerPage calculation
+  const updateItemsPerPage = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth > 1024) {
+      // Global page size controlled by PageSizeSelector
+      return;
+    }
+    const container = tableScrollContainerRef.current;
+    if (!container) return;
+    const containerHeight = container.clientHeight;
+    if (!containerHeight) return;
 
-        const theadHeight = theadRef.current ? theadRef.current.offsetHeight : 44;
-        let rowHeight = 56;
-        const firstRow = container.querySelector('tbody tr');
-        if (firstRow && firstRow.offsetHeight > 0) {
-            rowHeight = firstRow.offsetHeight;
-        }
-        const availableHeight = containerHeight - theadHeight;
-        if (availableHeight > 0) {
-            const calculated = Math.floor(availableHeight / rowHeight);
-            // Global page size controlled by PageSizeSelector
-        }
-    }, []);
+    const theadHeight = theadRef.current ? theadRef.current.offsetHeight : 44;
+    let rowHeight = 56;
+    const firstRow = container.querySelector('tbody tr');
+    if (firstRow && firstRow.offsetHeight > 0) {
+      rowHeight = firstRow.offsetHeight;
+    }
+    const availableHeight = containerHeight - theadHeight;
+    if (availableHeight > 0) {
+      const calculated = Math.floor(availableHeight / rowHeight);
+      // Global page size controlled by PageSizeSelector
+    }
+  }, []);
 
-    useEffect(() => {
-        updateItemsPerPage();
-        const container = tableScrollContainerRef.current;
-        let observer = null;
-        if (typeof ResizeObserver !== 'undefined' && container) {
-            observer = new ResizeObserver(() => updateItemsPerPage());
-            observer.observe(container);
-        }
-        const handleResize = () => updateItemsPerPage();
-        window.addEventListener('resize', handleResize);
-        window.addEventListener('orientationchange', handleResize);
+  useEffect(() => {
+    updateItemsPerPage();
+    const container = tableScrollContainerRef.current;
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => updateItemsPerPage());
+      observer.observe(container);
+    }
+    const handleResize = () => updateItemsPerPage();
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
 
-        return () => {
-            if (observer) observer.disconnect();
-            window.removeEventListener('resize', handleResize);
-            window.removeEventListener('orientationchange', handleResize);
-        };
-    }, [updateItemsPerPage]);
-
-    useEffect(() => {
-        fetchNotes();
-    }, []);
-
-    const fetchNotes = async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const headers = {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${token}`
-            };
-
-            const [dnResponse, srResponse] = await Promise.all([
-                fetch(`${API_BASE_URL}/delivery-notes/`, { method: "GET", headers }),
-                fetch(`${API_BASE_URL}/sales-returns/`, { method: "GET", headers })
-            ]);
-
-            let dnData = [];
-            let srData = [];
-
-            if (dnResponse.ok) {
-                dnData = await dnResponse.json();
-            } else {
-                const errBody = await dnResponse.json().catch(() => ({}));
-                setError(errBody.detail || `Failed to load delivery notes (HTTP ${dnResponse.status})`);
-            }
-            if (srResponse.ok) srData = await srResponse.json();
-
-            const combined = [
-                ...dnData.map(d => ({ ...d, _type: 'delivery_note', _uid: `dn_${d.id}` })),
-                ...srData.map(s => ({ ...s, _type: 'sales_return', _uid: `sr_${s.id}` }))
-            ];
-
-            // Sort descending by date, then id
-            combined.sort((a, b) => {
-                const dateA = new Date(a.date || a.posting_date || 0);
-                const dateB = new Date(b.date || b.posting_date || 0);
-                if (dateB > dateA) return 1;
-                if (dateA > dateB) return -1;
-                return b.id - a.id;
-            });
-
-            setNotes(combined.map(d => mapDeliveryNote(d, companyCurrency)));
-        } catch (err) {
-            setError("Network error. Please check if backend is running.");
-            console.error(err);
-        } finally {
-            setLoading(false);
-        }
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
     };
+  }, [updateItemsPerPage]);
 
-    useEffect(() => {
-        if (companyCurrency) {
-            setNotes(prevNotes => prevNotes.map(n => mapDeliveryNote(n, companyCurrency)));
+  useEffect(() => {
+    fetchNotes();
+  }, []);
+
+  const fetchNotes = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      };
+
+      const [dnResponse, srResponse] = await Promise.all([
+        fetch(`${API_BASE_URL}/delivery-notes/`, { method: "GET", headers }),
+        fetch(`${API_BASE_URL}/sales-returns/`, { method: "GET", headers })
+      ]);
+
+      let dnData = [];
+      let srData = [];
+
+      if (dnResponse.ok) {
+        dnData = await dnResponse.json();
+      } else {
+        const errBody = await dnResponse.json().catch(() => ({}));
+        setError(errBody.detail || `Failed to load delivery notes (HTTP ${dnResponse.status})`);
+      }
+      if (srResponse.ok) srData = await srResponse.json();
+
+      const combined = [
+        ...dnData.map(d => ({ ...d, _type: 'delivery_note', _uid: `dn_${d.id}` })),
+        ...srData.map(s => ({ ...s, _type: 'sales_return', _uid: `sr_${s.id}` }))
+      ];
+
+      // Sort descending by date, then id
+      combined.sort((a, b) => {
+        const dateA = new Date(a.date || a.posting_date || 0);
+        const dateB = new Date(b.date || b.posting_date || 0);
+        if (dateB > dateA) return 1;
+        if (dateA > dateB) return -1;
+        return b.id - a.id;
+      });
+
+      setNotes(combined.map(d => mapDeliveryNote(d, companyCurrency)));
+    } catch (err) {
+      setError("Network error. Please check if backend is running.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (companyCurrency) {
+      setNotes(prevNotes => prevNotes.map(n => mapDeliveryNote(n, companyCurrency)));
+    }
+  }, [companyCurrency]);
+
+  const handleNoteClick = (note) => {
+    if (note._type === 'delivery_note') {
+      navigate(`/delivery-notes/${note.id}`);
+    } else {
+      navigate(`/sales-returns/${note.id}`);
+    }
+  };
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedNotes(paginatedNotes.map(n => n._uid));
+    } else {
+      setSelectedNotes([]);
+    }
+  };
+
+  const handleSelectNote = (uid, e) => {
+    e.stopPropagation();
+    setSelectedNotes(prev =>
+      prev.includes(uid)
+        ? prev.filter(noteUid => noteUid !== uid)
+        : [...prev, uid]
+    );
+  };
+
+  const deleteNote = async (e, note) => {
+    if (e) e.stopPropagation();
+
+    if (note.status === "Submitted" || note.doc_status === "Submitted") {
+      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      return;
+    }
+
+    if (!window.confirm("Are you sure you want to delete this document?")) return;
+
+    const endpoint = note._uid && note._uid.startsWith('sr_') ? 'sales-returns' : 'delivery-notes';
+
+    setDeleteLoading(true);
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/${endpoint}/${note.id}`, {
+        method: 'DELETE',
+        headers: {
+          "Authorization": `Bearer ${token}`
         }
-    }, [companyCurrency]);
+      });
 
-    const handleNoteClick = (note) => {
-        if (note._type === 'delivery_note') {
-            navigate(`/delivery-notes/${note.id}`);
-        } else {
-            navigate(`/sales-returns/${note.id}`);
-        }
-    };
+      if (response.ok || response.status === 204) {
+        setNotes(prev => prev.filter(n => n._uid !== note._uid));
+        setSelectedNotes(prev => prev.filter(uid => uid !== note._uid));
+        setSuccessMessage("Document deleted successfully");
+        setShowSuccess(true);
+        setTimeout(() => setShowSuccess(false), 3000);
+      } else {
+        const errData = await response.json().catch(() => ({}));
+        alert(errData.detail || "Failed to delete the document");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Network error.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            setSelectedNotes(paginatedNotes.map(n => n._uid));
-        } else {
-            setSelectedNotes([]);
-        }
-    };
+  const handleDeleteSelected = async () => {
+    const hasSubmitted = selectedNotes.some(uid => {
+      const note = notes.find(n => n._uid === uid);
+      return note && (note.status === "Submitted" || note.doc_status === "Submitted");
+    });
 
-    const handleSelectNote = (uid, e) => {
-        e.stopPropagation();
-        setSelectedNotes(prev =>
-            prev.includes(uid)
-                ? prev.filter(noteUid => noteUid !== uid)
-                : [...prev, uid]
-        );
-    };
+    if (hasSubmitted) {
+      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      return;
+    }
 
-    const deleteNote = async (e, note) => {
-        if (e) e.stopPropagation();
+    if (!window.confirm(`Are you sure you want to delete ${selectedNotes.length} selected items?`)) return;
 
-        if (note.status === "Submitted" || note.doc_status === "Submitted") {
-            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
-            return;
-        }
+    setDeleteLoading(true);
+    let failedCount = 0;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const deletePromises = selectedNotes.map(uid => {
+        const [typePrefix, idStr] = uid.split('_');
+        const id = parseInt(idStr, 10);
+        const endpoint = typePrefix === 'sr' ? 'sales-returns' : 'delivery-notes';
 
-        if (!window.confirm("Are you sure you want to delete this document?")) return;
-
-        const endpoint = note._uid && note._uid.startsWith('sr_') ? 'sales-returns' : 'delivery-notes';
-
-        setDeleteLoading(true);
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const response = await fetch(`${API_BASE_URL}/${endpoint}/${note.id}`, {
-                method: 'DELETE',
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
-            });
-
-            if (response.ok || response.status === 204) {
-                setNotes(prev => prev.filter(n => n._uid !== note._uid));
-                setSelectedNotes(prev => prev.filter(uid => uid !== note._uid));
-                setSuccessMessage("Document deleted successfully");
-                setShowSuccess(true);
-                setTimeout(() => setShowSuccess(false), 3000);
-            } else {
-                alert("Failed to delete the document");
-            }
-        } catch (err) {
-            console.error(err);
-            alert("Network error.");
-        } finally {
-            setDeleteLoading(false);
-        }
-    };
-
-    const handleDeleteSelected = async () => {
-        const hasSubmitted = selectedNotes.some(uid => {
-            const note = notes.find(n => n._uid === uid);
-            return note && (note.status === "Submitted" || note.doc_status === "Submitted");
+        return fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
+          method: 'DELETE',
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
         });
+      });
 
-        if (hasSubmitted) {
-            alert("Cannot delete a submitted document. Please cancel it first before deleting.");
-            return;
-        }
+      const responses = await Promise.all(deletePromises);
+      failedCount = responses.filter(r => !(r.ok || r.status === 204)).length;
 
-        if (!window.confirm(`Are you sure you want to delete ${selectedNotes.length} selected items?`)) return;
+      if (failedCount === 0) {
+        setNotes(prev => prev.filter(n => !selectedNotes.includes(n._uid)));
+        setSelectedNotes([]);
+        setSuccessMessage(`${selectedNotes.length} documents deleted successfully`);
+      } else {
+        setSuccessMessage(`Deleted ${selectedNotes.length - failedCount} out of ${selectedNotes.length}. Check console for errors.`);
+        fetchNotes();
+        setSelectedNotes([]);
+      }
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    } catch (err) {
+      console.error(err);
+      alert("Network error while deleting selected items.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
-        setDeleteLoading(true);
-        let failedCount = 0;
-        try {
-            const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const deletePromises = selectedNotes.map(uid => {
-                const [typePrefix, idStr] = uid.split('_');
-                const id = parseInt(idStr, 10);
-                const endpoint = typePrefix === 'sr' ? 'sales-returns' : 'delivery-notes';
+  const filteredNotes = notes.filter(note => {
+    const matchesSearch = searchTerm === '' ||
+      note.customer?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      note.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      note.series?.toLowerCase().includes(searchTerm.toLowerCase());
 
-                return fetch(`${API_BASE_URL}/${endpoint}/${id}`, {
-                    method: 'DELETE',
-                    headers: {
-                        "Authorization": `Bearer ${token}`
-                    }
-                });
-            });
+    const matchesStatus = statusFilter === 'all' || note.status === statusFilter;
+    const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
+      (customerIdFilter && String(note.customer_id || '') === String(customerIdFilter)) ||
+      (customerNameFilter && (
+        (note.customer || '').trim().toLowerCase() === customerNameFilter ||
+        (note.customer_name || '').trim().toLowerCase() === customerNameFilter
+      ));
+    const noteSo = String(note.sales_order || note.sales_order_id || '');
+    const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
+      (salesOrderIdFilter && noteSo === String(salesOrderIdFilter)) ||
+      (salesOrderPkFilter && noteSo === String(salesOrderPkFilter));
+    const noteCf = note.custom_fields || {};
+    const noteSiCandidates = [note.sales_invoice, note.sales_invoice_id, noteCf.sales_invoice_id, noteCf.sales_invoice_pk, noteCf.sales_invoice_series].filter(Boolean).map(String);
+    const matchesSalesInvoice = (!salesInvoiceIdFilter && !salesInvoicePkFilter) ||
+      (salesInvoiceIdFilter && noteSiCandidates.includes(String(salesInvoiceIdFilter))) ||
+      (salesInvoicePkFilter && noteSiCandidates.includes(String(salesInvoicePkFilter)));
+    const noteReturnCandidates = [note.return_against, noteCf.return_against, noteCf.return_against_series].filter(Boolean).map(String);
+    const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
+      (returnAgainstFilter && noteReturnCandidates.includes(String(returnAgainstFilter))) ||
+      (returnAgainstSeriesFilter && noteReturnCandidates.includes(String(returnAgainstSeriesFilter)));
+    return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesSalesInvoice && matchesReturnAgainst;
+  });
 
-            const responses = await Promise.all(deletePromises);
-            failedCount = responses.filter(r => !(r.ok || r.status === 204)).length;
+  const sortedNotes = [...filteredNotes].sort((a, b) => {
+    let aVal = a[sortField];
+    let bVal = b[sortField];
+    if (sortField === 'grandTotal') {
+      aVal = a.grandTotalNum || 0;
+      bVal = b.grandTotalNum || 0;
+    } else if (sortField === 'date') {
+      aVal = new Date(a.rawDate || 0).getTime();
+      bVal = new Date(b.rawDate || 0).getTime();
+    } else if (typeof aVal === 'string') {
+      aVal = aVal.toLowerCase();
+      bVal = (bVal || '').toLowerCase();
+    }
+    if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
+    if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
 
-            if (failedCount === 0) {
-                setNotes(prev => prev.filter(n => !selectedNotes.includes(n._uid)));
-                setSelectedNotes([]);
-                setSuccessMessage(`${selectedNotes.length} documents deleted successfully`);
-            } else {
-                setSuccessMessage(`Deleted ${selectedNotes.length - failedCount} out of ${selectedNotes.length}. Check console for errors.`);
-                fetchNotes();
-                setSelectedNotes([]);
-            }
-            setShowSuccess(true);
-            setTimeout(() => setShowSuccess(false), 3000);
-        } catch (err) {
-            console.error(err);
-            alert("Network error while deleting selected items.");
-        } finally {
-            setDeleteLoading(false);
-        }
-    };
+  const totalPages = Math.ceil(sortedNotes.length / itemsPerPage);
+  const paginatedNotes = sortedNotes.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
-    const filteredNotes = notes.filter(note => {
-        const matchesSearch = searchTerm === '' ||
-            note.customer?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            note.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            note.series?.toLowerCase().includes(searchTerm.toLowerCase());
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
-        const matchesStatus = statusFilter === 'all' || note.status === statusFilter;
-        const matchesCustomer = (!customerIdFilter && !customerNameFilter) ||
-            (customerIdFilter && String(note.customer_id || '') === String(customerIdFilter)) ||
-            (customerNameFilter && (
-                (note.customer || '').trim().toLowerCase() === customerNameFilter ||
-                (note.customer_name || '').trim().toLowerCase() === customerNameFilter
-            ));
-        const noteSo = String(note.sales_order || note.sales_order_id || '');
-        const matchesSalesOrder = (!salesOrderIdFilter && !salesOrderPkFilter) ||
-            (salesOrderIdFilter && noteSo === String(salesOrderIdFilter)) ||
-            (salesOrderPkFilter && noteSo === String(salesOrderPkFilter));
-        const noteCf = note.custom_fields || {};
-        const noteSiCandidates = [note.sales_invoice, note.sales_invoice_id, noteCf.sales_invoice_id, noteCf.sales_invoice_pk, noteCf.sales_invoice_series].filter(Boolean).map(String);
-        const matchesSalesInvoice = (!salesInvoiceIdFilter && !salesInvoicePkFilter) ||
-            (salesInvoiceIdFilter && noteSiCandidates.includes(String(salesInvoiceIdFilter))) ||
-            (salesInvoicePkFilter && noteSiCandidates.includes(String(salesInvoicePkFilter)));
-        const noteReturnCandidates = [note.return_against, noteCf.return_against, noteCf.return_against_series].filter(Boolean).map(String);
-        const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
-            (returnAgainstFilter && noteReturnCandidates.includes(String(returnAgainstFilter))) ||
-            (returnAgainstSeriesFilter && noteReturnCandidates.includes(String(returnAgainstSeriesFilter)));
-        return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesSalesInvoice && matchesReturnAgainst;
-    });
+  const getStatusClass = (status) => {
+    switch (status) {
+      case 'Submitted': return 'status-submitted';
+      case 'Completed':
+      case 'Ordered': return 'status-completed';
+      case 'Draft': return 'status-draft';
+      case 'Cancelled': return 'status-cancelled';
+      case 'Return': return 'status-return';
+      default: return 'status-draft';
+    }
+  };
 
-    const sortedNotes = [...filteredNotes].sort((a, b) => {
-        let aVal = a[sortField];
-        let bVal = b[sortField];
-        if (sortField === 'grandTotal') {
-            aVal = a.grandTotalNum || 0;
-            bVal = b.grandTotalNum || 0;
-        } else if (sortField === 'date') {
-            aVal = new Date(a.rawDate || 0).getTime();
-            bVal = new Date(b.rawDate || 0).getTime();
-        } else if (typeof aVal === 'string') {
-            aVal = aVal.toLowerCase();
-            bVal = (bVal || '').toLowerCase();
-        }
-        if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1;
-        if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1;
-        return 0;
-    });
+  const kanbanColumns = {
+    'Draft': filteredNotes.filter(n => n.status === 'Draft'),
+    'Submitted': filteredNotes.filter(n => n.status === 'Submitted'),
+    'Completed': filteredNotes.filter(n => n.status === 'Completed' || n.status === 'Ordered'),
+    'Cancelled': filteredNotes.filter(n => n.status === 'Cancelled'),
+  };
 
-    const totalPages = Math.ceil(sortedNotes.length / itemsPerPage);
-    const paginatedNotes = sortedNotes.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
+  const RefreshIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+    </svg>
+  );
 
-    const handleSort = (field) => {
-        if (sortField === field) {
-            setSortDirection(d => d === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortField(field);
-            setSortDirection('asc');
-        }
-    };
+  const MoreIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="1"></circle>
+      <circle cx="12" cy="5" r="1"></circle>
+      <circle cx="12" cy="19" r="1"></circle>
+    </svg>
+  );
 
-    const getStatusClass = (status) => {
-        switch (status) {
-            case 'Submitted': return 'status-submitted';
-            case 'Completed':
-            case 'Ordered': return 'status-completed';
-            case 'Draft': return 'status-draft';
-            case 'Cancelled': return 'status-cancelled';
-            case 'Return': return 'status-return';
-            default: return 'status-draft';
-        }
-    };
+  const PlusIcon = () => (
+    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+    </svg>
+  );
 
-    const kanbanColumns = {
-        'Draft': filteredNotes.filter(n => n.status === 'Draft'),
-        'Submitted': filteredNotes.filter(n => n.status === 'Submitted'),
-        'Completed': filteredNotes.filter(n => n.status === 'Completed' || n.status === 'Ordered'),
-        'Cancelled': filteredNotes.filter(n => n.status === 'Cancelled'),
-    };
+  const TrashIcon = () => (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    </svg>
+  );
 
-    const RefreshIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-    );
-
-    const MoreIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="1"></circle>
-            <circle cx="12" cy="5" r="1"></circle>
-            <circle cx="12" cy="19" r="1"></circle>
-        </svg>
-    );
-
-    const PlusIcon = () => (
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-    );
-
-    const TrashIcon = () => (
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        </svg>
-    );
-
-    return (
-        <>
-            <style>{css}</style>
-            <div className="app-container">
-                <div className="main-content">
-                    {/* Page Action Bar */}
-                    <div className="page-action-bar">
-                        <div className="header-titles">
-                            <h1 className="page-title">{pluralize(getDoctypeAlias('Delivery Note'))}</h1>
-                            <span className="page-subtitle">Manage, dispatch and track customer delivery notes</span>
-                        </div>
-
-                        <div className="action-group">
-                            <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
-                                <option value="table">List View</option>
-                                <option value="card">Card View</option>
-                                <option value="kanban">Kanban View</option>
-                            </select>
-
-                            <button className="icon-btn" onClick={fetchNotes} title="Refresh">
-                                <RefreshIcon />
-                            </button>
-
-                            <div style={{ position: 'relative' }}>
-                                <button
-                                    type="button"
-                                    className="icon-btn"
-                                    onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                                    title="More Options"
-                                >
-                                    <MoreIcon />
-                                </button>
-
-                                {isMoreMenuOpen && (
-                                    <>
-                                        <div
-                                            onClick={() => setIsMoreMenuOpen(false)}
-                                            style={{ position: 'fixed', inset: 0, zIndex: 99998 }}
-                                        />
-                                        <div className="more-dropdown-menu">
-                                            <button
-                                                type="button"
-                                                className="more-menu-item"
-                                                onClick={() => {
-                                                    setIsMoreMenuOpen(false);
-                                                    setShowCustomizeModal(true);
-                                                }}
-                                            >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                                                    <circle cx="12" cy="12" r="3"></circle>
-                                                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                                                </svg>
-                                                <span>Customize Form</span>
-                                            </button>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                {selectedNotes.length > 0 && viewMode === 'table' && (
-                                    <PermissionGuard doctype="Delivery Note" action="delete">
-                                        <button
-                                            className="btn-primary-pill"
-                                            style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                                            onClick={handleDeleteSelected}
-                                            disabled={deleteLoading}
-                                        >
-                                            Delete ({selectedNotes.length})
-                                        </button>
-                                    </PermissionGuard>
-                                )}
-                                <PermissionGuard doctype="Delivery Note" action="create">
-                                    <button
-                                        className="primary-btn-3d"
-                                        onClick={() => {
-                                            sessionStorage.removeItem('dnCreateFormData');
-                                            sessionStorage.removeItem('dnCreateItemsData');
-                                            sessionStorage.removeItem('dnCreateSalesTaxesData');
-                                            navigate('/delivery-notes/new');
-                                        }}
-                                    >
-                                        <div className="button-outer">
-                                            <div className="button-inner">
-                                                <span><PlusIcon /> Add {getDoctypeAlias('Delivery Note')}</span>
-                                            </div>
-                                        </div>
-                                    </button>
-                                </PermissionGuard>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Filter Bar */}
-                    <div className="filter-bar">
-                        <div className="filter-group-left">
-                            <div className="filter-input-container">
-                                <input
-                                    type="text"
-                                    className="filter-input search-field"
-                                    placeholder={`Search ${getDoctypeAlias('Delivery Note').toLowerCase()}s...`}
-                                    value={searchTerm}
-                                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                                />
-                                {(searchTerm || statusFilter !== 'all') && (
-                                    <button
-                                        type="button"
-                                        className="clear-filters-btn"
-                                        onClick={() => {
-                                            setSearchTerm('');
-                                            setStatusFilter('all');
-                                            setCurrentPage(1);
-                                        }}
-                                    >
-                                        Clear Filters
-                                    </button>
-                                )}
-                            </div>
-
-                            <select
-                                className="status-select"
-                                value={statusFilter}
-                                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-                            >
-                                <option value="all">All Status</option>
-                                <option value="Draft">Draft</option>
-                                <option value="Submitted">Submitted</option>
-                                <option value="Completed">Completed</option>
-                                <option value="Cancelled">Cancelled</option>
-                            </select>
-                        </div>
-
-                        <div className="filter-group-right">
-                            <select
-                                className="sort-select"
-                                value={sortField}
-                                onChange={(e) => { setSortField(e.target.value); setSortDirection('desc'); }}
-                            >
-                                <option value="date">Date</option>
-                                <option value="customer">Customer</option>
-                                <option value="grandTotal">Grand Total</option>
-                                <option value="series">Series ID</option>
-                                <option value="status">Status</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Views Area */}
-                    {viewMode === 'table' && (
-                        <div className="table-wrapper">
-                            <div className="table-card">
-                                <div className="table-scroll-container" ref={tableScrollContainerRef}>
-                                    <table className="data-table">
-                                        <thead ref={theadRef}>
-                                            <tr>
-                                                <th>
-                                                    <input
-                                                        type="checkbox"
-                                                        className="row-checkbox"
-                                                        onChange={handleSelectAll}
-                                                        checked={paginatedNotes.length > 0 && selectedNotes.length === paginatedNotes.length}
-                                                    />
-                                                </th>
-                                                <th onClick={() => handleSort('customer')}>Customer / Party</th>
-                                                <th onClick={() => handleSort('status')}>Status</th>
-                                                <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
-                                                <th style={{ textAlign: 'right' }} onClick={() => handleSort('grandTotal')}>Grand Total</th>
-                                                <th onClick={() => handleSort('series')}>ID</th>
-                                                <th style={{ width: 44, textAlign: 'center' }}>Action</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {loading ? (
-                                                <tr>
-                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                                                        Loading delivery notes...
-                                                    </td>
-                                                </tr>
-                                            ) : error ? (
-                                                <tr>
-                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>
-                                                        {error}
-                                                    </td>
-                                                </tr>
-                                            ) : paginatedNotes.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
-                                                        No delivery notes found.
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                paginatedNotes.map((note) => (
-                                                    <tr
-                                                        key={note._uid}
-                                                        className={selectedNotes.includes(note._uid) ? 'selected-row' : ''}
-                                                        onClick={() => handleNoteClick(note)}
-                                                    >
-                                                        <td onClick={(e) => e.stopPropagation()}>
-                                                            <input
-                                                                type="checkbox"
-                                                                className="row-checkbox"
-                                                                checked={selectedNotes.includes(note._uid)}
-                                                                onChange={(e) => handleSelectNote(note._uid, e)}
-                                                            />
-                                                        </td>
-                                                        <td>
-                                                            <div className="qtn-name-cell">
-                                                                <div className="qtn-avatar">{note.initials}</div>
-                                                                <div className="qtn-info-text">
-                                                                    <span className="qtn-customer" title={note.customer}>
-                                                                        {note.customer}
-                                                                    </span>
-                                                                    <div className="qtn-sub">
-                                                                        <span>{note.company}</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <span className={`status-badge ${getStatusClass(note.status)}`}>
-                                                                {note.status}
-                                                            </span>
-                                                        </td>
-                                                        <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
-                                                            {note.date}
-                                                        </td>
-                                                        <td className="crm-currency-cell" style={{ fontWeight: 700, color: 'inherit', textAlign: 'right' }}>
-                                                            {note.grandTotal}
-                                                        </td>
-                                                        <td>
-                                                            <span className="series-badge">{note.series}</span>
-                                                            {(note._type === 'sales_return' || note.is_return) && (
-                                                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "10px", fontWeight: "700" }}>
-                                                                    Sales Return
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                                                            <PermissionGuard doctype="Delivery Note" action="delete">
-                                                                <button
-                                                                    type="button"
-                                                                    className="trash-btn"
-                                                                    onClick={(e) => deleteNote(e, note)}
-                                                                    title="Delete Document"
-                                                                    disabled={deleteLoading}
-                                                                >
-                                                                    <TrashIcon />
-                                                                </button>
-                                                            </PermissionGuard>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                {/* Table Pagination */}
-                                <div className="pagination">
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                                      {totalPages > 1 && (<>
-                                        <button
-                                            className="page-btn"
-                                            disabled={currentPage === 1}
-                                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                        >
-                                            Previous
-                                        </button>
-                                        {[...Array(totalPages)].map((_, i) => (
-                                            <button
-                                                key={i}
-                                                className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                                                onClick={() => setCurrentPage(i + 1)}
-                                            >
-                                                {i + 1}
-                                            </button>
-                                        ))}
-                                        <button
-                                            className="page-btn"
-                                            disabled={currentPage === totalPages}
-                                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                        >
-                                            Next
-                                        </button>
-                                    
-                                      </>)}
-                                    </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {viewMode === 'card' && (
-                        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-                            <div className="card-grid">
-                                {paginatedNotes.length === 0 ? (
-                                    <div className="empty-state-container" style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center' }}>
-                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
-                                        <h4 className="empty-state-title" style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>No delivery notes found</h4>
-                                        <p className="empty-state-subtitle" style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Try adjusting your filters or search criteria.</p>
-                                    </div>
-                                ) : (
-                                    paginatedNotes.map((note) => (
-                                        <div key={note._uid} className="quotation-card" onClick={() => handleNoteClick(note)}>
-                                            <div className="qtn-card-header">
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
-                                                    <div className="qtn-avatar" style={{ flexShrink: 0 }}>{note.initials}</div>
-                                                    <div className="qtn-card-title" style={{ minWidth: 0, flex: 1 }}>
-                                                        <h3 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.customer}</h3>
-                                                        <p style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.series} · {note.company}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="qtn-card-amount" style={{ flexShrink: 0, marginLeft: '8px' }}>{note.grandTotal}</div>
-                                            </div>
-                                            <div className="qtn-card-details">
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Status</div>
-                                                    <div className="qtn-detail-value">
-                                                        <span className={`status-badge ${getStatusClass(note.status)}`}>{note.status}</span>
-                                                    </div>
-                                                </div>
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Date</div>
-                                                    <div className="qtn-detail-value">{note.date}</div>
-                                                </div>
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Company</div>
-                                                    <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.company}</div>
-                                                </div>
-                                                <div className="qtn-detail-item">
-                                                    <div className="qtn-detail-label">Type</div>
-                                                    <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                        {note._type === 'sales_return' || note.is_return ? 'Sales Return' : 'Delivery Note'}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="qtn-card-footer">
-                                                <span className="series-badge">{note.series}</span>
-                                                <PermissionGuard doctype="Delivery Note" action="delete">
-                                                    <button
-                                                        type="button"
-                                                        className="trash-btn"
-                                                        onClick={(e) => deleteNote(e, note)}
-                                                        title="Delete Document"
-                                                        disabled={deleteLoading}
-                                                    >
-                                                        <TrashIcon />
-                                                    </button>
-                                                </PermissionGuard>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-
-                            {/* Card View Pagination */}
-                            <div className="pagination" style={{ marginTop: '12px' }}>
-                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                                  {totalPages > 1 && (<>
-                                    <button
-                                        className="page-btn"
-                                        disabled={currentPage === 1}
-                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                    >
-                                        Previous
-                                    </button>
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1)
-                                        .filter(page => {
-                                            if (totalPages <= 5) return true;
-                                            if (page === 1 || page === totalPages) return true;
-                                            return Math.abs(page - currentPage) <= 1;
-                                        })
-                                        .reduce((acc, page, idx, arr) => {
-                                            if (idx > 0 && page - arr[idx - 1] > 1) {
-                                                acc.push(`ellipsis-${page}`);
-                                            }
-                                            acc.push(page);
-                                            return acc;
-                                        }, [])
-                                        .map(item => {
-                                            if (typeof item === 'string') {
-                                                return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
-                                            }
-                                            return (
-                                                <button
-                                                    key={item}
-                                                    className={`page-btn ${currentPage === item ? 'active' : ''}`}
-                                                    onClick={() => setCurrentPage(item)}
-                                                >
-                                                    {item}
-                                                </button>
-                                            );
-                                        })}
-                                    <button
-                                        className="page-btn"
-                                        disabled={currentPage === totalPages}
-                                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                    >
-                                        Next
-                                    </button>
-                                
-                                  </>)}
-                                </div>
-                        </div>
-                    )}
-
-                    {viewMode === 'kanban' && (
-                        <div className="kanban-board">
-                            {Object.entries(kanbanColumns).map(([status, statusNotes]) => (
-                                <div key={status} className="kanban-column">
-                                    <div className="column-header">
-                                        <span>{status}</span>
-                                        <span className="column-count">{statusNotes.length}</span>
-                                    </div>
-                                    <div className="column-cards">
-                                        {statusNotes.length === 0 ? (
-                                            <div style={{ textAlign: 'center', padding: '24px 12px', color: '#64748b', fontSize: '12px' }}>
-                                                No records
-                                            </div>
-                                        ) : (
-                                            statusNotes.map(note => (
-                                                <div key={note._uid} className="kanban-card" onClick={() => handleNoteClick(note)}>
-                                                    <div className="kanban-card-title">{note.customer}</div>
-                                                    <div className="kanban-card-company">{note.company}</div>
-                                                    <div className="kanban-card-value">{note.grandTotal}</div>
-                                                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                        <span>{note.date}</span>
-                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                            <span className="series-badge">{note.series}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+  return (
+    <>
+      <style>{css}</style>
+      <div className="app-container">
+        <div className="main-content">
+          {/* Page Action Bar */}
+          <div className="page-action-bar">
+            <div className="header-titles">
+              <h1 className="page-title">{pluralize(getDoctypeAlias('Delivery Note'))}</h1>
+              <span className="page-subtitle">Manage, dispatch and track customer delivery notes</span>
             </div>
 
-            <CustomizeFormModal
-                isOpen={showCustomizeModal}
-                onClose={() => setShowCustomizeModal(false)}
-                doctype="DeliveryNote"
-                defaultSections={DELIVERY_NOTE_DEFAULT_SECTIONS}
-                onSave={() => {
-                    setSuccessMessage("Form layout saved");
-                    setShowSuccess(true);
-                    setTimeout(() => setShowSuccess(false), 3000);
-                }}
-            />
+            <div className="action-group">
+              <select className="view-dropdown" value={viewMode} onChange={(e) => setViewMode(e.target.value)}>
+                <option value="table">List View</option>
+                <option value="card">Card View</option>
+                <option value="kanban">Kanban View</option>
+              </select>
 
-            {showSuccess && (
-                <div className="success-toast">
-                    {successMessage}
+              <button className="icon-btn" onClick={fetchNotes} title="Refresh">
+                <RefreshIcon />
+              </button>
+
+              <div style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
+                  title="More Options"
+                >
+                  <MoreIcon />
+                </button>
+
+                {isMoreMenuOpen && (
+                  <>
+                    <div
+                      onClick={() => setIsMoreMenuOpen(false)}
+                      style={{ position: 'fixed', inset: 0, zIndex: 99998 }}
+                    />
+                    <div className="more-dropdown-menu">
+                      <button
+                        type="button"
+                        className="more-menu-item"
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          setShowCustomizeModal(true);
+                        }}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                          <circle cx="12" cy="12" r="3"></circle>
+                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>Customize Form</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                {selectedNotes.length > 0 && viewMode === 'table' && (
+                  <PermissionGuard doctype="Delivery Note" action="delete">
+                    <button
+                      className="btn-primary-pill"
+                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      onClick={handleDeleteSelected}
+                      disabled={deleteLoading}
+                    >
+                      Delete ({selectedNotes.length})
+                    </button>
+                  </PermissionGuard>
+                )}
+                <PermissionGuard doctype="Delivery Note" action="create">
+                  <button
+                    className="primary-btn-3d"
+                    onClick={() => {
+                      sessionStorage.removeItem('dnCreateFormData');
+                      sessionStorage.removeItem('dnCreateItemsData');
+                      sessionStorage.removeItem('dnCreateSalesTaxesData');
+                      navigate('/delivery-notes/new');
+                    }}
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span><PlusIcon /> Add {getDoctypeAlias('Delivery Note')}</span>
+                      </div>
+                    </div>
+                  </button>
+                </PermissionGuard>
+              </div>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="filter-bar">
+            <div className="filter-group-left">
+              <div className="filter-input-container">
+                <input
+                  type="text"
+                  className="filter-input search-field"
+                  placeholder={`Search ${getDoctypeAlias('Delivery Note').toLowerCase()}s...`}
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                />
+                {(searchTerm || statusFilter !== 'all') && (
+                  <button
+                    type="button"
+                    className="clear-filters-btn"
+                    onClick={() => {
+                      setSearchTerm('');
+                      setStatusFilter('all');
+                      setCurrentPage(1);
+                    }}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+
+              <select
+                className="status-select"
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              >
+                <option value="all">All Status</option>
+                <option value="Draft">Draft</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div className="filter-group-right">
+              <select
+                className="sort-select"
+                value={sortField}
+                onChange={(e) => { setSortField(e.target.value); setSortDirection('desc'); }}
+              >
+                <option value="date">Date</option>
+                <option value="customer">Customer</option>
+                <option value="grandTotal">Grand Total</option>
+                <option value="series">Series ID</option>
+                <option value="status">Status</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Views Area */}
+          {viewMode === 'table' && (
+            <div className="table-wrapper">
+              <div className="table-card">
+                <div className="table-scroll-container" ref={tableScrollContainerRef}>
+                  <table className="data-table">
+                    <thead ref={theadRef}>
+                      <tr>
+                        <th>
+                          <input
+                            type="checkbox"
+                            className="row-checkbox"
+                            onChange={handleSelectAll}
+                            checked={paginatedNotes.length > 0 && selectedNotes.length === paginatedNotes.length}
+                          />
+                        </th>
+                        <th onClick={() => handleSort('customer')}>Customer / Party</th>
+                        <th onClick={() => handleSort('status')}>Status</th>
+                        <th className="col-qtn-date" onClick={() => handleSort('date')}>Date</th>
+                        <th style={{ textAlign: 'right' }} onClick={() => handleSort('grandTotal')}>Grand Total</th>
+                        <th onClick={() => handleSort('series')}>ID</th>
+                        <th style={{ width: 44, textAlign: 'center' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {loading ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                            Loading delivery notes...
+                          </td>
+                        </tr>
+                      ) : error ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>
+                            {error}
+                          </td>
+                        </tr>
+                      ) : paginatedNotes.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>
+                            No delivery notes found.
+                          </td>
+                        </tr>
+                      ) : (
+                        paginatedNotes.map((note) => (
+                          <tr
+                            key={note._uid}
+                            className={selectedNotes.includes(note._uid) ? 'selected-row' : ''}
+                            onClick={() => handleNoteClick(note)}
+                          >
+                            <td onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                checked={selectedNotes.includes(note._uid)}
+                                onChange={(e) => handleSelectNote(note._uid, e)}
+                              />
+                            </td>
+                            <td>
+                              <div className="qtn-name-cell">
+                                <div className="qtn-avatar">{note.initials}</div>
+                                <div className="qtn-info-text">
+                                  <span className="qtn-customer" title={note.customer}>
+                                    {note.customer}
+                                  </span>
+                                  <div className="qtn-sub">
+                                    <span>{note.company}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`status-badge ${getStatusClass(note.status)}`}>
+                                {note.status}
+                              </span>
+                            </td>
+                            <td className="col-qtn-date" style={{ color: '#94a3b8' }}>
+                              {note.date}
+                            </td>
+                            <td className="crm-currency-cell" style={{ fontWeight: 700, color: 'inherit', textAlign: 'right' }}>
+                              {note.grandTotal}
+                            </td>
+                            <td>
+                              <span className="series-badge">{note.series}</span>
+                              {(note._type === 'sales_return' || note.is_return) && (
+                                <span style={{ marginLeft: "8px", fontSize: "10px", background: "rgba(245, 158, 11, 0.15)", color: "#fbbf24", padding: "2px 6px", borderRadius: "4px", fontWeight: "700" }}>
+                                  Sales Return
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                              <PermissionGuard doctype="Delivery Note" action="delete">
+                                <button
+                                  type="button"
+                                  className="trash-btn"
+                                  onClick={(e) => deleteNote(e, note)}
+                                  title="Delete Document"
+                                  disabled={deleteLoading}
+                                >
+                                  <TrashIcon />
+                                </button>
+                              </PermissionGuard>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
                 </div>
-            )}
-        </>
-    );
+
+                {/* Table Pagination */}
+                <div className="pagination">
+                  <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                  {totalPages > 1 && (<>
+                    <button
+                      className="page-btn"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    >
+                      Previous
+                    </button>
+                    {[...Array(totalPages)].map((_, i) => (
+                      <button
+                        key={i}
+                        className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(i + 1)}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                    <button
+                      className="page-btn"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    >
+                      Next
+                    </button>
+
+                  </>)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {viewMode === 'card' && (
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+              <div className="card-grid">
+                {paginatedNotes.length === 0 ? (
+                  <div className="empty-state-container" style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center' }}>
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ marginBottom: '14px', display: 'inline-block', opacity: 0.5, color: 'inherit' }}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
+                    <h4 className="empty-state-title" style={{ fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>No delivery notes found</h4>
+                    <p className="empty-state-subtitle" style={{ fontSize: 13, color: '#64748b', margin: 0 }}>Try adjusting your filters or search criteria.</p>
+                  </div>
+                ) : (
+                  paginatedNotes.map((note) => (
+                    <div key={note._uid} className="quotation-card" onClick={() => handleNoteClick(note)}>
+                      <div className="qtn-card-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                          <div className="qtn-avatar" style={{ flexShrink: 0 }}>{note.initials}</div>
+                          <div className="qtn-card-title" style={{ minWidth: 0, flex: 1 }}>
+                            <h3 style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.customer}</h3>
+                            <p style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.series} · {note.company}</p>
+                          </div>
+                        </div>
+                        <div className="qtn-card-amount" style={{ flexShrink: 0, marginLeft: '8px' }}>{note.grandTotal}</div>
+                      </div>
+                      <div className="qtn-card-details">
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Status</div>
+                          <div className="qtn-detail-value">
+                            <span className={`status-badge ${getStatusClass(note.status)}`}>{note.status}</span>
+                          </div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Date</div>
+                          <div className="qtn-detail-value">{note.date}</div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Company</div>
+                          <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note.company}</div>
+                        </div>
+                        <div className="qtn-detail-item">
+                          <div className="qtn-detail-label">Type</div>
+                          <div className="qtn-detail-value" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {note._type === 'sales_return' || note.is_return ? 'Sales Return' : 'Delivery Note'}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="qtn-card-footer">
+                        <span className="series-badge">{note.series}</span>
+                        <PermissionGuard doctype="Delivery Note" action="delete">
+                          <button
+                            type="button"
+                            className="trash-btn"
+                            onClick={(e) => deleteNote(e, note)}
+                            title="Delete Document"
+                            disabled={deleteLoading}
+                          >
+                            <TrashIcon />
+                          </button>
+                        </PermissionGuard>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Card View Pagination */}
+              <div className="pagination" style={{ marginTop: '12px' }}>
+                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                {totalPages > 1 && (<>
+                  <button
+                    className="page-btn"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .filter(page => {
+                      if (totalPages <= 5) return true;
+                      if (page === 1 || page === totalPages) return true;
+                      return Math.abs(page - currentPage) <= 1;
+                    })
+                    .reduce((acc, page, idx, arr) => {
+                      if (idx > 0 && page - arr[idx - 1] > 1) {
+                        acc.push(`ellipsis-${page}`);
+                      }
+                      acc.push(page);
+                      return acc;
+                    }, [])
+                    .map(item => {
+                      if (typeof item === 'string') {
+                        return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                      }
+                      return (
+                        <button
+                          key={item}
+                          className={`page-btn ${currentPage === item ? 'active' : ''}`}
+                          onClick={() => setCurrentPage(item)}
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  <button
+                    className="page-btn"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  >
+                    Next
+                  </button>
+
+                </>)}
+              </div>
+            </div>
+          )}
+
+          {viewMode === 'kanban' && (
+            <div className="kanban-board">
+              {Object.entries(kanbanColumns).map(([status, statusNotes]) => (
+                <div key={status} className="kanban-column">
+                  <div className="column-header">
+                    <span>{status}</span>
+                    <span className="column-count">{statusNotes.length}</span>
+                  </div>
+                  <div className="column-cards">
+                    {statusNotes.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '24px 12px', color: '#64748b', fontSize: '12px' }}>
+                        No records
+                      </div>
+                    ) : (
+                      statusNotes.map(note => (
+                        <div key={note._uid} className="kanban-card" onClick={() => handleNoteClick(note)}>
+                          <div className="kanban-card-title">{note.customer}</div>
+                          <div className="kanban-card-company">{note.company}</div>
+                          <div className="kanban-card-value">{note.grandTotal}</div>
+                          <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span>{note.date}</span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span className="series-badge">{note.series}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="DeliveryNote"
+        defaultSections={DELIVERY_NOTE_DEFAULT_SECTIONS}
+        onSave={() => {
+          setSuccessMessage("Form layout saved");
+          setShowSuccess(true);
+          setTimeout(() => setShowSuccess(false), 3000);
+        }}
+      />
+
+      {showSuccess && (
+        <div className="success-toast">
+          {successMessage}
+        </div>
+      )}
+    </>
+  );
 };
 
 export default ListDeliveryNote;

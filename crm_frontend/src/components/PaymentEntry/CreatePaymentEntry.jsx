@@ -1,8 +1,8 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Settings } from "lucide-react";
+import { Settings, MoreVertical } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import ToggleSwitch from "../common/ToggleSwitch";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
@@ -147,6 +147,19 @@ const CreatePaymentEntry = () => {
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
     const [discoveredSections, setDiscoveredSections] = useState([]);
     const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        if (isMoreMenuOpen) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, [isMoreMenuOpen]);
 
     const paymentEntryCustom = useDocTypeCustomization("Payment Entry", {
         form: formData,
@@ -1056,7 +1069,7 @@ const CreatePaymentEntry = () => {
     
     .pe-page {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-        background: var(--clp-page-bg, #f8f9fa);
+        background: var(--clp-bg, #f8f9fa);
         min-height: 100vh;
         color: var(--clp-text-primary, #1e293b);
     }
@@ -1094,9 +1107,9 @@ const CreatePaymentEntry = () => {
     }
 
     .so-section-badge {
-        background: #eff6ff;
-        color: #2563eb;
-        border: 1px solid #dbeafe;
+        background: var(--clp-primary-tint, #eff6ff);
+        color: var(--clp-primary, #2563eb);
+        border: 1px solid rgba(37, 99, 235, 0.25);
         width: 24px;
         height: 24px;
         border-radius: 6px;
@@ -1279,6 +1292,22 @@ const CreatePaymentEntry = () => {
         border-color: var(--clp-input-border, #cbd5e1);
     }
 
+    .pe-page .clp-btn-secondary {
+        background: var(--clp-card-subtle, #f8fafc);
+        color: var(--clp-text-primary, #1e293b);
+        border: 1px solid var(--clp-input-border, #cbd5e1);
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pe-page .clp-btn-secondary:hover {
+        background: var(--clp-btn-ghost-hover, #e2e8f0);
+    }
+
     .so-divider {
         border: 0;
         border-top: 1px solid var(--clp-border-subtle, #e9ecf2);
@@ -1373,15 +1402,41 @@ const CreatePaymentEntry = () => {
                     </div>
 
                     <div className="clp-header-actions">
-                        {docStatus === "Draft" && (
+                        <div ref={moreMenuRef} style={{ position: 'relative' }}>
                             <button
                                 type="button"
                                 className="clp-btn clp-btn-ghost"
-                                onClick={() => navigate('/payment-entries')}
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '32px', padding: 0 }}
+                                title="More Actions"
+                                aria-label="More Actions - Customize Form"
                             >
-                                Cancel
+                                <MoreVertical size={14} />
                             </button>
-                        )}
+                            {isMoreMenuOpen && (
+                                <div style={{
+                                    position: 'absolute',
+                                    top: 'calc(100% + 4px)',
+                                    right: 0,
+                                    background: 'var(--clp-card-bg, #ffffff)',
+                                    border: '1px solid var(--clp-border, #e2e8f0)',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
+                                    zIndex: 1000,
+                                    minWidth: '170px',
+                                    padding: '6px'
+                                }}>
+                                    <div
+                                        onClick={() => { setIsMoreMenuOpen(false); handleOpenCustomize(); }}
+                                        style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--clp-text-primary, #1e293b)' }}
+                                        onMouseEnter={e => { e.currentTarget.style.background = 'var(--clp-card-subtle, #f8fafc)'; }}
+                                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                                    >
+                                        <Settings size={14} /> Customize Form
+                                    </div>
+                                </div>
+                            )}
+                        </div>
 
                         {docStatus === "Draft" && (!isSaved || isDirty) && (
                             <button type="button" className="primary-btn-3d" onClick={handleSave} disabled={loading || isReadOnly}>
@@ -1398,14 +1453,15 @@ const CreatePaymentEntry = () => {
                             </button>
                         )}
 
-                        <button
-                            type="button"
-                            className="clp-btn clp-btn-secondary"
-                            onClick={handleOpenCustomize}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                        >
-                            <Settings size={14} /> Customize Form
-                        </button>
+                        {docStatus === "Draft" && (
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                onClick={() => navigate('/payment-entries')}
+                            >
+                                Cancel
+                            </button>
+                        )}
 
                         {docStatus === "Draft" && isSaved && (
                             <PermissionGuard doctype="Payment Entry" action="submit">
@@ -1657,7 +1713,7 @@ const CreatePaymentEntry = () => {
                                                         <label className="so-label">
                                                             {paymentEntryCustom?.getFieldProperty('party_name', { label: 'Party Name' })?.label || 'Party Name'}
                                                         </label>
-                                                        <input type="text" className="so-input" name="party_name" value={formData.party_name} onChange={handleChange} readOnly style={{ background: "#f8fafc" }} />
+                                                        <input type="text" className="so-input" name="party_name" value={formData.party_name} onChange={handleChange} readOnly style={{ background: "var(--clp-input-disabled-bg, #f8fafc)" }} />
                                                     </div>
                                                 )}
                                             </div>
@@ -1954,7 +2010,8 @@ const CreatePaymentEntry = () => {
                             )}
 
                             {/* 5. Accounting Dimensions */}
-                            {/* 4b. Amount & Reference */}
+                            {/* 4b. Amount & Reference (only when created from Sales Invoice) */}
+                            {Boolean(formData?.sales_invoice_id || location.state?.sourceData?.isFromSalesInvoice) && (
                             <div className="so-card" data-section="amount_and_reference" style={{ order: 4 }}>
                                 <div className="so-card-header">
                                     <div className="so-section-badge">05</div>
@@ -1992,7 +2049,7 @@ const CreatePaymentEntry = () => {
                                     <div style={{ overflowX: "auto", marginBottom: "12px" }}>
                                         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                                             <thead>
-                                                <tr style={{ background: "#f8fafc", textAlign: "left", color: "#64748b" }}>
+                                                <tr style={{ background: "var(--clp-card-header-bg, #f8fafc)", textAlign: "left", color: "var(--clp-text-secondary, #64748b)" }}>
                                                     <th style={{ padding: "8px" }}>Type</th>
                                                     <th style={{ padding: "8px" }}>Name</th>
                                                     <th style={{ padding: "8px" }}>Date</th>
@@ -2010,7 +2067,7 @@ const CreatePaymentEntry = () => {
                                                     </tr>
                                                 ) : (
                                                     references.map((r, idx) => (
-                                                        <tr key={r.id} style={{ borderTop: "1px solid #f1f5f9" }}>
+                                                        <tr key={r.id} style={{ borderTop: "1px solid var(--clp-border-subtle, #f1f5f9)" }}>
                                                             <td style={{ padding: "8px" }}>{r.reference_doctype}</td>
                                                             <td style={{ padding: "8px", fontWeight: 600 }}>{r.reference_name}</td>
                                                             <td style={{ padding: "8px" }}>{r.posting_date}</td>
@@ -2035,7 +2092,7 @@ const CreatePaymentEntry = () => {
                                                                             setReferences((prev) => prev.map((row, i) => (i === idx ? { ...row, allocated_amount: formatted } : row)));
                                                                         }
                                                                     }}
-                                                                    style={{ width: "110px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", textAlign: "right" }}
+                                                                    style={{ width: "110px", padding: "4px 8px", borderRadius: "6px", border: "1px solid var(--clp-input-border, #cbd5e1)", background: "var(--clp-input-bg, #ffffff)", color: "var(--clp-text-primary, #1e293b)", textAlign: "right" }}
                                                                 />
                                                             </td>
                                                         </tr>
@@ -2069,11 +2126,14 @@ const CreatePaymentEntry = () => {
                                     </div>
                                 </div>
                             </div>
+                            )}
 
                             {!paymentEntryCustom?.isSectionHidden('accounting_dimensions') && (
                                 <div className="so-card" data-section="accounting_dimensions" style={{ order: paymentEntryCustom?.getSectionOrder('accounting_dimensions', 5) }}>
                                     <div className="so-card-header">
-                                        <div className="so-section-badge">05</div>
+                                        <div className="so-section-badge">
+                                            {(formData?.sales_invoice_id || location.state?.sourceData?.isFromSalesInvoice) ? '06' : '05'}
+                                        </div>
                                         <span className="so-card-title">
                                             {paymentEntryCustom?.getSectionProperty('accounting_dimensions', { label: 'Accounting Dimensions' })?.label || 'Accounting Dimensions'}
                                         </span>
@@ -2139,7 +2199,9 @@ const CreatePaymentEntry = () => {
                                 return (
                                     <div key={sec.key} className="so-card" data-section={sec.key} style={{ order: paymentEntryCustom.getSectionOrder(sec.key, 10 + sIdx) }}>
                                         <div className="so-card-header">
-                                            <div className="so-section-badge">{String(6 + sIdx).padStart(2, '0')}</div>
+                                            <div className="so-section-badge">
+                                                {String(((formData?.sales_invoice_id || location.state?.sourceData?.isFromSalesInvoice) ? 7 : 6) + sIdx).padStart(2, '0')}
+                                            </div>
                                             <span className="so-card-title">{sec.label}</span>
                                         </div>
                                         <div className="so-two-col">
@@ -2182,7 +2244,6 @@ const CreatePaymentEntry = () => {
 };
 
 export default CreatePaymentEntry;
-
 
 
 

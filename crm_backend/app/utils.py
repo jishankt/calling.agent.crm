@@ -82,7 +82,7 @@ def resolve_tenant_schema(
             )
 
         db.execute(text(f'SET search_path TO "{target_schema}", public'))
-        db.active_schema = target_schema
+        setattr(db, "active_schema", target_schema)
         return target_schema
 
     else:
@@ -148,7 +148,7 @@ def resolve_tenant_schema(
 
         validate_schema_identifier(active_schema)
         db.execute(text(f'SET search_path TO "{active_schema}", public'))
-        db.active_schema = active_schema
+        setattr(db, "active_schema", active_schema)
         return active_schema
 
 
@@ -262,7 +262,11 @@ def sync_user_to_master(db_user, action="create", company_name=None):
                 master_user.language = db_user.language
                 master_user.timezone = db_user.timezone
                 master_user.role = db_user.role
-                master_user.roles = db_user.roles if isinstance(db_user.roles, list) else ([db_user.role] if db_user.role else [])
+                setattr(
+                    master_user,
+                    "roles",
+                    db_user.roles if isinstance(db_user.roles, list) else ([db_user.role] if db_user.role else []),
+                )
                 master_user.designation = db_user.designation
                 master_user.employee_type = db_user.employee_type
                 if db_user.company_id:
@@ -281,7 +285,7 @@ def sync_user_to_master(db_user, action="create", company_name=None):
     finally:
         master_db.close()
 
-def format_field_changes(old_obj, updates: dict, labels: dict = None) -> str:
+def format_field_changes(old_obj, updates: dict, labels: Optional[dict] = None) -> str:
     """Return a human-readable summary of changed fields and child/table rows."""
     labels = labels or {}
     changes = []
@@ -338,3 +342,50 @@ def log_activity(
     )
     db.add(activity)
     db.commit()
+
+
+def check_no_linked_docs(
+    db: Session,
+    parent_label: str,
+    parent_name: str,
+    checks: list,
+    action: str = "cancel",
+):
+    """
+    Prevent cancelling or deleting a document if active linked downstream documents exist.
+
+    Args:
+        db: SQLAlchemy Session
+        parent_label: Human-readable parent DocType (e.g. "Sales Order")
+        parent_name: Parent document identifier/series (e.g. "SO-001")
+        checks: List of tuples (Model, filter_condition, child_label, name_attr)
+        action: "cancel" or "delete"
+    """
+    for model, condition, child_label, name_attr in checks:
+        query = db.query(model).filter(condition)
+        if action == "cancel":
+            if hasattr(model, "doc_status"):
+                query = query.filter(model.doc_status != "Cancelled")
+            elif hasattr(model, "docstatus"):
+                col_type = getattr(getattr(model, "docstatus").property.columns[0], "type", None)
+                if col_type is not None and getattr(col_type, "python_type", None) is str:
+                    query = query.filter(~model.docstatus.in_(["Cancelled", "2"]))
+                else:
+                    query = query.filter(model.docstatus != 2)
+            elif hasattr(model, "status"):
+                query = query.filter(model.status != "Cancelled")
+
+        linked = query.limit(5).all()
+        if linked:
+            names = [
+                str(getattr(r, name_attr, None) or getattr(r, "id", ""))
+                for r in linked
+            ]
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Cannot {action} {parent_label} '{parent_name}' because it is linked "
+                    f"with {child_label} ({', '.join(names)}). "
+                    f"Please cancel or delete the linked {child_label} first."
+                ),
+            )
