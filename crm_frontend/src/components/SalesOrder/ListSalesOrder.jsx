@@ -22,6 +22,7 @@ const ListSalesOrder = () => {
   const customerNameParam = (queryParams.get("customer_name") || "").trim().toLowerCase();
   const quotationIdParam = queryParams.get("quotation_id");
   const quotationSeriesParam = queryParams.get("quotation_series");
+  const projectParam = (queryParams.get("project") || "").trim().toLowerCase();
   const searchParam = (queryParams.get("search") || "").trim().toLowerCase();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -220,6 +221,10 @@ const ListSalesOrder = () => {
   };
 
   const filteredOrders = orders.filter((order) => {
+    if (projectParam) {
+      const orderProj = String(order.project || order.custom_fields?.project || "").trim().toLowerCase();
+      if (orderProj !== projectParam) return false;
+    }
     if (quotationIdParam || quotationSeriesParam) {
       if (order.doc_status !== "Submitted") return false;
       const orderQuots = [order.quotation_id, order.quotation, order.custom_fields?.quotation_id, order.custom_fields?.quotation_series].filter(Boolean).map(String);

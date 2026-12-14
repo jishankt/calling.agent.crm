@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   RefreshCw,
   AlertCircle,
@@ -128,9 +129,10 @@ function MetaItem({ icon, label, value }) {
   );
 }
 
-function FinItem({ icon, color, bg, label, value, sub }) {
+function FinItem({ icon, color, bg, label, value, sub, onClick }) {
   return (
     <div
+      onClick={onClick}
       style={{
         padding: "12px 14px",
         borderRadius: 10,
@@ -139,6 +141,18 @@ function FinItem({ icon, color, bg, label, value, sub }) {
         display: "flex",
         flexDirection: "column",
         gap: 6,
+        cursor: onClick ? "pointer" : "default",
+        transition: "border-color 0.15s ease, transform 0.15s ease",
+      }}
+      onMouseEnter={(e) => {
+        if (onClick) {
+          e.currentTarget.style.borderColor = "var(--clp-primary, #2563eb)";
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (onClick) {
+          e.currentTarget.style.borderColor = "var(--clp-border-subtle, #e2e8f0)";
+        }
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -263,15 +277,17 @@ function ProjectHeaderSection({ project, completion, currency }) {
   );
 }
 
-function ProjectKPISection({ kpis }) {
+function ProjectKPISection({ kpis, project, onNavigate }) {
   const safe = kpis || {};
+  const projKey = encodeURIComponent(project?.project_name || project?.id || "");
+  const singleTaskId = safe.single_task_id;
   const cards = [
-    { label: "Project Members", value: safe.total_members ?? 0, icon: Users, color: "#3b82f6", bg: "rgba(59, 130, 246, 0.14)" },
-    { label: "Total Tasks", value: safe.total_tasks ?? 0, icon: CheckSquare, color: "#6366f1", bg: "rgba(99, 102, 241, 0.14)" },
-    { label: "Completed Tasks", value: safe.completed_tasks ?? 0, icon: CheckCircle2, color: "#10b981", bg: "rgba(16, 185, 129, 0.14)" },
-    { label: "In-Progress Tasks", value: safe.in_progress_tasks ?? 0, icon: Clock, color: "#0ea5e9", bg: "rgba(14, 165, 233, 0.14)" },
-    { label: "Pending Tasks", value: safe.pending_tasks ?? 0, icon: CircleDot, color: "#f59e0b", bg: "rgba(245, 158, 11, 0.14)" },
-    { label: "Overdue Tasks", value: safe.overdue_tasks ?? 0, icon: AlertTriangle, color: "#ef4444", bg: "rgba(239, 68, 68, 0.14)" },
+    { label: "Project Members", value: safe.total_members ?? 0, icon: Users, color: "#3b82f6", bg: "rgba(59, 130, 246, 0.14)", to: "/users" },
+    { label: "Total Tasks", value: safe.total_tasks ?? 0, icon: CheckSquare, color: "#6366f1", bg: "rgba(99, 102, 241, 0.14)", to: singleTaskId ? `/tasks/${singleTaskId}` : `/tasks?project=${projKey}` },
+    { label: "Completed Tasks", value: safe.completed_tasks ?? 0, icon: CheckCircle2, color: "#10b981", bg: "rgba(16, 185, 129, 0.14)", to: singleTaskId && (safe.completed_tasks ?? 0) === 1 ? `/tasks/${singleTaskId}` : `/tasks?project=${projKey}&status=Completed` },
+    { label: "In-Progress Tasks", value: safe.in_progress_tasks ?? 0, icon: Clock, color: "#0ea5e9", bg: "rgba(14, 165, 233, 0.14)", to: singleTaskId && (safe.in_progress_tasks ?? 0) === 1 ? `/tasks/${singleTaskId}` : `/tasks?project=${projKey}&status=Working` },
+    { label: "Pending Tasks", value: safe.pending_tasks ?? 0, icon: CircleDot, color: "#f59e0b", bg: "rgba(245, 158, 11, 0.14)", to: singleTaskId && (safe.pending_tasks ?? 0) === 1 ? `/tasks/${singleTaskId}` : `/tasks?project=${projKey}&status=Open` },
+    { label: "Overdue Tasks", value: safe.overdue_tasks ?? 0, icon: AlertTriangle, color: "#ef4444", bg: "rgba(239, 68, 68, 0.14)", to: singleTaskId && (safe.overdue_tasks ?? 0) === 1 ? `/tasks/${singleTaskId}` : `/tasks?project=${projKey}&status=Overdue` },
   ];
 
   return (
@@ -281,6 +297,7 @@ function ProjectKPISection({ kpis }) {
         return (
           <div
             key={c.label}
+            onClick={() => onNavigate(c.to)}
             style={{
               background: "var(--clp-card-bg, #ffffff)",
               border: "1px solid var(--clp-border, #e2e8f0)",
@@ -291,7 +308,11 @@ function ProjectKPISection({ kpis }) {
               justifyContent: "space-between",
               gap: 12,
               boxShadow: "var(--clp-card-shadow)",
+              cursor: "pointer",
+              transition: "border-color 0.15s ease",
             }}
+            onMouseEnter={(e) => { e.currentTarget.style.borderColor = "var(--clp-primary, #2563eb)"; }}
+            onMouseLeave={(e) => { e.currentTarget.style.borderColor = "var(--clp-border, #e2e8f0)"; }}
           >
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--clp-text-secondary, #64748b)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
@@ -430,7 +451,7 @@ function TaskDistributionSection({ taskAnalytics }) {
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--clp-border, #e2e8f0)" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 12, fill: "var(--clp-text-secondary, #64748b)" }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "var(--clp-text-secondary, #64748b)" }} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(148, 163, 184, 0.08)" }} contentStyle={tooltipStyle} />
                 <Bar dataKey="value" name="Tasks" radius={[6, 6, 0, 0]}>
                   {byPriority.map((entry) => (
                     <Cell key={entry.name} fill={TASK_PRIORITY_COLORS[entry.name] || "#3b82f6"} />
@@ -478,7 +499,7 @@ function ProjectProgressChartSection({ project, kpis, completion, historicalAvai
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--clp-border, #e2e8f0)" horizontal={false} />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12, fill: "var(--clp-text-secondary, #64748b)" }} />
                 <YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 12, fill: "var(--clp-text-primary, #0f172a)" }} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip cursor={{ fill: "rgba(148, 163, 184, 0.08)" }} contentStyle={tooltipStyle} />
                 <Bar dataKey="value" name="Tasks" radius={[0, 6, 6, 0]} barSize={26}>
                   {data.map((d) => (
                     <Cell key={d.name} fill={d.color} />
@@ -514,7 +535,7 @@ function ProjectProgressChartSection({ project, kpis, completion, historicalAvai
   );
 }
 
-function ProjectTeamSection({ members }) {
+function ProjectTeamSection({ members, onNavigate }) {
   const list = Array.isArray(members) ? members : [];
 
   return (
@@ -552,6 +573,7 @@ function ProjectTeamSection({ members }) {
           {list.map((m) => (
             <div
               key={m.id || m.user}
+              onClick={() => onNavigate("/users")}
               style={{
                 display: "flex",
                 justifyContent: "space-between",
@@ -561,6 +583,7 @@ function ProjectTeamSection({ members }) {
                 borderRadius: 8,
                 background: "var(--clp-card-subtle, #f8fafc)",
                 border: "1px solid var(--clp-border-subtle, #e2e8f0)",
+                cursor: "pointer",
               }}
             >
               <div style={{ minWidth: 0 }}>
@@ -596,8 +619,9 @@ function ProjectTeamSection({ members }) {
   );
 }
 
-function ProjectFinancialSection({ financials, currency }) {
+function ProjectFinancialSection({ financials, project, currency, onNavigate }) {
   const f = financials || {};
+  const projKey = encodeURIComponent(project?.project_name || project?.id || "");
   const fmt = (val) =>
     `${currency} ${Number(val || 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
@@ -615,7 +639,7 @@ function ProjectFinancialSection({ financials, currency }) {
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: 10 }}>
         <FinItem
           icon={<DollarSign size={16} />}
           color="#2563eb"
@@ -623,6 +647,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Estimated Project Cost"
           value={fmt(f.estimated_cost)}
           sub={f.default_cost_center ? `Cost Center: ${f.default_cost_center}` : "No default cost center"}
+          onClick={() => onNavigate(`/projects/${project?.id}?tab=details`)}
         />
         <FinItem
           icon={<FileText size={16} />}
@@ -631,6 +656,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Linked Sales Orders"
           value={fmt(f.sales_orders_total)}
           sub={`${f.sales_orders_count ?? 0} order(s) • SO value`}
+          onClick={() => onNavigate(f.sales_orders_single_id ? `/sales-orders/${f.sales_orders_single_id}` : `/sales-orders?project=${projKey}`)}
         />
         <FinItem
           icon={<Receipt size={16} />}
@@ -639,6 +665,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Linked Sales Invoices"
           value={fmt(f.sales_invoices_total)}
           sub={`${f.sales_invoices_count ?? 0} invoice(s) • Billed value`}
+          onClick={() => onNavigate(f.sales_invoices_single_id ? `/sales-invoices/${f.sales_invoices_single_id}` : `/sales-invoices?project=${projKey}`)}
         />
         <FinItem
           icon={<FileText size={16} />}
@@ -647,6 +674,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Linked Supplier Quotations"
           value={fmt(f.supplier_quotations_total)}
           sub={`${f.supplier_quotations_count ?? 0} quotation(s) • SQ value`}
+          onClick={() => onNavigate(f.supplier_quotations_single_id ? `/supplier-quotations/${f.supplier_quotations_single_id}` : `/supplier-quotations?project=${projKey}`)}
         />
         <FinItem
           icon={<FileText size={16} />}
@@ -655,6 +683,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Linked Purchase Orders"
           value={fmt(f.purchase_orders_total)}
           sub={`${f.purchase_orders_count ?? 0} order(s) • PO value`}
+          onClick={() => onNavigate(f.purchase_orders_single_id ? `/purchase-orders/${f.purchase_orders_single_id}` : `/purchase-orders?project=${projKey}`)}
         />
         <FinItem
           icon={<Receipt size={16} />}
@@ -663,6 +692,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Linked Purchase Invoices"
           value={fmt(f.purchase_invoices_total)}
           sub={`${f.purchase_invoices_count ?? 0} invoice(s) • Billed value`}
+          onClick={() => onNavigate(f.purchase_invoices_single_id ? `/purchase-invoices/${f.purchase_invoices_single_id}` : `/purchase-invoices?project=${projKey}`)}
         />
         <FinItem
           icon={<Landmark size={16} />}
@@ -671,6 +701,7 @@ function ProjectFinancialSection({ financials, currency }) {
           label="Default Cost Center"
           value={f.default_cost_center || "—"}
           sub="Configured on project"
+          onClick={() => onNavigate(f.default_cost_center_id ? `/cost-centers/${f.default_cost_center_id}` : "/cost-centers")}
         />
       </div>
     </div>
@@ -730,7 +761,7 @@ function ProjectActivitiesAndFilesSection({ projectId, canViewAttachments }) {
   const serverRoot = API_BASE_URL.replace(/\/api$/, "");
 
   return (
-    <div style={{ ...cardStyle, alignSelf: "start" }}>
+    <div style={cardStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <div>
             <div style={{ fontSize: 14, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)" }}>
@@ -831,6 +862,7 @@ function ProjectActivitiesAndFilesSection({ projectId, canViewAttachments }) {
 }
 
 export default function Project360Dashboard({ projectId }) {
+  const navigate = useNavigate();
   const companyCurrency = useCompanyCurrency();
   const currency = companyCurrency || "AED";
   const [data, setData] = useState(null);
@@ -935,12 +967,12 @@ export default function Project360Dashboard({ projectId }) {
             cursor: "pointer",
           }}
         >
-          <RefreshCw size={13} /> Refresh 360
+          <RefreshCw size={13} /> Refresh
         </button>
       </div>
 
       <ProjectHeaderSection project={data.project} completion={data.completion} currency={currency} />
-      <ProjectKPISection kpis={data.kpis} />
+      <ProjectKPISection kpis={data.kpis} project={data.project} onNavigate={navigate} />
       <ProjectProgressSection completion={data.completion} kpis={data.kpis} />
       <TaskDistributionSection taskAnalytics={data.task_analytics} />
       <ProjectProgressChartSection
@@ -950,15 +982,15 @@ export default function Project360Dashboard({ projectId }) {
         historicalAvailable={data.historical_tracking_available}
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
-        <ProjectTeamSection members={data.members} />
-        <ProjectFinancialSection financials={data.financials} currency={currency} />
-      </div>
+      <ProjectFinancialSection financials={data.financials} project={data.project} currency={currency} onNavigate={navigate} />
 
-      <ProjectActivitiesAndFilesSection
-        projectId={projectId}
-        canViewAttachments={data.permissions?.can_view_attachments !== false}
-      />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 16, alignItems: "stretch" }}>
+        <ProjectTeamSection members={data.members} onNavigate={navigate} />
+        <ProjectActivitiesAndFilesSection
+          projectId={projectId}
+          canViewAttachments={data.permissions?.can_view_attachments !== false}
+        />
+      </div>
     </div>
   );
 }

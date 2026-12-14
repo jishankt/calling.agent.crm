@@ -2,12 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 from app.database import get_db
-from app.models import DBProject, DBProjectUser, TaskDB, PurchaseOrder, PurchaseInvoice, SalesOrder, SalesInvoice, SupplierQuotation
+from app.models import DBProject, DBProjectUser, TaskDB, PurchaseOrder, PurchaseInvoice, SalesOrder, SalesInvoice, SupplierQuotation, CostCenter
 from app.schemas import ProjectCreate
 from sqlalchemy import text, func, or_
 from datetime import date, datetime
 from app.auth import get_current_user
-from app.permissions import check_doc_permission, filter_query_by_owner, is_admin_user
+from app.permissions import check_doc_permission, filter_query_by_owner, is_admin_user, resolve_user_effective_roles
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
@@ -180,22 +180,41 @@ async def update_project(project_id: int, payload: ProjectCreate, db: Session = 
         project.to_time = payload.toTime if payload.collectProgress else None
         project.subject = payload.subject if payload.collectProgress else None
         project.message = payload.message if payload.collectProgress else None
-        project.custom_fields = payload.custom_fields or {}
-        flag_modified(project, "custom_fields")
+        new_cf = payload.custom_fields or {}
+        if (project.custom_fields or {}) != new_cf:
+            project.custom_fields = new_cf
+            flag_modified(project, "custom_fields")
 
 
-        db.query(DBProjectUser).filter(DBProjectUser.project_id == project_id).delete()
-        
+        existing_users = db.query(DBProjectUser).filter(DBProjectUser.project_id == project_id).all()
+        existing_by_key = {(u.user or "").strip().lower(): u for u in existing_users}
+        incoming_by_key = {}
         for u in payload.users:
-            if not u.user.strip():
+            key = (u.user or "").strip().lower()
+            if not key:
                 continue
-            new_user = DBProjectUser(
-                project_id=project.id,
-                user=u.user,
-                full_name=u.fullName,
-                view_attachments=u.viewAttachments
-            )
-            db.add(new_user)
+            incoming_by_key[key] = u
+
+        for key, old_u in existing_by_key.items():
+            if key not in incoming_by_key:
+                db.delete(old_u)
+            else:
+                inc = incoming_by_key[key]
+                if old_u.full_name != inc.fullName:
+                    old_u.full_name = inc.fullName
+                if bool(old_u.view_attachments) != bool(inc.viewAttachments):
+                    old_u.view_attachments = bool(inc.viewAttachments)
+
+        for key, inc in incoming_by_key.items():
+            if key not in existing_by_key:
+                db.add(
+                    DBProjectUser(
+                        project_id=project.id,
+                        user=inc.user.strip(),
+                        full_name=inc.fullName,
+                        view_attachments=inc.viewAttachments,
+                    )
+                )
             
         db.commit()
         return {"status": "success", "message": "Project updated successfully."}
@@ -434,7 +453,13 @@ def get_project_360(
 
     # Attachment visibility check for current user
     can_view_attachments = True
-    if not is_admin_user(current_user) and members:
+    eff_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role") if isinstance(current_user, dict) else None,
+        user_email=(current_user.get("email") or current_user.get("sub")) if isinstance(current_user, dict) else None,
+        jwt_roles=current_user.get("roles") if isinstance(current_user, dict) else None,
+    )
+    if not is_admin_user(eff_roles) and members:
         user_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
         matched = [m for m in members if (m["user"] or "").strip().lower() == user_email]
         can_view_attachments = bool(matched and any(m["view_attachments"] for m in matched))
@@ -533,70 +558,86 @@ def get_project_360(
         calculation_basis = "task_count"
 
     # Financial summary (Estimated cost + linked Purchase Orders & Purchase Invoices)
-    po_count, po_total = 0, 0.0
-    pi_count, pi_total = 0, 0.0
+    po_count, po_total, po_single_id = 0, 0.0, None
+    pi_count, pi_total, pi_single_id = 0, 0.0, None
     try:
         po_res = (
-            db.query(func.count(PurchaseOrder.id), func.coalesce(func.sum(PurchaseOrder.grand_total), 0.0))
+            db.query(func.count(PurchaseOrder.id), func.coalesce(func.sum(PurchaseOrder.grand_total), 0.0), func.max(PurchaseOrder.id))
             .filter(PurchaseOrder.project.in_(proj_keys), func.coalesce(PurchaseOrder.status, "") != "Cancelled")
             .first()
         )
         if po_res:
             po_count = int(po_res[0] or 0)
             po_total = float(po_res[1] or 0.0)
+            po_single_id = int(po_res[2]) if po_count == 1 and po_res[2] is not None else None
     except Exception:
         db.rollback()
 
     try:
         pi_res = (
-            db.query(func.count(PurchaseInvoice.id), func.coalesce(func.sum(PurchaseInvoice.grand_total), 0.0))
+            db.query(func.count(PurchaseInvoice.id), func.coalesce(func.sum(PurchaseInvoice.grand_total), 0.0), func.max(PurchaseInvoice.id))
             .filter(PurchaseInvoice.project.in_(proj_keys), func.coalesce(PurchaseInvoice.status, "") != "Cancelled")
             .first()
         )
         if pi_res:
             pi_count = int(pi_res[0] or 0)
             pi_total = float(pi_res[1] or 0.0)
+            pi_single_id = int(pi_res[2]) if pi_count == 1 and pi_res[2] is not None else None
     except Exception:
         db.rollback()
 
-    so_count, so_total = 0, 0.0
+    so_count, so_total, so_single_id = 0, 0.0, None
     try:
         so_res = (
-            db.query(func.count(SalesOrder.id), func.coalesce(func.sum(SalesOrder.grand_total), 0.0))
+            db.query(func.count(SalesOrder.id), func.coalesce(func.sum(SalesOrder.grand_total), 0.0), func.max(SalesOrder.id))
             .filter(SalesOrder.project.in_(proj_keys), func.coalesce(SalesOrder.doc_status, "") != "Cancelled")
             .first()
         )
         if so_res:
             so_count = int(so_res[0] or 0)
             so_total = float(so_res[1] or 0.0)
+            so_single_id = int(so_res[2]) if so_count == 1 and so_res[2] is not None else None
     except Exception:
         db.rollback()
 
-    si_count, si_total = 0, 0.0
+    si_count, si_total, si_single_id = 0, 0.0, None
     try:
         si_res = (
-            db.query(func.count(SalesInvoice.id), func.coalesce(func.sum(SalesInvoice.grand_total), 0.0))
+            db.query(func.count(SalesInvoice.id), func.coalesce(func.sum(SalesInvoice.grand_total), 0.0), func.max(SalesInvoice.id))
             .filter(SalesInvoice.project.in_(proj_keys), func.coalesce(SalesInvoice.doc_status, "") != "Cancelled")
             .first()
         )
         if si_res:
             si_count = int(si_res[0] or 0)
             si_total = float(si_res[1] or 0.0)
+            si_single_id = int(si_res[2]) if si_count == 1 and si_res[2] is not None else None
     except Exception:
         db.rollback()
 
-    sq_count, sq_total = 0, 0.0
+    sq_count, sq_total, sq_single_id = 0, 0.0, None
     try:
         sq_res = (
-            db.query(func.count(SupplierQuotation.id), func.coalesce(func.sum(SupplierQuotation.grand_total), 0.0))
+            db.query(func.count(SupplierQuotation.id), func.coalesce(func.sum(SupplierQuotation.grand_total), 0.0), func.max(SupplierQuotation.id))
             .filter(SupplierQuotation.project.in_(proj_keys), func.coalesce(SupplierQuotation.status, "") != "Cancelled")
             .first()
         )
         if sq_res:
             sq_count = int(sq_res[0] or 0)
             sq_total = float(sq_res[1] or 0.0)
+            sq_single_id = int(sq_res[2]) if sq_count == 1 and sq_res[2] is not None else None
     except Exception:
         db.rollback()
+
+    cc_id = None
+    if project.default_cost_center:
+        try:
+            cc_row = db.query(CostCenter.id).filter(CostCenter.costCenterName == project.default_cost_center).first()
+            if cc_row:
+                cc_id = int(cc_row[0])
+        except Exception:
+            db.rollback()
+
+    single_task_id = eligible_tasks[0].id if eligible_count == 1 else None
 
     expected_duration_days = None
     if project.expected_start_date and project.expected_end_date:
@@ -633,6 +674,7 @@ def get_project_360(
             "cancelled_tasks": status_counts["Cancelled"],
             "template_tasks": status_counts["Template"],
             "remaining_tasks": max(0, eligible_count - completed_count),
+            "single_task_id": single_task_id,
         },
         "completion": {
             "percentage": completion_pct,
@@ -654,16 +696,22 @@ def get_project_360(
         "financials": {
             "estimated_cost": float(project.estimated_cost or 0.0),
             "default_cost_center": project.default_cost_center,
+            "default_cost_center_id": cc_id,
             "sales_orders_count": so_count,
             "sales_orders_total": round(so_total, 2),
+            "sales_orders_single_id": so_single_id,
             "sales_invoices_count": si_count,
             "sales_invoices_total": round(si_total, 2),
+            "sales_invoices_single_id": si_single_id,
             "supplier_quotations_count": sq_count,
             "supplier_quotations_total": round(sq_total, 2),
+            "supplier_quotations_single_id": sq_single_id,
             "purchase_orders_count": po_count,
             "purchase_orders_total": round(po_total, 2),
+            "purchase_orders_single_id": po_single_id,
             "purchase_invoices_count": pi_count,
             "purchase_invoices_total": round(pi_total, 2),
+            "purchase_invoices_single_id": pi_single_id,
         },
         "permissions": {
             "can_view_attachments": can_view_attachments,

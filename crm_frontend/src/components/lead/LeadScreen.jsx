@@ -6921,9 +6921,9 @@ const INITIAL_LAYOUT = [
     fields: [
       { fieldname: "organizationName", label: "Organization Name", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "annualRevenue", label: "Annual Revenue", fieldtype: "Data", is_default: true },
-      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true },
+      { fieldname: "territory", label: "Territory", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "noOfEmployees", label: "No of Employees", fieldtype: "Select", is_default: true },
-      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true },
+      { fieldname: "industry", label: "Industry", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "marketSegment", label: "Market Segment", fieldtype: "Select", is_default: true }
     ]
   }, {
@@ -6936,7 +6936,7 @@ const INITIAL_LAYOUT = [
       { fieldname: "city", label: "City", fieldtype: "Data", is_default: true },
       { fieldname: "stateProvince", label: "State/Province", fieldtype: "Data", is_default: true },
       { fieldname: "postalCode", label: "Postal Code", fieldtype: "Data", is_default: true },
-      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true },
+      { fieldname: "country", label: "Country", fieldtype: "Select", is_default: true, required: true },
       { fieldname: "addressType", label: "Address Type", fieldtype: "Select", is_default: true }
     ]
   },
@@ -6944,7 +6944,7 @@ const INITIAL_LAYOUT = [
     key: "contact_info",
     label: "Contact Information",
     fields: [
-      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true },
+      { fieldname: "email", label: "Email", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "mobileNo", label: "Mobile No", fieldtype: "Data", is_default: true, required: true },
       { fieldname: "primaryContactNumber", label: "Primary Contact Number", fieldtype: "Data", is_default: true },
       { fieldname: "phone", label: "Phone", fieldtype: "Data", is_default: true },
@@ -11935,10 +11935,18 @@ export default function LeadScreen() {
     const prop = getFieldProperty(fieldname, { label, required, read_only: isReadOnly });
     if (prop.hidden) return null;
     const finalLabel = prop.label || label;
-    const finalRequired = prop.required !== undefined ? prop.required : required;
+    const key = toCamel(toSnake(fieldname));
+    const isCoreRequired =
+      key === "firstName" ||
+      key === "territory" ||
+      key === "industry" ||
+      key === "country" ||
+      key === "email" ||
+      key === "mobileNo" ||
+      (key === "organizationName" && form?.leadCategory !== "Individual");
+    const finalRequired = isCoreRequired || (prop.required !== undefined ? prop.required : required);
     const finalReadOnly = prop.read_only !== undefined ? prop.read_only : isReadOnly;
     const readOnlyInputStyle = finalReadOnly ? { backgroundColor: "#f1f5f9", cursor: "not-allowed", color: "#64748b" } : {};
-    const key = toCamel(toSnake(fieldname));
 
     switch (key) {
       case 'series':
@@ -14848,6 +14856,8 @@ export default function LeadScreen() {
                             renderDefaultField(toCamel(fn), label, required, fieldRO)
                         ])
                       ),
+                      mobile_no: ({ label, readOnly: fieldRO }) =>
+                        renderDefaultField("mobileNo", label, true, fieldRO),
                       organization_name: ({ label, required, readOnly: fieldRO }) =>
                         form?.leadCategory === "Individual"
                           ? <></>

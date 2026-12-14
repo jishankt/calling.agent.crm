@@ -186,6 +186,7 @@ import ListEstimation from '../components/quotation/ListEstimation'
 import EstimationDetail from '../components/quotation/EstimationDetail'
 import BasedOn from '../components/quotation/BasedOn'
 import ListEstimationBasedOn from '../components/quotation/ListEstimationBasedOn'
+import DetailEstimationBasedOn from '../components/quotation/DetailEstimationBasedOn'
 
 import PrintFormatEdit from '../components/PrintFormat/PrintFormatEdit'
 import CreateProjectType from '../components/Project/CreateProjectType'
@@ -1233,6 +1234,7 @@ function UserRouter() {
         <Route path="/estimations/:id" element={<Estimation />} />
         <Route path="/estimation-based-on" element={<ListEstimationBasedOn />} />
         <Route path="/estimation-based-on/new" element={<BasedOn />} />
+        <Route path="/estimation-based-on/:id" element={<DetailEstimationBasedOn />} />
 
 
         {/* Report Routes */}

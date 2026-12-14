@@ -475,7 +475,8 @@ const QuotationDetail = () => {
           const data = await estRes.value.json();
           const list = Array.isArray(data) ? data : (data.estimations || data.data || data.items || []);
           const count = list.filter(e =>
-            (e.doc_status === 'Submitted' || e.status === 'Submitted') &&
+            e.doc_status !== 'Cancelled' &&
+            e.status !== 'Cancelled' &&
             (String(e.quotation_id || '') === String(id) ||
               (header.series && String(e.quotation_id || '') === String(header.series)))
           ).length;
@@ -2040,6 +2041,17 @@ const QuotationDetail = () => {
     sessionStorage.removeItem('soPaymentScheduleData');
     sessionStorage.setItem('soPrefillData', JSON.stringify(prefillData));
     navigate('/sales-orders/new', { state: { soPrefillData: prefillData, returnTo: `/quotations/${id}` } });
+  };
+
+  // Quick navigation to Create Estimation with prefilled items
+  const handleCreateEstimationFromQuotation = () => {
+    setIsTopCreateMenuOpen(false);
+    setIsMoreMenuOpen(false);
+    const estPrefill = { items: items };
+    sessionStorage.setItem('estPrefillData', JSON.stringify(estPrefill));
+    navigate(`/estimations/new?quotation_id=${encodeURIComponent(header.series || id)}`, {
+      state: { returnTo: `/quotations/${id}` }
+    });
   };
 
   // Quick navigation to Create Customer (when Quotation To is Lead)
@@ -5610,12 +5622,7 @@ const QuotationDetail = () => {
                       <User size={14} color="#8b5cf6" /> Customer
                     </div>
                     <div
-                      onClick={() => {
-                        setIsTopCreateMenuOpen(false);
-                        const estPrefill = { items: items };
-                        sessionStorage.setItem('estPrefillData', JSON.stringify(estPrefill));
-                        navigate(`/estimations/new?quotation_id=${header.series}`);
-                      }}
+                      onClick={handleCreateEstimationFromQuotation}
                       style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                       onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -5717,12 +5724,7 @@ const QuotationDetail = () => {
                         <User size={14} color="#8b5cf6" /> Customer
                       </div>
                       <div
-                        onClick={() => {
-                          setIsMoreMenuOpen(false);
-                          const estPrefill = { items: items };
-                          sessionStorage.setItem('estPrefillData', JSON.stringify(estPrefill));
-                          navigate(`/estimations/new?quotation_id=${header.series}`);
-                        }}
+                        onClick={handleCreateEstimationFromQuotation}
                         style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--lp-dropdown-text)' }}
                         onMouseEnter={e => e.currentTarget.style.background = 'var(--lp-dropdown-hover)'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -6192,6 +6194,7 @@ const QuotationDetail = () => {
                                     sectionNumber={3}
                                     hideHeader={true}
                                     isReadOnly={header.docstatus > 0 || getFieldProperty('items', {}).read_only}
+                                    hideQtyDecimal={true}
                                     onCreateNewItem={(index) => {
                                       setPendingItemRowIndex(index);
                                       setShowItemModal(true);
@@ -6894,7 +6897,7 @@ const QuotationDetail = () => {
                             icon: <FileText size={18} />,
                             onClick: () => navigate(`/estimations?quotation_id=${encodeURIComponent(header.series || id)}&quotation_pk=${encodeURIComponent(id)}`),
                             onCreate: (header.docstatus === 1 && header.status !== 'Lost')
-                              ? () => navigate(`/estimations/new?quotation_id=${encodeURIComponent(header.series || id)}`, { state: { returnTo: `/quotations/${id}` } })
+                              ? handleCreateEstimationFromQuotation
                               : undefined,
                             createTitle: 'Create Estimation',
                             viewTitle: 'View linked Estimations'

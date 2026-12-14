@@ -2,8 +2,9 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
-import { Edit, FileText, Calendar, Hash, Tag, Activity, Package } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2, FileText, Activity, Package } from 'lucide-react';
 import RecordSidebar from '../common/RecordSidebar';
+import SearchableSelect from '../common/SearchableSelect';
 
 const detailCss = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
@@ -561,6 +562,11 @@ const EstimationDetail = () => {
     const navigate = useNavigate();
     const [estimation, setEstimation] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [focusedRateIndex, setFocusedRateIndex] = useState(null);
+    const [focusedAmountIndex, setFocusedAmountIndex] = useState(null);
+    const [basedOnTypes, setBasedOnTypes] = useState([]);
+    const [itemsList, setItemsList] = useState([]);
     const [openSections, setOpenSections] = useState({ overview: true, items: false });
     const [assignedTo, setAssignedTo] = useState("");
     const [tags, setTags] = useState([]);
@@ -572,7 +578,116 @@ const EstimationDetail = () => {
 
     useEffect(() => {
         fetchEstimation();
+        fetchBasedOnTypes();
+        fetchItems();
     }, [id]);
+
+    const fetchBasedOnTypes = async () => {
+        try {
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const res = await fetch(`${API_BASE_URL}/estimation-based-on/`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setBasedOnTypes(Array.isArray(data) ? data : []);
+            }
+        } catch (err) {
+            console.error('Failed to fetch based-on types:', err);
+        }
+    };
+
+    const fetchItems = async () => {
+        try {
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const res = await fetch(`${API_BASE_URL}/items/`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setItemsList(Array.isArray(data) ? data : (data.items || data.data || []));
+            }
+        } catch (err) {
+            console.error('Failed to fetch items:', err);
+        }
+    };
+
+    const addDetailRow = () => {
+        setEstimation(prev => ({
+            ...prev,
+            quotation_details: [
+                ...(prev?.quotation_details || []),
+                { item: '', description: '', qty: 1, rate: 0, amount: 0 }
+            ]
+        }));
+    };
+
+    const removeDetailRow = (index) => {
+        setEstimation(prev => {
+            const current = prev?.quotation_details || [];
+            if (current.length <= 1) return prev;
+            return {
+                ...prev,
+                quotation_details: current.filter((_, i) => i !== index)
+            };
+        });
+    };
+
+    const updateDetailRow = (index, field, value) => {
+        setEstimation(prev => {
+            const newDetails = [...(prev?.quotation_details || [])];
+            const updatedRow = { ...newDetails[index], [field]: value };
+            if (field === 'qty' || field === 'rate') {
+                const qty = parseFloat(field === 'qty' ? value : updatedRow.qty) || 0;
+                const rate = parseFloat(field === 'rate' ? value : updatedRow.rate) || 0;
+                updatedRow.amount = qty * rate;
+            }
+            newDetails[index] = updatedRow;
+            return { ...prev, quotation_details: newDetails };
+        });
+    };
+
+    const handleSave = async () => {
+        if (!estimation) return;
+        const missingFields = [];
+        if (!estimation.estimation_id || !String(estimation.estimation_id).trim()) missingFields.push('Estimation ID');
+        if (!estimation.date || !String(estimation.date).trim()) missingFields.push('Date');
+        if (!estimation.status || !String(estimation.status).trim()) missingFields.push('Status');
+        if ((estimation.quotation_details || []).some(row => !row.item || !String(row.item).trim())) {
+            missingFields.push('Item Code (in Estimation Items)');
+        }
+        if (missingFields.length > 0) {
+            alert(`Please fill in all required fields:\n• ${missingFields.join('\n• ')}`);
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const token = localStorage.getItem('token') || localStorage.getItem('access_token');
+            const res = await fetch(`${API_BASE_URL}/estimations/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(estimation)
+            });
+            if (res.ok) {
+                const savedData = await res.json();
+                setEstimation(savedData);
+                alert('Saved successfully!');
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                const errMsg = typeof errData.detail === 'object' ? JSON.stringify(errData.detail) : (errData.detail || 'Failed to save estimation');
+                alert(`Error: ${errMsg}`);
+            }
+        } catch (err) {
+            console.error('Failed to save estimation:', err);
+            alert('Network error while saving estimation.');
+        } finally {
+            setSaving(false);
+        }
+    };
 
     const fetchEstimation = async () => {
         try {
@@ -657,13 +772,14 @@ const EstimationDetail = () => {
                         <button
                             type="button"
                             className="primary-btn-3d clp-save-btn-compact"
-                            onClick={() => navigate(`/estimations/${id}`)}
+                            onClick={handleSave}
+                            disabled={saving}
                         >
                             <div className="button-outer">
                                 <div className="button-inner">
                                     <span>
-                                        <Edit size={12} />
-                                        Edit Estimation
+                                        <CheckCircle2 size={12} />
+                                        {saving ? 'Saving...' : 'Save'}
                                     </span>
                                 </div>
                             </div>
@@ -699,20 +815,25 @@ const EstimationDetail = () => {
                                             </div>
                                             <div className="pl-field-group">
                                                 <label className="pl-field-label">Based On</label>
-                                                <input
-                                                    type="text"
-                                                    className="pl-input"
-                                                    value={estimation.based_on || 'N/A'}
-                                                    readOnly
+                                                <SearchableSelect
+                                                    value={estimation.based_on || ''}
+                                                    onChange={(val) => setEstimation(prev => ({ ...prev, based_on: val }))}
+                                                    options={basedOnTypes.map(t => ({ value: t.name, label: t.name }))}
+                                                    placeholder="-- Select Type --"
+                                                    onCreateNew={() => {
+                                                        navigate(`/estimation-based-on/new?returnTo=${encodeURIComponent(`/estimations/view/${id}`)}`);
+                                                    }}
+                                                    createNewText={`+ Create New ${getDoctypeAlias('Type')}`}
+                                                    className="pl-input pl-select"
                                                 />
                                             </div>
                                             <div className="pl-field-group">
                                                 <label className="pl-field-label">Date</label>
                                                 <input
-                                                    type="text"
+                                                    type="date"
                                                     className="pl-input"
                                                     value={estimation.date || ''}
-                                                    readOnly
+                                                    onChange={(e) => setEstimation(prev => ({ ...prev, date: e.target.value }))}
                                                 />
                                             </div>
                                         </div>
@@ -723,18 +844,20 @@ const EstimationDetail = () => {
                                                 <input
                                                     type="text"
                                                     className="pl-input"
-                                                    value={estimation.quotation_id || 'None'}
-                                                    readOnly
+                                                    value={estimation.quotation_id || ''}
+                                                    onChange={(e) => setEstimation(prev => ({ ...prev, quotation_id: e.target.value }))}
                                                 />
                                             </div>
                                             <div className="pl-field-group">
                                                 <label className="pl-field-label">Status</label>
-                                                <input
-                                                    type="text"
-                                                    className="pl-input"
+                                                <select
+                                                    className="pl-input pl-select"
                                                     value={estimation.status || 'Draft'}
-                                                    readOnly
-                                                />
+                                                    onChange={(e) => setEstimation(prev => ({ ...prev, status: e.target.value }))}
+                                                >
+                                                    <option value="Draft">Draft</option>
+                                                    <option value="Cancelled">Cancelled</option>
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
@@ -748,6 +871,27 @@ const EstimationDetail = () => {
                                                 <h3 className="clp-section-title">Estimation Items</h3>
                                             </div>
                                         </div>
+                                        <button
+                                            type="button"
+                                            className="pl-btn-secondary"
+                                            style={{
+                                                height: '28px',
+                                                padding: '0 10px',
+                                                borderRadius: '7px',
+                                                border: '1px solid var(--pl-input-border)',
+                                                background: 'var(--pl-input-bg)',
+                                                color: 'var(--pl-text)',
+                                                fontSize: '12px',
+                                                fontWeight: 600,
+                                                cursor: 'pointer',
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '5px'
+                                            }}
+                                            onClick={addDetailRow}
+                                        >
+                                            <Plus size={13} /> Add Row
+                                        </button>
                                     </div>
                                     <div className="clp-section-body">
                                         <div className="pl-table-wrap">
@@ -757,22 +901,96 @@ const EstimationDetail = () => {
                                                         <th>Item Code</th>
                                                         <th>Description</th>
                                                         <th style={{ textAlign: 'right' }}>Qty</th>
+                                                        <th style={{ textAlign: 'right' }}>Rate</th>
                                                         <th style={{ textAlign: 'right' }}>Amount</th>
+                                                        <th style={{ width: 44, textAlign: 'center' }}>Action</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {detailsList.length > 0 ? (
                                                         detailsList.map((detail, idx) => (
                                                             <tr key={idx}>
-                                                                <td style={{ fontWeight: 600 }}>{detail.item || '-'}</td>
-                                                                <td style={{ color: 'var(--pl-text-muted)' }}>{detail.description || '-'}</td>
-                                                                <td style={{ textAlign: 'right' }}>{detail.qty}</td>
-                                                                <td style={{ fontWeight: 700, textAlign: 'right' }}>${parseFloat(detail.amount).toFixed(2)}</td>
+                                                                <td>
+                                                                    <SearchableSelect
+                                                                        value={detail.item || ''}
+                                                                        onChange={(val) => {
+                                                                            const matchedItem = itemsList.find(i => i.item_code === val || i.item_name === val || i.name === val);
+                                                                            setEstimation(prev => {
+                                                                                const newDetails = [...(prev?.quotation_details || [])];
+                                                                                const currentQty = parseFloat(newDetails[idx]?.qty) || 1;
+                                                                                const itemRate = matchedItem ? (parseFloat(matchedItem.selling_price || matchedItem.standard_rate || matchedItem.rate) || 0) : 0;
+                                                                                newDetails[idx] = {
+                                                                                    ...newDetails[idx],
+                                                                                    item: val,
+                                                                                    description: matchedItem ? (matchedItem.description || matchedItem.item_name || matchedItem.name || '') : (newDetails[idx]?.description || ''),
+                                                                                    rate: itemRate,
+                                                                                    amount: currentQty * itemRate
+                                                                                };
+                                                                                return { ...prev, quotation_details: newDetails };
+                                                                            });
+                                                                        }}
+                                                                        options={itemsList.map(item => ({ value: item.item_code || item.item_name || item.name, label: item.item_code || item.item_name || item.name }))}
+                                                                        placeholder="Search/Type Item..."
+                                                                        className="pl-input pl-select"
+                                                                    />
+                                                                </td>
+                                                                <td>
+                                                                    <input
+                                                                        type="text"
+                                                                        className="pl-input"
+                                                                        value={detail.description || ''}
+                                                                        onChange={(e) => updateDetailRow(idx, 'description', e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ width: 88 }}>
+                                                                    <input
+                                                                        type="number"
+                                                                        className="pl-input"
+                                                                        style={{ textAlign: 'right' }}
+                                                                        value={detail.qty === undefined ? 1 : detail.qty}
+                                                                        onChange={(e) => updateDetailRow(idx, 'qty', e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ width: 108 }}>
+                                                                    <input
+                                                                        type={focusedRateIndex === idx ? "number" : "text"}
+                                                                        step="0.01"
+                                                                        className="pl-input"
+                                                                        style={{ textAlign: 'right' }}
+                                                                        value={focusedRateIndex === idx ? (detail.rate ?? '') : Number(detail.rate || 0).toFixed(2)}
+                                                                        onFocus={() => setFocusedRateIndex(idx)}
+                                                                        onBlur={() => setFocusedRateIndex(null)}
+                                                                        onChange={(e) => updateDetailRow(idx, 'rate', e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ width: 120 }}>
+                                                                    <input
+                                                                        type={focusedAmountIndex === idx ? "number" : "text"}
+                                                                        step="0.01"
+                                                                        className="pl-input"
+                                                                        style={{ textAlign: 'right' }}
+                                                                        value={focusedAmountIndex === idx ? (detail.amount ?? '') : Number(detail.amount || 0).toFixed(2)}
+                                                                        onFocus={() => setFocusedAmountIndex(idx)}
+                                                                        onBlur={() => setFocusedAmountIndex(null)}
+                                                                        onChange={(e) => updateDetailRow(idx, 'amount', parseFloat(e.target.value) || 0)}
+                                                                    />
+                                                                </td>
+                                                                <td style={{ textAlign: 'center' }}>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => removeDetailRow(idx)}
+                                                                        disabled={detailsList.length <= 1}
+                                                                        title="Remove Row"
+                                                                        style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: detailsList.length <= 1 ? 'not-allowed' : 'pointer', opacity: detailsList.length <= 1 ? 0.35 : 1 }}
+                                                                    >
+                                                                        <Trash2 size={14} />
+                                                                    </button>
+                                                                </td>
                                                             </tr>
                                                         ))
                                                     ) : (
                                                         <tr>
-                                                            <td colSpan="4" className="empty-items">No items found for this estimation</td>
+                                                            <td colSpan="6" className="empty-items">No items found for this estimation</td>
                                                         </tr>
                                                     )}
                                                 </tbody>

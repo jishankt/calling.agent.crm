@@ -1,4 +1,6 @@
-﻿import React, { useState, useEffect } from "react";
+﻿import "../../styles/clp-theme.css";
+import React, { useState, useEffect } from "react";
+import ToggleSwitch from "../common/ToggleSwitch";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Users,
@@ -774,16 +776,15 @@ export default function GenderDetailPage() {
                     <label className="clp-label">
                       <span>Status</span>
                     </label>
-                    <label className="clp-checkbox-row">
-                      <input
-                        type="checkbox"
+                    <div className="clp-checkbox-row">
+                      <ToggleSwitch
+                        id="gender-active-toggle"
                         checked={isActive}
                         onChange={(e) => setIsActive(e.target.checked)}
+                        label={isActive ? "Active & Operational" : "Disabled / Inactive"}
+                        labelClassName="clp-checkbox-text"
                       />
-                      <span className="clp-checkbox-text">
-                        {isActive ? "Active & Operational" : "Disabled / Inactive"}
-                      </span>
-                    </label>
+                    </div>
                   </div>
                 </div>
               </div>

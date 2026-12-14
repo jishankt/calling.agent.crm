@@ -2575,6 +2575,7 @@ class DBProject(Base):
 
     # Custom Fields
     custom_fields = Column(JSON, default=dict, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
     users = relationship("DBProjectUser", back_populates="project", cascade="all, delete-orphan")

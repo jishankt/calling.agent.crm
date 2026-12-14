@@ -66,12 +66,14 @@ export default function OpportunityFormBody({
     return [];
   }, [oppCustom?.tabs]);
 
-  // Keep snake_case alias `source` synchronized with camelCase `leadSource` on formData
+  // Keep snake_case aliases synchronized with camelCase fields on formData
   const enrichedFormData = useMemo(() => {
     if (!formData) return {};
     return {
       ...formData,
       source: formData.leadSource || formData.source || "",
+      assigned_to: formData.assignedTo || formData.assigned_to || "",
+      market_segment: formData.marketSegment || formData.market_segment || "",
     };
   }, [formData]);
 

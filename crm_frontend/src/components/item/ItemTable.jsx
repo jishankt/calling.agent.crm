@@ -38,7 +38,7 @@ const getParentDocTypeFromRoute = () => {
   return "Quotation";
 };
 
-const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false, parentDocType }) => {
+const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNumber, hideHeader = false, currency = "", companyCurrency = "", isReadOnly = false, parentDocType, hideQtyDecimal = false }) => {
   const resolvedParentDocType = parentDocType || getParentDocTypeFromRoute();
   const childTableDocType = `${resolvedParentDocType} Item`;
   const { getFieldProperty } = useDocTypeCustomization(childTableDocType);
@@ -583,7 +583,9 @@ const ItemTable = ({ items, setItems, onTotalsChange, onCreateNewItem, sectionNu
                       step="0.01"
                       className="so-ti num"
                       style={{ background: (isReadOnly || getFieldProperty("quantity").read_only) ? 'transparent' : '' }}
-                      value={(isReadOnly || getFieldProperty("quantity").read_only) ? Number(item.qty || 0).toFixed(2) : (item.qty ?? '')}
+                      value={(isReadOnly || getFieldProperty("quantity").read_only)
+                        ? (hideQtyDecimal ? (item.qty === '' || item.qty === null || item.qty === undefined ? '' : Number(item.qty)) : Number(item.qty || 0).toFixed(2))
+                        : (item.qty ?? '')}
                       onChange={(e) => handleItemChange(index, 'qty', e.target.value.replace(/^(-?)0+(?=\d)/, '$1'))}
                       onFocus={(e) => { e.target.select(); }}
                       onBlur={(e) => {

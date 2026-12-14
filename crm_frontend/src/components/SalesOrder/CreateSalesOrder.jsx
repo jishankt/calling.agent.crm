@@ -386,16 +386,19 @@ const CreateSalesOrder = () => {
       try {
         const createdItem = JSON.parse(createdItemStr);
         const rowIndex = parseInt(rowIndexStr, 10);
-        if (savedItems[rowIndex]) {
-          savedItems[rowIndex] = {
-            ...savedItems[rowIndex],
-            item_code: createdItem.item_code || createdItem.name || createdItem.id,
-            item_name: createdItem.item_name || createdItem.name || "",
-            description: createdItem.description || createdItem.item_name || createdItem.name || "",
-            uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
-            rate: createdItem.selling_price || 0
-          };
-          savedItems[rowIndex].amount = (parseFloat(savedItems[rowIndex].qty) || 0) * (parseFloat(savedItems[rowIndex].rate) || 0);
+        const newRow = {
+          ...(savedItems[rowIndex] || { id: Date.now(), qty: 0, tax: 0, discount: 0, total: 0 }),
+          item_code: createdItem.item_code || createdItem.name || createdItem.id,
+          item_name: createdItem.item_name || createdItem.name || "",
+          description: createdItem.description || createdItem.item_name || createdItem.name || "",
+          uom: createdItem.sales_uom_name || createdItem.stock_uom_name || createdItem.stock_uom_id || createdItem.uom || "Nos",
+          rate: createdItem.selling_price || createdItem.standard_rate || 0
+        };
+        newRow.amount = (parseFloat(newRow.qty) || 0) * (parseFloat(newRow.rate) || 0);
+        if (rowIndex >= 0 && rowIndex < savedItems.length) {
+          savedItems[rowIndex] = newRow;
+        } else {
+          savedItems.push(newRow);
         }
       } catch (e) { }
       sessionStorage.removeItem('itemTableCreatedItem');
@@ -819,6 +822,7 @@ const CreateSalesOrder = () => {
     let prefill = null;
     if (location.state && location.state.soPrefillData) {
       prefill = location.state.soPrefillData;
+      sessionStorage.removeItem('soPrefillData');
     } else {
       const prefillStr = sessionStorage.getItem('soPrefillData');
       if (prefillStr) {

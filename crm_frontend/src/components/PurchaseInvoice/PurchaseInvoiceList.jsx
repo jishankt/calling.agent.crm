@@ -1678,6 +1678,7 @@ const PurchaseInvoiceList = () => {
   const purchaseOrderParam = searchParams.get("purchase_order_id") || "";
   const debitNoteAgainstParam = searchParams.get("debit_note_against") || "";
   const isReturnParam = searchParams.get("is_return") === "1";
+  const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -1947,6 +1948,10 @@ const PurchaseInvoiceList = () => {
     }
 
     return orders.filter((order) => {
+      if (projectParam) {
+        const orderProj = String(order.project || "").trim().toLowerCase();
+        if (orderProj !== projectParam) return false;
+      }
       // 0. Linked Purchase Receipt filter (from PR Detail Connections)
       if (purchaseReceiptParam) {
         const isDn = Boolean(order.is_return || (order.grand_total !== undefined && Number(order.grand_total) < 0));
@@ -2018,7 +2023,7 @@ const PurchaseInvoiceList = () => {
 
       return true;
     });
-  }, [orders, idFilter, supplierFilter, statusFilter, purchaseReceiptParam, purchaseOrderParam, debitNoteAgainstParam, isReturnParam, location.state]);
+  }, [orders, idFilter, supplierFilter, statusFilter, projectParam, purchaseReceiptParam, purchaseOrderParam, debitNoteAgainstParam, isReturnParam, location.state]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(

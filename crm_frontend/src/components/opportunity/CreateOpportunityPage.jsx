@@ -1745,29 +1745,39 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     // If pageInitialData is provided (like in Duplication), prioritize it over old sessionStorage
     if (pageInitialData) {
       sessionStorage.removeItem('oppFormData'); // clear old session data
+      const {
+        assigned_to: initAssignedTo,
+        market_segment: initMarketSegment,
+        opportunity_owner: initOpportunityOwner,
+        opportunity_from: initOpportunityFrom,
+        closing_date: initClosingDate,
+        deal_value: initDealValue,
+        ...cleanInitialData
+      } = pageInitialData;
       return {
         ...defaultFormState,
-        ...pageInitialData,
+        ...cleanInitialData,
         series: pageInitialData.series || 'CRM-OPP-.YYYY.-',
         title: pageInitialData.title || pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '',
         leadName: (
-          (pageInitialData.opportunityFrom || pageInitialData.opportunity_from) !== 'Customer' &&
+          (pageInitialData.opportunityFrom || initOpportunityFrom) !== 'Customer' &&
             (pageInitialData.first_name || pageInitialData.last_name || pageInitialData.firstName || pageInitialData.lastName)
             ? `${pageInitialData.first_name || pageInitialData.firstName || ''} ${pageInitialData.last_name || pageInitialData.lastName || ''}`.trim()
             : (pageInitialData.leadName || pageInitialData.lead_name || pageInitialData.party || '')
         ),
-        opportunityOwner: pageInitialData.opportunityOwner || pageInitialData.opportunity_owner || localStorage.getItem('user_email') || '',
-        assignedTo: pageInitialData.assignedTo || pageInitialData.assigned_to || '',
+        opportunityOwner: pageInitialData.opportunityOwner || initOpportunityOwner || localStorage.getItem('user_email') || '',
+        assignedTo: pageInitialData.assignedTo || initAssignedTo || '',
+        marketSegment: pageInitialData.marketSegment || initMarketSegment || '',
         stage: pageInitialData.stage || 'Qualification',
         opportunityType: pageInitialData.opportunityType || 'Sales',
         opportunityDate: pageInitialData.id ? (pageInitialData.opportunityDate || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
-        closingDate: pageInitialData.closingDate || pageInitialData.closing_date || '',
+        closingDate: pageInitialData.closingDate || initClosingDate || '',
         currency: pageInitialData.currency || pageInitialData.default_currency || localStorage.getItem('company_currency') || 'INR',
-        dealValue: pageInitialData.dealValue || pageInitialData.deal_value || pageInitialData.opportunityAmount || pageInitialData.estimated_value || pageInitialData.estimatedValue || '',
+        dealValue: pageInitialData.dealValue || initDealValue || pageInitialData.opportunityAmount || pageInitialData.estimated_value || pageInitialData.estimatedValue || '',
         status: pageInitialData.status || 'Open',
         probability: pageInitialData.probability !== undefined ? pageInitialData.probability : '',
         company: pageInitialData.company || localStorage.getItem('setup_company_name') || '',
-        opportunityFrom: pageInitialData.opportunityFrom || pageInitialData.opportunity_from || '',
+        opportunityFrom: pageInitialData.opportunityFrom || initOpportunityFrom || '',
       };
     }
     const savedFormStr = sessionStorage.getItem('oppFormData');
@@ -2476,6 +2486,9 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     const camelKey = SNAKE_TO_CAMEL[fieldname] || fieldname;
     setFormData((prev) => {
       const next = { ...prev, [camelKey]: val };
+      if (SNAKE_TO_CAMEL[fieldname] && fieldname in next) {
+        next[fieldname] = val;
+      }
       if (fieldname === 'country') {
         next.stateProvince = '';
         const found = countriesRawData.find((c) => (c.name || c.country_name) === val);
@@ -2862,7 +2875,11 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
                   matched?.email;
                 if (createdEmail) {
                   setOwnerOptions(prev => prev.includes(createdEmail) ? prev : [...prev, createdEmail]);
-                  setFormData(prev => ({ ...prev, [createUserTargetField]: createdEmail }));
+                  setFormData(prev => ({
+                    ...prev,
+                    [createUserTargetField]: createdEmail,
+                    ...(createUserTargetField === 'assignedTo' ? { assigned_to: createdEmail } : { opportunity_owner: createdEmail }),
+                  }));
                 }
                 setShowCreateUserModal(false);
               }}

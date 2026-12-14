@@ -498,9 +498,12 @@ def _check_linked_payment_entries(db: Session, invoice: models.SalesInvoice, act
         [
             (
                 models.PaymentEntry,
-                models.PaymentEntry.references.any(
-                    (models.PaymentEntryReference.reference_doctype == "Sales Invoice")
-                    & (models.PaymentEntryReference.reference_name.in_(si_keys))
+                or_(
+                    models.PaymentEntry.sales_invoice_id.in_(si_keys),
+                    models.PaymentEntry.references.any(
+                        (models.PaymentEntryReference.reference_doctype == "Sales Invoice")
+                        & (models.PaymentEntryReference.reference_name.in_(si_keys))
+                    ),
                 ),
                 "Payment Entry",
                 "series",

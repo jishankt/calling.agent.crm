@@ -1820,7 +1820,7 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     try { prefillData = JSON.parse(prefillStr); } catch (e) { }
   }
 
-  const initState = editingCustomer || initialData || location.state || prefillData || {};
+  const initState = editingCustomer || initialData || { ...(prefillData || {}), ...(location.state || {}) };
 
   // Initialize URL Search Params for Modal State Management
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1909,7 +1909,20 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     getSectionProperty
   } = customerCustom;
 
-  const customSections = getCustomSections();
+  const LEGACY_BACKEND_TABS = new Set([
+    'basic_details', 'basic details',
+    'contact_address', 'contact & address',
+    'financial_tax', 'financial & tax',
+    'additional',
+  ]);
+  const rawCustomSections = getCustomSections();
+  const customSections = rawCustomSections.filter(sec => {
+    const k = String(sec.key || sec.id || '').toLowerCase();
+    const l = String(sec.label || sec.title || '').toLowerCase();
+    if (!LEGACY_BACKEND_TABS.has(k) && !LEGACY_BACKEND_TABS.has(l)) return true;
+    const hasCustomFields = (getSectionCustomFields(sec.key)?.length || 0) > 0 || (sec.label && (getSectionCustomFields(sec.label)?.length || 0) > 0);
+    return hasCustomFields;
+  });
   const renderCustomFieldsForSection = (secKey, secLabel = null) => {
     let fields = [];
     if (customerCustom && typeof customerCustom.getSectionCustomFields === 'function') {
@@ -1965,7 +1978,13 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
     if (customerCustom && typeof customerCustom.getDynamicStepConfig === 'function') {
       const dynamicSteps = customerCustom.getDynamicStepConfig(BASE_STEPS, { includeReview: false });
       if (dynamicSteps && dynamicSteps.length > 0) {
-        return dynamicSteps.map((s, idx) => ({
+        const filteredSteps = dynamicSteps.filter(s => {
+          const k = String(s.key || s.id || '').toLowerCase().replace(/^custom-sec-/, '');
+          const l = String(s.label || s.title || '').toLowerCase();
+          if (!LEGACY_BACKEND_TABS.has(k) && !LEGACY_BACKEND_TABS.has(l)) return true;
+          return customSections.some(cs => String(cs.key || cs.id || '').toLowerCase() === k || String(cs.label || cs.title || '').toLowerCase() === l);
+        });
+        return filteredSteps.map((s, idx) => ({
           id: s.id || s.key,
           key: s.key || s.id,
           label: s.label || s.title,
@@ -2820,8 +2839,10 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
         if (editingCustomer) {
           loadCustomerData();
         }
-        // Clean up prefill data so it doesn't pollute normal customer creations later
-        sessionStorage.removeItem('customerPrefillData');
+        // Clean up prefill data after mount settles (safe under React StrictMode remounts)
+        clearTimer = setTimeout(() => {
+          sessionStorage.removeItem('customerPrefillData');
+        }, 500);
       }
 
       // Always fetch fresh contacts/addresses when modal opens or returns

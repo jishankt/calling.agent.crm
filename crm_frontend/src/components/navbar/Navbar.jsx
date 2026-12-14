@@ -2262,6 +2262,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/customers/new" || pathname === "/create-customer") return "Create Customer";
   if (pathname === "/items/new" || pathname === "/create-item") return "Create Item";
   if (pathname === "/create-project") return "Create Project";
+  if (pathname === "/tasks/new") return "Create Task";
   if (pathname === "/create-payment-terms-template") return "Create Payment Terms Template";
   if (pathname === "/system-settings") return "System Settings";
   if (pathname === "/admin/settings") return "Admin Settings";
@@ -2341,6 +2342,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/supplier-group-list/") && pathname !== "/supplier-group-list") return `${getDoctypeAlias('Supplier Group')} Details`;
   if (pathname.includes("/supplier-quotations/") && pathname !== "/supplier-quotations" && pathname !== "/supplier-quotations/new") return `${getDoctypeAlias('Supplier Quotation')} Details`;
   if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return `${getDoctypeAlias('Project')} Details`;
+  if (pathname.includes("/tasks/") && pathname !== "/tasks" && pathname !== "/tasks/new") return "Task Details";
   if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return `${getDoctypeAlias('Project Template')} Details`;
   if (pathname.includes("/employee-details/") && pathname !== "/employee-details" && pathname !== "/employee-details/new") return `${getDoctypeAlias('Employee')} Details`;
   if (pathname.includes("/banks/") && pathname !== "/banks" && pathname !== "/banks/new") return `${getDoctypeAlias('Bank')} Details`;
@@ -2498,6 +2500,8 @@ const getParentBreadcrumb = (pageTitle) => {
     [a('Customer') + " Details"]: { title: a('Customer') + "s", path: "/customers" },
     ["Create " + a('Customer')]: { title: a('Customer') + "s", path: "/customers" },
     "Create Project": { title: "Projects", path: "/projects" },
+    "Task Details": { title: "Tasks", path: "/tasks" },
+    "Create Task": { title: "Tasks", path: "/tasks" },
     "Create Payment Terms Template": { title: "Payment Terms Templates", path: "/payment-terms-templates" },
     "Create Employee": { title: "Employees", path: "/employee-list" },
     "Reports": { title: "Reports", path: "/reports" },

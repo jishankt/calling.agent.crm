@@ -118,6 +118,7 @@ def create_all_tables_in_all_schemas():
                 f'ALTER TABLE "{schema}".purchase_receipts ADD COLUMN IF NOT EXISTS rejected_warehouse VARCHAR',
                 "ALTER TABLE purchase_receipts ADD COLUMN IF NOT EXISTS rejected_warehouse VARCHAR",
                 f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS batch_no VARCHAR(140)',
+                f'ALTER TABLE "{schema}".projects ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()',
                 f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS serial_no TEXT',
                 f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS company VARCHAR',
                 f'ALTER TABLE "{schema}".stock_ledger_entries ADD COLUMN IF NOT EXISTS project VARCHAR',

@@ -138,6 +138,7 @@ const DetailProject = () => {
   })();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [connections, setConnections] = useState({});
+  const [activityRefreshKey, setActivityRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -417,7 +418,7 @@ const DetailProject = () => {
 
       if (response.ok) {
         alert("Project updated successfully!");
-        navigate("/projects");
+        setActivityRefreshKey((k) => k + 1);
       } else {
         console.error("Update Error Details:", data);
         alert(`Failed to update project: ${JSON.stringify(data.detail)}`);
@@ -1132,7 +1133,7 @@ const DetailProject = () => {
             {projectCustom?.getCustomSections?.()?.map(renderCustomSection)}
 
             <div style={{ marginTop: 20 }}>
-              <ActivityLog doctype="Project" docId={id} />
+              <ActivityLog doctype="Project" docId={id} refreshKey={activityRefreshKey} />
             </div>
           </form>
 

@@ -148,11 +148,12 @@ export default function CreateTask() {
                 </div>
                 <div className="clp-form-group">
                   <label className="clp-label">Status</label>
-                  <select className="clp-select" value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })}>
-                    {["Open", "Working", "Pending Review", "Overdue", "Template", "Completed", "Cancelled"].map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
+                  <SearchableSelect
+                    value={formData.status}
+                    onChange={(val) => setFormData({ ...formData, status: val || "Open" })}
+                    options={["Open", "Working", "Pending Review", "Overdue", "Completed", "Cancelled", "Template"].map((s) => ({ value: s, label: s }))}
+                    placeholder="Select Status"
+                  />
                 </div>
                 <div className="clp-form-group">
                   <label className="clp-label">Project</label>
@@ -167,11 +168,12 @@ export default function CreateTask() {
                 </div>
                 <div className="clp-form-group">
                   <label className="clp-label">Priority</label>
-                  <select className="clp-select" value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })}>
-                    {["Low", "Medium", "High", "Urgent"].map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
+                  <SearchableSelect
+                    value={formData.priority}
+                    onChange={(val) => setFormData({ ...formData, priority: val || "Low" })}
+                    options={["Low", "Medium", "High", "Urgent"].map((p) => ({ value: p, label: p }))}
+                    placeholder="Select Priority"
+                  />
                 </div>
                 <div className="clp-form-group">
                   <label className="clp-label">Date</label>

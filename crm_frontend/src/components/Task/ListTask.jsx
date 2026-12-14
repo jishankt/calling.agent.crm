@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Plus, RefreshCw, Loader2, Trash2 } from "lucide-react";
 import "../../styles/clp-theme.css";
 import { API_BASE_URL } from "../../config";
@@ -305,10 +305,14 @@ export default function ListTask() {
   const [pgSize, setPgSize] = useGlobalPageSize();
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const qParams = new URLSearchParams(location.search);
+  const initialProject = qParams.get("project") || "";
+  const initialStatus = qParams.get("status") || "All";
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [search, setSearch] = useState(initialProject);
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [selectedIds, setSelectedIds] = useState([]);
   const [deleting, setDeleting] = useState(false);
 

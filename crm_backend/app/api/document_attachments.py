@@ -8,7 +8,7 @@ import uuid
 from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
-from app.permissions import check_doc_permission, is_admin_user
+from app.permissions import check_doc_permission, is_admin_user, resolve_user_effective_roles
 from app.utils import UPLOAD_DIR
 
 router = APIRouter()
@@ -29,7 +29,13 @@ def _authorize_project_attachment(db: Session, current_user: dict, doc_type: str
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     check_doc_permission(db, current_user, "Project", action, record=project)
-    if not is_admin_user(current_user):
+    eff_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role") if isinstance(current_user, dict) else None,
+        user_email=(current_user.get("email") or current_user.get("sub")) if isinstance(current_user, dict) else None,
+        jwt_roles=current_user.get("roles") if isinstance(current_user, dict) else None,
+    )
+    if not is_admin_user(eff_roles):
         members = db.query(models.DBProjectUser).filter(models.DBProjectUser.project_id == project.id).all()
         if members:
             user_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()

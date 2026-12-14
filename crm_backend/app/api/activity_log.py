@@ -435,7 +435,7 @@ def auto_log_doc_activity(session, flush_context, instances):
                 new_val = hist.added[0] if hist.added else getattr(obj, attr.key, None)
                 if old_val == new_val:
                     continue
-                if (old_val is None or old_val == "") and (new_val is None or new_val == ""):
+                if (old_val is None or old_val == "" or old_val == {}) and (new_val is None or new_val == "" or new_val == {}):
                     continue
                 label = attr.key.replace("_", " ").title()
                 old_str = _resolve_display_value(session, obj, attr.key, old_val)
@@ -458,7 +458,9 @@ def auto_log_doc_activity(session, flush_context, instances):
             if doc_id is None:
                 continue
 
-            doctype = obj.__class__.__name__
+            doctype = {"DBProject": "Project", "DBProjectUser": "ProjectUser", "TaskDB": "Task"}.get(
+                obj.__class__.__name__, obj.__class__.__name__
+            )
             for ch in changes:
                 _add_change(doctype, str(doc_id), ch)
 

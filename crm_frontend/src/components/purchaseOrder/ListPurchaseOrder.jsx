@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
 import ExportReportModal from "../common/ExportReportModal";
@@ -1672,6 +1672,8 @@ function FilterDropdown({ value, options, onChange, minWidth = "120px", align = 
 
 const ListPurchaseOrder = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const projectParam = (new URLSearchParams(location.search).get("project") || "").trim().toLowerCase();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -1921,9 +1923,17 @@ const ListPurchaseOrder = () => {
         }
       }
 
+      // 4. Project URL Filter
+      if (projectParam) {
+        const orderProj = String(order.project || "").trim().toLowerCase();
+        if (orderProj !== projectParam) {
+          return false;
+        }
+      }
+
       return true;
     });
-  }, [orders, idFilter, supplierFilter, statusFilter]);
+  }, [orders, idFilter, supplierFilter, statusFilter, projectParam]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(

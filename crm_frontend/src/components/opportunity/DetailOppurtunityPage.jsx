@@ -3001,15 +3001,72 @@ export default function DetailOpportunityPage() {
   // Create Customer prefill
   const handleCreateCustomer = () => {
     setIsTopCreateMenuOpen(false);
+    const primaryPhone = formData.primaryContactNumber
+      ? `${formData.primaryContactCode || ''} ${formData.primaryContactNumber}`.trim()
+      : (formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`.trim() : '');
+    const altPhone = formData.alternativeNumber
+      ? `${formData.alternativeNumberCode || ''} ${formData.alternativeNumber}`.trim()
+      : '';
+    const whatsappPhone = formData.whatsapp
+      ? `${formData.whatsappCode || ''} ${formData.whatsapp}`.trim()
+      : '';
+
+    const hasOppAddresses = Array.isArray(addresses) && addresses.length > 0;
+    const primaryOppAddr = hasOppAddresses
+      ? (addresses.find((a) => a.is_primary_address || a.isPrimary) || addresses[0])
+      : null;
+
+    const fallbackAddressList = (!hasOppAddresses && (formData.address || formData.city || formData.stateProvince || formData.country))
+      ? [{
+        id: 'temp_opp_address',
+        address_type: 'Billing',
+        building_name: formData.address || '',
+        street: '',
+        city: formData.city || '',
+        state: formData.stateProvince || '',
+        country: formData.country || 'India',
+        postal_code: '',
+        is_primary_address: true,
+        is_billing_address: true,
+        is_shipping_address: false
+      }]
+      : [];
+
+    const prefillAddresses = hasOppAddresses ? addresses : fallbackAddressList;
+    const primaryAddrId = primaryOppAddr?.id || (fallbackAddressList.length > 0 ? 'temp_opp_address' : null);
+    const primaryAddrText = primaryOppAddr
+      ? [primaryOppAddr.building_name || primaryOppAddr.address_line1, primaryOppAddr.street || primaryOppAddr.address_line2, primaryOppAddr.city].filter(Boolean).join(', ')
+      : (formData.address || '');
+    const primaryAddrCountry = primaryOppAddr?.country || formData.country || '';
+
     const customerData = {
-      customer_name: formData.leadName || formData.company,
-      customer_type: 'Individual',
+      opportunity_id: id,
+      lead_id: formData.opportunityFrom === 'Lead' ? (formData.leadId || null) : null,
+      customer_name: formData.company || formData.leadName || '',
+      customer_type: formData.company ? 'Company' : 'Individual',
       customer_group: '',
       territory: formData.territory || 'All Territories',
       email_id: formData.contactEmail || '',
-      mobile_no: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`.trim() : '',
-      primary_contact_number: formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`.trim() : '',
-      opportunity_id: id
+      mobile_no: primaryPhone,
+      primary_contact_number: primaryPhone,
+      country_code: formData.primaryContactCode || formData.contactPhoneCode || '',
+      phone_no: altPhone || (formData.primaryContactNumber && formData.contactPhone ? `${formData.contactPhoneCode || ''} ${formData.contactPhone}`.trim() : ''),
+      whatsapp_no: whatsappPhone,
+      website: formData.website || '',
+      currency: formData.currency || companyCurrency || localStorage.getItem('company_currency') || 'INR',
+      lead_source: formData.leadSource || '',
+      sales_stage: formData.stage || '',
+      industry: formData.industry || '',
+      annual_revenue: formData.annualRevenue || '',
+      employee_count: formData.noOfEmployees || '',
+      notes: formData.notes || '',
+      addresses: prefillAddresses,
+      primary_address_id: primaryAddrId,
+      primary_address_text: primaryAddrText,
+      primary_address_country: primaryAddrCountry,
+      city: formData.city || '',
+      state: formData.stateProvince || '',
+      country: formData.country || ''
     };
     sessionStorage.setItem('customerPrefillData', JSON.stringify(customerData));
     navigate(`/customers/new?opportunity_id=${id}`, { state: { returnUrl: `/opportunity/${id}` } });

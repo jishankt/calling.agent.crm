@@ -1302,6 +1302,7 @@ const ListSalesInvoice = () => {
   const deliveryNotePkFilter = invoiceUrlParams.get('delivery_note_pk');
   const returnAgainstFilter = invoiceUrlParams.get('return_against');
   const returnAgainstSeriesFilter = invoiceUrlParams.get('return_against_series');
+  const projectFilter = (invoiceUrlParams.get('project') || '').trim().toLowerCase();
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortField, setSortField] = useState('date');
   const [sortDirection, setSortDirection] = useState('desc');
@@ -1532,7 +1533,8 @@ const ListSalesInvoice = () => {
     const matchesReturnAgainst = (!returnAgainstFilter && !returnAgainstSeriesFilter) ||
       (returnAgainstFilter && invReturnCandidates.includes(String(returnAgainstFilter))) ||
       (returnAgainstSeriesFilter && invReturnCandidates.includes(String(returnAgainstSeriesFilter)));
-    return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesDeliveryNote && matchesReturnAgainst;
+    const matchesProject = !projectFilter || String(invoice.project || invCf.project || '').trim().toLowerCase() === projectFilter;
+    return matchesSearch && matchesStatus && matchesCustomer && matchesSalesOrder && matchesDeliveryNote && matchesReturnAgainst && matchesProject;
   });
 
   const sortedInvoices = [...filteredInvoices].sort((a, b) => {

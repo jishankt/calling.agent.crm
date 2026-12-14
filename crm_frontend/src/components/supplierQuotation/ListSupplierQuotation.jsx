@@ -58,6 +58,7 @@ const ListSupplierQuotation = () => {
     const [error, setError] = useState(null);
     const [viewMode, setViewMode] = useState("table");
     const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
+    const projectFilter = (new URLSearchParams(window.location.search).get("project") || "").trim().toLowerCase();
     const [statusFilter, setStatusFilter] = useState("all");
     const [sortField, setSortField] = useState("date");
     const [sortDirection, setSortDirection] = useState("desc");
@@ -123,6 +124,10 @@ const ListSupplierQuotation = () => {
     };
 
     const filteredOrders = orders.filter((order) => {
+        if (projectFilter) {
+            const ordProj = String(order.project || "").trim().toLowerCase();
+            if (ordProj !== projectFilter) return false;
+        }
         const matchesStatus =
             statusFilter === "all" ||
             (order.status || "").toLowerCase() === statusFilter.toLowerCase();

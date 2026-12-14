@@ -543,6 +543,8 @@ const Estimation = () => {
     const [basedOnTypes, setBasedOnTypes] = useState([]);
     const [seriesOptions, setSeriesOptions] = useState([]);
     const [itemsList, setItemsList] = useState([]);
+    const [focusedRateIndex, setFocusedRateIndex] = useState(null);
+    const [focusedAmountIndex, setFocusedAmountIndex] = useState(null);
 
     const [showItemModal, setShowItemModal] = useState(() => {
         return sessionStorage.getItem('navigatingFromItemModal') === 'true' && (sessionStorage.getItem('itemModalReturnPath')?.includes('estimation') || sessionStorage.getItem('itemReturnUrl')?.includes('estimation'));
@@ -836,22 +838,7 @@ const Estimation = () => {
                     </div>
 
                     <div className="clp-header-actions pl-header-actions">
-                        {isEditMode && form.status === 'Draft' ? (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleSubmit}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <CheckCircle2 size={12} />
-                                            Submit
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        ) : form.status !== 'Cancelled' ? (
+                        {form.status !== 'Cancelled' && (
                             <button
                                 type="button"
                                 className="primary-btn-3d clp-save-btn-compact"
@@ -866,7 +853,7 @@ const Estimation = () => {
                                     </div>
                                 </div>
                             </button>
-                        ) : null}
+                        )}
                     </div>
                 </div>
 
@@ -955,7 +942,6 @@ const Estimation = () => {
                                         >
                                             <option value="">-- Select Status --</option>
                                             <option value="Draft">Draft</option>
-                                            <option value="Submitted">Submitted</option>
                                             <option value="Cancelled">Cancelled</option>
                                         </select>
                                     </div>
@@ -1041,19 +1027,25 @@ const Estimation = () => {
                                                     </td>
                                                     <td style={{ width: 108 }}>
                                                         <input
-                                                            type="number"
+                                                            type={focusedRateIndex === index ? "number" : "text"}
+                                                            step="0.01"
                                                             className="pl-input"
                                                             style={{ textAlign: 'right' }}
-                                                            value={row.rate || 0}
+                                                            value={focusedRateIndex === index ? (row.rate ?? '') : Number(row.rate || 0).toFixed(2)}
+                                                            onFocus={() => setFocusedRateIndex(index)}
+                                                            onBlur={() => setFocusedRateIndex(null)}
                                                             onChange={e => updateDetailRow(index, 'rate', e.target.value)}
                                                         />
                                                     </td>
                                                     <td style={{ width: 120 }}>
                                                         <input
-                                                            type="number"
+                                                            type={focusedAmountIndex === index ? "number" : "text"}
+                                                            step="0.01"
                                                             className="pl-input"
                                                             style={{ textAlign: 'right' }}
-                                                            value={row.amount}
+                                                            value={focusedAmountIndex === index ? (row.amount ?? '') : Number(row.amount || 0).toFixed(2)}
+                                                            onFocus={() => setFocusedAmountIndex(index)}
+                                                            onBlur={() => setFocusedAmountIndex(null)}
                                                             onChange={e => updateDetailRow(index, 'amount', parseFloat(e.target.value) || 0)}
                                                         />
                                                     </td>
