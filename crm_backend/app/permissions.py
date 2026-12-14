@@ -188,6 +188,9 @@ CANONICAL_DOCTYPES: Dict[str, str] = {
     "usergroup": "UserGroup",
     "user group": "UserGroup",
     "user_group": "UserGroup",
+    "task": "Task",
+    "tasks": "Task",
+    "crm_task": "Task",
 }
 
 DOC_OWNER_FIELDS: Dict[str, List[str]] = {
@@ -213,7 +216,10 @@ DOC_OWNER_FIELDS: Dict[str, List[str]] = {
     "LandedCostVoucher": ["assigned_to", "created_by"],
     "PaymentEntry": ["assigned_to", "created_by"],
     "JournalEntry": ["assigned_to", "created_by"],
-    "Project": ["assigned_to", "created_by", "project_manager"],
+    # DBProject has no assigned_to/created_by/project_manager columns yet;
+    # keep empty so owner-restricted queries fail closed until Phase 2 schema migration.
+    "Project": [],
+    "Task": [],
     "Employee": ["user_id", "email"],
 }
 

@@ -10,6 +10,8 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import ToggleSwitch from "../common/ToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import "../../styles/clp-theme.css";
+import Project360Dashboard from "./Project360Dashboard";
+import ActivityLog from "../common/ActivityLog";
 
 const DetailProject = () => {
   const { id } = useParams();
@@ -128,7 +130,13 @@ const DetailProject = () => {
   // Loading & Submitting States
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [activeTab, setActiveTab] = useState("details");
+  const initialTab = (() => {
+    const qTab = new URLSearchParams(location.search).get("tab");
+    if (qTab === "dashboard" || qTab === "project360") return "project360";
+    if (qTab === "details" || qTab === "connections") return qTab;
+    return "details";
+  })();
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [connections, setConnections] = useState({});
 
   useEffect(() => {
@@ -515,16 +523,16 @@ const DetailProject = () => {
 
         {/* Form Body */}
         <div className="prj-form-area">
-          <div style={{ display: "flex", gap: 8, borderBottom: "1px solid #e2e8f0", marginBottom: 16 }}>
+          <div style={{ display: "flex", gap: 8, borderBottom: "1px solid var(--clp-border, #e2e8f0)", marginBottom: 16 }}>
             <button
               type="button"
               onClick={() => setActiveTab("details")}
               style={{
                 padding: "10px 16px",
                 border: "none",
-                borderBottom: activeTab === "details" ? "2px solid #2563eb" : "2px solid transparent",
+                borderBottom: activeTab === "details" ? "2px solid var(--clp-primary, #2563eb)" : "2px solid transparent",
                 background: "transparent",
-                color: activeTab === "details" ? "#2563eb" : "#64748b",
+                color: activeTab === "details" ? "var(--clp-primary, #2563eb)" : "var(--clp-text-secondary, #64748b)",
                 fontWeight: 600,
                 fontSize: 13.5,
                 cursor: "pointer",
@@ -538,9 +546,9 @@ const DetailProject = () => {
               style={{
                 padding: "10px 16px",
                 border: "none",
-                borderBottom: activeTab === "connections" ? "2px solid #2563eb" : "2px solid transparent",
+                borderBottom: activeTab === "connections" ? "2px solid var(--clp-primary, #2563eb)" : "2px solid transparent",
                 background: "transparent",
-                color: activeTab === "connections" ? "#2563eb" : "#64748b",
+                color: activeTab === "connections" ? "var(--clp-primary, #2563eb)" : "var(--clp-text-secondary, #64748b)",
                 fontWeight: 600,
                 fontSize: 13.5,
                 cursor: "pointer",
@@ -548,7 +556,24 @@ const DetailProject = () => {
             >
               Connections
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("project360")}
+              style={{
+                padding: "10px 16px",
+                border: "none",
+                borderBottom: activeTab === "project360" ? "2px solid var(--clp-primary, #2563eb)" : "2px solid transparent",
+                background: "transparent",
+                color: activeTab === "project360" ? "var(--clp-primary, #2563eb)" : "var(--clp-text-secondary, #64748b)",
+                fontWeight: 600,
+                fontSize: 13.5,
+                cursor: "pointer",
+              }}
+            >
+              Dashboard
+            </button>
           </div>
+          {activeTab === "project360" && <Project360Dashboard projectId={id} />}
           <form onSubmit={handleUpdate} style={{ display: activeTab === "details" ? undefined : "none" }}>
             {/* General Fields / Project Information */}
             {projectCustom?.isSectionVisible('project_information', true) && (
@@ -1105,6 +1130,10 @@ const DetailProject = () => {
 
             {/* Custom Sections */}
             {projectCustom?.getCustomSections?.()?.map(renderCustomSection)}
+
+            <div style={{ marginTop: 20 }}>
+              <ActivityLog doctype="Project" docId={id} />
+            </div>
           </form>
 
           {/* Project Connections */}
@@ -1119,7 +1148,9 @@ const DetailProject = () => {
                     items: [
                       { key: "sales_orders", label: "Sales Orders", listPath: "/sales-orders", createPath: "/sales-orders/new", color: "#2563eb" },
                       { key: "delivery_notes", label: "Delivery Notes", listPath: "/delivery-notes", createPath: "/delivery-notes/new", color: "#4f46e5" },
+                      { key: "delivery_trips", label: "Delivery Trip", listPath: "/delivery-trips", createPath: "/delivery-trips/new", color: "#6366f1" },
                       { key: "sales_invoices", label: "Sales Invoices", listPath: "/sales-invoices", createPath: "/sales-invoices/new", color: "#059669" },
+                      { key: "estimations", label: "Estimation", listPath: "/estimations", createPath: "/estimations/new", color: "#0ea5e9" },
                     ],
                   },
                   {
@@ -1133,6 +1164,7 @@ const DetailProject = () => {
                   {
                     group: "Purchase",
                     items: [
+                      { key: "supplier_quotations", label: "Supplier Quotation", listPath: "/supplier-quotations", createPath: "/supplier-quotations/new", color: "#ea580c" },
                       { key: "purchase_orders", label: "Purchase Orders", listPath: "/purchase-orders", createPath: "/purchase-orders/new", color: "#7c3aed" },
                       { key: "purchase_receipts", label: "Purchase Receipts", listPath: "/purchase-receipts", createPath: "/purchase-receipts/new", color: "#9333ea" },
                       { key: "purchase_invoices", label: "Purchase Invoices", listPath: "/purchase-invoices", createPath: "/purchase-invoices/new", color: "#db2777" },
@@ -1142,6 +1174,12 @@ const DetailProject = () => {
                     group: "Manufacture",
                     items: [
                       { key: "work_orders", label: "Work Order", listPath: "/work-orders", createPath: "/work-orders/new", color: "#0891b2" },
+                    ],
+                  },
+                  {
+                    group: "Projects",
+                    items: [
+                      { key: "tasks", label: "Task", listPath: "/tasks", createPath: "/tasks/new", color: "#16a34a" },
                     ],
                   },
                 ].map((sec) => (

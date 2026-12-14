@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 from app.database import get_db
-from app.models import DBProject, DBProjectUser
+from app.models import DBProject, DBProjectUser, TaskDB, PurchaseOrder, PurchaseInvoice, SalesOrder, SalesInvoice, SupplierQuotation
 from app.schemas import ProjectCreate
-from sqlalchemy import text
+from sqlalchemy import text, func, or_
+from datetime import date, datetime
 from app.auth import get_current_user
-from app.permissions import check_doc_permission, filter_query_by_owner
+from app.permissions import check_doc_permission, filter_query_by_owner, is_admin_user
 from app.api.naming_series import make_autoname
 
 router = APIRouter()
@@ -357,10 +358,10 @@ def get_project_connections(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    check_doc_permission(db, current_user, "Project", "read")
     project = db.query(DBProject).filter(DBProject.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    check_doc_permission(db, current_user, "Project", "read", record=project)
 
     pname = (project.project_name or "").strip()
     pid_str = str(project_id)
@@ -397,5 +398,275 @@ def get_project_connections(
             "delivery_notes": _count_and_recent("delivery_notes", "series"),
             "purchase_receipts": _count_and_recent("purchase_receipts", "series"),
             "work_orders": _count_and_recent("work_orders", "series"),
+            "tasks": _count_and_recent("crm_tasks", "subject"),
+            "supplier_quotations": _count_and_recent("supplier_quotations", "series"),
+            "estimations": _count_and_recent("estimations", "estimation_id"),
+            "delivery_trips": _count_and_recent("delivery_trips", "series"),
         },
+    }
+
+
+@router.get("/api/projects/{project_id}/360")
+def get_project_360(
+    project_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    project = db.query(DBProject).filter(DBProject.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    check_doc_permission(db, current_user, "Project", "read", record=project)
+
+    pname = (project.project_name or "").strip()
+    pid_str = str(project_id)
+    proj_keys = [k for k in {pname, pid_str} if k]
+
+    # Members
+    members = [
+        {
+            "id": u.id,
+            "user": u.user,
+            "full_name": u.full_name,
+            "view_attachments": bool(u.view_attachments),
+        }
+        for u in (project.users or [])
+    ]
+
+    # Attachment visibility check for current user
+    can_view_attachments = True
+    if not is_admin_user(current_user) and members:
+        user_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+        matched = [m for m in members if (m["user"] or "").strip().lower() == user_email]
+        can_view_attachments = bool(matched and any(m["view_attachments"] for m in matched))
+
+    # Tasks (scoped to project + company)
+    task_rows = []
+    try:
+        tq = db.query(TaskDB).filter(TaskDB.project.in_(proj_keys))
+        cid = current_user.get("company_id") if isinstance(current_user, dict) else None
+        if cid is not None:
+            tq = tq.filter(or_(TaskDB.company_id == str(cid), TaskDB.company_id.is_(None)))
+        task_rows = tq.all()
+    except Exception:
+        db.rollback()
+        task_rows = []
+
+    today = date.today()
+    status_counts = {
+        "Open": 0,
+        "Working": 0,
+        "Pending Review": 0,
+        "Overdue": 0,
+        "Completed": 0,
+        "Cancelled": 0,
+        "Template": 0,
+    }
+    priority_counts = {"Low": 0, "Medium": 0, "High": 0, "Urgent": 0}
+
+    eligible_tasks = []
+    completed_tasks = []
+    overdue_count = 0
+
+    for t in task_rows:
+        st = (t.status or "Open").strip()
+        if t.is_template or st == "Template":
+            status_counts["Template"] += 1
+            continue
+        if st in status_counts:
+            status_counts[st] += 1
+        else:
+            status_counts["Open"] += 1
+
+        if st == "Cancelled":
+            continue
+
+        eligible_tasks.append(t)
+        pr = (t.priority or "Low").strip()
+        if pr in priority_counts:
+            priority_counts[pr] += 1
+        else:
+            priority_counts["Low"] += 1
+
+        if st == "Completed":
+            completed_tasks.append(t)
+        else:
+            is_task_overdue = st == "Overdue"
+            if not is_task_overdue and t.task_date:
+                try:
+                    parsed_d = datetime.strptime(str(t.task_date)[:10], "%Y-%m-%d").date()
+                    if parsed_d < today:
+                        is_task_overdue = True
+                except ValueError:
+                    pass
+            if is_task_overdue:
+                overdue_count += 1
+
+    eligible_count = len(eligible_tasks)
+    completed_count = len(completed_tasks)
+    in_progress_count = status_counts["Working"] + status_counts["Pending Review"]
+    pending_count = status_counts["Open"]
+
+    method = (project.percent_complete_method or "Task Completion").strip()
+    total_weight = sum(float(t.weight or 0.0) for t in eligible_tasks)
+    completed_weight = sum(float(t.weight or 0.0) for t in completed_tasks)
+
+    completion_supported = method == "Task Completion"
+    calculation_note = None
+    if not completion_supported:
+        completion_pct = 0.0
+        calculation_basis = "unsupported_method"
+        calculation_note = (
+            f"'{method}' calculation is not implemented because task-level progress % "
+            "and manual project progress fields are not present in the current schema."
+        )
+    elif eligible_count == 0:
+        completion_pct = 0.0
+        calculation_basis = "no_tasks"
+        calculation_note = "No eligible tasks available for this project."
+    elif total_weight > 0:
+        raw_pct = (completed_weight / total_weight) * 100.0
+        completion_pct = round(max(0.0, min(100.0, raw_pct)), 1)
+        calculation_basis = "weighted"
+    else:
+        raw_pct = (completed_count / eligible_count) * 100.0
+        completion_pct = round(max(0.0, min(100.0, raw_pct)), 1)
+        calculation_basis = "task_count"
+
+    # Financial summary (Estimated cost + linked Purchase Orders & Purchase Invoices)
+    po_count, po_total = 0, 0.0
+    pi_count, pi_total = 0, 0.0
+    try:
+        po_res = (
+            db.query(func.count(PurchaseOrder.id), func.coalesce(func.sum(PurchaseOrder.grand_total), 0.0))
+            .filter(PurchaseOrder.project.in_(proj_keys), func.coalesce(PurchaseOrder.status, "") != "Cancelled")
+            .first()
+        )
+        if po_res:
+            po_count = int(po_res[0] or 0)
+            po_total = float(po_res[1] or 0.0)
+    except Exception:
+        db.rollback()
+
+    try:
+        pi_res = (
+            db.query(func.count(PurchaseInvoice.id), func.coalesce(func.sum(PurchaseInvoice.grand_total), 0.0))
+            .filter(PurchaseInvoice.project.in_(proj_keys), func.coalesce(PurchaseInvoice.status, "") != "Cancelled")
+            .first()
+        )
+        if pi_res:
+            pi_count = int(pi_res[0] or 0)
+            pi_total = float(pi_res[1] or 0.0)
+    except Exception:
+        db.rollback()
+
+    so_count, so_total = 0, 0.0
+    try:
+        so_res = (
+            db.query(func.count(SalesOrder.id), func.coalesce(func.sum(SalesOrder.grand_total), 0.0))
+            .filter(SalesOrder.project.in_(proj_keys), func.coalesce(SalesOrder.doc_status, "") != "Cancelled")
+            .first()
+        )
+        if so_res:
+            so_count = int(so_res[0] or 0)
+            so_total = float(so_res[1] or 0.0)
+    except Exception:
+        db.rollback()
+
+    si_count, si_total = 0, 0.0
+    try:
+        si_res = (
+            db.query(func.count(SalesInvoice.id), func.coalesce(func.sum(SalesInvoice.grand_total), 0.0))
+            .filter(SalesInvoice.project.in_(proj_keys), func.coalesce(SalesInvoice.doc_status, "") != "Cancelled")
+            .first()
+        )
+        if si_res:
+            si_count = int(si_res[0] or 0)
+            si_total = float(si_res[1] or 0.0)
+    except Exception:
+        db.rollback()
+
+    sq_count, sq_total = 0, 0.0
+    try:
+        sq_res = (
+            db.query(func.count(SupplierQuotation.id), func.coalesce(func.sum(SupplierQuotation.grand_total), 0.0))
+            .filter(SupplierQuotation.project.in_(proj_keys), func.coalesce(SupplierQuotation.status, "") != "Cancelled")
+            .first()
+        )
+        if sq_res:
+            sq_count = int(sq_res[0] or 0)
+            sq_total = float(sq_res[1] or 0.0)
+    except Exception:
+        db.rollback()
+
+    expected_duration_days = None
+    if project.expected_start_date and project.expected_end_date:
+        expected_duration_days = (project.expected_end_date - project.expected_start_date).days
+
+    return {
+        "project": {
+            "id": project.id,
+            "series": project.series,
+            "project_name": project.project_name,
+            "status": project.status or "Open",
+            "priority": project.priority or "Medium",
+            "is_active": project.is_active or "Yes",
+            "project_type": project.project_type,
+            "department": project.department,
+            "customer": project.customer,
+            "sales_order": project.sales_order,
+            "company": project.company,
+            "expected_start_date": project.expected_start_date.isoformat() if project.expected_start_date else None,
+            "expected_end_date": project.expected_end_date.isoformat() if project.expected_end_date else None,
+            "expected_duration_days": expected_duration_days,
+            "notes": project.notes,
+            "estimated_cost": float(project.estimated_cost or 0.0),
+            "default_cost_center": project.default_cost_center,
+            "percent_complete_method": method,
+        },
+        "kpis": {
+            "total_members": len(members),
+            "total_tasks": eligible_count,
+            "completed_tasks": completed_count,
+            "in_progress_tasks": in_progress_count,
+            "pending_tasks": pending_count,
+            "overdue_tasks": overdue_count,
+            "cancelled_tasks": status_counts["Cancelled"],
+            "template_tasks": status_counts["Template"],
+            "remaining_tasks": max(0, eligible_count - completed_count),
+        },
+        "completion": {
+            "percentage": completion_pct,
+            "method": method,
+            "basis": calculation_basis,
+            "supported": completion_supported,
+            "has_tasks": eligible_count > 0,
+            "total_weight": round(total_weight, 2),
+            "completed_weight": round(completed_weight, 2),
+            "note": calculation_note,
+        },
+        "task_analytics": {
+            "by_status": [{"name": k, "value": v} for k, v in status_counts.items() if v > 0],
+            "by_priority": [{"name": k, "value": v} for k, v in priority_counts.items()],
+            "status_counts": status_counts,
+            "priority_counts": priority_counts,
+        },
+        "members": members,
+        "financials": {
+            "estimated_cost": float(project.estimated_cost or 0.0),
+            "default_cost_center": project.default_cost_center,
+            "sales_orders_count": so_count,
+            "sales_orders_total": round(so_total, 2),
+            "sales_invoices_count": si_count,
+            "sales_invoices_total": round(si_total, 2),
+            "supplier_quotations_count": sq_count,
+            "supplier_quotations_total": round(sq_total, 2),
+            "purchase_orders_count": po_count,
+            "purchase_orders_total": round(po_total, 2),
+            "purchase_invoices_count": pi_count,
+            "purchase_invoices_total": round(pi_total, 2),
+        },
+        "permissions": {
+            "can_view_attachments": can_view_attachments,
+        },
+        "historical_tracking_available": False,
     }

@@ -81,6 +81,22 @@ def _get_doc_created_at(db: Session, target_norm: str, doc_id: str) -> Optional[
     return None
 
 
+def _authorize_project_activity(db: Session, current_user: dict, target_norm: str, doc_id: str, action: str):
+    if target_norm != "project":
+        return
+    from app.models import DBProject
+    from app.permissions import check_doc_permission
+    s_id = str(doc_id).strip()
+    proj = (
+        db.query(DBProject).filter(DBProject.id == int(s_id)).first()
+        if s_id.isdigit()
+        else db.query(DBProject).filter(DBProject.project_name == s_id).first()
+    )
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    check_doc_permission(db, current_user, "Project", action, record=proj)
+
+
 @router.get("")
 def list_activity_logs(
     doctype: str = Query(...),
@@ -91,6 +107,7 @@ def list_activity_logs(
 ):
     _ensure_table(db)
     target_norm = _norm_doctype(doctype)
+    _authorize_project_activity(db, current_user, target_norm, str(doc_id), "read")
     all_rows = (
         db.query(ActivityLog)
         .filter(ActivityLog.doc_id == str(doc_id))
@@ -164,6 +181,7 @@ def create_activity_log(
     current_user: dict = Depends(get_current_user),
 ):
     _ensure_table(db)
+    _authorize_project_activity(db, current_user, _norm_doctype(payload.doctype), str(payload.doc_id), "write")
     user_label = current_user.get("email") or current_user.get("sub") or "User"
     row = ActivityLog(
         doctype=payload.doctype,

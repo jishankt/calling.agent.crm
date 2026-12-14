@@ -1,9 +1,10 @@
 import "../../styles/clp-theme.css";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CheckSquare, Save, Trash2 } from "lucide-react";
+import { Save, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 export default function DetailTask() {
   const { id } = useParams();
@@ -91,24 +92,54 @@ export default function DetailTask() {
   if (loading) return <div style={{ padding: 40, textAlign: "center", color: "#64748b" }}>Loading task...</div>;
 
   return (
-    <div className="clp-page-shell">
+    <div className="clp-page">
       <form onSubmit={handleSave}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", background: "#fff", borderBottom: "1px solid #e2e8f0", marginBottom: 20 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <button type="button" className="clp-btn clp-btn-secondary" onClick={() => navigate("/tasks")} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <ArrowLeft size={15} /> Go Back
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate("/tasks")}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
             </button>
-            <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{formData.subject || `Task #${id}`}</h1>
+
+            <div className="clp-title-row">
+              <h1 className="clp-title">{formData.subject || `Task #${id}`}</h1>
+              <span className="clp-status-pill" style={{ borderRadius: "6px" }}>
+                <span className="clp-status-dot" />
+                {formData.status || "Open"}
+              </span>
+            </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <button type="button" className="clp-btn clp-btn-danger" onClick={handleDelete} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+
+          <div className="clp-header-actions">
+            <button
+              type="button"
+              className="clp-btn clp-btn-danger"
+              onClick={handleDelete}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: "8px" }}
+            >
               <Trash2 size={14} /> Delete
             </button>
-            <button type="submit" className="clp-btn clp-btn-primary" disabled={saving} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Save size={15} /> {saving ? "Saving..." : "Save"}
+            <button type="submit" className="primary-btn-3d clp-save-btn-compact" disabled={saving}>
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Save size={14} /> {saving ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
             </button>
           </div>
-        </div>
+        </header>
 
         <div className="clp-main-content" style={{ padding: "0 16px 32px", width: "100%", boxSizing: "border-box" }}>
           {error && <div className="clp-alert clp-alert-error" style={{ marginBottom: 16 }}>{error}</div>}
@@ -187,15 +218,19 @@ export default function DetailTask() {
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: 24, marginTop: 18 }}>
-                <label className="clp-checkbox-label" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-                  <input type="checkbox" checked={Boolean(formData.is_group)} onChange={(e) => setFormData({ ...formData, is_group: e.target.checked })} />
-                  Is Group
-                </label>
-                <label className="clp-checkbox-label" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-                  <input type="checkbox" checked={Boolean(formData.is_template)} onChange={(e) => setFormData({ ...formData, is_template: e.target.checked })} />
-                  Is Template
-                </label>
+              <div style={{ display: "flex", gap: 28, marginTop: 18, flexWrap: "wrap", alignItems: "center" }}>
+                <ToggleSwitch
+                  id="task-detail-is-group"
+                  checked={Boolean(formData.is_group)}
+                  onChange={(e) => setFormData({ ...formData, is_group: e.target.checked })}
+                  label="Is Group"
+                />
+                <ToggleSwitch
+                  id="task-detail-is-template"
+                  checked={Boolean(formData.is_template)}
+                  onChange={(e) => setFormData({ ...formData, is_template: e.target.checked })}
+                  label="Is Template"
+                />
               </div>
             </div>
           </div>

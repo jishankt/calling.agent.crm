@@ -8,12 +8,35 @@ import uuid
 from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.permissions import check_doc_permission, is_admin_user
 from app.utils import UPLOAD_DIR
 
 router = APIRouter()
 
 # Ensure upload directory exists
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+
+def _authorize_project_attachment(db: Session, current_user: dict, doc_type: str, doc_id: str, action: str):
+    if (doc_type or "").strip().lower() not in ("project", "projects"):
+        return
+    s_id = str(doc_id).strip()
+    project = (
+        db.query(models.DBProject).filter(models.DBProject.id == int(s_id)).first()
+        if s_id.isdigit()
+        else db.query(models.DBProject).filter(models.DBProject.project_name == s_id).first()
+    )
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    check_doc_permission(db, current_user, "Project", action, record=project)
+    if not is_admin_user(current_user):
+        members = db.query(models.DBProjectUser).filter(models.DBProjectUser.project_id == project.id).all()
+        if members:
+            user_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+            matched = [m for m in members if (m.user or "").strip().lower() == user_email]
+            if not matched or not any(bool(m.view_attachments) for m in matched):
+                raise HTTPException(status_code=403, detail="You do not have permission to view attachments for this project")
+
 
 @router.get("/api/document-attachments/{doc_type}/{doc_id}")
 async def get_document_attachments(
@@ -22,6 +45,7 @@ async def get_document_attachments(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    _authorize_project_attachment(db, current_user, doc_type, doc_id, "read")
     attachments = db.query(models.DocumentAttachment).filter(
         models.DocumentAttachment.doc_type == doc_type,
         models.DocumentAttachment.doc_id == doc_id
@@ -36,6 +60,7 @@ async def upload_document_attachment(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    _authorize_project_attachment(db, current_user, doc_type, doc_id, "write")
     try:
         # Create unique filename
         file_extension = os.path.splitext(file.filename)[1]
@@ -81,6 +106,7 @@ async def delete_document_attachment(
     attachment = db.query(models.DocumentAttachment).filter(models.DocumentAttachment.id == attachment_id).first()
     if not attachment:
         raise HTTPException(status_code=404, detail="Attachment not found")
+    _authorize_project_attachment(db, current_user, attachment.doc_type, attachment.doc_id, "write")
 
     # Try to delete the physical file
     try:

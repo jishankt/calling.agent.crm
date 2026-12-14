@@ -31,9 +31,17 @@ def get_activities(
     entity_type: str, 
     entity_id: str, 
     limit: int = 50,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     """Get activity log for a specific entity"""
+    if entity_type.strip().lower() in ("project", "projects"):
+        from app.models import DBProject
+        from app.permissions import check_doc_permission
+        proj = db.query(DBProject).filter(DBProject.id == int(entity_id)).first() if str(entity_id).isdigit() else db.query(DBProject).filter(DBProject.project_name == entity_id).first()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found")
+        check_doc_permission(db, current_user, "Project", "read", record=proj)
     activities = db.query(ActivityLog).filter(
         ActivityLog.entity_type == entity_type,
         ActivityLog.entity_id == entity_id
@@ -763,15 +771,13 @@ def delete_lead_task(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    return delete_task(task_id=task_id, db=db, current_user=current_user)
+    return _delete_lead_task_record(task_id=task_id, db=db, current_user=current_user)
 
 
-
-@router.delete("/api/tasks/{task_id}")
-def delete_task(
+def _delete_lead_task_record(
     task_id: int,
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    db: Session,
+    current_user: dict,
 ):
     task = db.query(LeadTask).filter(LeadTask.id == task_id).first()
     if not task:

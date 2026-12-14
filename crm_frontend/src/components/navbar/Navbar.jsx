@@ -1955,6 +1955,7 @@ export const PAGES = [
   { title: "Purchase Invoices", path: "/purchase-invoices", icon: "PI", keywords: ["purchase invoice", "purchase invoices", "invoice list", "pi"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects", "project list", "pr", "proj"] },
   { title: "Project Dashboard", path: "/projects/dashboard", icon: "PD", keywords: ["project dashboard", "projects dashboard", "dashboard"] },
+  { title: "Tasks", path: "/tasks", icon: "TK", keywords: ["task", "tasks", "project task"] },
   { title: "Employee Activity Log", path: "/activity-logs", icon: "AL", keywords: ["activity log", "employee activity log", "logs", "audit", "activity"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project", "template", "tem", "pt", "projecttemplate"] },
   { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms", "trm", "term", "tm", "terms and conditions"] },
@@ -2072,6 +2073,7 @@ const getPages = () => [
   { title: "Purchase Register", path: "/reports/view/Purchase%20Register", icon: "PR", keywords: ["purchase register", "report"] },
   { title: "Project List", path: "/projects", icon: "PR", keywords: ["project", "projects"] },
   { title: "Project Dashboard", path: "/projects/dashboard", icon: "PD", keywords: ["project dashboard", "dashboard"] },
+  { title: "Tasks", path: "/tasks", icon: "TK", keywords: ["task", "tasks", "project task"] },
   { title: "Employee Activity Log", path: "/activity-logs", icon: "AL", keywords: ["activity log", "employee activity log", "logs"] },
   { title: "Project Template", path: "/project-templates", icon: "PT", keywords: ["project template"] },
   { title: "Terms", path: "/terms", icon: "TR", keywords: ["terms"] },
@@ -2186,6 +2188,8 @@ const getPageTitle = (pathname) => {
   if (pathname === "/addresses") return "Addresses";
   if (pathname === "/accounts") return "Accounts";
   if (pathname === "/accounting/gl-entry" || pathname === "/app/Dynamic/glentry" || pathname === "/app/Dynamic/gl-entry") return "GL Entries";
+  if (pathname === "/activity-logs" || pathname === "/app/Dynamic/activitylog" || pathname === "/app/Dynamic/activity-log") return "Activity Logs";
+  if (pathname === "/tasks" || pathname === "/app/Dynamic/task" || pathname === "/app/Dynamic/tasks") return "Tasks";
   if (pathname === "/warehouses") return "Warehouses";
   if (pathname === "/warehouse-types" || pathname === "/app/Dynamic/warehousetype") return "Warehouse Types";
   if (pathname === "/integration/new") return "Create Integration";
@@ -2776,6 +2780,7 @@ export default function Navbar() {
         if (res.data && res.data.doctypes) {
           const newPages = res.data.doctypes
             .filter(dt => !dt.includes(" D B"))
+            .filter(dt => dt.toLowerCase() !== "activity log")
             .filter(dt => !PAGES.some(p => p.title.toLowerCase() === dt.toLowerCase() || p.title.toLowerCase() === dt.toLowerCase() + "s" || p.title.toLowerCase() === dt.toLowerCase() + " list"))
             .map(dt => ({
               title: dt,

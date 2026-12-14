@@ -1093,6 +1093,8 @@ function UserRouter() {
         <Route path="/create-project" element={<CreateProject />} />
         <Route path="/projects/dashboard" element={<ProjectDashboard />} />
         <Route path="/activity-logs" element={<EmployeeActivityLog />} />
+        <Route path="/app/Dynamic/activitylog" element={<EmployeeActivityLog />} />
+        <Route path="/app/Dynamic/activity-log" element={<EmployeeActivityLog />} />
         <Route path="/projects/new" element={<CreateProject />} />
         <Route path="/projects" element={<ListProject />} />
         <Route path="/projects/:id" element={<DetailProject />} />
@@ -1103,6 +1105,8 @@ function UserRouter() {
         <Route path="/project-templates/:id" element={<DetailProjectTemplate />} />
         <Route path="/tasks/new" element={<CreateTask />} />
         <Route path="/tasks" element={<ListTask />} />
+        <Route path="/app/Dynamic/task" element={<ListTask />} />
+        <Route path="/app/Dynamic/tasks" element={<ListTask />} />
         <Route path="/tasks/:id" element={<DetailTask />} />
         <Route path="/terms/new" element={<CreateTerms />} />
         <Route path="/terms" element={<ListTerms />} />
