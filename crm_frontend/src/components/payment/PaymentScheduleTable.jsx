@@ -294,7 +294,18 @@ export default function PaymentScheduleTable({
                       className="pst-input"
                       style={{ textAlign: 'right' }}
                       value={row.invoice_portion !== undefined ? row.invoice_portion : ''}
-                      onFocus={(e) => e.target.select()}
+                      onFocus={(e) => {
+                        if (row.invoice_portion !== '' && Number(row.invoice_portion) === 0) {
+                          handlePaymentRowChange(idx, "invoice_portion", "");
+                        } else {
+                          e.target.select();
+                        }
+                      }}
+                      onBlur={() => {
+                        if (row.invoice_portion === '' || row.invoice_portion === null || row.invoice_portion === undefined) {
+                          handlePaymentRowChange(idx, "invoice_portion", 0);
+                        }
+                      }}
                       onChange={e => handlePaymentRowChange(idx, "invoice_portion", e.target.value === "" ? "" : parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)}
                       placeholder="%"
                       step="any"
@@ -310,7 +321,18 @@ export default function PaymentScheduleTable({
                       className="pst-input"
                       style={{ textAlign: 'right' }}
                       value={row.payment_amount !== undefined ? row.payment_amount : ''}
-                      onFocus={(e) => e.target.select()}
+                      onFocus={(e) => {
+                        if (row.payment_amount !== '' && Number(row.payment_amount) === 0) {
+                          handlePaymentRowChange(idx, "payment_amount", "");
+                        } else {
+                          e.target.select();
+                        }
+                      }}
+                      onBlur={() => {
+                        if (row.payment_amount === '' || row.payment_amount === null || row.payment_amount === undefined) {
+                          handlePaymentRowChange(idx, "payment_amount", 0);
+                        }
+                      }}
                       onChange={e => handlePaymentRowChange(idx, "payment_amount", e.target.value === "" ? "" : parseFloat(e.target.value.replace(/^(-?)0+(?=\d)/, '$1')) || 0)}
                       step="any"
                       disabled={isReadOnly || getFieldProperty('payment_amount').read_only}

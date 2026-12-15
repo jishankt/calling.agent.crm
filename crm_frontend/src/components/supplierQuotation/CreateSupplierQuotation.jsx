@@ -446,7 +446,7 @@ const CreateSupplierQuotation = () => {
 
     const launchDirectAddressCreationForm = () => {
         setShowAddressDropdown(false);
-        navigate("/addresses/new");
+        navigate("/addresses/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
     };
     const [customerContacts, setCustomerContacts] = useState([]);
     const [isAddressLoading, setIsAddressLoading] = useState(false);
@@ -467,10 +467,21 @@ const CreateSupplierQuotation = () => {
         const nextState = location.state ? { ...location.state } : {};
 
 
-        const newCostCenter = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+        const newSupplier = nextState.newSupplierValue || sessionStorage.getItem('newlyCreatedSupplier');
+        if (newSupplier) {
+            setFormData(prev => ({ ...prev, supplier: newSupplier }));
+            setSuppliers(prev => prev.some(s => (s.supplier_name || s.name) === newSupplier) ? prev : [...prev, { supplier_name: newSupplier, name: newSupplier }]);
+            delete nextState.newSupplierValue;
+            sessionStorage.removeItem('newlyCreatedSupplier');
+            updated = true;
+        }
+
+        const newCostCenter = nextState.newCostCenter || nextState.newCostCenterValue || sessionStorage.getItem('newlyCreatedCostCenter');
         if (newCostCenter) {
             setFormData(prev => ({ ...prev, cost_center: newCostCenter }));
+            setCostCenters(prev => prev.some(c => (c.cost_center_name || c.name) === newCostCenter) ? prev : [...prev, { cost_center_name: newCostCenter, name: newCostCenter }]);
             delete nextState.newCostCenter;
+            delete nextState.newCostCenterValue;
             sessionStorage.removeItem('newlyCreatedCostCenter');
             updated = true;
         }
@@ -481,10 +492,12 @@ const CreateSupplierQuotation = () => {
         }
 
         // Check location.state first, then fallback to sessionStorage
-        const newTaxCat = nextState.newTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory');
+        const newTaxCat = nextState.newTaxCategory || nextState.newTaxCategoryValue || sessionStorage.getItem('newlyCreatedTaxCategory');
         if (newTaxCat) {
             setFormData(prev => ({ ...prev, tax_category: newTaxCat }));
+            setTaxCategories(prev => prev.some(t => (t.title || t.name) === newTaxCat) ? prev : [...prev, { title: newTaxCat, name: newTaxCat }]);
             delete nextState.newTaxCategory;
+            delete nextState.newTaxCategoryValue;
             sessionStorage.removeItem('newlyCreatedTaxCategory');
             updated = true;
         }
@@ -513,6 +526,7 @@ const CreateSupplierQuotation = () => {
         const newProject = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
         if (newProject) {
             setFormData(prev => ({ ...prev, project: newProject }));
+            setProjects(prev => prev.some(p => (p.project_name || p.name) === newProject) ? prev : [...prev, { project_name: newProject, name: newProject }]);
             delete nextState.newProject;
             sessionStorage.removeItem('newlyCreatedProject');
             updated = true;
@@ -527,6 +541,7 @@ const CreateSupplierQuotation = () => {
         const newPriceList = nextState.newPriceList || sessionStorage.getItem('newlyCreatedPriceList');
         if (newPriceList) {
             setFormData(prev => ({ ...prev, price_list: newPriceList }));
+            setPriceLists(prev => prev.some(p => (p.price_list_name || p.name) === newPriceList) ? prev : [...prev, { price_list_name: newPriceList, name: newPriceList }]);
             delete nextState.newPriceList;
             sessionStorage.removeItem('newlyCreatedPriceList');
             updated = true;
@@ -541,6 +556,8 @@ const CreateSupplierQuotation = () => {
         }
 
         if (updated) {
+            delete nextState.returnUrl;
+            delete nextState.returnTo;
             navigate(location.pathname, { replace: true, state: nextState });
         }
     }, [location.state, location.pathname, navigate]);
@@ -1118,7 +1135,7 @@ const CreateSupplierQuotation = () => {
 
                 if (response.ok) {
                     const data = await response.json();
-                    currentOrderId = data.quotation_id || data.order_id;
+                    currentOrderId = data.quotation_id || data.order_id || data.id;
                     createdSeries = data.series || createdSeries;
                     if (currentOrderId && (!createdSeries || createdSeries.includes('.YYYY.'))) {
                         try {
@@ -1207,7 +1224,7 @@ const CreateSupplierQuotation = () => {
             alert("Supplier Quotation Saved Successfully!");
             if (currentOrderId) {
                 const returnUrl = location.state?.returnUrl || location.state?.returnTo;
-                if (returnUrl) {
+                if (returnUrl && returnUrl !== location.pathname) {
                     const sqVal = createdSeries || String(currentOrderId);
                     sessionStorage.setItem('newlyCreatedSupplierQuotation', sqVal);
                     navigate(returnUrl, {
@@ -1218,6 +1235,10 @@ const CreateSupplierQuotation = () => {
                         },
                     });
                 } else {
+                    sessionStorage.removeItem('sqFormData');
+                    sessionStorage.removeItem('soItemsData');
+                    sessionStorage.removeItem('sqTaxesData');
+                    sessionStorage.removeItem('soPaymentScheduleData');
                     navigate(`/supplier-quotations/${currentOrderId}`, { replace: true });
                 }
             }
@@ -1678,7 +1699,7 @@ const CreateSupplierQuotation = () => {
                                                             options={(suppliers || []).map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
                                                             placeholder="Select a supplier..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate('/create-supplier')}
+                                                            onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, returnUrl: location.pathname } })}
                                                             createNewText="+ Create a new Supplier"
                                                         />
                                                     </div>

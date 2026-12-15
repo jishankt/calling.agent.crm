@@ -8797,6 +8797,7 @@ export default function LeadScreen() {
   const [campaignOptions, setCampaignOptions] = useState(DEFAULT_CAMPAIGNS);
   const [campaignsLoading, setCampaignsLoading] = useState(false);
   const [campaignIdMap, setCampaignIdMap] = useState({});
+  const [companyOptions, setCompanyOptions] = useState([]);
 
   const [tasks, setTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(false);
@@ -10418,6 +10419,23 @@ export default function LeadScreen() {
     }
   };
 
+  const fetchCompanyOptions = async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${API_BASE_URL}/companies`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : (data?.companies || data?.data || []);
+        const list = rawList.map(c => (typeof c === "string" ? c : c.company_name || c.name)).filter(Boolean);
+        setCompanyOptions(list);
+      }
+    } catch (err) {
+      console.error("Company fetch error", err);
+    }
+  };
+
   const fetchCurrencyOptions = async () => {
     setCurrenciesLoading(true);
     try {
@@ -10849,6 +10867,7 @@ export default function LeadScreen() {
       fetchCountryOptions();
       fetchIndustryOptions();
       fetchCampaignOptions();
+    fetchCompanyOptions();
       fetchCurrencyOptions();
       fetchStatesForCountry(form?.country || "India");
     }
@@ -10932,6 +10951,7 @@ export default function LeadScreen() {
     fetchCountryOptions();
     fetchIndustryOptions();
     fetchCampaignOptions();
+    fetchCompanyOptions();
     fetchCurrencyOptions();
     fetchStatesForCountry(form?.country || "India");
     fetchNotes();
@@ -12987,15 +13007,13 @@ export default function LeadScreen() {
             <label className="clp-label">
               <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
             </label>
-            <input
-              type="text"
-              className="clp-input"
-              value={form.company || ""}
-              onChange={e => handleChange('company', e.target.value)}
-              placeholder="Internal Company entity"
+            <AdvancedSearchableDropdown
+              options={companyOptions}
+              value={form.company}
+              onChange={(val) => handleChange('company', val)}
+              placeholder="Select company..."
+              entityName="Company"
               disabled={finalReadOnly}
-              readOnly={finalReadOnly}
-              style={readOnlyInputStyle}
             />
           </div>
         );

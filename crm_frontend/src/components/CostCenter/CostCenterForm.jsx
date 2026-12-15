@@ -2,7 +2,7 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { Tag, CheckCircle2, ArrowLeft, ChevronDown, Settings } from "lucide-react";
+import { Tag, CheckCircle2, ArrowLeft, ChevronDown, Settings, MoreVertical } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 
 // Customization System
@@ -658,8 +658,9 @@ const css = `
 export default function CostCenterForm({ isModal = false, onClose, onSuccess }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { id } = useParams();
-  const isEditing = !!id;
+  const { id: routeId } = useParams();
+  const id = isModal ? undefined : routeId;
+  const isEditing = !isModal && !!id;
   const token = localStorage.getItem("access_token") || localStorage.getItem("token");
 
   const [formData, setFormData] = useState(() => {
@@ -692,6 +693,18 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
   // Customization state & hook
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [actionMenuOpen, setActionMenuOpen] = useState(false);
+  const actionMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleMenuClickOutside = (e) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+        setActionMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleMenuClickOutside);
+    return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+  }, []);
 
   const costCenterCustom = useDocTypeCustomization("Cost Center", {
     form: formData,
@@ -1339,18 +1352,6 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
       </div>
 
       <div className="clp-header-actions">
-        {/* Customize Form Button */}
-        <button
-          type="button"
-          className="clp-btn clp-btn-secondary"
-          onClick={handleOpenCustomize}
-          title="Customize Form"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-        >
-          <Settings size={14} />
-          <span>Customize</span>
-        </button>
-
         <button
           type="button"
           className="clp-btn clp-btn-ghost"
@@ -1395,6 +1396,57 @@ export default function CostCenterForm({ isModal = false, onClose, onSuccess }) 
             </span>
           </span>
         </button>
+        <div style={{ position: "relative" }} ref={actionMenuRef} data-has-customize-form="true">
+          <button
+            type="button"
+            className="clp-btn clp-btn-secondary"
+            onClick={() => setActionMenuOpen(!actionMenuOpen)}
+            title="More options"
+            style={{ width: "32px", height: "32px", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+          >
+            <MoreVertical size={16} />
+          </button>
+          {actionMenuOpen && (
+            <div
+              style={{
+                position: "absolute",
+                top: "calc(100% + 4px)",
+                right: 0,
+                background: "var(--clp-card-bg, #ffffff)",
+                border: "1px solid var(--clp-border, #e2e8f0)",
+                borderRadius: "8px",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
+                zIndex: 100,
+                minWidth: "160px",
+                padding: "4px 0",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setActionMenuOpen(false);
+                  handleOpenCustomize();
+                }}
+                style={{
+                  width: "100%",
+                  padding: "8px 14px",
+                  background: "none",
+                  border: "none",
+                  textAlign: "left",
+                  fontSize: "13px",
+                  color: "var(--clp-text-primary, #1e293b)",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <Settings size={14} color="#64748b" />
+                Customize Form
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

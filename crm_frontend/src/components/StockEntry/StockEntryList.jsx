@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
@@ -1397,6 +1397,9 @@ export default function StockEntryList() {
   const [__pgSize, __setPgSize] = useGlobalPageSize();
 
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
+    const projectIdParam = (searchParams.get("project_id") || "").trim().toLowerCase();
     const [entries, setEntries] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -1453,10 +1456,13 @@ export default function StockEntryList() {
         }
     };
 
-    const filteredEntries = entries.filter(e =>
-        (e.series || e.id).toLowerCase().includes(search.toLowerCase()) ||
-        e.entry_type.toLowerCase().includes(search.toLowerCase())
-    );
+    const filteredEntries = entries.filter(e => {
+        const matchesSearch = (e.series || e.id).toLowerCase().includes(search.toLowerCase()) ||
+            e.entry_type.toLowerCase().includes(search.toLowerCase());
+        const p = String(e.project || "").trim().toLowerCase();
+        const matchesProject = !projectParam || p === projectParam || (projectIdParam && p === projectIdParam);
+        return matchesSearch && matchesProject;
+    });
 
     return (
         <>

@@ -9,11 +9,16 @@ import {
   Trash2,
   AlertCircle,
   CheckCircle2,
-  ExternalLink
+  ExternalLink,
+  MoreVertical,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PaymentTermModal from "./PaymentTermModal";
 import ToggleSwitch from "../common/ToggleSwitch";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 
 const INITIAL_ROW = {
   payment_term_id: "",
@@ -271,6 +276,33 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
   const navigate = useNavigate();
   const location = useLocation();
   const currentPathRef = useRef(window.location.pathname + window.location.search);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useDocTypeCustomization("Payment Terms Template", {
+    form: formData,
+    setForm: setFormData,
+  });
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    const discovered = discoverFormLayoutFromDOM();
+    if (discovered && discovered.length > 0) {
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
 
   const isPage = window.location.pathname.includes('/create-payment-terms-template') ||
     window.location.pathname.includes('/edit-payment-terms-template');
@@ -1510,6 +1542,61 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
                   </div>
                 </div>
               </button>
+
+              <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
+                <button
+                  type="button"
+                  className="clp-btn clp-btn-ghost"
+                  style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                  onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                  title="More Options"
+                >
+                  <MoreVertical size={16} />
+                </button>
+                {isMoreMenuOpen && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      right: 0,
+                      top: "100%",
+                      marginTop: "4px",
+                      background: "var(--clp-card-bg, #fff)",
+                      border: "1px solid var(--clp-border, #e2e8f0)",
+                      borderRadius: "8px",
+                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                      zIndex: 50,
+                      minWidth: "160px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        width: "100%",
+                        padding: "10px 14px",
+                        border: "none",
+                        background: "none",
+                        cursor: "pointer",
+                        fontSize: "13px",
+                        color: "var(--clp-text-primary, #374151)",
+                        textAlign: "left",
+                      }}
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        handleOpenCustomize();
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--clp-card-hover, #f3f4f6)")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "none")}
+                    >
+                      <Settings size={14} />
+                      <span>Customize Form</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -1772,6 +1859,13 @@ export default function PaymentTermsTemplateModal({ isOpen = true, onClose, init
           isEditing={!!editingPaymentTermId}
         />
       )}
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Payment Terms Template"
+        defaultSections={discoveredSections}
+      />
     </>
   );
 }

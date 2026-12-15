@@ -1142,11 +1142,19 @@ const DetailProject = () => {
             <div style={{ marginTop: 4, background: "var(--clp-card-bg, #fff)", border: "1px solid var(--clp-border, #e2e8f0)", borderRadius: 12, padding: "16px 20px" }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)", marginBottom: 4 }}>Connections</div>
               <div style={{ fontSize: 12, color: "var(--clp-text-secondary, #64748b)", marginBottom: 14 }}>Linked vouchers and transactions for this project</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(410px, 1fr))", gap: "18px", alignItems: "stretch" }}>
                 {[
+                  {
+                    group: "CRM",
+                    items: [
+                      { key: "leads", label: "Lead", listPath: "/leadlist", createPath: "/lead/new", color: "#0284c7" },
+                      { key: "opportunities", label: "Opportunity", listPath: "/opportunity", createPath: "/opportunities/new", color: "#9333ea" },
+                    ],
+                  },
                   {
                     group: "Sales",
                     items: [
+                      { key: "quotations", label: "Quotation", listPath: "/quotations", createPath: "/quotations/new", color: "#0891b2" },
                       { key: "sales_orders", label: "Sales Orders", listPath: "/sales-orders", createPath: "/sales-orders/new", color: "#2563eb" },
                       { key: "delivery_notes", label: "Delivery Notes", listPath: "/delivery-notes", createPath: "/delivery-notes/new", color: "#4f46e5" },
                       { key: "delivery_trips", label: "Delivery Trip", listPath: "/delivery-trips", createPath: "/delivery-trips/new", color: "#6366f1" },
@@ -1184,8 +1192,19 @@ const DetailProject = () => {
                     ],
                   },
                 ].map((sec) => (
-                  <div key={sec.group} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--clp-text-secondary, #475569)", textTransform: "uppercase", letterSpacing: "0.04em" }}>{sec.group}</div>
+                  <div
+                    key={sec.group}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                      padding: "14px",
+                      borderRadius: 12,
+                      border: "1px solid var(--clp-border, #e2e8f0)",
+                      background: "var(--clp-card-bg, #ffffff)",
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--clp-text-secondary, #475569)", textTransform: "uppercase", letterSpacing: "0.05em", paddingBottom: 4, borderBottom: "1px solid var(--clp-border-subtle, #f1f5f9)" }}>{sec.group}</div>
                     {sec.items.map((conn) => {
                       const info = connections[conn.key] || { count: 0, items: [] };
                       return (
@@ -1194,7 +1213,7 @@ const DetailProject = () => {
                           style={{ border: "1px solid var(--clp-border, #e2e8f0)", borderRadius: 10, padding: "10px 14px", background: "var(--clp-card-subtle, #f8fafc)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}
                         >
                           <div
-                            onClick={() => navigate(`${conn.listPath}?project=${encodeURIComponent(formData.projectName || id)}`)}
+                            onClick={() => navigate(`${conn.listPath}?project=${encodeURIComponent(formData.projectName || id)}&project_id=${encodeURIComponent(id)}`)}
                             style={{ cursor: "pointer", minWidth: 0, flex: 1 }}
                             title={`View ${conn.label}`}
                           >

@@ -1347,7 +1347,7 @@ export default function PriceListModal({ isOpen, onClose, onSubmit, initialData,
                                 </span>
                             </button>
 
-                            <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
                                 <button
                                     type="button"
                                     className="clp-btn clp-btn-ghost"

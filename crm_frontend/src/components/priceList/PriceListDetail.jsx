@@ -194,11 +194,11 @@ export default function PriceListDetail() {
     fetch(`${API_BASE_URL}/territories`, { headers })
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setTerritories(Array.isArray(d) ? d : (d?.data || [])))
-      .catch(() => {});
+      .catch(() => { });
     fetch(`${API_BASE_URL}/customer-groups`, { headers })
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setCustomerGroups(Array.isArray(d) ? d : (d?.customer_groups || d?.items || d?.data || [])))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
   const [currencies, setCurrencies] = useState([]);
   const [parentPriceLists, setParentPriceLists] = useState([]);
@@ -305,6 +305,38 @@ export default function PriceListDetail() {
                 };
               }
             }
+            const newTerritory = sessionStorage.getItem('newlyCreatedTerritory') || sessionStorage.getItem('newlyCreatedTerritoryName');
+            if (newTerritory) {
+              const prevTerrs = Array.isArray(parsedDraft.custom_fields?.applicable_territories)
+                ? parsedDraft.custom_fields.applicable_territories
+                : (parsedDraft.custom_fields?.applicable_territory ? [parsedDraft.custom_fields.applicable_territory] : []);
+              const nextTerrs = prevTerrs.includes(newTerritory) ? prevTerrs : [...prevTerrs, newTerritory];
+              parsedDraft.custom_fields = {
+                ...(parsedDraft.custom_fields || {}),
+                applicable_territories: nextTerrs,
+                applicable_territory: nextTerrs[0] || ""
+              };
+              setTerritories(prev => {
+                const exists = prev.some(t => (typeof t === "string" ? t : (t.territory_name || t.name)) === newTerritory);
+                return exists ? prev : [...prev, { territory_name: newTerritory, name: newTerritory }];
+              });
+            }
+            const newCustomerGroup = sessionStorage.getItem('newlyCreatedCustomerGroup');
+            if (newCustomerGroup) {
+              const prevGroups = Array.isArray(parsedDraft.custom_fields?.applicable_customer_groups)
+                ? parsedDraft.custom_fields.applicable_customer_groups
+                : (parsedDraft.custom_fields?.applicable_customer_group ? [parsedDraft.custom_fields.applicable_customer_group] : []);
+              const nextGroups = prevGroups.includes(newCustomerGroup) ? prevGroups : [...prevGroups, newCustomerGroup];
+              parsedDraft.custom_fields = {
+                ...(parsedDraft.custom_fields || {}),
+                applicable_customer_groups: nextGroups,
+                applicable_customer_group: nextGroups[0] || ""
+              };
+              setCustomerGroups(prev => {
+                const exists = prev.some(g => (typeof g === "string" ? g : (g.group_name || g.customer_group_name || g.name)) === newCustomerGroup);
+                return exists ? prev : [...prev, { group_name: newCustomerGroup, name: newCustomerGroup }];
+              });
+            }
             setFormData(parsedDraft);
             setIsDirty(true);
           } catch (e) {
@@ -313,6 +345,10 @@ export default function PriceListDetail() {
             sessionStorage.removeItem(`priceListDetailFormData_${id}`);
             sessionStorage.removeItem('itemTableCreatedItem');
             sessionStorage.removeItem('priceListDetailPendingItemIndex');
+            sessionStorage.removeItem('newlyCreatedTerritory');
+            sessionStorage.removeItem('newlyCreatedTerritoryName');
+            sessionStorage.removeItem('newlyCreatedTerritoryId');
+            sessionStorage.removeItem('newlyCreatedCustomerGroup');
           }
         } else {
           setFormData({
@@ -794,11 +830,14 @@ export default function PriceListDetail() {
           background: rgba(37, 99, 235, 0.12);
           color: #2563eb;
           padding: 2px 9px;
-          border-radius: 999px;
+          border-radius: 6px;
           font-size: 11px;
           font-weight: 700;
           font-family: 'JetBrains Mono', monospace;
           flex-shrink: 0;
+        }
+        .clp-status-pill {
+          border-radius: 6px !important;
         }
         html[data-theme="dark"] .abbr-badge,
         [data-theme="dark"] .abbr-badge {
@@ -1539,11 +1578,9 @@ export default function PriceListDetail() {
                                   ))}
                                 </div>
                               )}
-                              <select
-                                className="pl-input"
+                              <SearchableSelect
                                 value=""
-                                onChange={(e) => {
-                                  const val = e.target.value;
+                                onChange={(val) => {
                                   if (!val || selected.includes(val)) return;
                                   const next = [...selected, val];
                                   setFormData((prev) => ({
@@ -1552,13 +1589,17 @@ export default function PriceListDetail() {
                                   }));
                                   setIsDirty(true);
                                 }}
-                              >
-                                <option value="">+ Add territory...</option>
-                                {territories.map((t) => {
-                                  const name = typeof t === "string" ? t : (t.territory_name || t.name);
-                                  return name && !selected.includes(name) ? <option key={t.id || name} value={name}>{name}</option> : null;
-                                })}
-                              </select>
+                                options={territories
+                                  .map((t) => (typeof t === "string" ? t : (t.territory_name || t.name)))
+                                  .filter((name) => name && !selected.includes(name))}
+                                placeholder="+ Add territory..."
+                                usePortal={true}
+                                onCreateNew={() => {
+                                  sessionStorage.setItem(`priceListDetailFormData_${id}`, JSON.stringify(formData));
+                                  navigate("/territories/new", { state: { returnUrl: `/price-lists/${id}` } });
+                                }}
+                                createNewText="+ Create a new Territory"
+                              />
                             </>
                           );
                         })()}
@@ -1596,11 +1637,9 @@ export default function PriceListDetail() {
                                   ))}
                                 </div>
                               )}
-                              <select
-                                className="pl-input"
+                              <SearchableSelect
                                 value=""
-                                onChange={(e) => {
-                                  const val = e.target.value;
+                                onChange={(val) => {
                                   if (!val || selected.includes(val)) return;
                                   const next = [...selected, val];
                                   setFormData((prev) => ({
@@ -1609,13 +1648,17 @@ export default function PriceListDetail() {
                                   }));
                                   setIsDirty(true);
                                 }}
-                              >
-                                <option value="">+ Add customer group...</option>
-                                {customerGroups.map((g) => {
-                                  const name = typeof g === "string" ? g : (g.group_name || g.customer_group_name || g.name);
-                                  return name && !selected.includes(name) ? <option key={g.id || name} value={name}>{name}</option> : null;
-                                })}
-                              </select>
+                                options={customerGroups
+                                  .map((g) => (typeof g === "string" ? g : (g.group_name || g.customer_group_name || g.name)))
+                                  .filter((name) => name && !selected.includes(name))}
+                                placeholder="+ Add customer group..."
+                                usePortal={true}
+                                onCreateNew={() => {
+                                  sessionStorage.setItem(`priceListDetailFormData_${id}`, JSON.stringify(formData));
+                                  navigate("/customer-groups/new", { state: { returnUrl: `/price-lists/${id}` } });
+                                }}
+                                createNewText="+ Create a new Customer Group"
+                              />
                             </>
                           );
                         })()}

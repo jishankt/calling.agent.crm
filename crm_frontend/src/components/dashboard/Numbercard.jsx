@@ -319,93 +319,60 @@ const NumberCard = () => {
           <div className="dc-grid-2-col">
             {/* Left Column */}
             <div className="dc-col">
-            <div className="dc-checkbox-group">
-              <label className="dc-checkbox-label">
-                <input
-                  type="checkbox"
-                  name="isStandard"
-                  checked={formData.isStandard}
-                  onChange={handleChange}
-                />
-                Is Standard
-              </label>
-            </div>
+              <div className="dc-checkbox-group">
+                <label className="dc-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="isStandard"
+                    checked={formData.isStandard}
+                    onChange={handleChange}
+                  />
+                  Is Standard
+                </label>
+              </div>
 
-            <div className="dc-form-group">
-              <label className="dc-label">Label <span className="text-danger">*</span></label>
-              <input
-                type="text"
-                className="dc-input"
-                name="label"
-                value={formData.label}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="dc-form-group">
-              <label className="dc-label">Type</label>
-              <select
-                className="dc-input"
-                name="type"
-                value={formData.type}
-                onChange={handleChange}
-              >
-                <option>Document Type</option>
-                <option>Report</option>
-                <option>Custom</option>
-              </select>
-            </div>
-
-            {formData.type === 'Report' && (
               <div className="dc-form-group">
-                <label className="dc-label">Report Name <span className="text-danger">*</span></label>
-                <SearchableSelect
-                  options={reports}
-                  value={formData.reportName || ''}
-                  onChange={(val) => handleChange({ target: { name: 'reportName', value: val } })}
-                  placeholder="Select Report"
+                <label className="dc-label">Label <span className="text-danger">*</span></label>
+                <input
+                  type="text"
                   className="dc-input"
-                  required={true}
+                  name="label"
+                  value={formData.label}
+                  onChange={handleChange}
+                  required
                 />
               </div>
-            )}
 
-            {formData.type !== 'Report' && (
               <div className="dc-form-group">
-                <label className="dc-label">Function <span className="text-danger">*</span></label>
+                <label className="dc-label">Type</label>
                 <select
                   className="dc-input"
-                  name="function"
-                  value={formData.function}
+                  name="type"
+                  value={formData.type}
                   onChange={handleChange}
                 >
-                  <option value="Count">Count</option>
-                  <option value="Sum">Sum</option>
-                  <option value="Average">Average</option>
-                  <option value="Minimum">Minimum</option>
-                  <option value="Maximum">Maximum</option>
+                  <option>Document Type</option>
+                  <option>Report</option>
+                  <option>Custom</option>
                 </select>
               </div>
-            )}
-          </div>
 
-          {/* Right Column */}
-          <div className="dc-col">
-            {formData.type === 'Report' && (
-              <>
+              {formData.type === 'Report' && (
                 <div className="dc-form-group">
-                  <label className="dc-label">Field <span className="text-danger">*</span></label>
+                  <label className="dc-label">Report Name <span className="text-danger">*</span></label>
                   <SearchableSelect
-                    options={reportFields}
-                    value={formData.field || ''}
-                    onChange={(val) => handleChange({ target: { name: 'field', value: val } })}
-                    placeholder="Select Field"
+                    options={reports}
+                    value={formData.reportName || ''}
+                    onChange={(val) => handleChange({ target: { name: 'reportName', value: val } })}
+                    placeholder="Select Report"
                     className="dc-input"
                     required={true}
                   />
                 </div>
-                <div className="dc-form-group dc-mt-md">
+              )}
+
+              {formData.type !== 'Report' && (
+                <div className="dc-form-group">
                   <label className="dc-label">Function <span className="text-danger">*</span></label>
                   <select
                     className="dc-input"
@@ -413,65 +380,98 @@ const NumberCard = () => {
                     value={formData.function}
                     onChange={handleChange}
                   >
+                    <option value="Count">Count</option>
                     <option value="Sum">Sum</option>
                     <option value="Average">Average</option>
                     <option value="Minimum">Minimum</option>
                     <option value="Maximum">Maximum</option>
                   </select>
                 </div>
-              </>
-            )}
+              )}
+            </div>
 
-            {formData.type !== 'Report' && (
-              <div className="dc-form-group">
-                <label className="dc-label">Document Type <span className="text-danger">*</span></label>
+            {/* Right Column */}
+            <div className="dc-col">
+              {formData.type === 'Report' && (
+                <>
+                  <div className="dc-form-group">
+                    <label className="dc-label">Field <span className="text-danger">*</span></label>
+                    <SearchableSelect
+                      options={reportFields}
+                      value={formData.field || ''}
+                      onChange={(val) => handleChange({ target: { name: 'field', value: val } })}
+                      placeholder="Select Field"
+                      className="dc-input"
+                      required={true}
+                    />
+                  </div>
+                  <div className="dc-form-group dc-mt-md">
+                    <label className="dc-label">Function <span className="text-danger">*</span></label>
+                    <select
+                      className="dc-input"
+                      name="function"
+                      value={formData.function}
+                      onChange={handleChange}
+                    >
+                      <option value="Sum">Sum</option>
+                      <option value="Average">Average</option>
+                      <option value="Minimum">Minimum</option>
+                      <option value="Maximum">Maximum</option>
+                    </select>
+                  </div>
+                </>
+              )}
+
+              {formData.type !== 'Report' && (
+                <div className="dc-form-group">
+                  <label className="dc-label">Document Type <span className="text-danger">*</span></label>
+                  <SearchableSelect
+                    options={doctypes}
+                    value={formData.documentType || ''}
+                    onChange={(val) => handleChange({ target: { name: 'documentType', value: val } })}
+                    placeholder="Select DocType"
+                    className="dc-input"
+                    required={true}
+                  />
+                </div>
+              )}
+
+              <div className="dc-checkbox-group dc-mt-md">
+                <label className="dc-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="isPublic"
+                    checked={formData.isPublic}
+                    onChange={handleChange}
+                  />
+                  Is Public
+                </label>
+                <p className="dc-help-text-inline">This card will be available to all Users if this is set</p>
+              </div>
+
+              <div className="dc-form-group dc-mt-md">
+                <label className="dc-label">Currency</label>
                 <SearchableSelect
-                  options={doctypes}
-                  value={formData.documentType || ''}
-                  onChange={(val) => handleChange({ target: { name: 'documentType', value: val } })}
-                  placeholder="Select DocType"
+                  options={currencies}
+                  value={formData.currency || ''}
+                  onChange={(val) => handleChange({ target: { name: 'currency', value: val } })}
+                  placeholder="Select Currency"
                   className="dc-input"
-                  required={true}
                 />
               </div>
-            )}
 
-            <div className="dc-checkbox-group dc-mt-md">
-              <label className="dc-checkbox-label">
-                <input
-                  type="checkbox"
-                  name="isPublic"
-                  checked={formData.isPublic}
-                  onChange={handleChange}
-                />
-                Is Public
-              </label>
-              <p className="dc-help-text-inline">This card will be available to all Users if this is set</p>
-            </div>
-
-            <div className="dc-form-group dc-mt-md">
-              <label className="dc-label">Currency</label>
-              <SearchableSelect
-                options={currencies}
-                value={formData.currency || ''}
-                onChange={(val) => handleChange({ target: { name: 'currency', value: val } })}
-                placeholder="Select Currency"
-                className="dc-input"
-              />
-            </div>
-
-            <div className="dc-checkbox-group dc-mt-md">
-              <label className="dc-checkbox-label">
-                <input
-                  type="checkbox"
-                  name="showFullNumber"
-                  checked={formData.showFullNumber}
-                  onChange={handleChange}
-                />
-                Show Full Number
-              </label>
-              <p className="dc-help-text-inline">Check to display the full numeric value (e.g., 1,234,567 instead of 1.2M).</p>
-            </div>
+              <div className="dc-checkbox-group dc-mt-md">
+                <label className="dc-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="showFullNumber"
+                    checked={formData.showFullNumber}
+                    onChange={handleChange}
+                  />
+                  Show Full Number
+                </label>
+                <p className="dc-help-text-inline">Check to display the full numeric value (e.g., 1,234,567 instead of 1.2M).</p>
+              </div>
             </div>
           </div>
         </div>

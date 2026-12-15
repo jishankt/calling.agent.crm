@@ -753,376 +753,814 @@ const css = `
       opacity: 0.4;
       cursor: not-allowed;
     }
+
+    .view-dropdown {
+      height: 26px;
+      background: #151b2b;
+      border: 1px solid #263044;
+      border-radius: 6px;
+      padding: 0 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #f8fafc;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.2s;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+    }
+    .view-dropdown:hover { border-color: #d946ef; background: #1a2236; }
+    .view-dropdown option { background: #131827; color: #ffffff; }
+
+    html[data-theme="light"] .view-dropdown,
+    [data-theme="light"] .view-dropdown {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #334155 !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    }
+    html[data-theme="light"] .view-dropdown:hover,
+    [data-theme="light"] .view-dropdown:hover {
+      background: #f8fafc !important;
+      border-color: #d946ef !important;
+    }
+    html[data-theme="light"] .view-dropdown option,
+    [data-theme="light"] .view-dropdown option {
+      background: #ffffff !important;
+      color: #0f172a !important;
+    }
+
+    /* Kanban View Styles */
+    .kanban-board {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+    .kanban-column {
+      flex: 0 0 320px;
+      background: #131827;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+      overflow: hidden;
+    }
+    html[data-theme="light"] .kanban-column,
+    [data-theme="light"] .kanban-column {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    }
+    .column-header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      border-bottom: 1px solid #1e2638;
+      color: #ffffff;
+    }
+    html[data-theme="light"] .column-header,
+    [data-theme="light"] .column-header {
+      border-bottom: 1px solid #e2e8f0 !important;
+      color: #0f172a !important;
+      background: #f8fafc !important;
+    }
+    .column-count {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    html[data-theme="light"] .column-count,
+    [data-theme="light"] .column-count {
+      background: #e2e8f0 !important;
+      color: #475569 !important;
+    }
+    .column-cards {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .kanban-card {
+      background: #182032;
+      border: 1px solid #232d42;
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .kanban-card:hover {
+      transform: translateY(-2px);
+      border-color: #d946ef;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    html[data-theme="light"] .kanban-card,
+    [data-theme="light"] .kanban-card {
+      background: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+    html[data-theme="light"] .kanban-card:hover,
+    [data-theme="light"] .kanban-card:hover {
+      background: #ffffff !important;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+    }
+    .kanban-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .kanban-card-content {
+      flex: 1;
+      min-width: 0;
+    }
+    .kanban-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    html[data-theme="light"] .kanban-card-title,
+    [data-theme="light"] .kanban-card-title {
+      color: #0f172a !important;
+    }
+    .kanban-card-company {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    html[data-theme="light"] .kanban-card-company,
+    [data-theme="light"] .kanban-card-company {
+      color: #64748b !important;
+    }
+    .kanban-card-value {
+      font-size: 11px;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+    html[data-theme="light"] .kanban-card-value,
+    [data-theme="light"] .kanban-card-value {
+      color: #0284c7 !important;
+    }
+
+    /* Card View Styles */
+    .card-view-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      padding: 16px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .order-card {
+      background: #151b2b;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .order-card:hover {
+      transform: translateY(-2px);
+      border-color: #3b82f6;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    html[data-theme="light"] .order-card,
+    [data-theme="light"] .order-card {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important;
+    }
+    html[data-theme="light"] .order-card:hover,
+    [data-theme="light"] .order-card:hover {
+      border-color: #3b82f6 !important;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1) !important;
+    }
+    .order-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .order-card-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .order-card-customer {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    html[data-theme="light"] .order-card-customer,
+    [data-theme="light"] .order-card-customer { color: #0f172a !important; }
+    .order-card-detail {
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    html[data-theme="light"] .order-card-detail,
+    [data-theme="light"] .order-card-detail { color: #64748b !important; }
+    .order-card-footer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #1e2638;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    html[data-theme="light"] .order-card-footer,
+    [data-theme="light"] .order-card-footer { border-top-color: #e2e8f0 !important; }
+
+    /* Report View Styles */
+    .report-view-container {
+      background: #151b2b;
+      border: 1px solid #1e2638;
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      width: 100%;
+      box-sizing: border-box;
+      flex: 1;
+    }
+    html[data-theme="light"] .report-view-container,
+    [data-theme="light"] .report-view-container {
+      background: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .report-table th, .report-table td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid #1e2638;
+      color: #94a3b8;
+    }
+    html[data-theme="light"] .report-table th,
+    html[data-theme="light"] .report-table td,
+    [data-theme="light"] .report-table th,
+    [data-theme="light"] .report-table td {
+      border-bottom-color: #e2e8f0 !important;
+      color: #475569 !important;
+    }
+    .report-table th {
+      font-weight: 700;
+      color: #f8fafc;
+      background: rgba(255,255,255,0.03);
+    }
+    html[data-theme="light"] .report-table th,
+    [data-theme="light"] .report-table th {
+      color: #0f172a !important;
+      background: #f8fafc !important;
+    }
+    .report-table tr:hover td {
+      background: rgba(255,255,255,0.03);
+    }
+    html[data-theme="light"] .report-table tr:hover td,
+    [data-theme="light"] .report-table tr:hover td {
+      background: #f8fafc !important;
+    }
 `;
 
 const formatDescription = (desc) => {
-    if (!desc) return "—";
-    const maxLen = 89;
-    if (desc.length <= maxLen) return desc;
-    return desc.slice(0, maxLen).trim() + "...";
+  if (!desc) return "—";
+  const maxLen = 89;
+  if (desc.length <= maxLen) return desc;
+  return desc.slice(0, maxLen).trim() + "...";
 };
 
 const IncotermList = () => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    const [allIncoterms, setAllIncoterms] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [selectedIds, setSelectedIds] = useState([]);
+  const [allIncoterms, setAllIncoterms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [viewMode, setViewMode] = useState("table");
 
-    // Filter states (ID, Code, Title)
-    const [idFilter, setIdFilter] = useState("");
-    const [codeFilter, setCodeFilter] = useState("");
-    const [titleFilter, setTitleFilter] = useState("");
+  // Filter states (ID, Code, Title)
+  const [idFilter, setIdFilter] = useState("");
+  const [codeFilter, setCodeFilter] = useState("");
+  const [titleFilter, setTitleFilter] = useState("");
 
-    // Pagination
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useGlobalPageSize();
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useGlobalPageSize();
 
-    const fetchIncoterms = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const data = await getIncoterms({ limit: 1000 });
-            setAllIncoterms(Array.isArray(data) ? data : []);
-            setSelectedIds([]);
-        } catch (err) {
-            console.error("Failed to load incoterms:", err);
-            setError(err.message || "Failed to load Incoterms.");
-        } finally {
-            setLoading(false);
+  const fetchIncoterms = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getIncoterms({ limit: 1000 });
+      setAllIncoterms(Array.isArray(data) ? data : []);
+      setSelectedIds([]);
+    } catch (err) {
+      console.error("Failed to load incoterms:", err);
+      setError(err.message || "Failed to load Incoterms.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchIncoterms();
+  }, [fetchIncoterms]);
+
+  // Instant in-memory filter matching ShippingRuleList
+  const filteredIncoterms = useMemo(() => {
+    return allIncoterms.filter((item) => {
+      // 1. ID Filter
+      if (idFilter.trim()) {
+        const term = idFilter.trim().toLowerCase().replace("#", "");
+        const idStr = String(item.id || "");
+        const paddedId = idStr.padStart(2, "0");
+        if (!idStr.includes(term) && !paddedId.includes(term)) {
+          return false;
         }
-    }, []);
+      }
 
-    useEffect(() => {
-        fetchIncoterms();
-    }, [fetchIncoterms]);
-
-    // Instant in-memory filter matching ShippingRuleList
-    const filteredIncoterms = useMemo(() => {
-        return allIncoterms.filter((item) => {
-            // 1. ID Filter
-            if (idFilter.trim()) {
-                const term = idFilter.trim().toLowerCase().replace("#", "");
-                const idStr = String(item.id || "");
-                const paddedId = idStr.padStart(2, "0");
-                if (!idStr.includes(term) && !paddedId.includes(term)) {
-                    return false;
-                }
-            }
-
-            // 2. Code Filter
-            if (codeFilter.trim()) {
-                const term = codeFilter.trim().toLowerCase();
-                const codeStr = String(item.code || "").toLowerCase();
-                if (!codeStr.includes(term)) {
-                    return false;
-                }
-            }
-
-            // 3. Title Filter
-            if (titleFilter.trim()) {
-                const term = titleFilter.trim().toLowerCase();
-                const titleStr = String(item.title || "").toLowerCase();
-                if (!titleStr.includes(term)) {
-                    return false;
-                }
-            }
-
-            return true;
-        });
-    }, [allIncoterms, idFilter, codeFilter, titleFilter]);
-
-    // Paginated subset
-    const paginatedIncoterms = useMemo(() => {
-        const start = (page - 1) * pageSize;
-        return filteredIncoterms.slice(start, start + pageSize);
-    }, [filteredIncoterms, page, pageSize]);
-
-    const handleSelectAll = (e) => {
-        if (e.target.checked) {
-            setSelectedIds(paginatedIncoterms.map((doc) => doc.id));
-        } else {
-            setSelectedIds([]);
+      // 2. Code Filter
+      if (codeFilter.trim()) {
+        const term = codeFilter.trim().toLowerCase();
+        const codeStr = String(item.code || "").toLowerCase();
+        if (!codeStr.includes(term)) {
+          return false;
         }
-    };
+      }
 
-    const handleSelectRow = (id, e) => {
-        e.stopPropagation();
-        setSelectedIds((prev) =>
-            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-        );
-    };
-
-    const handleDelete = async (e, id, code) => {
-        e.stopPropagation();
-        if (!window.confirm(`Are you sure you want to delete Incoterm "${code}"?`)) return;
-
-        try {
-            await deleteIncoterm(id);
-            setAllIncoterms((prev) => prev.filter((item) => item.id !== id));
-            setSelectedIds((prev) => prev.filter((item) => item !== id));
-        } catch (err) {
-            console.error("Error deleting incoterm:", err);
-            alert(`Error: ${err.message || "Failed to delete Incoterm."}`);
+      // 3. Title Filter
+      if (titleFilter.trim()) {
+        const term = titleFilter.trim().toLowerCase();
+        const titleStr = String(item.title || "").toLowerCase();
+        if (!titleStr.includes(term)) {
+          return false;
         }
-    };
+      }
 
-    const handleDeleteSelected = async () => {
-        if (!selectedIds.length) return;
-        if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected Incoterm(s)?`)) return;
+      return true;
+    });
+  }, [allIncoterms, idFilter, codeFilter, titleFilter]);
 
-        try {
-            for (const id of selectedIds) {
-                await deleteIncoterm(id);
-            }
-            setAllIncoterms((prev) => prev.filter((item) => !selectedIds.includes(item.id)));
-            setSelectedIds([]);
-        } catch (err) {
-            console.error("Error in bulk delete:", err);
-            alert(`Error: ${err.message || "Failed to delete some selected Incoterms."}`);
-            fetchIncoterms();
-        }
-    };
+  // Paginated subset
+  const paginatedIncoterms = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return filteredIncoterms.slice(start, start + pageSize);
+  }, [filteredIncoterms, page, pageSize]);
 
-    const handleNavigate = (doc) => {
-        navigate(`/incoterms/${doc.id}`);
-    };
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      setSelectedIds(paginatedIncoterms.map((doc) => doc.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
 
-    return (
-        <div className="app-container">
-            <style dangerouslySetInnerHTML={{ __html: css }} />
-            <div className="main-content">
-                {/* Header matching ShippingRuleList */}
-                <div className="page-action-bar">
-                    <div className="header-titles">
-                        <h1 className="page-title">Incoterms</h1>
-                        <span className="page-subtitle">International Commercial Terms, risk transfer &amp; delivery rules</span>
-                    </div>
-
-                    <div className="action-group">
-                        <button className="icon-btn" onClick={fetchIncoterms} title="Refresh">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-                                <path d="M21 3v5h-5" />
-                            </svg>
-                        </button>
-
-                        {selectedIds.length > 0 && (
-                            <button
-                                title="Delete Selected"
-                                onClick={handleDeleteSelected}
-                                className="bulk-delete-btn"
-                            >
-                                Delete ({selectedIds.length})
-                            </button>
-                        )}
-
-                        <button className="primary-btn-3d" onClick={() => navigate('/incoterms/new')}>
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                                            <line x1="12" y1="5" x2="12" y2="19" />
-                                            <line x1="5" y1="12" x2="19" y2="12" />
-                                        </svg>
-                                        New Incoterm
-                                    </span>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                {/* Filter Bar with 3 boxes: ID, Code, Title */}
-                <div className="filter-bar">
-                    <div className="filter-group-left">
-                        {/* 1. ID Filter */}
-                        <input
-                            type="text"
-                            placeholder="ID..."
-                            className="filter-input id"
-                            value={idFilter}
-                            onChange={(e) => {
-                                setIdFilter(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-
-                        {/* 2. Code Filter */}
-                        <input
-                            type="text"
-                            placeholder="Code (e.g. EXW)..."
-                            className="filter-input code"
-                            value={codeFilter}
-                            onChange={(e) => {
-                                setCodeFilter(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-
-                        {/* 3. Title Filter */}
-                        <input
-                            type="text"
-                            placeholder="Title..."
-                            className="filter-input title"
-                            value={titleFilter}
-                            onChange={(e) => {
-                                setTitleFilter(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-                    </div>
-                </div>
-
-                {/* Table Container matching ShippingRuleList */}
-                <div className="table-wrapper">
-                    <div className="table-card">
-                        <div className="table-scroll-container">
-                            {loading ? (
-                                <div className="loading-container">
-                                    <div className="spinner"></div>
-                                </div>
-                            ) : error ? (
-                                <div className="empty-state">
-                                    <span className="empty-title" style={{ color: "#ef4444" }}>Failed to load Incoterms</span>
-                                    <span className="empty-subtitle">{error}</span>
-                                    <button className="page-btn" onClick={fetchIncoterms} style={{ marginTop: 10 }}>
-                                        Retry
-                                    </button>
-                                </div>
-                            ) : (
-                                <table className="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th className="col-checkbox" style={{ width: '48px', minWidth: '48px', textAlign: 'center' }}>
-                                                <input
-                                                    type="checkbox"
-                                                    className="row-checkbox"
-                                                    onChange={handleSelectAll}
-                                                    checked={paginatedIncoterms.length > 0 && paginatedIncoterms.every((doc) => selectedIds.includes(doc.id))}
-                                                />
-                                            </th>
-                                            <th style={{ width: '90px', minWidth: '80px' }}>ID</th>
-                                            <th style={{ width: '130px', minWidth: '110px' }}>Code</th>
-                                            <th style={{ width: '220px', minWidth: '180px' }}>Title</th>
-                                            <th style={{ width: 'auto' }}>Description</th>
-                                            <th style={{ width: '110px', minWidth: '110px', textAlign: 'center', padding: '10px 12px', transform: 'translateX(-1px)' }}>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {paginatedIncoterms.length === 0 ? (
-                                            <tr>
-                                                <td colSpan="6">
-                                                    <div className="empty-state">
-                                                        <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
-                                                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-                                                        </svg>
-                                                        <span className="empty-title">No incoterms found</span>
-                                                        <span className="empty-subtitle">
-                                                            {idFilter || codeFilter || titleFilter
-                                                                ? "No matching Incoterms found for the current filters."
-                                                                : 'Click "New Incoterm" to create your first Incoterm.'}
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            paginatedIncoterms.map((doc) => (
-                                                <tr
-                                                    key={doc.id}
-                                                    onClick={() => handleNavigate(doc)}
-                                                >
-                                                    <td className="col-checkbox" style={{ width: '48px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                                                        <input
-                                                            type="checkbox"
-                                                            className="row-checkbox"
-                                                            checked={selectedIds.includes(doc.id)}
-                                                            onChange={(e) => handleSelectRow(doc.id, e)}
-                                                        />
-                                                    </td>
-
-                                                    {/* 1. ID Badge */}
-                                                    <td style={{ width: '90px' }}>
-                                                        <span className="lead-id-code" title={String(doc.id).padStart(2, "0")}>
-                                                            {String(doc.id).padStart(2, "0")}
-                                                        </span>
-                                                    </td>
-
-                                                    {/* 2. Code */}
-                                                    <td style={{ width: '130px', fontWeight: 600 }}>
-                                                        {doc.code}
-                                                    </td>
-
-                                                    {/* 3. Title */}
-                                                    <td style={{ width: '220px', fontWeight: 600 }}>
-                                                        {doc.title}
-                                                    </td>
-
-                                                    {/* 4. Description (Truncated with dots as shown in user's image) */}
-                                                    <td
-                                                        style={{
-                                                            color: "#94a3b8",
-                                                            overflow: "hidden",
-                                                            textOverflow: "ellipsis",
-                                                            whiteSpace: "nowrap"
-                                                        }}
-                                                        title={doc.description || ""}
-                                                    >
-                                                        {formatDescription(doc.description)}
-                                                    </td>
-
-                                                    {/* 5. Actions */}
-                                                    <td style={{ width: '110px', minWidth: '110px', textAlign: 'center', padding: '10px 12px', transform: 'translateX(-1px)' }} onClick={(e) => e.stopPropagation()}>
-                                                        <button
-                                                            className="trash-btn"
-                                                            title="Delete Incoterm"
-                                                            onClick={(e) => handleDelete(e, doc.id, doc.code)}
-                                                        >
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                <polyline points="3 6 5 6 21 6" />
-                                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                            </svg>
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
-
-                        {/* Pagination footer */}
-                        <div className="pagination">
-                  <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
-                            <span>
-                                Showing {paginatedIncoterms.length > 0 ? (page - 1) * pageSize + 1 : 0} -{" "}
-                                {Math.min(page * pageSize, filteredIncoterms.length)} of {filteredIncoterms.length} entries (Page {page} of {Math.ceil(filteredIncoterms.length / pageSize) || 1})
-                            </span>
-                            <div style={{ display: 'flex', gap: '8px' }}>
-                                <button
-                                    className="page-btn"
-                                    disabled={page <= 1}
-                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                >
-                                    Previous
-                                </button>
-                                <button
-                                    className="page-btn"
-                                    disabled={page * pageSize >= filteredIncoterms.length}
-                                    onClick={() => setPage((p) => p + 1)}
-                                >
-                                    Next
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+  const handleSelectRow = (id, e) => {
+    e.stopPropagation();
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  const handleDelete = async (e, id, code) => {
+    e.stopPropagation();
+    if (!window.confirm(`Are you sure you want to delete Incoterm "${code}"?`)) return;
+
+    try {
+      await deleteIncoterm(id);
+      setAllIncoterms((prev) => prev.filter((item) => item.id !== id));
+      setSelectedIds((prev) => prev.filter((item) => item !== id));
+    } catch (err) {
+      console.error("Error deleting incoterm:", err);
+      alert(`Error: ${err.message || "Failed to delete Incoterm."}`);
+    }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (!selectedIds.length) return;
+    if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected Incoterm(s)?`)) return;
+
+    try {
+      for (const id of selectedIds) {
+        await deleteIncoterm(id);
+      }
+      setAllIncoterms((prev) => prev.filter((item) => !selectedIds.includes(item.id)));
+      setSelectedIds([]);
+    } catch (err) {
+      console.error("Error in bulk delete:", err);
+      alert(`Error: ${err.message || "Failed to delete some selected Incoterms."}`);
+      fetchIncoterms();
+    }
+  };
+
+  const handleNavigate = (doc) => {
+    navigate(`/incoterms/${doc.id}`);
+  };
+
+  return (
+    <div className="app-container">
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="main-content">
+        {/* Header matching ShippingRuleList */}
+        <div className="page-action-bar">
+          <div className="header-titles">
+            <h1 className="page-title">Incoterms</h1>
+            <span className="page-subtitle">International Commercial Terms, risk transfer &amp; delivery rules</span>
+          </div>
+
+          <div className="action-group">
+            <button className="icon-btn" onClick={fetchIncoterms} title="Refresh">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
+
+            <select
+              className="view-dropdown"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+            >
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
+
+            {selectedIds.length > 0 && (
+              <button
+                title="Delete Selected"
+                onClick={handleDeleteSelected}
+                className="bulk-delete-btn"
+              >
+                Delete ({selectedIds.length})
+              </button>
+            )}
+
+            <button className="primary-btn-3d" onClick={() => navigate('/incoterms/new')}>
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    New Incoterm
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Filter Bar with 3 boxes: ID, Code, Title */}
+        <div className="filter-bar">
+          <div className="filter-group-left">
+            {/* 1. ID Filter */}
+            <input
+              type="text"
+              placeholder="ID..."
+              className="filter-input id"
+              value={idFilter}
+              onChange={(e) => {
+                setIdFilter(e.target.value);
+                setPage(1);
+              }}
+            />
+
+            {/* 2. Code Filter */}
+            <input
+              type="text"
+              placeholder="Code (e.g. EXW)..."
+              className="filter-input code"
+              value={codeFilter}
+              onChange={(e) => {
+                setCodeFilter(e.target.value);
+                setPage(1);
+              }}
+            />
+
+            {/* 3. Title Filter */}
+            <input
+              type="text"
+              placeholder="Title..."
+              className="filter-input title"
+              value={titleFilter}
+              onChange={(e) => {
+                setTitleFilter(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Table Container matching ShippingRuleList */}
+        <div className="table-wrapper">
+          <div className="table-card">
+            <div className="table-scroll-container">
+              {loading ? (
+                <div className="loading-container">
+                  <div className="spinner"></div>
+                </div>
+              ) : error ? (
+                <div className="empty-state">
+                  <span className="empty-title" style={{ color: "#ef4444" }}>Failed to load Incoterms</span>
+                  <span className="empty-subtitle">{error}</span>
+                  <button className="page-btn" onClick={fetchIncoterms} style={{ marginTop: 10 }}>
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {viewMode === "table" && (
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th className="col-checkbox" style={{ width: '48px', minWidth: '48px', textAlign: 'center' }}>
+                            <input
+                              type="checkbox"
+                              className="row-checkbox"
+                              onChange={handleSelectAll}
+                              checked={paginatedIncoterms.length > 0 && paginatedIncoterms.every((doc) => selectedIds.includes(doc.id))}
+                            />
+                          </th>
+                          <th style={{ width: '90px', minWidth: '80px' }}>ID</th>
+                          <th style={{ width: '130px', minWidth: '110px' }}>Code</th>
+                          <th style={{ width: '220px', minWidth: '180px' }}>Title</th>
+                          <th style={{ width: 'auto' }}>Description</th>
+                          <th style={{ width: '110px', minWidth: '110px', textAlign: 'center', padding: '10px 12px', transform: 'translateX(-1px)' }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedIncoterms.length === 0 ? (
+                          <tr>
+                            <td colSpan="6">
+                              <div className="empty-state">
+                                <svg className="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                                </svg>
+                                <span className="empty-title">No incoterms found</span>
+                                <span className="empty-subtitle">
+                                  {idFilter || codeFilter || titleFilter
+                                    ? "No matching Incoterms found for the current filters."
+                                    : 'Click "New Incoterm" to create your first Incoterm.'}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedIncoterms.map((doc) => (
+                            <tr
+                              key={doc.id}
+                              onClick={() => handleNavigate(doc)}
+                            >
+                              <td className="col-checkbox" style={{ width: '48px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="checkbox"
+                                  className="row-checkbox"
+                                  checked={selectedIds.includes(doc.id)}
+                                  onChange={(e) => handleSelectRow(doc.id, e)}
+                                />
+                              </td>
+
+                              {/* 1. ID Badge */}
+                              <td style={{ width: '90px' }}>
+                                <span className="lead-id-code" title={String(doc.id).padStart(2, "0")}>
+                                  {String(doc.id).padStart(2, "0")}
+                                </span>
+                              </td>
+
+                              {/* 2. Code */}
+                              <td style={{ width: '130px', fontWeight: 600 }}>
+                                {doc.code}
+                              </td>
+
+                              {/* 3. Title */}
+                              <td style={{ width: '220px', fontWeight: 600 }}>
+                                {doc.title}
+                              </td>
+
+                              {/* 4. Description (Truncated with dots as shown in user's image) */}
+                              <td
+                                style={{
+                                  color: "#94a3b8",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap"
+                                }}
+                                title={doc.description || ""}
+                              >
+                                {formatDescription(doc.description)}
+                              </td>
+
+                              {/* 5. Actions */}
+                              <td style={{ width: '110px', minWidth: '110px', textAlign: 'center', padding: '10px 12px', transform: 'translateX(-1px)' }} onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  className="trash-btn"
+                                  title="Delete Incoterm"
+                                  onClick={(e) => handleDelete(e, doc.id, doc.code)}
+                                >
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                  </svg>
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  )}
+
+                  {viewMode === "card" && (
+                    filteredIncoterms.length === 0 ? (
+                      <div className="empty-state" style={{ flex: 1, minHeight: '320px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                        <span className="empty-title">No Incoterms found</span>
+                        <span className="empty-subtitle">Click "New Incoterm" to create your first Incoterm.</span>
+                      </div>
+                    ) : (
+                      <div className="card-view-grid">
+                        {filteredIncoterms.map((doc) => (
+                          <div
+                            key={doc.id}
+                            className="order-card"
+                            onClick={() => navigate(`/incoterms/${doc.id}`)}
+                          >
+                            <div className="order-card-header">
+                              <div>
+                                <div className="order-card-id">#{doc.id} • {doc.code || "—"}</div>
+                                <div className="order-card-customer">{doc.title || doc.code || "Untitled"}</div>
+                              </div>
+                            </div>
+                            <div className="order-card-detail" style={{ flexDirection: "column", gap: "4px" }}>
+                              <span>Description:</span>
+                              <span style={{ lineHeight: 1.4 }}>{formatDescription(doc.description)}</span>
+                            </div>
+                            <div className="order-card-footer">
+                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>Code: {doc.code || "—"}</span>
+                              <button
+                                type="button"
+                                className="trash-btn"
+                                title="Delete Incoterm"
+                                onClick={(e) => handleDelete(e, doc.id, doc.code)}
+                              >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <polyline points="3 6 5 6 21 6" />
+                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  )}
+
+                  {viewMode === "kanban" && (() => {
+                    const anyModeCodes = new Set(["EXW", "FCA", "CPT", "CIP", "DAP", "DPU", "DDP"]);
+                    const seaModeCodes = new Set(["FAS", "FOB", "CFR", "CIF"]);
+                    const kanbanGroups = {
+                      "Any Mode of Transport": filteredIncoterms.filter((d) => anyModeCodes.has(String(d.code || "").toUpperCase())),
+                      "Sea & Inland Waterway": filteredIncoterms.filter((d) => seaModeCodes.has(String(d.code || "").toUpperCase())),
+                      "Custom / Other": filteredIncoterms.filter((d) => {
+                        const c = String(d.code || "").toUpperCase();
+                        return !anyModeCodes.has(c) && !seaModeCodes.has(c);
+                      }),
+                    };
+                    return (
+                      <div className="kanban-board">
+                        {Object.entries(kanbanGroups).map(([colName, colItems]) => (
+                          <div key={colName} className="kanban-column">
+                            <div className="column-header">
+                              <span>{colName}</span>
+                              <span className="column-count">{colItems.length}</span>
+                            </div>
+                            <div className="column-cards">
+                              {colItems.map((doc) => (
+                                <div
+                                  key={doc.id}
+                                  className="kanban-card"
+                                  onClick={() => navigate(`/incoterms/${doc.id}`)}
+                                >
+                                  <div className="kanban-card-header">
+                                    <div className="kanban-card-content">
+                                      <div className="kanban-card-title">{doc.code} — {doc.title}</div>
+                                      <div className="kanban-card-company">{formatDescription(doc.description)}</div>
+                                      <div className="kanban-card-value">ID #{doc.id}</div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      className="trash-btn"
+                                      title="Delete Incoterm"
+                                      onClick={(e) => handleDelete(e, doc.id, doc.code)}
+                                    >
+                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <polyline points="3 6 5 6 21 6" />
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
+                  {viewMode === "report" && (
+                    filteredIncoterms.length === 0 ? (
+                      <div className="empty-state" style={{ flex: 1, minHeight: '320px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                        <span className="empty-title">No Incoterms found</span>
+                        <span className="empty-subtitle">Click "New Incoterm" to create your first Incoterm.</span>
+                      </div>
+                    ) : (
+                      <div className="report-view-container">
+                        <table className="report-table">
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Code</th>
+                              <th>Title</th>
+                              <th>Description</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredIncoterms.map((doc) => (
+                              <tr
+                                key={doc.id}
+                                onClick={() => navigate(`/incoterms/${doc.id}`)}
+                                style={{ cursor: "pointer" }}
+                              >
+                                <td>#{doc.id}</td>
+                                <td style={{ fontWeight: 700 }}>{doc.code || "—"}</td>
+                                <td style={{ fontWeight: 600 }}>{doc.title || "—"}</td>
+                                <td style={{ whiteSpace: "normal", maxWidth: "480px" }}>{doc.description || "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Pagination footer */}
+            {viewMode === "table" && (
+              <div className="pagination">
+                <PageSizeSelector value={pageSize} onChange={setPageSize} onPageReset={() => setPage(0)} />
+                <span>
+                  Showing {paginatedIncoterms.length > 0 ? (page - 1) * pageSize + 1 : 0} -{" "}
+                  {Math.min(page * pageSize, filteredIncoterms.length)} of {filteredIncoterms.length} entries (Page {page} of {Math.ceil(filteredIncoterms.length / pageSize) || 1})
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    className="page-btn"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    className="page-btn"
+                    disabled={page * pageSize >= filteredIncoterms.length}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default IncotermList;

@@ -95,7 +95,7 @@ export default function GlobalCreateCustomizeForm({ routeRules = [] }) {
       }
 
       const buttons = Array.from(document.querySelectorAll("button, [role='button']"));
-      const found = buttons.some((btn) => {
+      const found = Boolean(document.querySelector('[data-has-customize-form="true"]')) || buttons.some((btn) => {
         if (btn.closest(".cfm-modal-backdrop") || btn.classList.contains("global-customize-form-btn")) {
           return false;
         }

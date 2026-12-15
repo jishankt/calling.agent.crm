@@ -655,17 +655,20 @@ class TerritoryResponse(BaseModel):
 # Market Segment Schemas
 class MarketSegmentCreate(BaseModel):
     name: str
+    project: Optional[str] = None
     is_active: Optional[bool] = True
     sort_order: Optional[int] = 0
 
 class MarketSegmentUpdate(BaseModel):
     name: Optional[str] = None
+    project: Optional[str] = None
     is_active: Optional[bool] = None
     sort_order: Optional[int] = None
 
 class MarketSegmentResponse(BaseModel):
     id: int
     name: str
+    project: Optional[str] = None
     is_active: bool
     sort_order: int
     created_at: datetime
@@ -2867,6 +2870,7 @@ class MoreInfoDataSchema(BaseModel):
     status: str = "Draft"
     opportunity: Optional[str] = None
     territory: Optional[str] = None
+    market_segment: Optional[str] = None
     supplier_quotation: Optional[str] = None
 
 
@@ -2979,6 +2983,7 @@ class QuotationResponse(BaseModel):
     amended_from: Optional[int] = None
     opportunity: Optional[str] = None
     territory: Optional[str] = None
+    market_segment: Optional[str] = None
     supplier_quotation: Optional[str] = None
 
     # Child Arrays

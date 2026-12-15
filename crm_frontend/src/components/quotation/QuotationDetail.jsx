@@ -12,6 +12,7 @@ import ItemTableModal from '../item/ItemTableModal';
 import ItemTable from '../item/ItemTable';
 import { numberToWords } from '../../utils/numberToWords';
 import UOMModal from '../uom/UOMModal';
+import NewMarketSegmentPage from '../marketSegments/NewMarketSegmentPage';
 import RecordSidebar from '../common/RecordSidebar';
 import ClickToCopy from '../common/ClickToCopy';
 import CustomizeFormModal from '../CustomizeFormModal';
@@ -383,6 +384,8 @@ const QuotationDetail = () => {
   const [shippingRuleList, setShippingRuleList] = useState([]);
   const [incotermList, setIncotermList] = useState([]);
   const [territoryList, setTerritoryList] = useState([]);
+  const [marketSegmentList, setMarketSegmentList] = useState([]);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
   const [supplierQuotationList, setSupplierQuotationList] = useState([]);
   const [showTaxMenu, setShowTaxMenu] = useState(false);
   const [taxSearch, setTaxSearch] = useState('');
@@ -820,6 +823,7 @@ const QuotationDetail = () => {
     status: 'Draft',
     opportunity: '',
     territory: '',
+    market_segment: '',
     supplier_quotation: '',
   });
 
@@ -1053,6 +1057,7 @@ const QuotationDetail = () => {
           status: data.status || 'Draft',
           opportunity: data.opportunity || '',
           territory: data.territory || '',
+          market_segment: data.market_segment || '',
           supplier_quotation: data.supplier_quotation || '',
         };
         setMoreInfoData({
@@ -1418,6 +1423,21 @@ const QuotationDetail = () => {
     }
   };
 
+  const fetchMarketSegments = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/market-segments`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data?.data || []);
+      setMarketSegmentList(list.map(m => (typeof m === 'string' ? m : m.name)).filter(Boolean));
+    } catch (error) {
+      console.error('Error fetching market segments:', error);
+    }
+  };
+
   const fetchSupplierQuotations = async () => {
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
@@ -1440,6 +1460,7 @@ const QuotationDetail = () => {
     fetchShippingRules();
     fetchIncoterms();
     fetchTerritories();
+    fetchMarketSegments();
     fetchSupplierQuotations();
     fetchSalesTaxTemplates();
     fetchAccounts();
@@ -6833,6 +6854,19 @@ const QuotationDetail = () => {
                                         isReadOnly={header.docstatus > 0}
                                       />
                                     </div>
+                                    <div className="clp-form-group" data-fieldname="market_segment" data-original-label="Market Segment">
+                                      <label className="clp-label"><span>Market Segment</span></label>
+                                      <SearchableSelect
+                                        className="clp-input"
+                                        value={moreInfoData.market_segment}
+                                        onChange={(val) => setMoreInfoData(prev => ({ ...prev, market_segment: val }))}
+                                        options={marketSegmentList.map((m) => ({ value: m, label: m }))}
+                                        placeholder="Search Market Segment..."
+                                        onCreateNew={() => setShowCreateMarketSegmentModal(true)}
+                                        createNewText="+ Create a new Market Segment"
+                                        isReadOnly={header.docstatus > 0}
+                                      />
+                                    </div>
                                     <div className="clp-form-group" data-fieldname="supplier_quotation" data-original-label="Supplier Quotation">
                                       <label className="clp-label"><span>Supplier Quotation</span></label>
                                       <SearchableSelect
@@ -7746,6 +7780,19 @@ const QuotationDetail = () => {
             : header?.customer_name || header?.party_name || "Customer"
         }
         entityType="Quotation"
+      />
+      <NewMarketSegmentPage
+        isOpen={showCreateMarketSegmentModal}
+        onClose={() => setShowCreateMarketSegmentModal(false)}
+        onSuccess={(seg) => {
+          const name = seg?.name || sessionStorage.getItem('newlyCreatedMarketSegment');
+          if (name) {
+            setMarketSegmentList(prev => (prev.includes(name) ? prev : [...prev, name]));
+            setMoreInfoData(prev => ({ ...prev, market_segment: name }));
+            sessionStorage.removeItem('newlyCreatedMarketSegment');
+          }
+          setShowCreateMarketSegmentModal(false);
+        }}
       />
     </>
   );

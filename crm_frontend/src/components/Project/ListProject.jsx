@@ -144,17 +144,33 @@ export default function ListProject() {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentItems = filteredProjects.slice(startIndex, startIndex + itemsPerPage);
 
-  const getPriorityBadgeClass = (priority) => {
-    switch (priority?.toLowerCase()) {
-      case "high":
-        return "badge-priority-high";
-      case "medium":
-        return "badge-priority-medium";
-      case "low":
-        return "badge-priority-low";
-      default:
-        return "";
+  const renderPriority = (priority) => {
+    const p = (priority || "Medium").toLowerCase();
+    let palette = { background: "rgba(148, 163, 184, 0.14)", color: "#64748b", border: "1px solid rgba(148, 163, 184, 0.28)" };
+    if (p === "urgent" || p === "high") {
+      palette = { background: "rgba(239, 68, 68, 0.14)", color: "#ef4444", border: "1px solid rgba(239, 68, 68, 0.28)" };
+    } else if (p === "medium") {
+      palette = { background: "rgba(245, 158, 11, 0.14)", color: "#f59e0b", border: "1px solid rgba(245, 158, 11, 0.28)" };
     }
+    return (
+      <span
+        style={{
+          ...palette,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "90px",
+          padding: "3px 9px",
+          borderRadius: "6px",
+          fontSize: "11px",
+          fontWeight: 700,
+          letterSpacing: "0.02em",
+          whiteSpace: "nowrap",
+        }}
+      >
+        {priority || "Medium"}
+      </span>
+    );
   };
 
   const renderStatus = (status) => {
@@ -566,7 +582,7 @@ export default function ListProject() {
                           </td>
                           <td>{project.customer || "—"}</td>
                           <td>{project.expected_start_date || "Not scheduled"}</td>
-                          <td>{project.priority || "Normal"}</td>
+                          <td>{renderPriority(project.priority)}</td>
                           <td>{renderStatus(project.status)}</td>
                           <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
                             {(!permissionsLoaded || canDelete) && (

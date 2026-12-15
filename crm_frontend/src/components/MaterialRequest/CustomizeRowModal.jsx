@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import SearchableSelect from '../common/SearchableSelect';
-import { useNavigate } from 'react-router-dom';
+import ToggleSwitch from '../common/ToggleSwitch';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const CustomizeRowModal = ({
     isOpen,
@@ -18,19 +19,41 @@ const CustomizeRowModal = ({
     projects = [],
     costCenters = [],
     accounts = [],
-    isReadOnly
+    isReadOnly,
+    onBeforeNavigate
 }) => {
     if (!isOpen || !rowData) return null;
 
     const navigate = useNavigate();
+    const location = useLocation();
     const [localData, setLocalData] = useState({ ...rowData });
     const [showMore, setShowMore] = useState(false);
-    const [expandedSections, setExpandedSections] = useState({
-        description: true,
-        quantity: true,
-        manufacture: false,
-        accountingDimensions: false
+    const [isRateFocused, setIsRateFocused] = useState(false);
+    const [expandedSections, setExpandedSections] = useState(() => {
+        const targetField = sessionStorage.getItem('mrCustomizeRowTargetField');
+        return {
+            description: true,
+            quantity: true,
+            manufacture: false,
+            accountingDimensions: targetField === 'project' || targetField === 'cost_center'
+        };
     });
+
+    const navigateToCreate = (path, targetField) => {
+        try {
+            sessionStorage.setItem('mrCustomizeRowReturnIndex', String(rowIndex));
+            sessionStorage.setItem('mrCustomizeRowTargetField', targetField);
+            sessionStorage.setItem('mrCustomizeRowDraft', JSON.stringify(localData));
+        } catch (e) { }
+        if (onBeforeNavigate) onBeforeNavigate();
+        const returnPath = `${location.pathname}${location.search || ''}`;
+        if (path === '/items/new') {
+            sessionStorage.setItem('itemTableReturnUrl', returnPath);
+            navigate('/items/new');
+        } else {
+            navigate(path, { state: { returnTo: returnPath, returnUrl: returnPath } });
+        }
+    };
 
     const editorRef = useRef(null);
 
@@ -120,11 +143,27 @@ const CustomizeRowModal = ({
                             <label className="cr-label">Item Code <span className="cr-star">*</span></label>
                             <SearchableSelect
                                 value={localData.item_code || ''}
-                                onChange={val => handleChange('item_code', val)}
+                                onChange={val => {
+                                    const selectedItem = (availableItems || []).find(i => i.item_code === val);
+                                    const updated = { ...localData, item_code: val };
+                                    if (selectedItem) {
+                                        if (selectedItem.item_name) updated.item_name = selectedItem.item_name;
+                                        const uomVal = selectedItem.stock_uom_name || selectedItem.stock_uom_id || selectedItem.stock_uom || selectedItem.uom || '';
+                                        if (uomVal) {
+                                            updated.uom = updated.uom || uomVal;
+                                            updated.stock_uom = updated.stock_uom || uomVal;
+                                        }
+                                        if (selectedItem.standard_rate !== undefined && selectedItem.standard_rate !== null && !updated.rate) {
+                                            updated.rate = selectedItem.standard_rate;
+                                        }
+                                    }
+                                    setLocalData(updated);
+                                    onSave(rowIndex, updated);
+                                }}
                                 options={availableItems.map(i => ({ value: i.item_code, label: `${i.item_code}${i.item_name ? ` - ${i.item_name}` : ''}` }))}
                                 placeholder=""
                                 isReadOnly={isReadOnly}
-                                onCreateNew={() => navigate('/items/new')}
+                                onCreateNew={() => navigateToCreate('/items/new', 'item_code')}
                                 createNewText="+ Create New Item"
                                 menuPlacement="top"
                             />
@@ -202,7 +241,7 @@ const CustomizeRowModal = ({
                                         options={uoms.map(u => ({ value: u.uom_name, label: u.uom_name }))}
                                         placeholder=""
                                         isReadOnly={isReadOnly}
-                                        onCreateNew={() => navigate('/uom/new')}
+                                        onCreateNew={() => navigateToCreate('/uom/new', 'uom')}
                                         createNewText="+ Create New UOM"
                                         menuPlacement="top"
                                     />
@@ -215,7 +254,7 @@ const CustomizeRowModal = ({
                                         options={uoms.map(u => ({ value: u.uom_name, label: u.uom_name }))}
                                         placeholder=""
                                         isReadOnly={isReadOnly}
-                                        onCreateNew={() => navigate('/uom/new')}
+                                        onCreateNew={() => navigateToCreate('/uom/new', 'stock_uom')}
                                         createNewText="+ Create New UOM"
                                         menuPlacement="top"
                                     />
@@ -232,7 +271,7 @@ const CustomizeRowModal = ({
                                         options={warehouses.map(w => ({ value: w.warehouse_name, label: w.warehouse_name }))}
                                         placeholder=""
                                         isReadOnly={isReadOnly}
-                                        onCreateNew={() => navigate('/warehouses/new')}
+                                        onCreateNew={() => navigateToCreate('/warehouses/new', 'target_warehouse')}
                                         createNewText="+ Create New Warehouse"
                                         menuPlacement="top"
                                     />
@@ -248,7 +287,17 @@ const CustomizeRowModal = ({
                         <div className="cr-section-content">
                             <div className="cr-fg">
                                 <label className="cr-label">Rate</label>
-                                <input type="number" className="cr-input" value={localData.rate || ''} onChange={e => handleChange('rate', e.target.value)} disabled={isReadOnly} style={{ maxWidth: '48%' }} />
+                                <input
+                                    type={isRateFocused ? "number" : "text"}
+                                    step="0.01"
+                                    className="cr-input"
+                                    value={isRateFocused ? (localData.rate ?? '') : Number(localData.rate || 0).toFixed(2)}
+                                    onFocus={() => setIsRateFocused(true)}
+                                    onBlur={() => setIsRateFocused(false)}
+                                    onChange={e => handleChange('rate', e.target.value)}
+                                    disabled={isReadOnly}
+                                    style={{ maxWidth: '48%', textAlign: 'right' }}
+                                />
                             </div>
                         </div>
                     </div>
@@ -270,7 +319,7 @@ const CustomizeRowModal = ({
                                         options={accounts.map(a => ({ value: a.account_name, label: a.account_name }))}
                                         placeholder=""
                                         isReadOnly={isReadOnly}
-                                        onCreateNew={() => navigate('/accounts/new')}
+                                        onCreateNew={() => navigateToCreate('/accounts/new', 'expense_account')}
                                         createNewText="+ Create New Account"
                                         menuPlacement="top"
                                     />
@@ -283,7 +332,7 @@ const CustomizeRowModal = ({
                                         options={accounts.map(a => ({ value: a.account_name, label: a.account_name }))}
                                         placeholder=""
                                         isReadOnly={isReadOnly}
-                                        onCreateNew={() => navigate('/accounts/new')}
+                                        onCreateNew={() => navigateToCreate('/accounts/new', 'wip_composite_asset')}
                                         createNewText="+ Create New Account"
                                         menuPlacement="top"
                                     />
@@ -335,7 +384,7 @@ const CustomizeRowModal = ({
                                             options={projects.map(p => ({ value: p.project_name || p.projectName, label: p.project_name || p.projectName }))}
                                             placeholder=""
                                             isReadOnly={isReadOnly}
-                                            onCreateNew={() => navigate('/create-project')}
+                                            onCreateNew={() => navigateToCreate('/create-project', 'project')}
                                             createNewText="+ Create New Project"
                                             menuPlacement="top"
                                         />
@@ -348,7 +397,7 @@ const CustomizeRowModal = ({
                                             options={costCenters.map(c => ({ value: c.cost_center_name, label: c.cost_center_name }))}
                                             placeholder=""
                                             isReadOnly={isReadOnly}
-                                            onCreateNew={() => navigate('/cost-centers/new')}
+                                            onCreateNew={() => navigateToCreate('/cost-centers/new', 'cost_center')}
                                             createNewText="+ Create New Cost Center"
                                             menuPlacement="top"
                                         />
@@ -361,8 +410,15 @@ const CustomizeRowModal = ({
                     <div className="cr-divider" style={{ margin: '30px 0' }} />
 
                     <div className="cr-fg-checkbox">
-                        <input type="checkbox" id="pageBreak" checked={localData.page_break || false} onChange={e => handleChange('page_break', e.target.checked)} disabled={isReadOnly} />
-                        <label htmlFor="pageBreak" className="cr-label" style={{ marginBottom: 0, textTransform: 'none' }}>Page Break</label>
+                        <ToggleSwitch
+                            id="pageBreak"
+                            checked={localData.page_break || false}
+                            onChange={e => handleChange('page_break', e.target.checked)}
+                            disabled={isReadOnly}
+                            label="Page Break"
+                            labelClassName="cr-label"
+                            labelStyle={{ marginBottom: 0, textTransform: 'none' }}
+                        />
                     </div>
 
                 </div>

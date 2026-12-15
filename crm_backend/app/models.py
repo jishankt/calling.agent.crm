@@ -473,6 +473,7 @@ class MarketSegment(Base):
     __tablename__ = "market_segments"
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False, unique=True, index=True)
+    project = Column(String(255), nullable=True)
     is_active = Column(Boolean, default=True)
     sort_order = Column(Integer, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -1851,6 +1852,7 @@ class Quotation(Base):
     amended_from = Column(Integer, nullable=True)  # ID of cancelled quotation this was amended from
     opportunity = Column(String, nullable=True)
     territory = Column(String, nullable=True)
+    market_segment = Column(String(100), nullable=True)
     supplier_quotation = Column(String, nullable=True)
     custom_fields = Column(JSON, nullable=True, default={})
 

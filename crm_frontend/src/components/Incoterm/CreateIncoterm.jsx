@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { Settings, MoreVertical } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import {
-    getIncoterm,
-    createIncoterm,
-    updateIncoterm
+  getIncoterm,
+  createIncoterm,
+  updateIncoterm
 } from "../../services/incotermService";
 
 const css = `
@@ -228,7 +232,7 @@ const css = `
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 9.5px;
     font-weight: 700;
     background: #f1f5f9;
@@ -587,271 +591,370 @@ const css = `
 `;
 
 const CreateIncoterm = () => {
-    const navigate = useNavigate();
-    const location = useLocation();
-    const { id } = useParams();
-    const isEditMode = Boolean(id);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { id } = useParams();
+  const isEditMode = Boolean(id);
 
-    const [formData, setFormData] = useState({
-        code: "",
-        title: "",
-        description: ""
-    });
+  const [formData, setFormData] = useState({
+    code: "",
+    title: "",
+    description: ""
+  });
 
-    const [saving, setSaving] = useState(false);
-    const [loading, setLoading] = useState(isEditMode);
+  const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(isEditMode);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
 
-    // Fetch existing data if in Edit Mode
-    useEffect(() => {
-        if (!isEditMode) return;
+  useDocTypeCustomization("Incoterm", {});
 
-        let isMounted = true;
-        const fetchRecord = async () => {
-            setLoading(true);
-            try {
-                const data = await getIncoterm(id);
-                if (isMounted && data) {
-                    setFormData({
-                        code: data.code || "",
-                        title: data.title || "",
-                        description: data.description || ""
-                    });
-                }
-            } catch (err) {
-                console.error("Failed to load Incoterm:", err);
-                alert(err.message || "Failed to load Incoterm record.");
-            } finally {
-                if (isMounted) setLoading(false);
-            }
-        };
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-        fetchRecord();
+  const handleOpenCustomize = () => {
+    const discovered = discoverFormLayoutFromDOM();
+    if (discovered && discovered.length > 0) {
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
 
-        return () => {
-            isMounted = false;
-        };
-    }, [id, isEditMode]);
+  // Fetch existing data if in Edit Mode
+  useEffect(() => {
+    if (!isEditMode) return;
 
-    const handleFieldChange = (field, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: value
-        }));
+    let isMounted = true;
+    const fetchRecord = async () => {
+      setLoading(true);
+      try {
+        const data = await getIncoterm(id);
+        if (isMounted && data) {
+          setFormData({
+            code: data.code || "",
+            title: data.title || "",
+            description: data.description || ""
+          });
+        }
+      } catch (err) {
+        console.error("Failed to load Incoterm:", err);
+        alert(err.message || "Failed to load Incoterm record.");
+      } finally {
+        if (isMounted) setLoading(false);
+      }
     };
 
-    const handleSubmit = async (e) => {
-        if (e && e.preventDefault) e.preventDefault();
+    fetchRecord();
 
-        const codeVal = formData.code ? formData.code.trim() : "";
-        if (!codeVal) {
-            alert("Incoterm Code is required.");
-            return;
-        }
-        if (codeVal.length > 50) {
-            alert("Incoterm Code must be 50 characters or fewer.");
-            return;
-        }
-
-        const titleVal = formData.title ? formData.title.trim() : "";
-        if (!titleVal) {
-            alert("Incoterm Title is required.");
-            return;
-        }
-        if (titleVal.length > 255) {
-            alert("Incoterm Title must be 255 characters or fewer.");
-            return;
-        }
-
-        setSaving(true);
-
-        const payload = {
-            code: codeVal.toUpperCase(),
-            title: titleVal,
-            description: formData.description && formData.description.trim() ? formData.description.trim() : null
-        };
-
-        try {
-            if (isEditMode) {
-                const updated = await updateIncoterm(id, payload);
-                alert(`Incoterm "${updated.code}" updated successfully!`);
-                navigate(`/incoterms/${encodeURIComponent(updated.id || id)}`);
-            } else {
-                const created = await createIncoterm(payload);
-                const returnUrl = location.state?.returnUrl;
-                if (returnUrl) {
-                    sessionStorage.setItem('newlyCreatedIncoterm', created?.code || payload.code);
-                    navigate(returnUrl);
-                    return;
-                }
-                alert(`Incoterm "${created.code}" created successfully!`);
-                navigate(`/incoterms/${encodeURIComponent(created.id)}`);
-            }
-        } catch (err) {
-            console.error("Save error:", err);
-            alert(err.message || "Failed to save Incoterm.");
-        } finally {
-            setSaving(false);
-        }
+    return () => {
+      isMounted = false;
     };
+  }, [id, isEditMode]);
 
-    if (loading) {
-        return (
-            <>
-                <style dangerouslySetInnerHTML={{ __html: css }} />
-                <div className="pl-form-shell" style={{ alignItems: "center", justifyContent: "center" }}>
-                    <div style={{ color: "#94a3b8" }}>Loading Incoterm details...</div>
-                </div>
-            </>
-        );
+  const handleFieldChange = (field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+
+    const codeVal = formData.code ? formData.code.trim() : "";
+    if (!codeVal) {
+      alert("Incoterm Code is required.");
+      return;
+    }
+    if (codeVal.length > 50) {
+      alert("Incoterm Code must be 50 characters or fewer.");
+      return;
     }
 
+    const titleVal = formData.title ? formData.title.trim() : "";
+    if (!titleVal) {
+      alert("Incoterm Title is required.");
+      return;
+    }
+    if (titleVal.length > 255) {
+      alert("Incoterm Title must be 255 characters or fewer.");
+      return;
+    }
+
+    setSaving(true);
+
+    const payload = {
+      code: codeVal.toUpperCase(),
+      title: titleVal,
+      description: formData.description && formData.description.trim() ? formData.description.trim() : null
+    };
+
+    try {
+      if (isEditMode) {
+        const updated = await updateIncoterm(id, payload);
+        alert(`Incoterm "${updated.code}" updated successfully!`);
+        navigate(`/incoterms/${encodeURIComponent(updated.id || id)}`);
+      } else {
+        const created = await createIncoterm(payload);
+        const returnUrl = location.state?.returnUrl || location.state?.returnTo;
+        if (returnUrl) {
+          const createdCode = created?.code || payload.code;
+          sessionStorage.setItem('newlyCreatedIncoterm', createdCode);
+          navigate(returnUrl, {
+            state: {
+              ...(location.state || {}),
+              newlyCreatedIncoterm: createdCode
+            }
+          });
+          return;
+        }
+        alert(`Incoterm "${created.code}" created successfully!`);
+        navigate(`/incoterms/${encodeURIComponent(created.id)}`);
+      }
+    } catch (err) {
+      console.error("Save error:", err);
+      alert(err.message || "Failed to save Incoterm.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
     return (
-        <>
-            <style dangerouslySetInnerHTML={{ __html: css }} />
-            <div className="pl-form-shell">
-                {/* Header (Matching CreateShippingRule & CreatePickList) */}
-                <div className="clp-header pl-header">
-                    <div className="clp-header-left pl-header-left">
-                        <div className="clp-title-row pl-title-row">
-                            <button
-                                type="button"
-                                className="uiverse-back-btn"
-                                onClick={() => navigate(isEditMode ? `/incoterms/${encodeURIComponent(id)}` : "/incoterms")}
-                            >
-                                <div className="green-box">
-                                    <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M19 12H5M12 19l-7-7 7-7" />
-                                    </svg>
-                                </div>
-                                <span className="btn-label">Go Back</span>
-                            </button>
-
-                            <h1 className="clp-title pl-title">
-                                {isEditMode ? (formData.code ? `${formData.code} — Edit Incoterm` : "Edit Incoterm") : "New Incoterm"}
-                            </h1>
-                            <div className="clp-status-pill pl-status-pill">
-                                <div className={`clp-status-dot ${!isEditMode ? "not-saved" : ""}`} />
-                                {isEditMode ? "Saved" : "Not Saved"}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="clp-header-actions pl-header-actions">
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSubmit}
-                            disabled={saving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="20 6 9 17 4 12" />
-                                        </svg>
-                                        {saving ? "Saving..." : isEditMode ? "Update" : "Save"}
-                                    </span>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-
-                {/* Form Body */}
-                <div className="pl-body">
-                    <div className="clp-section-stack">
-                        {/* SECTION 1: INCOTERM INFORMATION */}
-                        <div className="clp-section-card">
-                            <div className="clp-section-header">
-                                <div className="clp-section-header-left">
-                                    <div className="clp-section-number-badge">01</div>
-                                    <div className="clp-section-title-wrap">
-                                        <h3 className="clp-section-title">Incoterm Information</h3>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="clp-section-body">
-                                <div className="pl-grid-2">
-                                    {/* Left Column: Code * */}
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">
-                                                Incoterm Code <span className="req">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="pl-input"
-                                                placeholder="e.g. EXW, FOB, CIF, DDP"
-                                                maxLength={50}
-                                                value={formData.code}
-                                                onChange={(e) => handleFieldChange("code", e.target.value)}
-                                                autoFocus={!isEditMode}
-                                                disabled={saving}
-                                            />
-                                            <span className="pl-field-hint">
-                                                Official abbreviation or code (e.g. EXW, FOB, CIF).
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Right Column: Title * */}
-                                    <div className="pl-col">
-                                        <div className="pl-field-group">
-                                            <label className="pl-field-label">
-                                                Title <span className="req">*</span>
-                                            </label>
-                                            <input
-                                                type="text"
-                                                className="pl-input"
-                                                placeholder="e.g. Ex Works, Free On Board, Delivered at Place"
-                                                maxLength={255}
-                                                value={formData.title}
-                                                onChange={(e) => handleFieldChange("title", e.target.value)}
-                                                disabled={saving}
-                                            />
-                                            <span className="pl-field-hint">
-                                                Full official title of the commercial term.
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* SECTION 2: TERMS & DESCRIPTION */}
-                        <div className="clp-section-card">
-                            <div className="clp-section-header">
-                                <div className="clp-section-header-left">
-                                    <div className="clp-section-number-badge">02</div>
-                                    <div className="clp-section-title-wrap">
-                                        <h3 className="clp-section-title">Terms &amp; Description</h3>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="clp-section-body">
-                                <div className="pl-field-group">
-                                    <label className="pl-field-label">
-                                        Description
-                                    </label>
-                                    <textarea
-                                        className="pl-textarea"
-                                        rows={4}
-                                        placeholder="Optional description, transfer of risk, freight responsibility, or quotation terms..."
-                                        value={formData.description}
-                                        onChange={(e) => handleFieldChange("description", e.target.value)}
-                                        disabled={saving}
-                                    />
-                                    <span className="pl-field-hint">
-                                        Multiline explanation for quotation printing or contract reference.
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </>
+      <>
+        <style dangerouslySetInnerHTML={{ __html: css }} />
+        <div className="pl-form-shell" style={{ alignItems: "center", justifyContent: "center" }}>
+          <div style={{ color: "#94a3b8" }}>Loading Incoterm details...</div>
+        </div>
+      </>
     );
+  }
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
+      <div className="pl-form-shell">
+        {/* Header (Matching CreateShippingRule & CreatePickList) */}
+        <div className="clp-header pl-header">
+          <div className="clp-header-left pl-header-left">
+            <div className="clp-title-row pl-title-row">
+              <button
+                type="button"
+                className="uiverse-back-btn"
+                onClick={() => {
+                  const backTarget = location.state?.returnUrl || location.state?.returnTo;
+                  if (backTarget) {
+                    navigate(backTarget, { replace: true, state: location.state });
+                  } else {
+                    navigate(isEditMode ? `/incoterms/${encodeURIComponent(id)}` : "/incoterms");
+                  }
+                }}
+              >
+                <div className="green-box">
+                  <svg className="back-arrow-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
+                </div>
+                <span className="btn-label">Go Back</span>
+              </button>
+
+              <h1 className="clp-title pl-title">
+                {isEditMode ? (formData.code ? `${formData.code} — Edit Incoterm` : "Edit Incoterm") : "New Incoterm"}
+              </h1>
+              <div className="clp-status-pill pl-status-pill">
+                <div className={`clp-status-dot ${!isEditMode ? "not-saved" : ""}`} />
+                {isEditMode ? "Saved" : "Not Saved"}
+              </div>
+            </div>
+          </div>
+
+          <div className="clp-header-actions pl-header-actions">
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={saving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {saving ? "Saving..." : isEditMode ? "Update" : "Save"}
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                title="More Options"
+              >
+                <MoreVertical size={16} />
+              </button>
+              {isMoreMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "100%",
+                    marginTop: "4px",
+                    background: "var(--clp-card-bg, #fff)",
+                    border: "1px solid var(--clp-border, #e2e8f0)",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                    zIndex: 50,
+                    minWidth: "160px",
+                    overflow: "hidden"
+                  }}
+                >
+                  <button
+                    type="button"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      width: "100%",
+                      padding: "10px 14px",
+                      border: "none",
+                      background: "none",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      color: "var(--clp-text-primary, #374151)",
+                      textAlign: "left"
+                    }}
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      handleOpenCustomize();
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = "var(--clp-card-hover, #f3f4f6)"}
+                    onMouseLeave={e => e.currentTarget.style.background = "none"}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Form Body */}
+        <div className="pl-body">
+          <div className="clp-section-stack">
+            {/* SECTION 1: INCOTERM INFORMATION */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">01</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">Incoterm Information</h3>
+                  </div>
+                </div>
+              </div>
+              <div className="clp-section-body">
+                <div className="pl-grid-2">
+                  {/* Left Column: Code * */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Incoterm Code <span className="req">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="pl-input"
+                        placeholder="e.g. EXW, FOB, CIF, DDP"
+                        maxLength={50}
+                        value={formData.code}
+                        onChange={(e) => handleFieldChange("code", e.target.value)}
+                        autoFocus={!isEditMode}
+                        disabled={saving}
+                      />
+                      <span className="pl-field-hint">
+                        Official abbreviation or code (e.g. EXW, FOB, CIF).
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Title * */}
+                  <div className="pl-col">
+                    <div className="pl-field-group">
+                      <label className="pl-field-label">
+                        Title <span className="req">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="pl-input"
+                        placeholder="e.g. Ex Works, Free On Board, Delivered at Place"
+                        maxLength={255}
+                        value={formData.title}
+                        onChange={(e) => handleFieldChange("title", e.target.value)}
+                        disabled={saving}
+                      />
+                      <span className="pl-field-hint">
+                        Full official title of the commercial term.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION 2: TERMS & DESCRIPTION */}
+            <div className="clp-section-card">
+              <div className="clp-section-header">
+                <div className="clp-section-header-left">
+                  <div className="clp-section-number-badge">02</div>
+                  <div className="clp-section-title-wrap">
+                    <h3 className="clp-section-title">Terms &amp; Description</h3>
+                  </div>
+                </div>
+              </div>
+              <div className="clp-section-body">
+                <div className="pl-field-group">
+                  <label className="pl-field-label">
+                    Description
+                  </label>
+                  <textarea
+                    className="pl-textarea"
+                    rows={4}
+                    placeholder="Optional description, transfer of risk, freight responsibility, or quotation terms..."
+                    value={formData.description}
+                    onChange={(e) => handleFieldChange("description", e.target.value)}
+                    disabled={saving}
+                  />
+                  <span className="pl-field-hint">
+                    Multiline explanation for quotation printing or contract reference.
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Incoterm"
+        defaultSections={discoveredSections}
+      />
+    </>
+  );
 };
 
 export default CreateIncoterm;

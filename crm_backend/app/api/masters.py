@@ -861,6 +861,7 @@ async def create_market_segment(
     
     new_segment = MarketSegment(
         name=segment_data.name,
+        project=segment_data.project,
         is_active=segment_data.is_active,
         sort_order=max_sort + 1
     )
@@ -894,6 +895,8 @@ async def update_market_segment(
             raise HTTPException(status_code=400, detail=f"Market segment '{segment_data.name}' already exists")
         segment.name = segment_data.name
     
+    if segment_data.project is not None:
+        segment.project = segment_data.project
     if segment_data.is_active is not None:
         segment.is_active = segment_data.is_active
     if segment_data.sort_order is not None:

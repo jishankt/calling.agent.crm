@@ -1056,7 +1056,24 @@ function UserRouter() {
           } else {
             navigate('/items');
           }
-        }} onSubmit={() => navigate('/items')} />} />
+        }} onSubmit={(createdItem) => {
+          const itemObj = createdItem?.data || createdItem;
+          const returnUrl = sessionStorage.getItem('itemTableReturnUrl') || sessionStorage.getItem('itemReturnUrl') || sessionStorage.getItem('returnUrl');
+          if (itemObj) {
+            sessionStorage.setItem('itemTableCreatedItem', JSON.stringify(itemObj));
+            if (itemObj.item_code || itemObj.name) {
+              sessionStorage.setItem('newlyCreatedItemCode', itemObj.item_code || itemObj.name);
+            }
+          }
+          if (returnUrl) {
+            sessionStorage.removeItem('itemTableReturnUrl');
+            sessionStorage.removeItem('itemReturnUrl');
+            sessionStorage.removeItem('returnUrl');
+            navigate(returnUrl, { replace: true });
+          } else {
+            navigate('/items');
+          }
+        }} />} />
         <Route path="/customers/new" element={<CustomerRouteWrapper />} />
         <Route path="/customer-groups/new" element={<CustomerGroupRouteWrapper />} />
         <Route path="/item-attributes/new" element={<ItemAttributeRouteWrapper />} />
@@ -1327,6 +1344,7 @@ function UserRouter() {
         <Route path="/boms/new" element={<CreateBOM />} />
         <Route path="/boms/edit/:id" element={<CreateBOM />} />
         <Route path="/boms/:id" element={<BOMDetail />} />
+        <Route path="/bill-of-materials" element={<BOMList />} />
 
         {/* Client Script Routes */}
         <Route path="/client-scripts" element={<ClientScriptList />} />

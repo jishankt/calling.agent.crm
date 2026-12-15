@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { RefreshCw, MoreVertical, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
 import { API_BASE_URL } from "../../config";
 import { getMaterialRequests, deleteMaterialRequest } from "../../services/materialRequestService";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
@@ -102,6 +104,44 @@ const css = `
       flex-shrink: 0;
     }
     .icon-btn:hover { background: #1e293b; color: #ffffff; border-color: #3b4d6e; }
+    [data-theme="light"] .icon-btn { background: #ffffff; border-color: #cbd5e1; color: #475569; }
+    [data-theme="light"] .icon-btn:hover { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
+
+    .mr-more-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 165px;
+      background: #151b2b;
+      border: 1px solid #263044;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      padding: 6px;
+      z-index: 50;
+    }
+    [data-theme="light"] .mr-more-dropdown {
+      background: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    }
+    .mr-more-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .mr-more-item:hover { background: rgba(59, 130, 246, 0.15); color: #ffffff; }
+    [data-theme="light"] .mr-more-item { color: #334155; }
+    [data-theme="light"] .mr-more-item:hover { background: #f1f5f9; color: #0f172a; }
 
     /* 3D Primary Button (Same as Add Lead button) */
     .primary-btn-3d {
@@ -561,8 +601,9 @@ const css = `
       align-items: center;
       justify-content: center;
       height: 26px;
-      padding: 0 10px;
-      border-radius: 9999px;
+      min-width: 136px;
+      padding: 0 14px;
+      border-radius: 6px;
       font-size: 10px;
       font-weight: 800;
       text-transform: uppercase;
@@ -570,8 +611,12 @@ const css = `
     }
 
     .status-completed { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .status-submitted { background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
     .status-cancelled { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
     .status-draft { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+    html[data-theme="light"] .status-submitted, [data-theme="light"] .status-submitted { background: #e0f7ff; color: #0284c7; border-color: #7dd3fc; }
+    html[data-theme="light"] .status-cancelled, [data-theme="light"] .status-cancelled { background: #fef2f2; color: #dc2626; border-color: #fca5a5; }
+    html[data-theme="light"] .status-draft, [data-theme="light"] .status-draft { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
 
     .trash-btn {
       background: transparent;
@@ -1185,11 +1230,27 @@ const MaterialRequestList = () => {
   const [__pgSize, __setPgSize] = useGlobalPageSize();
 
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
+    const projectIdParam = (searchParams.get("project_id") || "").trim().toLowerCase();
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedRequests, setSelectedRequests] = useState([]);
     const [viewMode, setViewMode] = useState("table");
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     const [filters, setFilters] = useState({
         id: "",
@@ -1277,6 +1338,10 @@ const MaterialRequestList = () => {
             if (!w.toLowerCase().includes(filters.warehouse.toLowerCase())) return false;
         }
         if (filters.status && (r.status || "Draft").toLowerCase() !== filters.status.toLowerCase()) return false;
+        if (projectParam) {
+            const p = String(r.project || "").trim().toLowerCase();
+            if (p !== projectParam && !(projectIdParam && p === projectIdParam)) return false;
+        }
         return true;
     });
 
@@ -1336,6 +1401,29 @@ const MaterialRequestList = () => {
                             </button>
                         )}
 
+                        <button type="button" className="icon-btn" onClick={fetchRequests} title="Refresh">
+                            <RefreshCw size={14} />
+                        </button>
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button type="button" className="icon-btn" onClick={() => setShowMoreMenu((prev) => !prev)} title="More Options">
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="mr-more-dropdown">
+                                    <button
+                                        type="button"
+                                        className="mr-more-item"
+                                        onClick={() => {
+                                            setShowMoreMenu(false);
+                                            setShowCustomizeModal(true);
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         <button className="primary-btn-3d" onClick={() => navigate("/material-requests/new")}>
                             <div className="button-outer"><div className="button-inner"><span>+ Add Material Request</span></div></div>
                         </button>
@@ -1373,30 +1461,28 @@ const MaterialRequestList = () => {
                                                     <th style={{ width: '40px' }}>
                                                         <input type="checkbox" className="row-checkbox" onChange={handleSelectAll} checked={filteredRequests.length > 0 && selectedRequests.length === filteredRequests.length} />
                                                     </th>
-                                                    <th>Title</th>
+                                                    <th>ID</th>
                                                     <th>Status</th>
                                                     <th>Purpose</th>
                                                     <th>Required By</th>
                                                     <th>Target Warehouse</th>
-                                                    <th>ID</th>
                                                     <th></th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {filteredRequests.length === 0 ? (
-                                                    <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>No material requests found.</td></tr>
+                                                    <tr><td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}>No material requests found.</td></tr>
                                                 ) : (
                                                     paginateItems(filteredRequests, __pgPage, __pgSize).map(req => (
                                                         <tr key={req.id} className="data-row" onClick={() => navigate(`/material-requests/${req.id}`)} style={{ cursor: 'pointer' }}>
                                                             <td onClick={(e) => e.stopPropagation()}>
                                                                 <input type="checkbox" className="row-checkbox" checked={selectedRequests.includes(req.id)} onChange={(e) => handleSelectRequest(req.id, e)} />
                                                             </td>
-                                                            <td><span className="lead-id-code">{req.id}</span></td>
+                                                            <td><span className="lead-id-code">{req.series || req.id}</span></td>
                                                             <td><span className={`status-badge ${getStatusColorClass(req.doc_status || req.status)}`}>{req.doc_status || req.status || 'Draft'}</span></td>
                                                             <td style={{ color: '#94a3b8' }}>{req.purpose || '-'}</td>
                                                             <td style={{ color: '#94a3b8' }}>{req.required_by ? new Date(req.required_by).toLocaleDateString() : '-'}</td>
                                                             <td style={{ color: '#94a3b8' }}>{req.items && req.items.length > 0 ? req.items[0].target_warehouse || '-' : '-'}</td>
-                                                            <td style={{ color: '#64748b', fontSize: '11px' }}>{req.id?.slice(0, 8)}...</td>
                                                             <td>
                                                                 <button className="trash-btn" onClick={(e) => handleDelete(e, req)} title="Delete">
                                                                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -1407,13 +1493,6 @@ const MaterialRequestList = () => {
                                                 )}
                                             </tbody>
                                         </table>
-      <PaginationBar
-        totalItems={(filteredRequests || []).length}
-        currentPage={__pgPage}
-        pageSize={__pgSize}
-        onPageChange={__setPgPage}
-        onPageSizeChange={__setPgSize}
-      />
 </>
                                     )}
 
@@ -1489,25 +1568,23 @@ const MaterialRequestList = () => {
                                             <table className="report-table">
                                                 <thead>
                                                     <tr>
-                                                        <th>Title</th>
+                                                        <th>ID</th>
                                                         <th>Purpose</th>
                                                         <th>Status</th>
                                                         <th>Required By</th>
                                                         <th>Target Warehouse</th>
                                                         <th>Items</th>
-                                                        <th>ID</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {filteredRequests.map(req => (
                                                         <tr key={req.id} onClick={() => navigate(`/material-requests/${req.id}`)} style={{ cursor: 'pointer' }}>
-                                                            <td>{req.id}</td>
+                                                            <td>{req.series || req.id}</td>
                                                             <td style={{ color: '#fff', fontWeight: 600 }}>{req.purpose || '-'}</td>
                                                             <td>{req.doc_status || req.status || 'Draft'}</td>
                                                             <td>{req.required_by ? new Date(req.required_by).toLocaleDateString() : '-'}</td>
                                                             <td>{req.items && req.items.length > 0 ? req.items[0].target_warehouse || '-' : '-'}</td>
                                                             <td style={{ color: '#10b981', fontWeight: 600 }}>{req.items ? req.items.length : 0}</td>
-                                                            <td style={{ fontSize: '11px', color: '#64748b' }}>{req.id?.slice(0, 8)}...</td>
                                                         </tr>
                                                     ))}
                                                 </tbody>
@@ -1529,9 +1606,24 @@ const MaterialRequestList = () => {
                                 </>
                             )}
                         </div>
+                        {!loading && !error && viewMode === 'table' && (
+                            <PaginationBar
+                                totalItems={(filteredRequests || []).length}
+                                currentPage={__pgPage}
+                                pageSize={__pgSize}
+                                onPageChange={__setPgPage}
+                                onPageSizeChange={__setPgSize}
+                            />
+                        )}
                     </div>
                 </div>
             </div>
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="Material Request"
+                docType="Material Request"
+            />
         </div>
     );
 };

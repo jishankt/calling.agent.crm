@@ -56,11 +56,40 @@ const DetailsSupplierQuotation = () => {
     const [purchaseOrderCount, setPurchaseOrderCount] = useState(0);
     const [supplierCount, setSupplierCount] = useState(0);
 
+    const isReturningFromSubpage = Boolean(
+        sessionStorage.getItem('sqDetailDocId') === String(id) && (
+            sessionStorage.getItem('itemTableCreatedItem') ||
+            sessionStorage.getItem('newlyCreatedCostCenter') ||
+            sessionStorage.getItem('newlyCreatedTaxCategory') ||
+            sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') ||
+            sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') ||
+            sessionStorage.getItem('newlyCreatedProject') ||
+            sessionStorage.getItem('newlyCreatedPriceList') ||
+            sessionStorage.getItem('newlyCreatedPaymentTermsTemplate') ||
+            sessionStorage.getItem('newlyCreatedSupplier') ||
+            sessionStorage.getItem('newlyCreatedTerms') ||
+            (location.state && (
+                location.state.newCostCenter ||
+                location.state.newCostCenterValue ||
+                location.state.newTaxCategory ||
+                location.state.newTaxCategoryValue ||
+                location.state.newSalesTaxesTemplate ||
+                location.state.newProject ||
+                location.state.newPriceList ||
+                location.state.newPaymentTermsTemplate ||
+                location.state.newSupplierValue
+            ))
+        )
+    );
+    const isReturningRef = useRef(isReturningFromSubpage);
+
     const [formData, setFormData] = useState(() => {
-        const isExistingRecord = !window.location.pathname.endsWith('/new');
         const hasPrefill = location.state?.sqPrefillData || sessionStorage.getItem('sqPrefillData');
-        const saved = sessionStorage.getItem('sqFormData');
-        if (saved && !hasPrefill && !isExistingRecord) {
+        const saved = isReturningFromSubpage ? sessionStorage.getItem('sqFormData') : null;
+        if (!isReturningFromSubpage) {
+            sessionStorage.removeItem('sqFormData');
+        }
+        if (saved && !hasPrefill) {
             try { return JSON.parse(saved); } catch (e) { console.error(e); }
         }
         return {
@@ -516,7 +545,7 @@ const DetailsSupplierQuotation = () => {
 
     const launchDirectAddressCreationForm = () => {
         setShowAddressDropdown(false);
-        navigate("/addresses/new");
+        navigate("/addresses/new", { state: { returnUrl: location.pathname, returnTo: location.pathname } });
     };
     const [customerContacts, setCustomerContacts] = useState([]);
     const [isAddressLoading, setIsAddressLoading] = useState(false);
@@ -526,21 +555,32 @@ const DetailsSupplierQuotation = () => {
 
     // SessionStorage Persistence & Return State Handling
     useEffect(() => {
+        if (id) sessionStorage.setItem('sqDetailDocId', String(id));
         sessionStorage.setItem('sqFormData', JSON.stringify(formData));
         sessionStorage.setItem('soItemsData', JSON.stringify(items));
         sessionStorage.setItem('sqTaxesData', JSON.stringify(taxes));
         sessionStorage.setItem('soPaymentScheduleData', JSON.stringify(payment_schedule));
-    }, [formData, items, taxes, payment_schedule]);
+    }, [id, formData, items, taxes, payment_schedule]);
 
     useEffect(() => {
         let updated = false;
         const nextState = location.state ? { ...location.state } : {};
 
+        const newSupplier = nextState.newSupplierValue || sessionStorage.getItem('newlyCreatedSupplier');
+        if (newSupplier) {
+            setFormData(prev => ({ ...prev, supplier: newSupplier }));
+            setSuppliers(prev => prev.some(s => (s.supplier_name || s.name) === newSupplier) ? prev : [...prev, { supplier_name: newSupplier, name: newSupplier }]);
+            delete nextState.newSupplierValue;
+            sessionStorage.removeItem('newlyCreatedSupplier');
+            updated = true;
+        }
 
-        const newCostCenter = nextState.newCostCenter || sessionStorage.getItem('newlyCreatedCostCenter');
+        const newCostCenter = nextState.newCostCenter || nextState.newCostCenterValue || sessionStorage.getItem('newlyCreatedCostCenter');
         if (newCostCenter) {
             setFormData(prev => ({ ...prev, cost_center: newCostCenter }));
+            setCostCenters(prev => prev.some(c => (c.cost_center_name || c.name) === newCostCenter) ? prev : [...prev, { cost_center_name: newCostCenter, name: newCostCenter }]);
             delete nextState.newCostCenter;
+            delete nextState.newCostCenterValue;
             sessionStorage.removeItem('newlyCreatedCostCenter');
             updated = true;
         }
@@ -551,10 +591,12 @@ const DetailsSupplierQuotation = () => {
         }
 
         // Check location.state first, then fallback to sessionStorage
-        const newTaxCat = nextState.newTaxCategory || sessionStorage.getItem('newlyCreatedTaxCategory');
+        const newTaxCat = nextState.newTaxCategory || nextState.newTaxCategoryValue || sessionStorage.getItem('newlyCreatedTaxCategory');
         if (newTaxCat) {
             setFormData(prev => ({ ...prev, tax_category: newTaxCat }));
+            setTaxCategories(prev => prev.some(t => (t.title || t.name) === newTaxCat) ? prev : [...prev, { title: newTaxCat, name: newTaxCat }]);
             delete nextState.newTaxCategory;
+            delete nextState.newTaxCategoryValue;
             sessionStorage.removeItem('newlyCreatedTaxCategory');
             updated = true;
         }
@@ -583,6 +625,7 @@ const DetailsSupplierQuotation = () => {
         const newProject = nextState.newProject || sessionStorage.getItem('newlyCreatedProject');
         if (newProject) {
             setFormData(prev => ({ ...prev, project: newProject }));
+            setProjects(prev => prev.some(p => (p.project_name || p.name) === newProject) ? prev : [...prev, { project_name: newProject, name: newProject }]);
             delete nextState.newProject;
             sessionStorage.removeItem('newlyCreatedProject');
             updated = true;
@@ -597,6 +640,7 @@ const DetailsSupplierQuotation = () => {
         const newPriceList = nextState.newPriceList || sessionStorage.getItem('newlyCreatedPriceList');
         if (newPriceList) {
             setFormData(prev => ({ ...prev, price_list: newPriceList }));
+            setPriceLists(prev => prev.some(p => (p.price_list_name || p.name) === newPriceList) ? prev : [...prev, { price_list_name: newPriceList, name: newPriceList }]);
             delete nextState.newPriceList;
             sessionStorage.removeItem('newlyCreatedPriceList');
             updated = true;
@@ -611,6 +655,7 @@ const DetailsSupplierQuotation = () => {
         }
 
         if (updated) {
+            setIsDirty(true);
             navigate(location.pathname, { replace: true, state: nextState });
         }
     }, [location.state, location.pathname, navigate]);
@@ -742,6 +787,15 @@ const DetailsSupplierQuotation = () => {
                     return;
                 }
                 const data = await response.json();
+
+                if (isReturningRef.current) {
+                    setOrderId(id);
+                    setIsSaved(true);
+                    setIsDirty(true);
+                    setDocStatus(data.status || 'Draft');
+                    setIsReadOnly(data.status === 'Submitted' || data.status === 'Cancelled');
+                    return;
+                }
 
                 // Populate formData from API response
                 setFormData(prev => ({
@@ -1362,6 +1416,7 @@ const DetailsSupplierQuotation = () => {
                     setIsDirty(false);
                     setDocStatus('Draft');
                     sessionStorage.removeItem('sqFormData');
+                    isReturningRef.current = false;
                     // Navigate to the persisted record URL so id param is available for Submit/Cancel/Amend
                     if (currentOrderId) {
                         navigate(`/supplier-quotations/${currentOrderId}`, { replace: true });
@@ -1380,6 +1435,7 @@ const DetailsSupplierQuotation = () => {
                 if (response.ok) {
                     justSaved.current = true;
                     setIsDirty(false);
+                    isReturningRef.current = false;
                 } else {
                     const err = await response.json();
                     return alert(`Error: ${JSON.stringify(err)}`);
@@ -1839,7 +1895,14 @@ const DetailsSupplierQuotation = () => {
                         <button
                             type="button"
                             className="uiverse-back-btn"
-                            onClick={() => navigate("/supplier-quotations")}
+                            onClick={() => {
+                                sessionStorage.removeItem('sqFormData');
+                                sessionStorage.removeItem('soItemsData');
+                                sessionStorage.removeItem('sqTaxesData');
+                                sessionStorage.removeItem('soPaymentScheduleData');
+                                sessionStorage.removeItem('sqDetailDocId');
+                                navigate("/supplier-quotations");
+                            }}
                             title="Go Back"
                         >
                             <div className="green-box">
@@ -1888,14 +1951,27 @@ const DetailsSupplierQuotation = () => {
                                 <div style={{ position: "relative" }}>
                                     <button
                                         type="button"
-                                        className="clp-btn clp-btn-ghost"
+                                        className="top-create-dropdown-btn"
                                         onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
                                         onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
-                                        style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                                        style={{
+                                            height: "32px",
+                                            padding: "0 12px",
+                                            background: "var(--clp-card-bg, #ffffff)",
+                                            border: "1px solid var(--clp-border, #e2e8f0)",
+                                            borderRadius: "8px",
+                                            fontSize: "12px",
+                                            fontWeight: 600,
+                                            color: "var(--clp-text-primary, #1e293b)",
+                                            cursor: "pointer",
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: "6px"
+                                        }}
                                     >
                                         <Plus size={13} />
                                         <span>Create</span>
-                                        <ChevronDown size={13} />
+                                        <ChevronDown size={13} style={{ transform: isCreateDropdownOpen ? "rotate(180deg)" : "none", transition: "0.2s" }} />
                                     </button>
                                     {isCreateDropdownOpen && (
                                         <div className="clp-more-dropdown-menu" style={{ minWidth: "170px" }}>
@@ -1910,8 +1986,8 @@ const DetailsSupplierQuotation = () => {
                                     )}
                                 </div>
                                 <PermissionGuard doctype="Supplier Quotation" action="cancel">
-                                    <button type="button" className="clp-btn clp-btn-ghost" style={{ color: "#ef4444", borderColor: "rgba(239,68,68,0.35)" }} onClick={handleCancelDocument}>
-                                        Cancel Document
+                                    <button type="button" className="clp-btn-action clp-btn-cancel" onClick={handleCancelDocument}>
+                                        <span>Cancel</span>
                                     </button>
                                 </PermissionGuard>
                             </>
@@ -1919,12 +1995,8 @@ const DetailsSupplierQuotation = () => {
 
                         {formData.status === "Cancelled" && (
                             <PermissionGuard doctype="Supplier Quotation" action="amend">
-                                <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleAmendDocument}>
-                                    <div className="button-outer">
-                                        <div className="button-inner">
-                                            <span>Amend</span>
-                                        </div>
-                                    </div>
+                                <button type="button" className="clp-btn-action clp-btn-amend" onClick={handleAmendDocument}>
+                                    <span>Amend</span>
                                 </button>
                             </PermissionGuard>
                         )}
@@ -1936,8 +2008,10 @@ const DetailsSupplierQuotation = () => {
                                         <div className="button-outer">
                                             <div className="button-inner">
                                                 <span>
-                                                    <Check size={13} strokeWidth={2.5} />
-                                                    <span>Save Changes</span>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                                        <polyline points="20 6 9 17 4 12" />
+                                                    </svg>
+                                                    <span>Save</span>
                                                 </span>
                                             </div>
                                         </div>
@@ -1945,15 +2019,12 @@ const DetailsSupplierQuotation = () => {
                                 </PermissionGuard>
                             ) : (
                                 <PermissionGuard doctype="Supplier Quotation" action="submit">
-                                    <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSubmitDocument}>
-                                        <div className="button-outer">
-                                            <div className="button-inner">
-                                                <span>
-                                                    <Check size={13} strokeWidth={2.5} />
-                                                    <span>Submit</span>
-                                                </span>
-                                            </div>
-                                        </div>
+                                    <button type="button" className="clp-btn-action clp-btn-submit" onClick={handleSubmitDocument}>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                            <polyline points="22 4 12 14.01 9 11.01" />
+                                        </svg>
+                                        <span>Submit</span>
                                     </button>
                                 </PermissionGuard>
                             )
@@ -2153,7 +2224,7 @@ const DetailsSupplierQuotation = () => {
                                                                     options={(suppliers || []).map(s => ({ value: s.supplier_name || s.name || s.id, label: s.supplier_name || s.name }))}
                                                                     placeholder="Select a supplier..."
                                                                     isReadOnly={isReadOnly}
-                                                                    onCreateNew={() => navigate("/create-supplier")}
+                                                                    onCreateNew={() => navigate("/create-supplier", { state: { returnTo: location.pathname, returnUrl: location.pathname } })}
                                                                     createNewText="+ Create a new Supplier"
                                                                 />
                                                             </div>

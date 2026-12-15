@@ -242,6 +242,12 @@ const taskListCss = `
     font-weight: 700;
     letter-spacing: 0.02em;
   }
+  .tsk-badge-uniform {
+    width: 114px;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+  }
   .tsk-row-del-btn {
     padding: 6px;
     border: none;
@@ -307,11 +313,12 @@ export default function ListTask() {
   const navigate = useNavigate();
   const location = useLocation();
   const qParams = new URLSearchParams(location.search);
-  const initialProject = qParams.get("project") || "";
+  const projectParam = (qParams.get("project") || "").trim().toLowerCase();
+  const projectIdParam = (qParams.get("project_id") || "").trim().toLowerCase();
   const initialStatus = qParams.get("status") || "All";
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState(initialProject);
+  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [selectedIds, setSelectedIds] = useState([]);
   const [deleting, setDeleting] = useState(false);
@@ -349,7 +356,11 @@ export default function ListTask() {
       (t.project || "").toLowerCase().includes(q) ||
       (t.status || "").toLowerCase().includes(q) ||
       (t.priority || "").toLowerCase().includes(q);
-    return matchesStatus && matchesSearch;
+    const matchesProject = !projectParam || (() => {
+      const p = String(t.project || "").trim().toLowerCase();
+      return p === projectParam || (projectIdParam && p === projectIdParam);
+    })();
+    return matchesStatus && matchesSearch && matchesProject;
   });
 
   useEffect(() => {
@@ -514,12 +525,12 @@ export default function ListTask() {
                       </td>
                       <td style={{ fontWeight: 700 }}>{t.subject}</td>
                       <td>
-                        <span className="tsk-badge" style={getStatusBadgeStyle(t.status)}>
+                        <span className="tsk-badge tsk-badge-uniform" style={getStatusBadgeStyle(t.status)}>
                           {t.status || "Open"}
                         </span>
                       </td>
                       <td>
-                        <span className="tsk-badge" style={getPriorityBadgeStyle(t.priority)}>
+                        <span className="tsk-badge tsk-badge-uniform" style={getPriorityBadgeStyle(t.priority)}>
                           {t.priority || "Low"}
                         </span>
                       </td>

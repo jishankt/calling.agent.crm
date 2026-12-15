@@ -4844,22 +4844,20 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                 sessionStorage.removeItem('itemModalOpen');
                 sessionStorage.removeItem('itemModalActiveTab');
 
-                if (isPage) {
-                    const oppReturnUrl = sessionStorage.getItem('oppReturnUrl');
-                    if (oppReturnUrl) {
-                        sessionStorage.setItem('oppCreatedItem', JSON.stringify(responseData));
-                        sessionStorage.removeItem('oppReturnUrl');
-                        navigate(oppReturnUrl, { replace: true });
-                        return;
-                    }
+                const oppReturnUrl = sessionStorage.getItem('oppReturnUrl');
+                if (oppReturnUrl) {
+                    sessionStorage.setItem('oppCreatedItem', JSON.stringify(responseData));
+                    sessionStorage.removeItem('oppReturnUrl');
+                    navigate(oppReturnUrl, { replace: true });
+                    return;
+                }
 
-                    const itemTableReturnUrl = sessionStorage.getItem('itemTableReturnUrl');
-                    if (itemTableReturnUrl) {
-                        sessionStorage.setItem('itemTableCreatedItem', JSON.stringify(responseData));
-                        sessionStorage.removeItem('itemTableReturnUrl');
-                        navigate(itemTableReturnUrl, { replace: true });
-                        return;
-                    }
+                const itemTableReturnUrl = sessionStorage.getItem('itemTableReturnUrl');
+                if (itemTableReturnUrl) {
+                    sessionStorage.setItem('itemTableCreatedItem', JSON.stringify(responseData));
+                    sessionStorage.removeItem('itemTableReturnUrl');
+                    navigate(itemTableReturnUrl, { replace: true });
+                    return;
                 }
 
                 if (onSubmit) onSubmit(responseData);

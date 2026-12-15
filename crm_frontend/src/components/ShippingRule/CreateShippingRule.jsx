@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { Settings, Pencil } from "lucide-react";
+import { Settings, Pencil, MoreVertical } from "lucide-react";
 import "../../styles/clp-theme.css";
 import ToggleSwitch from "../common/ToggleSwitch";
 import ShippingRuleRowEditorModal from "./ShippingRuleRowEditorModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import {
     createShippingRule,
     getShippingRule,
@@ -1527,6 +1530,30 @@ export default function CreateShippingRule() {
 
     const [loading, setLoading] = useState(isEditMode);
     const [saving, setSaving] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState([]);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+
+    useDocTypeCustomization("Shipping Rule", {});
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setIsMoreMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        const discovered = discoverFormLayoutFromDOM();
+        if (discovered && discovered.length > 0) {
+            setDiscoveredSections(discovered);
+        }
+        setShowCustomizeModal(true);
+    };
 
     // Lookups
     const [companiesList, setCompaniesList] = useState([]);
@@ -2163,10 +2190,16 @@ export default function CreateShippingRule() {
                 res = await createShippingRule(payload);
             }
 
-            const returnUrl = location.state?.returnUrl;
+            const returnUrl = location.state?.returnUrl || location.state?.returnTo;
             if (!isEditMode && returnUrl) {
-                sessionStorage.setItem('newlyCreatedShippingRule', res?.shipping_rule_label || payload.shipping_rule_label);
-                navigate(returnUrl);
+                const createdLabel = res?.shipping_rule_label || payload.shipping_rule_label;
+                sessionStorage.setItem('newlyCreatedShippingRule', createdLabel);
+                navigate(returnUrl, {
+                    state: {
+                        ...(location.state || {}),
+                        newlyCreatedShippingRule: createdLabel
+                    }
+                });
                 return;
             }
 
@@ -2205,7 +2238,7 @@ export default function CreateShippingRule() {
                                 onClick={() => {
                                     const backTarget = location.state?.returnUrl || location.state?.returnTo;
                                     if (backTarget) {
-                                        navigate(backTarget, { replace: true });
+                                        navigate(backTarget, { replace: true, state: location.state });
                                     } else {
                                         navigate(isEditMode ? `/shipping-rules/${encodeURIComponent(id)}` : "/shipping-rules");
                                     }
@@ -2247,6 +2280,61 @@ export default function CreateShippingRule() {
                                 </div>
                             </div>
                         </button>
+
+                        <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-ghost"
+                                style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                                onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                                title="More Options"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        right: 0,
+                                        top: "100%",
+                                        marginTop: "4px",
+                                        background: "var(--clp-card-bg, #fff)",
+                                        border: "1px solid var(--clp-border, #e2e8f0)",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                                        zIndex: 50,
+                                        minWidth: "160px",
+                                        overflow: "hidden"
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            width: "100%",
+                                            padding: "10px 14px",
+                                            border: "none",
+                                            background: "none",
+                                            cursor: "pointer",
+                                            fontSize: "13px",
+                                            color: "var(--clp-text-primary, #374151)",
+                                            textAlign: "left"
+                                        }}
+                                        onClick={() => {
+                                            setIsMoreMenuOpen(false);
+                                            handleOpenCustomize();
+                                        }}
+                                        onMouseEnter={e => e.currentTarget.style.background = "var(--clp-card-hover, #f3f4f6)"}
+                                        onMouseLeave={e => e.currentTarget.style.background = "none"}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -2793,6 +2881,13 @@ export default function CreateShippingRule() {
                     onNavigate={handleEditorNavigate}
                 />
             </div>
+
+            <CustomizeFormModal
+                isOpen={showCustomizeModal}
+                onClose={() => setShowCustomizeModal(false)}
+                doctype="Shipping Rule"
+                defaultSections={discoveredSections}
+            />
         </>
     );
 }

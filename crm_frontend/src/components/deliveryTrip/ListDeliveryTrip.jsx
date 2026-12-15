@@ -1414,6 +1414,8 @@ const ListDeliveryTrip = () => {
   const [searchParams] = useSearchParams();
   const deliveryNoteIdFilter = searchParams.get("delivery_note_id");
   const deliveryNotePkFilter = searchParams.get("delivery_note_pk");
+  const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
+  const projectIdParam = (searchParams.get("project_id") || "").trim().toLowerCase();
   const [pageSize, setPageSize] = useGlobalPageSize();
   const [page, setPage] = useState(0);
 
@@ -1552,8 +1554,12 @@ const ListDeliveryTrip = () => {
       }
 
       return true;
+    }).filter((trip) => {
+      if (!projectParam) return true;
+      const p = String(trip.project || "").trim().toLowerCase();
+      return p === projectParam || (projectIdParam && p === projectIdParam);
     });
-  }, [trips, idFilter, driverFilter, vehicleFilter, statusFilter, deliveryNoteIdFilter, deliveryNotePkFilter]);
+  }, [trips, idFilter, driverFilter, vehicleFilter, statusFilter, deliveryNoteIdFilter, deliveryNotePkFilter, projectParam, projectIdParam]);
 
   // Paginated subset
   const totalPages = Math.max(1, Math.ceil(filteredTrips.length / pageSize));

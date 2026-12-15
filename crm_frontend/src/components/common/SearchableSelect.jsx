@@ -1,5 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 
 const SearchableSelect = ({
   value,
@@ -19,7 +20,8 @@ const SearchableSelect = ({
   label,
   required,
   name,
-  fieldname
+  fieldname,
+  usePortal = false
 }) => {
   const actualFieldName = fieldname || name;
   const effectiveReadOnly = Boolean(isReadOnly || disabled);
@@ -29,7 +31,25 @@ const SearchableSelect = ({
   );
 
   const dropdownRef = useRef(null);
+  const menuRef = useRef(null);
   const inputRef = useRef(null);
+  const [portalPos, setPortalPos] = useState({ top: 0, left: 0, width: 200 });
+
+  useEffect(() => {
+    if (!usePortal || !isOpen) return;
+    const updatePos = () => {
+      if (!inputRef.current) return;
+      const rect = inputRef.current.getBoundingClientRect();
+      setPortalPos({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    };
+    updatePos();
+    window.addEventListener("scroll", updatePos, true);
+    window.addEventListener("resize", updatePos);
+    return () => {
+      window.removeEventListener("scroll", updatePos, true);
+      window.removeEventListener("resize", updatePos);
+    };
+  }, [usePortal, isOpen]);
 
   /*
    * Get the text that should be displayed in the input.
@@ -79,10 +99,9 @@ const SearchableSelect = ({
    */
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
+      const inRoot = dropdownRef.current && dropdownRef.current.contains(event.target);
+      const inMenu = menuRef.current && menuRef.current.contains(event.target);
+      if (!inRoot && !inMenu) {
         setIsOpen(false);
       }
     };
@@ -353,89 +372,151 @@ const SearchableSelect = ({
         />
 
         {/* Dropdown */}
-        {isOpen && !effectiveReadOnly && (
-          <div
-            className="searchable-select-menu"
-            style={{
-              position: "absolute",
-              top: "calc(100% + 4px)",
-              left: 0,
-              right: 0,
-
-              background: "var(--clp-card-bg, #ffffff)",
-
-              border: "1px solid var(--clp-border, #e2e8f0)",
-              borderRadius: "6px",
-
-              boxShadow:
-                "0 4px 6px -1px rgba(0, 0, 0, 0.1), " +
-                "0 2px 4px -1px rgba(0, 0, 0, 0.06)",
-
-              /*
-               * Keep this below the sub-modal layer.
-               * Do NOT use something like 999999 here.
-               */
-              zIndex: 1000,
-
-              display: "flex",
-              flexDirection: "column",
-
-              maxHeight: "350px",
-
-              overflow: "hidden"
-            }}
-          >
-            {/* Options List */}
+        {isOpen && !effectiveReadOnly && (() => {
+          const menuEl = (
             <div
-              className="searchable-select-options"
+              ref={menuRef}
+              className="searchable-select-menu"
               style={{
-                overflowY: "auto",
-                flex: 1,
-                maxHeight: "200px"
+                ...(usePortal
+                  ? {
+                    position: "fixed",
+                    top: `${portalPos.top}px`,
+                    left: `${portalPos.left}px`,
+                    width: `${portalPos.width}px`,
+                    zIndex: 1050
+                  }
+                  : {
+                    position: "absolute",
+                    top: "calc(100% + 4px)",
+                    left: 0,
+                    right: 0,
+                    zIndex: 1000
+                  }),
+
+                background: "var(--clp-card-bg, #ffffff)",
+
+                border: "1px solid var(--clp-border, #e2e8f0)",
+                borderRadius: "6px",
+
+                boxShadow:
+                  "0 4px 6px -1px rgba(0, 0, 0, 0.1), " +
+                  "0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+
+                display: "flex",
+                flexDirection: "column",
+
+                maxHeight: "350px",
+
+                overflow: "hidden"
               }}
             >
-              {filteredOptions.length > 0 ? (
-                filteredOptions.map((opt, idx) => {
-                  const optValue =
-                    typeof opt === "string"
-                      ? opt
-                      : opt?.value;
+              {/* Options List */}
+              <div
+                className="searchable-select-options"
+                style={{
+                  overflowY: "auto",
+                  flex: 1,
+                  maxHeight: "200px"
+                }}
+              >
+                {filteredOptions.length > 0 ? (
+                  filteredOptions.map((opt, idx) => {
+                    const optValue =
+                      typeof opt === "string"
+                        ? opt
+                        : opt?.value;
 
-                  const optLabel =
-                    typeof opt === "string"
-                      ? opt
-                      : opt?.label ||
-                      opt?.value ||
-                      "";
+                    const optLabel =
+                      typeof opt === "string"
+                        ? opt
+                        : opt?.label ||
+                        opt?.value ||
+                        "";
 
-                  /*
-                   * Don't show CREATE_NEW as a normal option.
-                   */
-                  if (optValue === "CREATE_NEW") {
-                    return null;
-                  }
+                    /*
+                     * Don't show CREATE_NEW as a normal option.
+                     */
+                    if (optValue === "CREATE_NEW") {
+                      return null;
+                    }
 
-                  return (
+                    return (
+                      <div
+                        key={`${String(optValue)}-${idx}`}
+                        className="searchable-select-item"
+                        onMouseDown={(e) => {
+                          /*
+                           * Prevent input blur before
+                           * selecting the option.
+                           */
+                          e.preventDefault();
+                        }}
+                        onClick={() => {
+                          handleOptionSelect(opt);
+                        }}
+                        style={{
+                          padding: "10px 12px",
+                          cursor: "pointer",
+                          fontSize: "13px",
+                          color: "var(--clp-text-primary, #334155)",
+                          borderBottom:
+                            "1px solid var(--clp-border-subtle, #f1f5f9)",
+                          backgroundColor:
+                            "transparent"
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor =
+                            "var(--clp-card-hover, #f8fafc)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor =
+                            "transparent";
+                        }}
+                      >
+                        {optLabel ||
+                          String(optValue) ||
+                          "Unknown Option"}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div
+                    className="searchable-select-empty"
+                    style={{
+                      padding: "10px 12px",
+                      color: "var(--clp-text-muted, #94a3b8)",
+                      fontSize: "13px"
+                    }}
+                  >
+                    No matches found
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom Actions */}
+              {(onCreateNew || onAdvancedSearch) && (
+                <div
+                  className="searchable-select-footer"
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    borderTop:
+                      "1px solid var(--clp-border, #e2e8f0)",
+                    background: "var(--clp-card-bg, #ffffff)"
+                  }}
+                >
+                  {/* Create New */}
+                  {onCreateNew && (
                     <div
-                      key={`${String(optValue)}-${idx}`}
-                      className="searchable-select-item"
-                      onMouseDown={(e) => {
-                        /*
-                         * Prevent input blur before
-                         * selecting the option.
-                         */
-                        e.preventDefault();
-                      }}
-                      onClick={() => {
-                        handleOptionSelect(opt);
-                      }}
+                      className="searchable-select-action"
+                      onClick={handleCreateNew}
                       style={{
-                        padding: "10px 12px",
+                        padding: "12px",
                         cursor: "pointer",
+                        fontWeight: "600",
+                        color: "var(--clp-primary, #099268)",
                         fontSize: "13px",
-                        color: "var(--clp-text-primary, #334155)",
-                        borderBottom:
-                          "1px solid var(--clp-border-subtle, #f1f5f9)",
                         backgroundColor:
                           "transparent"
                       }}
@@ -448,104 +529,51 @@ const SearchableSelect = ({
                           "transparent";
                       }}
                     >
-                      {optLabel ||
-                        String(optValue) ||
-                        "Unknown Option"}
+                      {createNewText}
                     </div>
-                  );
-                })
-              ) : (
-                <div
-                  className="searchable-select-empty"
-                  style={{
-                    padding: "10px 12px",
-                    color: "var(--clp-text-muted, #94a3b8)",
-                    fontSize: "13px"
-                  }}
-                >
-                  No matches found
+                  )}
+                  {/* Advanced Search */}
+                  {onAdvancedSearch && (
+                    <div
+                      className="searchable-select-action"
+                      onClick={handleAdvancedSearch}
+                      style={{
+                        padding: "12px",
+                        cursor: "pointer",
+                        fontWeight: "600",
+                        color: "var(--clp-primary, #099268)",
+                        fontSize: "13px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        backgroundColor:
+                          "transparent",
+                        borderTop: onCreateNew
+                          ? "1px solid var(--clp-border-subtle, #f1f5f9)"
+                          : "none"
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor =
+                          "var(--clp-card-hover, #f8fafc)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor =
+                          "transparent";
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                      </svg>
+                      {advancedSearchText}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-
-            {/* Bottom Actions */}
-            {(onCreateNew || onAdvancedSearch) && (
-              <div
-                className="searchable-select-footer"
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  borderTop:
-                    "1px solid var(--clp-border, #e2e8f0)",
-                  background: "var(--clp-card-bg, #ffffff)"
-                }}
-              >
-                {/* Create New */}
-                {onCreateNew && (
-                  <div
-                    className="searchable-select-action"
-                    onClick={handleCreateNew}
-                    style={{
-                      padding: "12px",
-                      cursor: "pointer",
-                      fontWeight: "600",
-                      color: "var(--clp-primary, #099268)",
-                      fontSize: "13px",
-                      backgroundColor:
-                        "transparent"
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--clp-card-hover, #f8fafc)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "transparent";
-                    }}
-                  >
-                    {createNewText}
-                  </div>
-                )}
-                {/* Advanced Search */}
-                {onAdvancedSearch && (
-                  <div
-                    className="searchable-select-action"
-                    onClick={handleAdvancedSearch}
-                    style={{
-                      padding: "12px",
-                      cursor: "pointer",
-                      fontWeight: "600",
-                      color: "var(--clp-primary, #099268)",
-                      fontSize: "13px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      backgroundColor:
-                        "transparent",
-                      borderTop: onCreateNew
-                        ? "1px solid var(--clp-border-subtle, #f1f5f9)"
-                        : "none"
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "var(--clp-card-hover, #f8fafc)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor =
-                        "transparent";
-                    }}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="11" cy="11" r="8"></circle>
-                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
-                    {advancedSearchText}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+          );
+          return usePortal ? createPortal(menuEl, document.body) : menuEl;
+        })()}
       </div>
     </div>
   );

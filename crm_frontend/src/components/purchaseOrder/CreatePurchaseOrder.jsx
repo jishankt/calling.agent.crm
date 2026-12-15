@@ -306,7 +306,7 @@ const css = `
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 9.5px;
     font-weight: 700;
     background: #f1f5f9;
@@ -315,6 +315,11 @@ const css = `
     letter-spacing: 0.03em;
     text-transform: uppercase;
     flex-shrink: 0;
+  }
+  .clp-save-btn-compact,
+  .clp-save-btn-compact .button-outer,
+  .clp-save-btn-compact .button-inner {
+    border-radius: 8px !important;
   }
   .clp-status-dot, .pl-status-dot {
     width: 5px;
@@ -1265,8 +1270,7 @@ const css = `
      DROPDOWNS & CREATE NEW BUTTONS (MATCHING BOM EXACTLY)
      ================================================================ */
   .status-dropdown-menu,
-  .searchable-select-menu,
-  .item-table-dropdown {
+  .searchable-select-menu {
     background: var(--pl-card-bg) !important;
     border: 1px solid var(--pl-card-border) !important;
     border-radius: 8px !important;
@@ -1274,6 +1278,16 @@ const css = `
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
+    z-index: 99999 !important;
+  }
+  .item-table-dropdown {
+    background: var(--pl-card-bg) !important;
+    border: 1px solid var(--pl-card-border) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    display: block !important;
     z-index: 99999 !important;
   }
   html[data-theme="dark"] .status-dropdown-menu,
@@ -2028,15 +2042,18 @@ const CreatePurchase = () => {
     const returningFromPaymentTerm = !!sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
     const returningFromPriceList = !!sessionStorage.getItem('newlyCreatedPriceList');
     const returningFromWarehouse = !!sessionStorage.getItem('newlyCreatedWarehouse');
-    const hasLocationState = location.state && (location.state.newProject || location.state.newSupplierValue || location.state.preservedForm);
+    const returningFromShippingRule = !!sessionStorage.getItem('newlyCreatedShippingRule');
+    const returningFromIncoterm = !!sessionStorage.getItem('newlyCreatedIncoterm');
+    const hasLocationState = location.state && (location.state.newProject || location.state.newSupplierValue || location.state.preservedForm || location.state.newlyCreatedShippingRule || location.state.newlyCreatedIncoterm);
 
-    const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm || returningFromPriceList || returningFromWarehouse;
+    const isReturningFromSubpage = hasLocationState || returningFromItem || returningFromTax || returningFromCategory || returningFromPaymentTerm || returningFromPriceList || returningFromWarehouse || returningFromShippingRule || returningFromIncoterm;
 
     if (isReload && !isReturningFromSubpage) {
       sessionStorage.removeItem('poFormData');
       sessionStorage.removeItem('poItemsData');
       sessionStorage.removeItem('poTaxesData');
       sessionStorage.removeItem('poPaymentScheduleData');
+      sessionStorage.removeItem('poAddressesData');
     }
 
     const saved = (!isReload || isReturningFromSubpage) ? sessionStorage.getItem('poFormData') : null;
@@ -2393,19 +2410,23 @@ const CreatePurchase = () => {
           .then(data => {
             const addrs = Array.isArray(data) ? data : (data.data || []);
             if (addrs.length > 0) {
-              setAddresses(addrs.map(a => ({
-                address_id: a.id,
-                address_title: a.address_title,
-                address_type: a.address_type || "Office",
-                is_primary_address: a.is_primary_address || false,
-                is_shipping_address: a.is_shipping_address || false,
-                city: a.city,
-                country: a.country,
-                address_line1: a.address_line1,
-                address_line2: a.address_line2
-              })));
-            } else {
-              setAddresses([]);
+              setAddresses(prev => {
+                const existingIds = new Set(prev.map(a => String(a.address_id || a.id)));
+                const mapped = addrs
+                  .filter(a => !existingIds.has(String(a.id)))
+                  .map(a => ({
+                    address_id: a.id,
+                    address_title: a.address_title,
+                    address_type: a.address_type || "Office",
+                    is_primary_address: a.is_primary_address || false,
+                    is_shipping_address: a.is_shipping_address || false,
+                    city: a.city,
+                    country: a.country,
+                    address_line1: a.address_line1,
+                    address_line2: a.address_line2
+                  }));
+                return [...prev, ...mapped];
+              });
             }
           })
           .catch(err => console.error("Error fetching supplier addresses:", err));
@@ -2423,10 +2444,15 @@ const CreatePurchase = () => {
           const netTotal = newData.grand_total || newData.total || 0;
           const newSchedule = foundTemplate.rows.map(row => {
             const portion = parseFloat(row.invoice_portion) || 0;
+            const termName = row.payment_term?.term_name || row.payment_term?.name || "";
+            const matchedTerm = paymentTermsList.find(t =>
+              (row.payment_term_id && String(t.id) === String(row.payment_term_id)) ||
+              (termName && (t.term_name === termName || t.name === termName))
+            );
             return {
               id: Date.now() + Math.random(),
-              payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
-              description: row.description || row.payment_term?.description || "",
+              payment_term: termName || matchedTerm?.term_name || "",
+              description: row.description || row.payment_term?.description || matchedTerm?.description || foundTemplate.description || "",
               due_date: "",
               invoice_portion: portion,
               payment_amount: (netTotal * portion) / 100
@@ -2443,7 +2469,8 @@ const CreatePurchase = () => {
     if (location.state && location.state.sourceData && location.state.sourceData.addresses) {
       return location.state.sourceData.addresses.map(a => ({ ...a, id: a.id || Date.now() + Math.random() }));
     }
-    return [];
+    const saved = sessionStorage.getItem('poAddressesData');
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [seriesOptions, setSeriesOptions] = useState([]);
@@ -2471,7 +2498,8 @@ const CreatePurchase = () => {
     sessionStorage.setItem('poItemsData', JSON.stringify(items));
     sessionStorage.setItem('poTaxesData', JSON.stringify(taxes));
     sessionStorage.setItem('poPaymentScheduleData', JSON.stringify(payment_schedule));
-  }, [form, items, taxes, payment_schedule]);
+    sessionStorage.setItem('poAddressesData', JSON.stringify(addresses));
+  }, [form, items, taxes, payment_schedule, addresses]);
 
   useEffect(() => {
     if (location.state) {
@@ -2540,19 +2568,23 @@ const CreatePurchase = () => {
           .then(data => {
             const addrs = Array.isArray(data) ? data : (data.data || []);
             if (addrs.length > 0) {
-              setAddresses(addrs.map(a => ({
-                address_id: a.id,
-                address_title: a.address_title,
-                address_type: a.address_type || "Office",
-                is_primary_address: a.is_primary_address || false,
-                is_shipping_address: a.is_shipping_address || false,
-                city: a.city,
-                country: a.country,
-                address_line1: a.address_line1,
-                address_line2: a.address_line2
-              })));
-            } else {
-              setAddresses([]);
+              setAddresses(prev => {
+                const existingIds = new Set(prev.map(a => String(a.address_id || a.id)));
+                const mapped = addrs
+                  .filter(a => !existingIds.has(String(a.id)))
+                  .map(a => ({
+                    address_id: a.id,
+                    address_title: a.address_title,
+                    address_type: a.address_type || "Office",
+                    is_primary_address: a.is_primary_address || false,
+                    is_shipping_address: a.is_shipping_address || false,
+                    city: a.city,
+                    country: a.country,
+                    address_line1: a.address_line1,
+                    address_line2: a.address_line2
+                  }));
+                return [...prev, ...mapped];
+              });
             }
           })
           .catch(err => console.error("Error fetching supplier addresses:", err));
@@ -2571,7 +2603,38 @@ const CreatePurchase = () => {
 
         fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
-          .then(data => setPaymentTermTemplates(Array.isArray(data) ? data : (data.data || [])));
+          .then(data => {
+            const templatesList = Array.isArray(data) ? data : (data.data || []);
+            setPaymentTermTemplates(templatesList);
+
+            const newPTT = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate') || location.state?.newPaymentTermsTemplate;
+            if (newPTT) {
+              const foundTemplate = templatesList.find(t =>
+                t.template_name === newPTT || t.name === newPTT || (t.id && t.id.toString() === newPTT)
+              );
+              setForm(prev => {
+                const updated = { ...prev, payment_terms: newPTT };
+                if (foundTemplate && foundTemplate.rows) {
+                  const netTotal = updated.grand_total || updated.total || 0;
+                  const newSchedule = foundTemplate.rows.map(row => {
+                    const portion = parseFloat(row.invoice_portion) || 0;
+                    const termName = row.payment_term?.term_name || row.payment_term?.name || "";
+                    return {
+                      id: Date.now() + Math.random(),
+                      payment_term: termName || row.payment_term_id || row.payment_term?.id || "",
+                      description: row.description || row.payment_term?.description || foundTemplate.description || "",
+                      due_date: "",
+                      invoice_portion: portion,
+                      payment_amount: (netTotal * portion) / 100
+                    };
+                  });
+                  setPaymentSchedule(newSchedule);
+                }
+                return updated;
+              });
+              setTimeout(() => sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate'), 500);
+            }
+          });
 
         fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
           .then(res => res.ok ? res.json() : [])
@@ -2640,14 +2703,30 @@ const CreatePurchase = () => {
         getShippingRules({ limit: 200 })
           .then(data => {
             const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
-            setShippingRules(list);
+            const newRule = sessionStorage.getItem('newlyCreatedShippingRule') || location.state?.newlyCreatedShippingRule;
+            if (newRule) {
+              const exists = list.some(r => (r.shipping_rule_label || r.label || r.title || r.name || r.id) === newRule);
+              setShippingRules(exists ? list : [...list, { shipping_rule_label: newRule, label: newRule, name: newRule }]);
+              setForm(prev => ({ ...prev, shipping_rule: newRule }));
+              setTimeout(() => sessionStorage.removeItem('newlyCreatedShippingRule'), 500);
+            } else {
+              setShippingRules(list);
+            }
           })
           .catch(err => console.error("Error fetching shipping rules:", err));
 
         getIncoterms({ limit: 200 })
           .then(data => {
             const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
-            setIncoterms(list);
+            const newIncoterm = sessionStorage.getItem('newlyCreatedIncoterm') || location.state?.newlyCreatedIncoterm;
+            if (newIncoterm) {
+              const exists = list.some(inc => (inc.code || inc.title || inc.name || inc.id) === newIncoterm);
+              setIncoterms(exists ? list : [...list, { code: newIncoterm, title: newIncoterm, name: newIncoterm }]);
+              setForm(prev => ({ ...prev, incoterm: newIncoterm }));
+              setTimeout(() => sessionStorage.removeItem('newlyCreatedIncoterm'), 500);
+            } else {
+              setIncoterms(list);
+            }
           })
           .catch(err => console.error("Error fetching incoterms:", err));
 
@@ -2775,6 +2854,7 @@ const CreatePurchase = () => {
         sessionStorage.removeItem('poItemsData');
         sessionStorage.removeItem('poTaxesData');
         sessionStorage.removeItem('poPaymentScheduleData');
+        sessionStorage.removeItem('poAddressesData');
         if (targetId) {
           navigate(`/purchase-orders/${targetId}`);
         } else {
@@ -2853,6 +2933,7 @@ const CreatePurchase = () => {
                 style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
                 onClick={() => setActionMenuOpen((prev) => !prev)}
                 title="More Actions"
+                aria-label="More Actions - Customize Form"
               >
                 <MoreVertical size={16} />
               </button>
@@ -3157,6 +3238,16 @@ const CreatePurchase = () => {
                               className="pl-input clp-input"
                               name="exchange_rate"
                               value={form.exchange_rate ?? ''}
+                              onFocus={() => {
+                                if (form.exchange_rate !== '' && Number(form.exchange_rate) === 0) {
+                                  setForm(prev => ({ ...prev, exchange_rate: '' }));
+                                }
+                              }}
+                              onBlur={() => {
+                                if (form.exchange_rate === '' || form.exchange_rate === null || form.exchange_rate === undefined) {
+                                  setForm(prev => ({ ...prev, exchange_rate: 0 }));
+                                }
+                              }}
                               onChange={(e) => handleChange("exchange_rate", e.target.value)}
                             />
                             <div style={{ fontSize: '10.5px', color: 'var(--pl-text-muted, #6c757d)', marginTop: '2px' }}>
@@ -3186,6 +3277,16 @@ const CreatePurchase = () => {
                               className="pl-input clp-input"
                               name="base_amount"
                               value={form.base_amount ?? ''}
+                              onFocus={() => {
+                                if (form.base_amount !== '' && Number(form.base_amount) === 0) {
+                                  setForm(prev => ({ ...prev, base_amount: '' }));
+                                }
+                              }}
+                              onBlur={() => {
+                                if (form.base_amount === '' || form.base_amount === null || form.base_amount === undefined) {
+                                  setForm(prev => ({ ...prev, base_amount: 0 }));
+                                }
+                              }}
                               onChange={(e) => handleChange("base_amount", e.target.value)}
                             />
                           </CustomFormField>
@@ -3697,7 +3798,27 @@ const CreatePurchase = () => {
                             {purchaseOrderCustom?.getFieldLabel?.("recoverable_standard_rated_expenses", "Recoverable Standard Rated Expenses (AED)") || "Recoverable Standard Rated Expenses (AED)"}
                             {purchaseOrderCustom?.isFieldRequired?.("recoverable_standard_rated_expenses", false) && <span className="req clp-required-star">*</span>}
                           </label>
-                          <input type="text" className="pl-input clp-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
+                          <input
+                            type="text"
+                            className="pl-input clp-input"
+                            style={{ textAlign: "right" }}
+                            value={form.recoverable_standard_rated_expenses}
+                            onFocus={() => {
+                              const val = form.recoverable_standard_rated_expenses;
+                              if (val !== '' && val !== null && val !== undefined && !isNaN(Number(val)) && Number(val) === 0) {
+                                setForm(prev => ({ ...prev, recoverable_standard_rated_expenses: "" }));
+                              }
+                            }}
+                            onBlur={() => {
+                              const val = form.recoverable_standard_rated_expenses;
+                              if (val === '' || val === null || val === undefined) {
+                                setForm(prev => ({ ...prev, recoverable_standard_rated_expenses: "0.00" }));
+                              } else if (!isNaN(Number(val))) {
+                                handleChange("recoverable_standard_rated_expenses", Number(val).toFixed(2));
+                              }
+                            }}
+                            onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
+                          />
                         </CustomFormField>
                         <CustomFormField fieldname="reverse_charge_applicable_vat2" section="more_info" customization={purchaseOrderCustom} label={"Reverse Charge Applicable"} required={false} showLabel={false} className="pl-field-group clp-form-group">
                           <label className="pl-field-label clp-label">

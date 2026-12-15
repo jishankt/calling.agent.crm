@@ -1763,6 +1763,35 @@ export default function LeadListScreen({ currentModule }) {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const initialSearchId = searchParams.get('search') || '';
+  const projectParam = (searchParams.get('project') || '').trim().toLowerCase();
+  const projectIdParam = (searchParams.get('project_id') || '').trim().toLowerCase();
+  const [projectSegments, setProjectSegments] = useState(null);
+
+  useEffect(() => {
+    if (!projectParam && !projectIdParam) {
+      setProjectSegments(null);
+      return;
+    }
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    fetch(`${API_BASE_URL}/market-segments/details`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((segs) => {
+        const list = Array.isArray(segs) ? segs : [];
+        const matched = new Set(
+          list
+            .filter((s) => {
+              const sp = String(s.project || '').trim().toLowerCase();
+              return (projectParam && sp === projectParam) || (projectIdParam && sp === projectIdParam);
+            })
+            .map((s) => String(s.name || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        setProjectSegments(matched);
+      })
+      .catch(() => setProjectSegments(new Set()));
+  }, [projectParam, projectIdParam]);
 
   const [filters, setFilters] = useState({ id: initialSearchId, name: '', organization: '' });
   const [isFilterActive, setIsFilterActive] = useState(!!initialSearchId);
@@ -2014,6 +2043,10 @@ export default function LeadListScreen({ currentModule }) {
   // NOTE: Backend already filters leads to only return those assigned to the current user.
   // No need to re-filter here — doing so caused multi-assigned leads to be hidden.
   const filteredLeads = leads.filter(lead => {
+    if (projectSegments !== null) {
+      const seg = String(lead.market_segment || '').trim().toLowerCase();
+      if (!seg || !projectSegments.has(seg)) return false;
+    }
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter;
     const matchesId = filters.id === '' || (lead.id?.toString().includes(filters.id)) || (lead.series?.toString().includes(filters.id));
     const matchesName = filters.name === '' || lead.name?.toLowerCase().includes(filters.name.toLowerCase());

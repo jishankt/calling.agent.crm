@@ -2,9 +2,9 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Plus, Search, Building2, Globe, Eye, Edit2, Trash2, 
-  Settings, RotateCcw
+import {
+  Plus, Search, Building2, Globe, Eye, Edit2, Trash2,
+  Settings, RotateCcw, MoreVertical
 } from 'lucide-react';
 import "./SupplierList.css";
 import CustomizeFormModal from '../CustomizeFormModal';
@@ -71,10 +71,22 @@ export default function SupplierList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
   const [viewMode, setViewMode] = useState("table");
-  
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
   const [selectedSuppliers, setSelectedSuppliers] = useState([]);
-  
+
   // Search & Filter States (ID & Supplier filter boxes matching Pick List pattern)
   const [idFilter, setIdFilter] = useState('');
   const [supplierFilter, setSupplierFilter] = useState('');
@@ -92,7 +104,7 @@ export default function SupplierList() {
     try {
       const token = localStorage.getItem('access_token');
       const skip = (currentPage - 1) * recordsPerPage;
-      
+
       const response = await fetch(`${API_BASE_URL}/suppliers?skip=${skip}&limit=${recordsPerPage}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -252,11 +264,11 @@ export default function SupplierList() {
     }
 
     // 3. Type Filter
-    const matchesType = typeFilter === "All Types" || 
+    const matchesType = typeFilter === "All Types" ||
       (s.supplier_type && s.supplier_type.toLowerCase() === typeFilter.toLowerCase());
 
     // 4. Status Filter
-    const matchesStatus = statusFilter === "All Status" || 
+    const matchesStatus = statusFilter === "All Status" ||
       (s.status && s.status.toLowerCase() === statusFilter.toLowerCase());
 
     return matchesType && matchesStatus;
@@ -283,7 +295,7 @@ export default function SupplierList() {
   return (
     <div className="app-container supplier-list-page">
       <div className="main-content">
-        
+
         {/* ==================== 1. PAGE ACTION HEADER ==================== */}
         <div className="page-action-bar">
           <div className="header-titles">
@@ -293,10 +305,10 @@ export default function SupplierList() {
 
           <div className="action-group">
             {/* Refresh Button */}
-            <button 
-              type="button" 
-              className="icon-btn" 
-              onClick={fetchSuppliers} 
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={fetchSuppliers}
               title="Refresh"
             >
               <RotateCcw size={14} />
@@ -315,17 +327,6 @@ export default function SupplierList() {
               <option value="report">Report View</option>
             </select>
 
-            {/* Customize Form Button */}
-            <button 
-              type="button" 
-              className="secondary-btn" 
-              onClick={() => setShowCustomizeModal(true)}
-              title="Customize Form Layout"
-            >
-              <Settings size={13} />
-              <span>Customize Form</span>
-            </button>
-
             {/* Bulk Delete Button (shows when items are selected) */}
             {selectedSuppliers.length > 0 && (
               <button
@@ -339,8 +340,8 @@ export default function SupplierList() {
             )}
 
             {/* 3D Primary Button (Signature Pick List design pattern) */}
-            <button 
-              type="button" 
+            <button
+              type="button"
               className="primary-btn-3d"
               onClick={() => navigate('/create-supplier')}
               title={`New ${getDoctypeAlias('Supplier')}`}
@@ -354,6 +355,57 @@ export default function SupplierList() {
                 </div>
               </div>
             </button>
+
+            <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                title="More Options"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {moreMenuOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "calc(100% + 4px)",
+                    background: "var(--clp-card-bg, #ffffff)",
+                    border: "1px solid var(--clp-border, #e2e8f0)",
+                    borderRadius: "8px",
+                    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
+                    zIndex: 100,
+                    minWidth: "160px",
+                    padding: "4px 0"
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setShowCustomizeModal(true);
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "8px 14px",
+                      background: "none",
+                      border: "none",
+                      textAlign: "left",
+                      fontSize: "13px",
+                      color: "var(--clp-text-primary, #1e293b)",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px"
+                    }}
+                  >
+                    <Settings size={14} color="#64748b" />
+                    Customize Form
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -361,8 +413,8 @@ export default function SupplierList() {
         <div className="filter-bar">
           <div className="filter-group-left">
             {/* 1. ID Filter — searchable text input */}
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="ID..."
               value={idFilter}
               onChange={handleIdChange}
@@ -370,8 +422,8 @@ export default function SupplierList() {
             />
 
             {/* 2. Supplier Filter — searchable text input */}
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder="Supplier..."
               value={supplierFilter}
               onChange={handleSupplierChange}
@@ -379,7 +431,7 @@ export default function SupplierList() {
             />
 
             {/* 3. Type Dropdown Filter */}
-            <FilterDropdown 
+            <FilterDropdown
               value={typeFilter}
               options={typeOptions}
               onChange={handleTypeChange}
@@ -391,7 +443,7 @@ export default function SupplierList() {
 
           <div className="filter-group-right">
             {/* 4. Status Dropdown Filter */}
-            <FilterDropdown 
+            <FilterDropdown
               value={statusFilter}
               options={statusOptions}
               onChange={handleStatusChange}
@@ -406,8 +458,8 @@ export default function SupplierList() {
         {error && (
           <div className="error-banner">
             <span>{error}</span>
-            <button 
-              onClick={fetchSuppliers} 
+            <button
+              onClick={fetchSuppliers}
               style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer', fontSize: '11px', fontWeight: 600 }}
             >
               Retry
@@ -441,11 +493,11 @@ export default function SupplierList() {
                       <thead>
                         <tr>
                           <th className="col-checkbox">
-                            <input 
-                              type="checkbox" 
-                              className="row-checkbox" 
-                              onChange={handleSelectAll} 
-                              checked={filteredSuppliers.length > 0 && filteredSuppliers.every((s) => selectedSuppliers.includes(s.id))} 
+                            <input
+                              type="checkbox"
+                              className="row-checkbox"
+                              onChange={handleSelectAll}
+                              checked={filteredSuppliers.length > 0 && filteredSuppliers.every((s) => selectedSuppliers.includes(s.id))}
                             />
                           </th>
                           <th style={{ width: '14%' }}>ID</th>
@@ -459,18 +511,18 @@ export default function SupplierList() {
                       </thead>
                       <tbody>
                         {filteredSuppliers.map((supplier) => (
-                          <tr 
-                            key={supplier.id} 
+                          <tr
+                            key={supplier.id}
                             className={supplier.is_frozen ? 'row-state-frozen' : ''}
                             onClick={() => navigate(`/supplier-details/${supplier.id}`)}
                           >
                             {/* Checkbox */}
                             <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
-                              <input 
-                                type="checkbox" 
-                                className="row-checkbox" 
-                                checked={selectedSuppliers.includes(supplier.id)} 
-                                onChange={(e) => handleSelectRow(supplier.id, e)} 
+                              <input
+                                type="checkbox"
+                                className="row-checkbox"
+                                checked={selectedSuppliers.includes(supplier.id)}
+                                onChange={(e) => handleSelectRow(supplier.id, e)}
                               />
                             </td>
 
@@ -516,10 +568,10 @@ export default function SupplierList() {
 
                             {/* 7. ACTIONS MAPPING (TRASH ICON ONLY) */}
                             <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                              <button 
-                                type="button" 
-                                onClick={() => handleDelete(supplier.id, supplier.supplier_code)} 
-                                className="trash-btn" 
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(supplier.id, supplier.supplier_code)}
+                                className="trash-btn"
                                 title="Delete supplier record"
                               >
                                 <Trash2 size={15} />
@@ -535,8 +587,8 @@ export default function SupplierList() {
                   {viewMode === "card" && (
                     <div className="card-view-grid">
                       {filteredSuppliers.map((supplier) => (
-                        <div 
-                          key={supplier.id} 
+                        <div
+                          key={supplier.id}
                           className="order-card"
                           onClick={() => navigate(`/supplier-details/${supplier.id}`)}
                         >
@@ -571,18 +623,18 @@ export default function SupplierList() {
                           <div className="order-card-footer" onClick={(e) => e.stopPropagation()}>
                             <span className="order-card-total">{supplier.supplier_group || 'Vendor'}</span>
                             <div style={{ display: 'flex', gap: '6px' }}>
-                              <button 
+                              <button
                                 type="button"
-                                onClick={() => navigate(`/suppliers/edit/${supplier.id}`)} 
-                                className="action-icon-btn edit-btn" 
+                                onClick={() => navigate(`/suppliers/edit/${supplier.id}`)}
+                                className="action-icon-btn edit-btn"
                                 title="Edit"
                               >
                                 <Edit2 size={14} />
                               </button>
-                              <button 
+                              <button
                                 type="button"
-                                onClick={() => handleDelete(supplier.id, supplier.supplier_code)} 
-                                className="trash-btn" 
+                                onClick={() => handleDelete(supplier.id, supplier.supplier_code)}
+                                className="trash-btn"
                                 title="Delete"
                               >
                                 <Trash2 size={14} />
@@ -610,8 +662,8 @@ export default function SupplierList() {
                               </div>
                             ) : (
                               list.map((supplier) => (
-                                <div 
-                                  key={supplier.id} 
+                                <div
+                                  key={supplier.id}
                                   className="kanban-card"
                                   onClick={() => navigate(`/suppliers/edit/${supplier.id}`)}
                                 >
@@ -624,9 +676,9 @@ export default function SupplierList() {
                                         {supplier.primary_contact || supplier.email || 'No Contact'}
                                       </div>
                                     </div>
-                                    <button 
+                                    <button
                                       type="button"
-                                      className="trash-btn" 
+                                      className="trash-btn"
                                       title="Delete"
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -664,7 +716,7 @@ export default function SupplierList() {
                         </thead>
                         <tbody>
                           {filteredSuppliers.map((supplier) => (
-                            <tr 
+                            <tr
                               key={supplier.id}
                               onClick={() => navigate(`/suppliers/edit/${supplier.id}`)}
                               style={{ cursor: 'pointer' }}
@@ -695,23 +747,23 @@ export default function SupplierList() {
             {/* ==================== 4. PAGINATION FOOTER ==================== */}
             {viewMode === "table" && (
               <div className="pagination">
-                  <PageSizeSelector value={recordsPerPage} onChange={setRecordsPerPage} onPageReset={() => setCurrentPage(1)} />
+                <PageSizeSelector value={recordsPerPage} onChange={setRecordsPerPage} onPageReset={() => setCurrentPage(1)} />
                 <span>
                   Showing {totalRecords > 0 ? (currentPage - 1) * recordsPerPage + 1 : 0} -{" "}
                   {Math.min(currentPage * recordsPerPage, totalRecords)} of {totalRecords} entries (Page {currentPage} of {totalPages})
                 </span>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <button 
+                  <button
                     type="button"
-                    disabled={currentPage === 1 || loading} 
+                    disabled={currentPage === 1 || loading}
                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                     className="page-btn"
                   >
                     Previous
                   </button>
-                  <button 
+                  <button
                     type="button"
-                    disabled={currentPage === totalPages || loading} 
+                    disabled={currentPage === totalPages || loading}
                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                     className="page-btn"
                   >
@@ -730,7 +782,7 @@ export default function SupplierList() {
           onClose={() => setShowCustomizeModal(false)}
           doctype="Supplier"
           defaultSections={SUPPLIER_DEFAULT_SECTIONS}
-          onSave={() => {}}
+          onSave={() => { }}
         />
 
       </div>

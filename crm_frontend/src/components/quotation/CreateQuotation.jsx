@@ -10,6 +10,7 @@ import AddressModal from '../addressList/AddressModal';
 import ItemTable from '../item/ItemTable';
 import ItemModal from '../item/ItemModal';
 import UOMModal from '../uom/UOMModal';
+import NewMarketSegmentPage from '../marketSegments/NewMarketSegmentPage';
 import { numberToWords } from '../../utils/numberToWords';
 import CustomizeFormModal from '../CustomizeFormModal';
 import CustomFormField from '../common/CustomFormField';
@@ -126,6 +127,7 @@ export const QUOTATION_DEFAULT_SECTIONS = [
     columns: 2,
     fields: [
       { fieldname: "territory", label: "Territory", fieldtype: "Link" },
+      { fieldname: "market_segment", label: "Market Segment", fieldtype: "Link" },
       { fieldname: "supplier_quotation", label: "Supplier Quotation", fieldtype: "Link" },
     ],
   },
@@ -435,6 +437,8 @@ const CreateQuotation = () => {
   const [shippingRuleList, setShippingRuleList] = useState([]);
   const [incotermList, setIncotermList] = useState([]);
   const [territoryList, setTerritoryList] = useState([]);
+  const [marketSegmentList, setMarketSegmentList] = useState([]);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
   const [supplierQuotationList, setSupplierQuotationList] = useState([]);
 
   // --- Sales Taxes Template States ---
@@ -550,6 +554,7 @@ const CreateQuotation = () => {
     status: 'Draft',
     opportunity: '',
     territory: '',
+    market_segment: '',
     supplier_quotation: '',
   });
 
@@ -1034,6 +1039,21 @@ const CreateQuotation = () => {
     }
   };
 
+  const fetchMarketSegments = async () => {
+    try {
+      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/market-segments`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data?.data || []);
+      setMarketSegmentList(list.map(m => (typeof m === 'string' ? m : m.name)).filter(Boolean));
+    } catch (error) {
+      console.error('Error fetching market segments:', error);
+    }
+  };
+
   const fetchSupplierQuotations = async () => {
     try {
       const token = localStorage.getItem('access_token') || localStorage.getItem('token');
@@ -1058,6 +1078,7 @@ const CreateQuotation = () => {
     fetchShippingRules();
     fetchIncoterms();
     fetchTerritories();
+    fetchMarketSegments();
     fetchSupplierQuotations();
     fetchSalesTaxTemplates();
     fetchAccounts();
@@ -3787,6 +3808,28 @@ const CreateQuotation = () => {
                               )}
                             </CustomFormField>
 
+                            {/* market_segment */}
+                            <CustomFormField fieldname="market_segment" section="additional_info" customization={quotationCustom} label="Market Segment" defaultOrder={2} showLabel={false}>
+                              {!getFieldProperty('market_segment').hidden && (
+                                <div className="clp-form-group" data-fieldname="market_segment" style={{ order: getFieldOrder('market_segment', 2) }}>
+                                  <label className="clp-label">
+                                    {getFieldProperty('market_segment', { label: 'Market Segment' }).label || 'Market Segment'}
+                                    {getFieldProperty('market_segment').required && <span className="clp-required-star">*</span>}
+                                  </label>
+                                  <SearchableSelect
+                                    className="clp-input"
+                                    value={moreInfoData.market_segment}
+                                    onChange={(val) => setMoreInfoData(prev => ({ ...prev, market_segment: val }))}
+                                    options={marketSegmentList.map(m => ({ value: m, label: m }))}
+                                    placeholder="Search Market Segment..."
+                                    onCreateNew={() => setShowCreateMarketSegmentModal(true)}
+                                    createNewText="+ Create a new Market Segment"
+                                    isReadOnly={getFieldProperty('market_segment').read_only}
+                                  />
+                                </div>
+                              )}
+                            </CustomFormField>
+
                             {/* supplier_quotation */}
                             <CustomFormField fieldname="supplier_quotation" section="additional_info" customization={quotationCustom} label="Supplier Quotation" defaultOrder={2} showLabel={false}>
                               {!getFieldProperty('supplier_quotation').hidden && (
@@ -4024,6 +4067,20 @@ const CreateQuotation = () => {
           isEditing={false}
         />
       )}
+
+      <NewMarketSegmentPage
+        isOpen={showCreateMarketSegmentModal}
+        onClose={() => setShowCreateMarketSegmentModal(false)}
+        onSuccess={(seg) => {
+          const name = seg?.name || sessionStorage.getItem('newlyCreatedMarketSegment');
+          if (name) {
+            setMarketSegmentList(prev => (prev.includes(name) ? prev : [...prev, name]));
+            setMoreInfoData(prev => ({ ...prev, market_segment: name }));
+            sessionStorage.removeItem('newlyCreatedMarketSegment');
+          }
+          setShowCreateMarketSegmentModal(false);
+        }}
+      />
 
     </>
   );

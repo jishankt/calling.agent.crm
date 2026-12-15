@@ -1367,6 +1367,35 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   const oppIdFilter = searchParams.get('opportunity_id');
   const customerIdFilter = searchParams.get('customer_id');
   const customerNameFilter = (searchParams.get('customer_name') || '').trim().toLowerCase();
+  const projectParam = (searchParams.get('project') || '').trim().toLowerCase();
+  const projectIdParam = (searchParams.get('project_id') || '').trim().toLowerCase();
+  const [projectSegments, setProjectSegments] = useState(null);
+
+  useEffect(() => {
+    if (!projectParam && !projectIdParam) {
+      setProjectSegments(null);
+      return;
+    }
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    fetch(`${API_BASE_URL}/market-segments/details`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((segs) => {
+        const list = Array.isArray(segs) ? segs : [];
+        const matched = new Set(
+          list
+            .filter((s) => {
+              const sp = String(s.project || '').trim().toLowerCase();
+              return (projectParam && sp === projectParam) || (projectIdParam && sp === projectIdParam);
+            })
+            .map((s) => String(s.name || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        setProjectSegments(matched);
+      })
+      .catch(() => setProjectSegments(new Set()));
+  }, [projectParam, projectIdParam]);
 
   const tableScrollContainerRef = useRef(null);
   const theadRef = useRef(null);
@@ -1474,6 +1503,7 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
           status: opp.status || "Open",
           createdAt: opp.created_at,
           company_schema: opp.company_schema || null,
+          market_segment: opp.market_segment || "",
           tags: opp.tags || ""
         };
       });
@@ -1491,6 +1521,10 @@ export default function OpportunitiesListScreen({ onOpportunityClick, onModuleCh
   }, []);
 
   const filteredOpportunities = opportunities.filter(opp => {
+    if (projectSegments !== null) {
+      const seg = String(opp.market_segment || '').trim().toLowerCase();
+      if (!seg || !projectSegments.has(seg)) return false;
+    }
     const oppName = opp.name || '';
     const oppCompany = opp.company || '';
     const oppLeadName = opp.leadName || '';

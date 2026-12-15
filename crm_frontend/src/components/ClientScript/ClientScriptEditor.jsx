@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import ToggleSwitch from '../common/ToggleSwitch';
 import {
   Code,
   Save,
@@ -845,17 +846,37 @@ export default function ClientScriptEditor() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 0', borderTop: '1px solid #f1f5f9' }}>
-              <input
-                type="checkbox"
-                id="enableToggle"
-                checked={enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
-                style={{ width: '15px', height: '15px', accentColor: '#2563eb', cursor: 'pointer' }}
-              />
-              <label htmlFor="enableToggle" style={{ fontSize: '12px', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-                Enable this Client Script
-              </label>
+            <div style={{ padding: '10px 0', borderTop: '1px solid #f1f5f9' }}>
+              <label className="cs-field-label" style={{ marginBottom: '6px', display: 'block' }}>Status</label>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                <span
+                  onClick={() => setEnabled(true)}
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: enabled ? 700 : 500,
+                    color: enabled ? '#10b981' : '#64748b',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Active
+                </span>
+                <ToggleSwitch
+                  id="enableToggle"
+                  checked={enabled}
+                  onChange={(e) => setEnabled(e.target.checked)}
+                />
+                <span
+                  onClick={() => setEnabled(false)}
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: !enabled ? 700 : 500,
+                    color: !enabled ? '#ef4444' : '#64748b',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Inactive
+                </span>
+              </div>
             </div>
 
             <div style={{ marginTop: '6px' }}>

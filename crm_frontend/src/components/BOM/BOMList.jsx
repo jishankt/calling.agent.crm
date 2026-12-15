@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getBOMs, deleteBOM, cancelBOM } from "../../services/bomService";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
@@ -1649,6 +1649,9 @@ function FilterDropdown({ value, options, onChange, minWidth = "140px", align = 
 
 export default function BOMList() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
+    const projectIdParam = (searchParams.get("project_id") || "").trim().toLowerCase();
     const companyCurrency = useCompanyCurrency();
     const [allBOMs, setAllBOMs] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -1821,9 +1824,14 @@ export default function BOMList() {
                 }
             }
 
+            if (projectParam) {
+                const p = String(item.project || "").trim().toLowerCase();
+                if (p !== projectParam && !(projectIdParam && p === projectIdParam)) return false;
+            }
+
             return true;
         });
-    }, [allBOMs, idFilter, itemFilter, statusFilter]);
+    }, [allBOMs, idFilter, itemFilter, statusFilter, projectParam, projectIdParam]);
 
     // Kanban columns grouped by lifecycle status
     const kanbanColumns = useMemo(

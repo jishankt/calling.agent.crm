@@ -403,6 +403,23 @@ def get_project_connections(
             db.rollback()
             return {"count": 0, "items": []}
 
+    def _count_and_recent_where(table_name: str, name_col: str, where_sql: str):
+        try:
+            cnt = db.execute(
+                text(f"SELECT COUNT(*) FROM {table_name} WHERE {where_sql}"),
+                {"pname": pname, "pid": pid_str},
+            ).scalar() or 0
+            rows = db.execute(
+                text(f"SELECT id, {name_col} AS title FROM {table_name} WHERE {where_sql} ORDER BY id DESC LIMIT 5"),
+                {"pname": pname, "pid": pid_str},
+            ).mappings().all()
+            return {"count": int(cnt), "items": [{"id": r["id"], "title": r["title"] or f"#{r['id']}"} for r in rows]}
+        except Exception:
+            db.rollback()
+            return {"count": 0, "items": []}
+
+    seg_subquery = "SELECT name FROM market_segments WHERE project = :pname OR project = :pid"
+
     return {
         "project_id": project_id,
         "project_name": pname,
@@ -421,6 +438,9 @@ def get_project_connections(
             "supplier_quotations": _count_and_recent("supplier_quotations", "series"),
             "estimations": _count_and_recent("estimations", "estimation_id"),
             "delivery_trips": _count_and_recent("delivery_trips", "series"),
+            "leads": _count_and_recent_where("leads", "series", f"market_segment IN ({seg_subquery})"),
+            "opportunities": _count_and_recent_where("opportunities", "series", f"market_segment IN ({seg_subquery})"),
+            "quotations": _count_and_recent_where("quotations", "series", f"market_segment IN ({seg_subquery})"),
         },
     }
 

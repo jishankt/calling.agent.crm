@@ -2341,6 +2341,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/supplier-details/") || pathname.includes("/suppliers/edit/")) return `${getDoctypeAlias('Supplier')} Details`;
   if (pathname.includes("/supplier-group-list/") && pathname !== "/supplier-group-list") return `${getDoctypeAlias('Supplier Group')} Details`;
   if (pathname.includes("/supplier-quotations/") && pathname !== "/supplier-quotations" && pathname !== "/supplier-quotations/new") return `${getDoctypeAlias('Supplier Quotation')} Details`;
+  if (pathname === "/projects") return "Projects";
+  if (pathname === "/projects/new") return "Create Project";
   if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return `${getDoctypeAlias('Project')} Details`;
   if (pathname.includes("/tasks/") && pathname !== "/tasks" && pathname !== "/tasks/new") return "Task Details";
   if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return `${getDoctypeAlias('Project Template')} Details`;
@@ -2353,6 +2355,7 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/sales-taxes-templates/") && pathname !== "/sales-taxes-templates" && pathname !== "/sales-taxes-templates/new") return "Sales Taxes Template Details";
   if (pathname.includes("/purchase-taxes-templates/") && pathname !== "/purchase-taxes-templates" && pathname !== "/purchase-taxes-templates/new") return "Purchase Taxes Template Details";
   if (pathname.includes("/departments/") && pathname !== "/departments" && pathname !== "/departments/new") return `${getDoctypeAlias('Department')} Details`;
+  if (pathname.includes("/market-segments/") && pathname !== "/market-segments" && pathname !== "/market-segments/new") return "Market Segment Details";
   if (pathname.includes("/terms/") && pathname !== "/terms" && pathname !== "/terms/new") return "Terms Details";
   if (pathname.includes("/delivery-trips/") && pathname !== "/delivery-trips" && pathname !== "/delivery-trips/new") return `${getDoctypeAlias('Delivery Trip')} Details`;
   if (pathname.includes("/drivers/") && pathname !== "/drivers" && pathname !== "/drivers/new") return `${getDoctypeAlias('Driver')} Details`;
@@ -2477,6 +2480,7 @@ const getParentBreadcrumb = (pageTitle) => {
     "Sales Taxes Template Details": { title: "Sales Taxes Templates", path: "/sales-taxes-templates" },
     "Purchase Taxes Template Details": { title: "Purchase Taxes Templates", path: "/purchase-taxes-templates" },
     [`${a('Department')} Details`]: { title: "Departments", path: "/departments" },
+    "Market Segment Details": { title: "Market Segments", path: "/market-segments" },
     "Terms Details": { title: "Terms", path: "/terms" },
     ["Create " + a('Supplier')]: { title: a('Supplier') + " Master Directory", path: "/supplier-list" },
     [a('Supplier') + " Details"]: { title: a('Supplier') + " Master Directory", path: "/supplier-list" },

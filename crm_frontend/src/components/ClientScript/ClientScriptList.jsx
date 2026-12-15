@@ -385,7 +385,7 @@ export default function ClientScriptList() {
           align-items: center;
           gap: 5px;
           padding: 3px 10px;
-          border-radius: 9999px;
+          border-radius: 6px;
           font-size: 11px;
           font-weight: 700;
           text-transform: uppercase;

@@ -1,23 +1,23 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { 
-  Building2, 
-  Mail, 
-  Phone, 
-  Globe, 
-  MapPin, 
-  FileText, 
-  Edit2, 
-  MoreHorizontal, 
-  Plus, 
-  Copy, 
-  ExternalLink, 
-  AlertCircle, 
-  CreditCard, 
-  Clock, 
-  Layers, 
-  Star, 
-  CheckCircle2, 
+import {
+  Building2,
+  Mail,
+  Phone,
+  Globe,
+  MapPin,
+  FileText,
+  Edit2,
+  MoreHorizontal,
+  Plus,
+  Copy,
+  ExternalLink,
+  AlertCircle,
+  CreditCard,
+  Clock,
+  Layers,
+  Star,
+  CheckCircle2,
   RefreshCw,
   Check,
   Save,
@@ -88,7 +88,7 @@ function SupplierDeatails() {
     currency: 'INR',
     payment_terms: '',
     credit_days: 0,
-    credit_limit: 0.00,
+    credit_limit: "0.00",
     lead_time_days: 0,
     moq: 0.00,
     pref_delivery_method: '',
@@ -634,9 +634,9 @@ function SupplierDeatails() {
               const statusInfo = getSupplierStatusInfo();
               return (
                 <div className={`clp-status-pill pl-status-pill ${statusInfo.className}`}>
-                  <span 
-                    className="clp-status-dot pl-status-dot" 
-                    style={{ backgroundColor: statusInfo.dotColor }} 
+                  <span
+                    className="clp-status-dot pl-status-dot"
+                    style={{ backgroundColor: statusInfo.dotColor }}
                   />
                   <span>{statusInfo.label}</span>
                 </div>
@@ -645,7 +645,7 @@ function SupplierDeatails() {
 
             {/* Type Tag */}
             {(formData.supplier_type || supplier?.supplier_type) && (
-              <span className="pl-tag-pill" style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "12px", background: "rgba(100, 116, 139, 0.12)", color: "var(--pl-text-muted)", fontWeight: 600 }}>
+              <span className="pl-tag-pill" style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "6px", background: "rgba(100, 116, 139, 0.12)", color: "var(--pl-text-muted)", fontWeight: 600 }}>
                 {formData.supplier_type || supplier?.supplier_type}
               </span>
             )}
@@ -728,275 +728,275 @@ function SupplierDeatails() {
               data-section-columns="2"
               style={{ display: activeTab === 'identity' ? 'block' : 'none' }}
             >
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Primary Corporate Registry Parameters</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Supplier Code</label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <input
-                          type="text"
-                          className="pl-input pl-readonly"
-                          readOnly
-                          value={formData.supplier_code || ''}
-                          placeholder="SUP-YYYY-#####"
-                        />
-                        {formData.supplier_code && (
-                          <button
-                            type="button"
-                            className="pl-copy-btn"
-                            style={{ position: 'absolute', right: 6 }}
-                            onClick={() => handleCopy(formData.supplier_code, 'supplier_code')}
-                            title="Copy code"
-                          >
-                            {copiedField === 'supplier_code' ? (
-                              <span className="pl-copied-badge"><Check size={12} /> Copied</span>
-                            ) : (
-                              <Copy size={13} />
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">
-                        Supplier Name <span className="req">*</span>
-                      </label>
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Primary Corporate Registry Parameters</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Supplier Code</label>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                       <input
                         type="text"
-                        name="supplier_name"
-                        className="pl-input"
-                        required
-                        value={formData.supplier_name || ''}
-                        onChange={handleInputChange}
-                        placeholder="Primary trading entity name..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Legal Name</label>
-                      <input
-                        type="text"
-                        name="legal_name"
-                        className="pl-input"
-                        value={formData.legal_name || ''}
-                        onChange={handleInputChange}
-                        placeholder="Full registered legal title..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Naming Series</label>
-                      <input
-                        type="text"
-                        name="naming_series"
                         className="pl-input pl-readonly"
                         readOnly
-                        value={formData.naming_series || 'SUP-.YYYY.-.#####'}
+                        value={formData.supplier_code || ''}
+                        placeholder="SUP-YYYY-#####"
                       />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Business Profile Type</label>
-                      <select
-                        name="supplier_type"
-                        className="pl-select"
-                        value={formData.supplier_type || 'Company'}
-                        onChange={handleInputChange}
-                      >
-                        <option value="Company">Company</option>
-                        <option value="Individual">Individual</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Workflow Status</label>
-                      <select
-                        name="status"
-                        className="pl-select"
-                        value={formData.status || supplier?.status || 'Draft'}
-                        onChange={handleInputChange}
-                      >
-                        <option value="Draft">Draft</option>
-                        <option value="Pending Verification">Pending Verification</option>
-                        <option value="Pending Approval">Pending Approval</option>
-                        <option value="Approved">Approved</option>
-                        <option value="Active">Active</option>
-                        <option value="On Hold">On Hold</option>
-                        <option value="Blacklisted">Blacklisted</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Supplier Group</label>
-                      <input
-                        type="text"
-                        name="supplier_group"
-                        className="pl-input"
-                        value={formData.supplier_group || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Raw Material, Services, Hardware..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Assigned Territory</label>
-                      <input
-                        type="text"
-                        name="territory"
-                        className="pl-input"
-                        value={formData.territory || formData.territory_name || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. India, All Territories..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Supplier Since</label>
-                      <input
-                        type="date"
-                        name="supplier_since"
-                        className="pl-input"
-                        value={formData.supplier_since || ''}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Assigned Buyer / Lead Owner</label>
-                      <input
-                        type="text"
-                        name="assigned_buyer"
-                        className="pl-input"
-                        value={formData.assigned_buyer || assignedTo || ''}
-                        onChange={handleInputChange}
-                        placeholder="buyer@domain.com"
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Internal Supplier</label>
-                      <select
-                        name="is_internal_supplier"
-                        className="pl-select"
-                        value={formData.is_internal_supplier ? 'true' : 'false'}
-                        onChange={(e) => {
-                          const val = e.target.value === 'true';
-                          setFormData(prev => ({ ...prev, is_internal_supplier: val }));
-                          setSupplier(prev => prev ? ({ ...prev, is_internal_supplier: val }) : prev);
-                        }}
-                      >
-                        <option value="false">No (External)</option>
-                        <option value="true">Yes (Inter-company)</option>
-                      </select>
+                      {formData.supplier_code && (
+                        <button
+                          type="button"
+                          className="pl-copy-btn"
+                          style={{ position: 'absolute', right: 6 }}
+                          onClick={() => handleCopy(formData.supplier_code, 'supplier_code')}
+                          title="Copy code"
+                        >
+                          {copiedField === 'supplier_code' ? (
+                            <span className="pl-copied-badge"><Check size={12} /> Copied</span>
+                          ) : (
+                            <Copy size={13} />
+                          )}
+                        </button>
+                      )}
                     </div>
                   </div>
-                </div>
 
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Primary Contact &amp; Communication Channels</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Primary Stakeholder Contact</label>
-                      <input
-                        type="text"
-                        name="primary_contact"
-                        className="pl-input"
-                        value={formData.primary_contact || ''}
-                        onChange={handleInputChange}
-                        placeholder="Contact person full name..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">
+                      Supplier Name <span className="req">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="supplier_name"
+                      className="pl-input"
+                      required
+                      value={formData.supplier_name || ''}
+                      onChange={handleInputChange}
+                      placeholder="Primary trading entity name..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Designation / Role</label>
-                      <input
-                        type="text"
-                        name="designation"
-                        className="pl-input"
-                        value={formData.designation || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Sales Director, Key Account Manager..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Legal Name</label>
+                    <input
+                      type="text"
+                      name="legal_name"
+                      className="pl-input"
+                      value={formData.legal_name || ''}
+                      onChange={handleInputChange}
+                      placeholder="Full registered legal title..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Mobile Number</label>
-                      <input
-                        type="text"
-                        name="mobile_number"
-                        className="pl-input"
-                        value={formData.mobile_number || ''}
-                        onChange={handleInputChange}
-                        placeholder="+91 9876543210"
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Naming Series</label>
+                    <input
+                      type="text"
+                      name="naming_series"
+                      className="pl-input pl-readonly"
+                      readOnly
+                      value={formData.naming_series || 'SUP-.YYYY.-.#####'}
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Alternative Desk Phone</label>
-                      <input
-                        type="text"
-                        name="alt_number"
-                        className="pl-input"
-                        value={formData.alt_number || ''}
-                        onChange={handleInputChange}
-                        placeholder="Landline / Desk extension..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Business Profile Type</label>
+                    <select
+                      name="supplier_type"
+                      className="pl-select"
+                      value={formData.supplier_type || 'Company'}
+                      onChange={handleInputChange}
+                    >
+                      <option value="Company">Company</option>
+                      <option value="Individual">Individual</option>
+                    </select>
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Corporate Email Anchor</label>
-                      <input
-                        type="email"
-                        name="email"
-                        className="pl-input"
-                        value={formData.email || ''}
-                        onChange={handleInputChange}
-                        placeholder="supplier@company.com"
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Workflow Status</label>
+                    <select
+                      name="status"
+                      className="pl-select"
+                      value={formData.status || supplier?.status || 'Draft'}
+                      onChange={handleInputChange}
+                    >
+                      <option value="Draft">Draft</option>
+                      <option value="Pending Verification">Pending Verification</option>
+                      <option value="Pending Approval">Pending Approval</option>
+                      <option value="Approved">Approved</option>
+                      <option value="Active">Active</option>
+                      <option value="On Hold">On Hold</option>
+                      <option value="Blacklisted">Blacklisted</option>
+                    </select>
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">WhatsApp Business String</label>
-                      <input
-                        type="text"
-                        name="whatsapp"
-                        className="pl-input"
-                        value={formData.whatsapp || ''}
-                        onChange={handleInputChange}
-                        placeholder="+91 9876543210"
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Supplier Group</label>
+                    <input
+                      type="text"
+                      name="supplier_group"
+                      className="pl-input"
+                      value={formData.supplier_group || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Raw Material, Services, Hardware..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Official Website URL</label>
-                      <input
-                        type="url"
-                        name="website"
-                        className="pl-input"
-                        value={formData.website || ''}
-                        onChange={handleInputChange}
-                        placeholder="https://example.com"
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Assigned Territory</label>
+                    <input
+                      type="text"
+                      name="territory"
+                      className="pl-input"
+                      value={formData.territory || formData.territory_name || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. India, All Territories..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Preferred Communication Channel</label>
-                      <select
-                        name="pref_communication"
-                        className="pl-select"
-                        value={formData.pref_communication || 'Email'}
-                        onChange={handleInputChange}
-                      >
-                        <option value="Email">Email</option>
-                        <option value="Mobile">Mobile Line</option>
-                        <option value="WhatsApp">WhatsApp</option>
-                      </select>
-                    </div>
-                    {renderCustomFieldsForSection('identity')}
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Supplier Since</label>
+                    <input
+                      type="date"
+                      name="supplier_since"
+                      className="pl-input"
+                      value={formData.supplier_since || ''}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Assigned Buyer / Lead Owner</label>
+                    <input
+                      type="text"
+                      name="assigned_buyer"
+                      className="pl-input"
+                      value={formData.assigned_buyer || assignedTo || ''}
+                      onChange={handleInputChange}
+                      placeholder="buyer@domain.com"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Internal Supplier</label>
+                    <select
+                      name="is_internal_supplier"
+                      className="pl-select"
+                      value={formData.is_internal_supplier ? 'true' : 'false'}
+                      onChange={(e) => {
+                        const val = e.target.value === 'true';
+                        setFormData(prev => ({ ...prev, is_internal_supplier: val }));
+                        setSupplier(prev => prev ? ({ ...prev, is_internal_supplier: val }) : prev);
+                      }}
+                    >
+                      <option value="false">No (External)</option>
+                      <option value="true">Yes (Inter-company)</option>
+                    </select>
                   </div>
                 </div>
+              </div>
+
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Primary Contact &amp; Communication Channels</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Primary Stakeholder Contact</label>
+                    <input
+                      type="text"
+                      name="primary_contact"
+                      className="pl-input"
+                      value={formData.primary_contact || ''}
+                      onChange={handleInputChange}
+                      placeholder="Contact person full name..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Designation / Role</label>
+                    <input
+                      type="text"
+                      name="designation"
+                      className="pl-input"
+                      value={formData.designation || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Sales Director, Key Account Manager..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Mobile Number</label>
+                    <input
+                      type="text"
+                      name="mobile_number"
+                      className="pl-input"
+                      value={formData.mobile_number || ''}
+                      onChange={handleInputChange}
+                      placeholder="+91 9876543210"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Alternative Desk Phone</label>
+                    <input
+                      type="text"
+                      name="alt_number"
+                      className="pl-input"
+                      value={formData.alt_number || ''}
+                      onChange={handleInputChange}
+                      placeholder="Landline / Desk extension..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Corporate Email Anchor</label>
+                    <input
+                      type="email"
+                      name="email"
+                      className="pl-input"
+                      value={formData.email || ''}
+                      onChange={handleInputChange}
+                      placeholder="supplier@company.com"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">WhatsApp Business String</label>
+                    <input
+                      type="text"
+                      name="whatsapp"
+                      className="pl-input"
+                      value={formData.whatsapp || ''}
+                      onChange={handleInputChange}
+                      placeholder="+91 9876543210"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Official Website URL</label>
+                    <input
+                      type="url"
+                      name="website"
+                      className="pl-input"
+                      value={formData.website || ''}
+                      onChange={handleInputChange}
+                      placeholder="https://example.com"
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Preferred Communication Channel</label>
+                    <select
+                      name="pref_communication"
+                      className="pl-select"
+                      value={formData.pref_communication || 'Email'}
+                      onChange={handleInputChange}
+                    >
+                      <option value="Email">Email</option>
+                      <option value="Mobile">Mobile Line</option>
+                      <option value="WhatsApp">WhatsApp</option>
+                    </select>
+                  </div>
+                  {renderCustomFieldsForSection('identity')}
+                </div>
+              </div>
             </div>
 
             {/* TAB 2: TAX & BANKING */}
@@ -1007,123 +1007,123 @@ function SupplierDeatails() {
               data-section-columns="2"
               style={{ display: activeTab === 'financial' ? 'block' : 'none' }}
             >
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Tax Categorization &amp; Corporate Identity</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">TRN / VAT Identification Number</label>
-                      <input
-                        type="text"
-                        name="trn_vat_number"
-                        className="pl-input"
-                        value={formData.trn_vat_number || ''}
-                        onChange={handleInputChange}
-                        placeholder="VAT / Tax registration number..."
-                      />
-                    </div>
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Tax Categorization &amp; Corporate Identity</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">TRN / VAT Identification Number</label>
+                    <input
+                      type="text"
+                      name="trn_vat_number"
+                      className="pl-input"
+                      value={formData.trn_vat_number || ''}
+                      onChange={handleInputChange}
+                      placeholder="VAT / Tax registration number..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Trade License ID Code</label>
-                      <input
-                        type="text"
-                        name="trade_license_no"
-                        className="pl-input"
-                        value={formData.trade_license_no || ''}
-                        onChange={handleInputChange}
-                        placeholder="Trade / Commercial license..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Trade License ID Code</label>
+                    <input
+                      type="text"
+                      name="trade_license_no"
+                      className="pl-input"
+                      value={formData.trade_license_no || ''}
+                      onChange={handleInputChange}
+                      placeholder="Trade / Commercial license..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Trade License Expiry Date</label>
-                      <input
-                        type="date"
-                        name="trade_license_expiry"
-                        className="pl-input"
-                        value={formData.trade_license_expiry || ''}
-                        onChange={handleInputChange}
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Trade License Expiry Date</label>
+                    <input
+                      type="date"
+                      name="trade_license_expiry"
+                      className="pl-input"
+                      value={formData.trade_license_expiry || ''}
+                      onChange={handleInputChange}
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Company Registration No.</label>
-                      <input
-                        type="text"
-                        name="company_reg_no"
-                        className="pl-input"
-                        value={formData.company_reg_no || ''}
-                        onChange={handleInputChange}
-                        placeholder="CIN / Corporate registration..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Company Registration No.</label>
+                    <input
+                      type="text"
+                      name="company_reg_no"
+                      className="pl-input"
+                      value={formData.company_reg_no || ''}
+                      onChange={handleInputChange}
+                      placeholder="CIN / Corporate registration..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Tax Category Matrix</label>
-                      <input
-                        type="text"
-                        name="tax_category"
-                        className="pl-input"
-                        value={formData.tax_category || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Standard VAT, In-state..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Tax Category Matrix</label>
+                    <input
+                      type="text"
+                      name="tax_category"
+                      className="pl-input"
+                      value={formData.tax_category || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Standard VAT, In-state..."
+                    />
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Customs Port Index Code</label>
-                      <input
-                        type="text"
-                        name="customs_code"
-                        className="pl-input"
-                        value={formData.customs_code || ''}
-                        onChange={handleInputChange}
-                        placeholder="Customs code..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Customs Port Index Code</label>
+                    <input
+                      type="text"
+                      name="customs_code"
+                      className="pl-input"
+                      value={formData.customs_code || ''}
+                      onChange={handleInputChange}
+                      placeholder="Customs code..."
+                    />
                   </div>
                 </div>
+              </div>
 
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Banking &amp; Remittance Parameters</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">IBAN International Account Number</label>
-                      <input
-                        type="text"
-                        name="iban"
-                        className="pl-input"
-                        value={formData.iban || ''}
-                        onChange={handleInputChange}
-                        placeholder="IBAN string..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">SWIFT / BIC Code Routing</label>
-                      <input
-                        type="text"
-                        name="swift_code"
-                        className="pl-input"
-                        value={formData.swift_code || ''}
-                        onChange={handleInputChange}
-                        placeholder="SWIFT / BIC identifier..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group" style={{ gridColumn: 'span 2' }}>
-                      <label className="pl-field-label">Comprehensive Bank Settlement Account Specifications</label>
-                      <textarea
-                        name="bank_details"
-                        rows={3}
-                        className="pl-textarea"
-                        value={formData.bank_details || ''}
-                        onChange={handleInputChange}
-                        placeholder="Bank Name, Branch, Account Holder Name, Routing specifications..."
-                      />
-                    </div>
-                    {renderCustomFieldsForSection('financial')}
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Banking &amp; Remittance Parameters</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">IBAN International Account Number</label>
+                    <input
+                      type="text"
+                      name="iban"
+                      className="pl-input"
+                      value={formData.iban || ''}
+                      onChange={handleInputChange}
+                      placeholder="IBAN string..."
+                    />
                   </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">SWIFT / BIC Code Routing</label>
+                    <input
+                      type="text"
+                      name="swift_code"
+                      className="pl-input"
+                      value={formData.swift_code || ''}
+                      onChange={handleInputChange}
+                      placeholder="SWIFT / BIC identifier..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group" style={{ gridColumn: 'span 2' }}>
+                    <label className="pl-field-label">Comprehensive Bank Settlement Account Specifications</label>
+                    <textarea
+                      name="bank_details"
+                      rows={3}
+                      className="pl-textarea"
+                      value={formData.bank_details || ''}
+                      onChange={handleInputChange}
+                      placeholder="Bank Name, Branch, Account Holder Name, Routing specifications..."
+                    />
+                  </div>
+                  {renderCustomFieldsForSection('financial')}
                 </div>
+              </div>
             </div>
 
             {/* TAB 3: PROCUREMENT */}
@@ -1134,148 +1134,191 @@ function SupplierDeatails() {
               data-section-columns="2"
               style={{ display: activeTab === 'procurement' ? 'block' : 'none' }}
             >
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Procurement Routing Rules and Trade Limits</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Material Purchase Category</label>
-                      <input
-                        type="text"
-                        name="purchase_category"
-                        className="pl-input"
-                        value={formData.purchase_category || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Raw Material, Component..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Operating Billing Currency</label>
-                      <input
-                        type="text"
-                        name="currency"
-                        className="pl-input"
-                        value={formData.currency || 'INR'}
-                        onChange={handleInputChange}
-                        placeholder="e.g. INR, USD, EUR..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Credit Terms Protocol</label>
-                      <input
-                        type="text"
-                        name="payment_terms"
-                        className="pl-input"
-                        value={formData.payment_terms || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Net 30, Due on Receipt..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Disbursed Credit Period (Days)</label>
-                      <input
-                        type="number"
-                        name="credit_days"
-                        min={0}
-                        className="pl-input"
-                        value={formData.credit_days ?? 0}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Approved Credit Ceiling</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        name="credit_limit"
-                        className="pl-input"
-                        value={formData.credit_limit ?? 0}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Standard Delivery Lead Time (Days)</label>
-                      <input
-                        type="number"
-                        name="lead_time_days"
-                        min={0}
-                        className="pl-input"
-                        value={formData.lead_time_days ?? 0}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Minimum Order Quantity (MOQ)</label>
-                      <input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        name="moq"
-                        className="pl-input"
-                        value={formData.moq ?? 0}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Logistics Delivery Method</label>
-                      <input
-                        type="text"
-                        name="pref_delivery_method"
-                        className="pl-input"
-                        value={formData.pref_delivery_method || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. Road Freight, Courier..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Incoterms Trade Rule</label>
-                      <input
-                        type="text"
-                        name="incoterms"
-                        className="pl-input"
-                        value={formData.incoterms || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. FOB, CIF, EXW..."
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Supplier Performance Rating (0 - 5)</label>
-                      <input
-                        type="number"
-                        step="0.05"
-                        min={1}
-                        max={5}
-                        name="supplier_rating"
-                        className="pl-input"
-                        value={formData.supplier_rating ?? 5.0}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-
-                    <div className="pl-field-group" style={{ gridColumn: 'span 2', marginTop: '4px' }}>
-                      <label className="pl-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="is_preferred"
-                          checked={Boolean(formData.is_preferred)}
-                          onChange={handleInputChange}
-                          className="pl-checkbox"
-                        />
-                        <span>Flag as Preferred Strategic Supplier</span>
-                      </label>
-                    </div>
-                    {renderCustomFieldsForSection('procurement')}
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Procurement Routing Rules and Trade Limits</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Material Purchase Category</label>
+                    <input
+                      type="text"
+                      name="purchase_category"
+                      className="pl-input"
+                      value={formData.purchase_category || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Raw Material, Component..."
+                    />
                   </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Operating Billing Currency</label>
+                    <input
+                      type="text"
+                      name="currency"
+                      className="pl-input"
+                      value={formData.currency || 'INR'}
+                      onChange={handleInputChange}
+                      placeholder="e.g. INR, USD, EUR..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Credit Terms Protocol</label>
+                    <input
+                      type="text"
+                      name="payment_terms"
+                      className="pl-input"
+                      value={formData.payment_terms || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Net 30, Due on Receipt..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Disbursed Credit Period (Days)</label>
+                    <input
+                      type="number"
+                      name="credit_days"
+                      min={0}
+                      className="pl-input"
+                      value={formData.credit_days ?? 0}
+                      onFocus={() => {
+                        if (formData.credit_days !== '' && Number(formData.credit_days) === 0) {
+                          setFormData(prev => ({ ...prev, credit_days: '' }));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (formData.credit_days === '' || formData.credit_days === null || formData.credit_days === undefined) {
+                          setFormData(prev => ({ ...prev, credit_days: 0 }));
+                        }
+                      }}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Approved Credit Ceiling</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      name="credit_limit"
+                      className="pl-input"
+                      style={{ textAlign: "right" }}
+                      value={formData.credit_limit ?? 0}
+                      onFocus={() => {
+                        if (formData.credit_limit !== '' && Number(formData.credit_limit) === 0) {
+                          setFormData(prev => ({ ...prev, credit_limit: '' }));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (formData.credit_limit === '' || formData.credit_limit === null || formData.credit_limit === undefined) {
+                          setFormData(prev => ({ ...prev, credit_limit: "0.00" }));
+                        } else if (!isNaN(Number(formData.credit_limit))) {
+                          setFormData(prev => ({ ...prev, credit_limit: Number(prev.credit_limit).toFixed(2) }));
+                        }
+                      }}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Standard Delivery Lead Time (Days)</label>
+                    <input
+                      type="number"
+                      name="lead_time_days"
+                      min={0}
+                      className="pl-input"
+                      value={formData.lead_time_days ?? 0}
+                      onFocus={() => {
+                        if (formData.lead_time_days !== '' && Number(formData.lead_time_days) === 0) {
+                          setFormData(prev => ({ ...prev, lead_time_days: '' }));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (formData.lead_time_days === '' || formData.lead_time_days === null || formData.lead_time_days === undefined) {
+                          setFormData(prev => ({ ...prev, lead_time_days: 0 }));
+                        }
+                      }}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Minimum Order Quantity (MOQ)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min={0}
+                      name="moq"
+                      className="pl-input"
+                      value={formData.moq ?? 0}
+                      onFocus={() => {
+                        if (formData.moq !== '' && Number(formData.moq) === 0) {
+                          setFormData(prev => ({ ...prev, moq: '' }));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (formData.moq === '' || formData.moq === null || formData.moq === undefined) {
+                          setFormData(prev => ({ ...prev, moq: 0 }));
+                        }
+                      }}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Logistics Delivery Method</label>
+                    <input
+                      type="text"
+                      name="pref_delivery_method"
+                      className="pl-input"
+                      value={formData.pref_delivery_method || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. Road Freight, Courier..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Incoterms Trade Rule</label>
+                    <input
+                      type="text"
+                      name="incoterms"
+                      className="pl-input"
+                      value={formData.incoterms || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. FOB, CIF, EXW..."
+                    />
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Supplier Performance Rating (0 - 5)</label>
+                    <input
+                      type="number"
+                      step="0.05"
+                      min={1}
+                      max={5}
+                      name="supplier_rating"
+                      className="pl-input"
+                      value={formData.supplier_rating ?? 5.0}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group" style={{ gridColumn: 'span 2', marginTop: '4px' }}>
+                    <label className="pl-checkbox-label">
+                      <input
+                        type="checkbox"
+                        name="is_preferred"
+                        checked={Boolean(formData.is_preferred)}
+                        onChange={handleInputChange}
+                        className="pl-checkbox"
+                      />
+                      <span>Flag as Preferred Strategic Supplier</span>
+                    </label>
+                  </div>
+                  {renderCustomFieldsForSection('procurement')}
                 </div>
+              </div>
             </div>
 
             {/* TAB 4: ADDRESSES & COMPLIANCE DOCUMENTS */}
@@ -1286,153 +1329,153 @@ function SupplierDeatails() {
               data-section-columns="1"
               style={{ display: activeTab === 'address_compliance' ? 'block' : 'none' }}
             >
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Registered &amp; Operational Addresses</h3>
-                  <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
-                  <div className="pl-grid-2" style={{ marginTop: '14px' }}>
-                    {renderCustomFieldsForSection('address_compliance')}
-                  </div>
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Registered &amp; Operational Addresses</h3>
+                <GlobalAddressSection addresses={addresses} setAddresses={setAddresses} />
+                <div className="pl-grid-2" style={{ marginTop: '14px' }}>
+                  {renderCustomFieldsForSection('address_compliance')}
+                </div>
+              </div>
+
+              <div className="pl-form-container">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                  <h3 className="pl-section-title" style={{ margin: 0 }}>Compliance &amp; KYC Verification Documents</h3>
+                  <button
+                    type="button"
+                    onClick={addDocumentRow}
+                    className="pl-btn-add-line"
+                  >
+                    <Plus size={13} /> Add Verification Line
+                  </button>
                 </div>
 
-                <div className="pl-form-container">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                    <h3 className="pl-section-title" style={{ margin: 0 }}>Compliance &amp; KYC Verification Documents</h3>
-                    <button
-                      type="button"
-                      onClick={addDocumentRow}
-                      className="pl-btn-add-line"
-                    >
-                      <Plus size={13} /> Add Verification Line
-                    </button>
+                {documents.length === 0 ? (
+                  <div className="pl-empty-grid-notice">
+                    No compliance or KYC license tracks attached. Click "Add Verification Line" to add credentials.
                   </div>
-
-                  {documents.length === 0 ? (
-                    <div className="pl-empty-grid-notice">
-                      No compliance or KYC license tracks attached. Click "Add Verification Line" to add credentials.
-                    </div>
-                  ) : (
-                    <div className="pl-table-wrapper">
-                      <table className="pl-table">
-                        <thead>
-                          <tr>
-                            <th>Document Type <span className="req">*</span></th>
-                            <th>Identifier Ref Code <span className="req">*</span></th>
-                            <th>Expiry Date</th>
-                            <th>Cloud File Secure URL</th>
-                            <th>Audit Status</th>
-                            <th>Verified By</th>
-                            <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {documents.map((doc, idx) => (
-                            <tr key={idx}>
-                              <td>
-                                <select
-                                  value={doc.document_type || 'Trade License'}
-                                  onChange={(e) => updateDocumentField(idx, 'document_type', e.target.value)}
-                                  className="pl-table-select"
-                                >
-                                  <option value="Trade License">Trade License</option>
-                                  <option value="VAT Certificate">VAT Certificate</option>
-                                  <option value="KYC Passport">KYC Passport</option>
-                                  <option value="Customs Clearing Document">Customs Document</option>
-                                  <option value="Other">Other Certificate</option>
-                                </select>
-                              </td>
-                              <td>
+                ) : (
+                  <div className="pl-table-wrapper">
+                    <table className="pl-table">
+                      <thead>
+                        <tr>
+                          <th>Document Type <span className="req">*</span></th>
+                          <th>Identifier Ref Code <span className="req">*</span></th>
+                          <th>Expiry Date</th>
+                          <th>Cloud File Secure URL</th>
+                          <th>Audit Status</th>
+                          <th>Verified By</th>
+                          <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {documents.map((doc, idx) => (
+                          <tr key={idx}>
+                            <td>
+                              <select
+                                value={doc.document_type || 'Trade License'}
+                                onChange={(e) => updateDocumentField(idx, 'document_type', e.target.value)}
+                                className="pl-table-select"
+                              >
+                                <option value="Trade License">Trade License</option>
+                                <option value="VAT Certificate">VAT Certificate</option>
+                                <option value="KYC Passport">KYC Passport</option>
+                                <option value="Customs Clearing Document">Customs Document</option>
+                                <option value="Other">Other Certificate</option>
+                              </select>
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                value={doc.document_number || ''}
+                                onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)}
+                                placeholder="Document Number"
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="date"
+                                value={doc.expiry_date ? String(doc.expiry_date).split('T')[0] : ''}
+                                onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)}
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                 <input
                                   type="text"
-                                  value={doc.document_number || ''}
-                                  onChange={(e) => updateDocumentField(idx, 'document_number', e.target.value)}
-                                  placeholder="Document Number"
+                                  value={doc.attachment_url || doc.file_url || ''}
+                                  onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)}
+                                  placeholder="File URL or upload..."
                                   className="pl-table-input"
+                                  style={{ flex: 1 }}
                                 />
-                              </td>
-                              <td>
-                                <input
-                                  type="date"
-                                  value={doc.expiry_date ? String(doc.expiry_date).split('T')[0] : ''}
-                                  onChange={(e) => updateDocumentField(idx, 'expiry_date', e.target.value)}
-                                  className="pl-table-input"
-                                />
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <label style={{
+                                  background: 'var(--pl-btn-secondary-bg)',
+                                  border: '1px solid var(--pl-btn-secondary-border)',
+                                  padding: '3px 8px',
+                                  borderRadius: '5px',
+                                  cursor: 'pointer',
+                                  fontSize: '11px',
+                                  fontWeight: 600,
+                                  color: 'var(--pl-btn-secondary-text)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  whiteSpace: 'nowrap'
+                                }}>
+                                  Upload
                                   <input
-                                    type="text"
-                                    value={doc.attachment_url || doc.file_url || ''}
-                                    onChange={(e) => updateDocumentField(idx, 'attachment_url', e.target.value)}
-                                    placeholder="File URL or upload..."
-                                    className="pl-table-input"
-                                    style={{ flex: 1 }}
+                                    type="file"
+                                    style={{ display: 'none' }}
+                                    accept=".pdf,.png,.jpg,.jpeg"
+                                    onChange={(e) => {
+                                      const file = e.target.files[0];
+                                      if (file) {
+                                        updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
+                                      }
+                                      e.target.value = '';
+                                    }}
                                   />
-                                  <label style={{
-                                    background: 'var(--pl-btn-secondary-bg)',
-                                    border: '1px solid var(--pl-btn-secondary-border)',
-                                    padding: '3px 8px',
-                                    borderRadius: '5px',
-                                    cursor: 'pointer',
-                                    fontSize: '11px',
-                                    fontWeight: 600,
-                                    color: 'var(--pl-btn-secondary-text)',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    whiteSpace: 'nowrap'
-                                  }}>
-                                    Upload
-                                    <input
-                                      type="file"
-                                      style={{ display: 'none' }}
-                                      accept=".pdf,.png,.jpg,.jpeg"
-                                      onChange={(e) => {
-                                        const file = e.target.files[0];
-                                        if (file) {
-                                          updateDocumentField(idx, 'attachment_url', '/uploads/' + file.name);
-                                        }
-                                        e.target.value = '';
-                                      }}
-                                    />
-                                  </label>
-                                </div>
-                              </td>
-                              <td>
-                                <select
-                                  value={doc.verification_status || (doc.is_verified ? 'Verified' : 'Pending')}
-                                  onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}
-                                  className="pl-table-select"
-                                >
-                                  <option value="Pending">Pending</option>
-                                  <option value="Verified">Verified</option>
-                                  <option value="Rejected">Rejected</option>
-                                </select>
-                              </td>
-                              <td>
-                                <input
-                                  type="text"
-                                  value={doc.verified_by || ''}
-                                  onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)}
-                                  placeholder="Verifier Name"
-                                  className="pl-table-input"
-                                />
-                              </td>
-                              <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => removeDocumentRow(idx)}
-                                  className="pl-btn-row-del"
-                                  title="Delete row"
-                                >
-                                  &times;
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
+                                </label>
+                              </div>
+                            </td>
+                            <td>
+                              <select
+                                value={doc.verification_status || (doc.is_verified ? 'Verified' : 'Pending')}
+                                onChange={(e) => updateDocumentField(idx, 'verification_status', e.target.value)}
+                                className="pl-table-select"
+                              >
+                                <option value="Pending">Pending</option>
+                                <option value="Verified">Verified</option>
+                                <option value="Rejected">Rejected</option>
+                              </select>
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                value={doc.verified_by || ''}
+                                onChange={(e) => updateDocumentField(idx, 'verified_by', e.target.value)}
+                                placeholder="Verifier Name"
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => removeDocumentRow(idx)}
+                                className="pl-btn-row-del"
+                                title="Delete row"
+                              >
+                                &times;
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* TAB 5: ACCOUNTING */}
@@ -1443,123 +1486,123 @@ function SupplierDeatails() {
               data-section-columns="2"
               style={{ display: activeTab === 'accounting' ? 'block' : 'none' }}
             >
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Default General Ledger Accounts</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Default Accounts Payable Account</label>
-                      <input
-                        type="text"
-                        name="default_payable_account"
-                        className="pl-input"
-                        value={formData.default_payable_account || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. 2110 - Creditors Account"
-                      />
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Purchase Tax Template</label>
-                      <input
-                        type="text"
-                        name="tax_template"
-                        className="pl-input"
-                        value={formData.tax_template || ''}
-                        onChange={handleInputChange}
-                        placeholder="e.g. In-State GST Template"
-                      />
-                    </div>
-                    {renderCustomFieldsForSection('accounting')}
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Default General Ledger Accounts</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Default Accounts Payable Account</label>
+                    <input
+                      type="text"
+                      name="default_payable_account"
+                      className="pl-input"
+                      value={formData.default_payable_account || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. 2110 - Creditors Account"
+                    />
                   </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Purchase Tax Template</label>
+                    <input
+                      type="text"
+                      name="tax_template"
+                      className="pl-input"
+                      value={formData.tax_template || ''}
+                      onChange={handleInputChange}
+                      placeholder="e.g. In-State GST Template"
+                    />
+                  </div>
+                  {renderCustomFieldsForSection('accounting')}
                 </div>
+              </div>
 
-                <div className="pl-form-container">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <h3 className="pl-section-title" style={{ margin: 0 }}>Multi-Company Linked Accounts</h3>
-                    <button
-                      type="button"
-                      onClick={addAccountRow}
-                      className="pl-btn-add-line"
-                    >
-                      <Plus size={13} /> Add Row
-                    </button>
+              <div className="pl-form-container">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <h3 className="pl-section-title" style={{ margin: 0 }}>Multi-Company Linked Accounts</h3>
+                  <button
+                    type="button"
+                    onClick={addAccountRow}
+                    className="pl-btn-add-line"
+                  >
+                    <Plus size={13} /> Add Row
+                  </button>
+                </div>
+                <p style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', margin: '0 0 12px 0' }}>
+                  Specify company-specific ledger routing if non-standard payable accounts apply.
+                </p>
+
+                {accounts.length === 0 ? (
+                  <div className="pl-empty-grid-notice">
+                    No multi-company ledger accounts registered for this supplier.
                   </div>
-                  <p style={{ fontSize: '11.5px', color: 'var(--pl-text-muted)', margin: '0 0 12px 0' }}>
-                    Specify company-specific ledger routing if non-standard payable accounts apply.
-                  </p>
-
-                  {accounts.length === 0 ? (
-                    <div className="pl-empty-grid-notice">
-                      No multi-company ledger accounts registered for this supplier.
-                    </div>
-                  ) : (
-                    <div className="pl-table-wrapper">
-                      <table className="pl-table">
-                        <thead>
-                          <tr>
-                            <th>Company Organization <span className="req">*</span></th>
-                            <th>Default Ledger Account</th>
-                            <th>Advance Account</th>
-                            <th>Account Code / Identifier</th>
-                            <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
+                ) : (
+                  <div className="pl-table-wrapper">
+                    <table className="pl-table">
+                      <thead>
+                        <tr>
+                          <th>Company Organization <span className="req">*</span></th>
+                          <th>Default Ledger Account</th>
+                          <th>Advance Account</th>
+                          <th>Account Code / Identifier</th>
+                          <th style={{ width: '38px', textAlign: 'center' }}>Drop</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {accounts.map((acc, idx) => (
+                          <tr key={idx}>
+                            <td>
+                              <input
+                                type="text"
+                                value={acc.company || ''}
+                                onChange={(e) => updateAccountField(idx, 'company', e.target.value)}
+                                placeholder="Company Name"
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                value={acc.default_account || acc.account || ''}
+                                onChange={(e) => updateAccountField(idx, 'default_account', e.target.value)}
+                                placeholder="Default Account"
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                value={acc.advance_account || ''}
+                                onChange={(e) => updateAccountField(idx, 'advance_account', e.target.value)}
+                                placeholder="Advance Account"
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                value={acc.account_number || ''}
+                                onChange={(e) => updateAccountField(idx, 'account_number', e.target.value)}
+                                placeholder="Account ID"
+                                className="pl-table-input"
+                              />
+                            </td>
+                            <td style={{ textAlign: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => removeAccountRow(idx)}
+                                className="pl-btn-row-del"
+                                title="Delete row"
+                              >
+                                &times;
+                              </button>
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          {accounts.map((acc, idx) => (
-                            <tr key={idx}>
-                              <td>
-                                <input
-                                  type="text"
-                                  value={acc.company || ''}
-                                  onChange={(e) => updateAccountField(idx, 'company', e.target.value)}
-                                  placeholder="Company Name"
-                                  className="pl-table-input"
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="text"
-                                  value={acc.default_account || acc.account || ''}
-                                  onChange={(e) => updateAccountField(idx, 'default_account', e.target.value)}
-                                  placeholder="Default Account"
-                                  className="pl-table-input"
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="text"
-                                  value={acc.advance_account || ''}
-                                  onChange={(e) => updateAccountField(idx, 'advance_account', e.target.value)}
-                                  placeholder="Advance Account"
-                                  className="pl-table-input"
-                                />
-                              </td>
-                              <td>
-                                <input
-                                  type="text"
-                                  value={acc.account_number || ''}
-                                  onChange={(e) => updateAccountField(idx, 'account_number', e.target.value)}
-                                  placeholder="Account ID"
-                                  className="pl-table-input"
-                                />
-                              </td>
-                              <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => removeAccountRow(idx)}
-                                  className="pl-btn-row-del"
-                                  title="Delete row"
-                                >
-                                  &times;
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* TAB 6: SETTINGS */}
@@ -1570,174 +1613,174 @@ function SupplierDeatails() {
               data-section-columns="2"
               style={{ display: activeTab === 'settings' ? 'block' : 'none' }}
             >
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Risk Governance &amp; Invoice Controls</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Workflow Status</label>
-                      <select
-                        name="status"
-                        className="pl-select"
-                        value={formData.status || supplier?.status || 'Draft'}
-                        onChange={handleInputChange}
-                      >
-                        <option value="Draft">Draft</option>
-                        <option value="Pending Verification">Pending Verification</option>
-                        <option value="Pending Approval">Pending Approval</option>
-                        <option value="Approved">Approved</option>
-                        <option value="Active">Active</option>
-                        <option value="On Hold">On Hold</option>
-                        <option value="Blacklisted">Blacklisted</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Account Frozen</label>
-                      <select
-                        name="is_frozen"
-                        className="pl-select"
-                        value={formData.is_frozen ? 'true' : 'false'}
-                        onChange={(e) => {
-                          const val = e.target.value === 'true';
-                          setFormData(prev => ({ ...prev, is_frozen: val }));
-                          setSupplier(prev => prev ? ({ ...prev, is_frozen: val }) : prev);
-                        }}
-                      >
-                        <option value="false">No (Active)</option>
-                        <option value="true">Yes (Frozen)</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Supplier Blocked</label>
-                      <select
-                        name="block_supplier"
-                        className="pl-select"
-                        value={formData.block_supplier ? 'true' : 'false'}
-                        onChange={(e) => {
-                          const val = e.target.value === 'true';
-                          setFormData(prev => ({ ...prev, block_supplier: val }));
-                          setSupplier(prev => prev ? ({ ...prev, block_supplier: val }) : prev);
-                        }}
-                      >
-                        <option value="false">No (Unrestricted)</option>
-                        <option value="true">Yes (Blocked)</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Account Disabled</label>
-                      <select
-                        name="is_disabled"
-                        className="pl-select"
-                        value={formData.is_disabled ? 'true' : 'false'}
-                        onChange={(e) => {
-                          const val = e.target.value === 'true';
-                          setFormData(prev => ({ ...prev, is_disabled: val }));
-                          setSupplier(prev => prev ? ({ ...prev, is_disabled: val }) : prev);
-                        }}
-                      >
-                        <option value="false">No (Enabled)</option>
-                        <option value="true">Yes (Disabled)</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Allow Purchase Invoice without PO</label>
-                      <select
-                        name="allow_purchase_invoice_without_po"
-                        className="pl-select"
-                        value={formData.allow_purchase_invoice_without_po ? 'true' : 'false'}
-                        onChange={(e) => {
-                          const val = e.target.value === 'true';
-                          setFormData(prev => ({ ...prev, allow_purchase_invoice_without_po: val }));
-                        }}
-                      >
-                        <option value="false">Disallowed (Strict PO Match)</option>
-                        <option value="true">Allowed</option>
-                      </select>
-                    </div>
-
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Allow Purchase Invoice without PR</label>
-                      <select
-                        name="allow_purchase_invoice_without_pr"
-                        className="pl-select"
-                        value={formData.allow_purchase_invoice_without_pr ? 'true' : 'false'}
-                        onChange={(e) => {
-                          const val = e.target.value === 'true';
-                          setFormData(prev => ({ ...prev, allow_purchase_invoice_without_pr: val }));
-                        }}
-                      >
-                        <option value="false">Disallowed (Strict PR Match)</option>
-                        <option value="true">Allowed</option>
-                      </select>
-                    </div>
-
-                    {formData.is_frozen && (
-                      <div className="pl-field-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="pl-field-label" style={{ color: '#ef4444' }}>
-                          Freeze Justification Reason Narrative <span className="req">*</span>
-                        </label>
-                        <textarea
-                          name="freeze_reason"
-                          rows={2}
-                          className="pl-textarea"
-                          style={{ borderColor: '#ef4444' }}
-                          value={formData.freeze_reason || ''}
-                          onChange={handleInputChange}
-                          placeholder="Specify reason for administrative suspension..."
-                          required
-                        />
-                      </div>
-                    )}
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Risk Governance &amp; Invoice Controls</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Workflow Status</label>
+                    <select
+                      name="status"
+                      className="pl-select"
+                      value={formData.status || supplier?.status || 'Draft'}
+                      onChange={handleInputChange}
+                    >
+                      <option value="Draft">Draft</option>
+                      <option value="Pending Verification">Pending Verification</option>
+                      <option value="Pending Approval">Pending Approval</option>
+                      <option value="Approved">Approved</option>
+                      <option value="Active">Active</option>
+                      <option value="On Hold">On Hold</option>
+                      <option value="Blacklisted">Blacklisted</option>
+                    </select>
                   </div>
-                </div>
 
-                <div className="pl-form-container">
-                  <h3 className="pl-section-title">Administrative Notes &amp; Governance</h3>
-                  <div className="pl-grid-2">
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Approved By</label>
-                      <input
-                        type="text"
-                        name="approved_by"
-                        className="pl-input"
-                        value={formData.approved_by || ''}
-                        onChange={handleInputChange}
-                        placeholder="Approving executive..."
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Account Frozen</label>
+                    <select
+                      name="is_frozen"
+                      className="pl-select"
+                      value={formData.is_frozen ? 'true' : 'false'}
+                      onChange={(e) => {
+                        const val = e.target.value === 'true';
+                        setFormData(prev => ({ ...prev, is_frozen: val }));
+                        setSupplier(prev => prev ? ({ ...prev, is_frozen: val }) : prev);
+                      }}
+                    >
+                      <option value="false">No (Active)</option>
+                      <option value="true">Yes (Frozen)</option>
+                    </select>
+                  </div>
 
-                    <div className="pl-field-group">
-                      <label className="pl-field-label">Approval Date</label>
-                      <input
-                        type="date"
-                        name="approval_date"
-                        className="pl-input"
-                        value={formData.approval_date || ''}
-                        onChange={handleInputChange}
-                      />
-                    </div>
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Supplier Blocked</label>
+                    <select
+                      name="block_supplier"
+                      className="pl-select"
+                      value={formData.block_supplier ? 'true' : 'false'}
+                      onChange={(e) => {
+                        const val = e.target.value === 'true';
+                        setFormData(prev => ({ ...prev, block_supplier: val }));
+                        setSupplier(prev => prev ? ({ ...prev, block_supplier: val }) : prev);
+                      }}
+                    >
+                      <option value="false">No (Unrestricted)</option>
+                      <option value="true">Yes (Blocked)</option>
+                    </select>
+                  </div>
 
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Account Disabled</label>
+                    <select
+                      name="is_disabled"
+                      className="pl-select"
+                      value={formData.is_disabled ? 'true' : 'false'}
+                      onChange={(e) => {
+                        const val = e.target.value === 'true';
+                        setFormData(prev => ({ ...prev, is_disabled: val }));
+                        setSupplier(prev => prev ? ({ ...prev, is_disabled: val }) : prev);
+                      }}
+                    >
+                      <option value="false">No (Enabled)</option>
+                      <option value="true">Yes (Disabled)</option>
+                    </select>
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Allow Purchase Invoice without PO</label>
+                    <select
+                      name="allow_purchase_invoice_without_po"
+                      className="pl-select"
+                      value={formData.allow_purchase_invoice_without_po ? 'true' : 'false'}
+                      onChange={(e) => {
+                        const val = e.target.value === 'true';
+                        setFormData(prev => ({ ...prev, allow_purchase_invoice_without_po: val }));
+                      }}
+                    >
+                      <option value="false">Disallowed (Strict PO Match)</option>
+                      <option value="true">Allowed</option>
+                    </select>
+                  </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Allow Purchase Invoice without PR</label>
+                    <select
+                      name="allow_purchase_invoice_without_pr"
+                      className="pl-select"
+                      value={formData.allow_purchase_invoice_without_pr ? 'true' : 'false'}
+                      onChange={(e) => {
+                        const val = e.target.value === 'true';
+                        setFormData(prev => ({ ...prev, allow_purchase_invoice_without_pr: val }));
+                      }}
+                    >
+                      <option value="false">Disallowed (Strict PR Match)</option>
+                      <option value="true">Allowed</option>
+                    </select>
+                  </div>
+
+                  {formData.is_frozen && (
                     <div className="pl-field-group" style={{ gridColumn: 'span 2' }}>
-                      <label className="pl-field-label">Internal Administrative Notes</label>
+                      <label className="pl-field-label" style={{ color: '#ef4444' }}>
+                        Freeze Justification Reason Narrative <span className="req">*</span>
+                      </label>
                       <textarea
-                        name="internal_notes"
-                        rows={3}
+                        name="freeze_reason"
+                        rows={2}
                         className="pl-textarea"
-                        value={formData.internal_notes || ''}
+                        style={{ borderColor: '#ef4444' }}
+                        value={formData.freeze_reason || ''}
                         onChange={handleInputChange}
-                        placeholder="Internal administrative memos and notes..."
+                        placeholder="Specify reason for administrative suspension..."
+                        required
                       />
                     </div>
-                    {renderCustomFieldsForSection('settings')}
+                  )}
+                </div>
+              </div>
+
+              <div className="pl-form-container">
+                <h3 className="pl-section-title">Administrative Notes &amp; Governance</h3>
+                <div className="pl-grid-2">
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Approved By</label>
+                    <input
+                      type="text"
+                      name="approved_by"
+                      className="pl-input"
+                      value={formData.approved_by || ''}
+                      onChange={handleInputChange}
+                      placeholder="Approving executive..."
+                    />
                   </div>
+
+                  <div className="pl-field-group">
+                    <label className="pl-field-label">Approval Date</label>
+                    <input
+                      type="date"
+                      name="approval_date"
+                      className="pl-input"
+                      value={formData.approval_date || ''}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+
+                  <div className="pl-field-group" style={{ gridColumn: 'span 2' }}>
+                    <label className="pl-field-label">Internal Administrative Notes</label>
+                    <textarea
+                      name="internal_notes"
+                      rows={3}
+                      className="pl-textarea"
+                      value={formData.internal_notes || ''}
+                      onChange={handleInputChange}
+                      placeholder="Internal administrative memos and notes..."
+                    />
+                  </div>
+                  {renderCustomFieldsForSection('settings')}
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* RIGHT COLUMN: ACCORDION LIVE SUMMARY & RECORD ACTIONS */}
+          {/* RIGHT COLUMN: ACCORDION LIVE SUMMARY & RECORD ACTIONS */}
           <aside className="pl-summary-column">
             <div className="ls-panel">
               {/* Panel Header */}
@@ -1850,7 +1893,7 @@ function SupplierDeatails() {
                     <div className="ls-kv">
                       <span className="ls-k">Credit Limit</span>
                       <span className="ls-v">
-                        {formData.currency || supplier.currency || 'INR'} {parseFloat(formData.credit_limit || supplier.credit_limit || 0).toLocaleString()}
+                        {formData.currency || supplier.currency || 'INR'} {parseFloat(formData.credit_limit || supplier.credit_limit || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="ls-kv">
@@ -2018,7 +2061,7 @@ function SupplierDeatails() {
           </aside>
         </div>
       </div>
-</div>
+    </div>
   );
 }
 

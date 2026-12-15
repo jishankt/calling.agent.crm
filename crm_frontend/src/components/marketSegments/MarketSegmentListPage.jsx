@@ -1264,7 +1264,11 @@ export default function MarketSegmentListPage() {
   const [sortField, setSortField] = useState("name");
   const [sortDirection, setSortDirection] = useState("asc");
   const [viewMode, setViewMode] = useState("table");
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(() => {
+    const reopen = sessionStorage.getItem("reopenNewMarketSegmentModal") === "true";
+    if (reopen) sessionStorage.removeItem("reopenNewMarketSegmentModal");
+    return reopen;
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
   const [selectedSegments, setSelectedSegments] = useState([]);

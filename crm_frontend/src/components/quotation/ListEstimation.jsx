@@ -672,6 +672,8 @@ const ListEstimation = () => {
   const [searchParams] = useSearchParams();
   const quotationIdParam = searchParams.get('quotation_id');
   const quotationPkParam = searchParams.get('quotation_pk');
+  const projectParam = (searchParams.get('project') || '').trim().toLowerCase();
+  const projectIdParam = (searchParams.get('project_id') || '').trim().toLowerCase();
 
   const [estimations, setEstimations] = useState([]);
   const [selectedEstimations, setSelectedEstimations] = useState([]);
@@ -773,9 +775,11 @@ const ListEstimation = () => {
       const matchesStatus =
         filterStatus === 'all' ||
         (est.status || '').toLowerCase() === filterStatus.toLowerCase();
-      return matchesQuery && matchesStatus;
+      const estProj = String(est.project || '').trim().toLowerCase();
+      const matchesProject = !projectParam || estProj === projectParam || (projectIdParam && estProj === projectIdParam);
+      return matchesQuery && matchesStatus && matchesProject;
     });
-  }, [estimations, searchQuery, filterStatus]);
+  }, [estimations, searchQuery, filterStatus, projectParam, projectIdParam]);
 
   const paginatedEstimations = paginateItems(filteredEstimations, __pgPage, __pgSize);
 

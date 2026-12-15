@@ -1,14 +1,19 @@
 import "../../styles/clp-theme.css";
 import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Tag,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  MoreVertical,
+  Settings
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 
 const INITIAL_FORM = {
   title: "",
@@ -23,6 +28,33 @@ export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, ini
   const [success, setSuccess] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useDocTypeCustomization("Tax Category", {
+    form: formData,
+    setForm: setFormData,
+  });
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    const discovered = discoverFormLayoutFromDOM();
+    if (discovered && discovered.length > 0) {
+      setDiscoveredSections(discovered);
+    }
+    setShowCustomizeModal(true);
+  };
 
   const token = localStorage.getItem('access_token') || localStorage.getItem('token');
 
@@ -319,6 +351,61 @@ export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, ini
                   </span>
                 </span>
               </button>
+
+              <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
+                <button
+                  type="button"
+                  className="clp-btn clp-btn-ghost"
+                  style={{ padding: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                  onClick={() => setIsMoreMenuOpen(prev => !prev)}
+                  title="More Options"
+                >
+                  <MoreVertical size={16} />
+                </button>
+                {isMoreMenuOpen && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      right: 0,
+                      top: "100%",
+                      marginTop: "4px",
+                      background: "var(--clp-card-bg, #fff)",
+                      border: "1px solid var(--clp-border, #e2e8f0)",
+                      borderRadius: "8px",
+                      boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                      zIndex: 50,
+                      minWidth: "160px",
+                      overflow: "hidden"
+                    }}
+                  >
+                    <button
+                      type="button"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        width: "100%",
+                        padding: "10px 14px",
+                        border: "none",
+                        background: "none",
+                        cursor: "pointer",
+                        fontSize: "13px",
+                        color: "var(--clp-text-primary, #374151)",
+                        textAlign: "left"
+                      }}
+                      onClick={() => {
+                        setIsMoreMenuOpen(false);
+                        handleOpenCustomize();
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = "var(--clp-card-hover, #f3f4f6)"}
+                      onMouseLeave={e => e.currentTarget.style.background = "none"}
+                    >
+                      <Settings size={14} />
+                      <span>Customize Form</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
@@ -400,6 +487,13 @@ export default function TaxCategoryModal({ isOpen = true, onClose, onSubmit, ini
           </div>
         </div>
       </div>
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype="Tax Category"
+        defaultSections={discoveredSections}
+      />
     </>
   );
 }

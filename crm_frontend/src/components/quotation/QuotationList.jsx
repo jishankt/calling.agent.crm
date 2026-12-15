@@ -1304,6 +1304,8 @@ const QuotationList = () => {
   const leadIdParam = queryParams.get('lead_id');
   const customerIdParam = queryParams.get('customer_id');
   const customerNameParam = (queryParams.get('customer_name') || '').trim().toLowerCase();
+  const projectParam = (queryParams.get('project') || '').trim();
+  const projectIdParam = (queryParams.get('project_id') || '').trim();
 
   // Dynamic responsive itemsPerPage calculation
   const updateItemsPerPage = useCallback(() => {
@@ -1471,8 +1473,12 @@ const QuotationList = () => {
         return;
       }
 
-      const quotsUrl = leadIdParam
-        ? `${API_BASE_URL}/quotations/?lead_id=${encodeURIComponent(leadIdParam)}`
+      const quotParams = new URLSearchParams();
+      if (leadIdParam) quotParams.set('lead_id', leadIdParam);
+      if (projectParam) quotParams.set('project', projectParam);
+      if (projectIdParam) quotParams.set('project_id', projectIdParam);
+      const quotsUrl = quotParams.toString()
+        ? `${API_BASE_URL}/quotations/?${quotParams.toString()}`
         : `${API_BASE_URL}/quotations/`;
       const quotsPromise = fetch(quotsUrl, { headers: { 'Authorization': `Bearer ${token}` } });
       const custPromise = fetch(`${API_BASE_URL}/customers`, { headers: { 'Authorization': `Bearer ${token}` } }).catch(() => null);
@@ -1536,7 +1542,7 @@ const QuotationList = () => {
 
   useEffect(() => {
     fetchQuotations();
-  }, []);
+  }, [location.search]);
 
   const filteredQuotations = quotations.filter(quotation => {
     const matchesSearch = searchTerm === '' ||

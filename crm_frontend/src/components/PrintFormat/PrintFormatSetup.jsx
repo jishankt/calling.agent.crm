@@ -155,16 +155,23 @@ export default function PrintFormatSetup() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <button
             type="button"
+            className="uiverse-back-btn"
             onClick={() => navigate('/print-format-list')}
-            style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-bg)', color: 'var(--clp-text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500 }}
+            title="Go Back"
           >
-            <ArrowLeft size={15} /> Back
+            <div className="green-box">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+              </svg>
+            </div>
+            <span className="btn-label">Go Back</span>
           </button>
           <div>
-            <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 700, color: 'var(--clp-text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sparkles size={20} color="#2563eb" /> Print Format Template Gallery
+            <h1 className="clp-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={16} color="#2563eb" /> Print Format Template Gallery
             </h1>
-            <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--clp-text-secondary)' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--clp-text-secondary)' }}>
               Select a document type, preview ready-made designs, and customize your own copy.
             </p>
           </div>
@@ -173,7 +180,7 @@ export default function PrintFormatSetup() {
           type="button"
           onClick={handleCreateBlank}
           disabled={saving || !selectedDocType}
-          style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+          style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #2563eb', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)' }}
         >
           + Start Blank
         </button>

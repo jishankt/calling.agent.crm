@@ -2850,6 +2850,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   useEffect(() => {
     if (sessionStorage.getItem("navigatingFromLeadModal") === "true") {
       sessionStorage.removeItem("navigatingFromLeadModal");
+      sessionStorage.removeItem("leadModalFormData");
     }
   }, []);
 
@@ -2927,6 +2928,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [industryOptions, setIndustryOptions] = useState(DEFAULT_INDUSTRIES);
   const [territoryOptions, setTerritoryOptions] = useState([]);
   const [campaignOptions, setCampaignOptions] = useState([]);
+  const [companyOptions, setCompanyOptions] = useState([]);
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
   const { permissions } = usePermissions();
 
@@ -3242,6 +3244,23 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     }
   };
 
+  const fetchCompanyOptions = async () => {
+    try {
+      const token = localStorage.getItem("access_token");
+      const res = await fetch(`${API_BASE_URL}/companies`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rawList = Array.isArray(data) ? data : (data?.companies || data?.data || []);
+        const list = rawList.map(c => (typeof c === "string" ? c : c.company_name || c.name)).filter(Boolean);
+        setCompanyOptions(list);
+      }
+    } catch (err) {
+      console.error("Failed to fetch companies:", err);
+    }
+  };
+
   const fetchSalutationOptions = async () => {
     try {
       const token = localStorage.getItem("access_token");
@@ -3328,6 +3347,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     fetchTerritoryOptions();
     fetchIndustryOptions();
     fetchCampaignOptions();
+    fetchCompanyOptions();
     fetchSalutationOptions();
     fetchGenderOptions();
     fetchMarketSegmentOptions();
@@ -4594,15 +4614,13 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               <label className="clp-label">
                 <span>{finalLabel}{finalRequired && <span className="clp-required-star">*</span>}</span>
               </label>
-              <input
-                type="text"
-                className="clp-input"
+              <SearchableDropdown
+                options={companyOptions}
                 value={formData.company}
-                onChange={(e) => handleChange("company", e.target.value)}
-                placeholder="Internal Company entity"
+                onChange={(val) => handleChange("company", val)}
+                placeholder="Select company..."
+                entityName="Company"
                 disabled={finalReadOnly}
-                readOnly={finalReadOnly}
-                style={readOnlyInputStyle}
               />
             </div>
           );

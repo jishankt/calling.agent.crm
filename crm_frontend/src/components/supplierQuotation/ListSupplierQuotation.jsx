@@ -1,6 +1,6 @@
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import ExportReportModal from "../common/ExportReportModal";
@@ -53,12 +53,13 @@ const mapSupplierQuotation = (raw) => {
 
 const ListSupplierQuotation = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [viewMode, setViewMode] = useState("table");
-    const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
-    const projectFilter = (new URLSearchParams(window.location.search).get("project") || "").trim().toLowerCase();
+    const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(location.search).get("search") || "");
+    const projectFilter = (new URLSearchParams(location.search).get("project") || "").trim().toLowerCase();
     const [statusFilter, setStatusFilter] = useState("all");
     const [sortField, setSortField] = useState("date");
     const [sortDirection, setSortDirection] = useState("desc");

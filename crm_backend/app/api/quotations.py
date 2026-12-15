@@ -108,6 +108,7 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
             docstatus=0,
             opportunity=data.moreInfoData.opportunity,
             territory=data.moreInfoData.territory,
+            market_segment=data.moreInfoData.market_segment,
             supplier_quotation=data.moreInfoData.supplier_quotation,
             custom_fields=data.custom_fields or {}
         )
@@ -227,11 +228,35 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
 
 @router.get("/api/quotations", include_in_schema=False)
 @router.get("/api/quotations/")
-def get_all_quotations(lead_id: Optional[str] = None, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def get_all_quotations(
+    lead_id: Optional[str] = None,
+    project: Optional[str] = None,
+    project_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     query = filter_query_by_owner(db.query(models.Quotation), models.Quotation, db, current_user, "Quotation", "read")
         
     if lead_id:
         query = query.filter(models.Quotation.quotation_to == 'Lead', models.Quotation.customer == lead_id)
+
+    if project or project_id:
+        pname = (project or "").strip()
+        pid_str = (project_id or pname).strip()
+        seg_names = [
+            row[0]
+            for row in db.query(models.MarketSegment.name)
+            .filter(
+                (models.MarketSegment.project == pname)
+                | (models.MarketSegment.project == pid_str)
+            )
+            .all()
+            if row[0]
+        ]
+        if seg_names:
+            query = query.filter(models.Quotation.market_segment.in_(seg_names))
+        else:
+            return []
 
     try:
         quotations = query.order_by(models.Quotation.id.desc()).all()
@@ -345,6 +370,7 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.content = data.moreInfoData.content
         db_quotation.opportunity = data.moreInfoData.opportunity
         db_quotation.territory = data.moreInfoData.territory
+        db_quotation.market_segment = data.moreInfoData.market_segment
         db_quotation.supplier_quotation = data.moreInfoData.supplier_quotation
         db_quotation.custom_fields = data.custom_fields or {}
 

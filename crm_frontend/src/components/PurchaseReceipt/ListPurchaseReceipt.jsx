@@ -1692,6 +1692,8 @@ export default function ListPurchaseReceipt() {
   const returnAgainstParam = searchParams.get("return_against") || "";
   const isReturnParam = searchParams.get("is_return") === "1";
   const purchaseOrderParam = searchParams.get("purchase_order_id") || "";
+  const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
+  const projectIdParam = (searchParams.get("project_id") || "").trim().toLowerCase();
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -2005,9 +2007,14 @@ export default function ListPurchaseReceipt() {
         }
       }
 
+      if (projectParam) {
+        const p = String(order.project || "").trim().toLowerCase();
+        if (p !== projectParam && !(projectIdParam && p === projectIdParam)) return false;
+      }
+
       return true;
     });
-  }, [orders, idFilter, supplierFilter, statusFilter, returnAgainstParam, isReturnParam, purchaseOrderParam, location.state]);
+  }, [orders, idFilter, supplierFilter, statusFilter, returnAgainstParam, isReturnParam, purchaseOrderParam, location.state, projectParam, projectIdParam]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(

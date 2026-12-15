@@ -1,5 +1,7 @@
-﻿import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 import {
   CheckCircle2,
   Check,
@@ -198,7 +200,7 @@ const css = `
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 9px;
-    border-radius: 9999px;
+    border-radius: 6px;
     background: var(--lp-bg-card-secondary);
     color: var(--lp-text-secondary);
     border: 1px solid var(--lp-border);
@@ -393,7 +395,7 @@ const css = `
     background: var(--lp-bg-card);
     border: 1px solid var(--lp-border);
     border-radius: 12px;
-    overflow: hidden;
+    overflow: visible;
     box-shadow: var(--lp-card-shadow);
   }
 
@@ -401,6 +403,8 @@ const css = `
     padding: 16px 20px;
     background: var(--lp-bg-card);
     border-bottom: 1px solid var(--lp-border);
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -547,6 +551,7 @@ const css = `
 export default function MarketSegmentDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [segmentData, setSegmentData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -554,6 +559,8 @@ export default function MarketSegmentDetailPage() {
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
   const [editName, setEditName] = useState("");
+  const [editProject, setEditProject] = useState("");
+  const [projects, setProjects] = useState([]);
   const [isActive, setIsActive] = useState(true);
 
   const [canWrite, setCanWrite] = useState(true);
@@ -561,6 +568,16 @@ export default function MarketSegmentDetailPage() {
 
   useEffect(() => {
     fetchSegmentDetails();
+    const token = localStorage.getItem("access_token");
+    fetch(`${API_BASE_URL}/projects`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        const raw = Array.isArray(data) ? data : (data?.projects || data?.items || data?.data || []);
+        setProjects(raw.map((p) => (typeof p === "string" ? p : p.project_name || p.name || p.series)).filter(Boolean));
+      })
+      .catch(() => { });
   }, [id]);
 
   useEffect(() => {
@@ -605,8 +622,28 @@ export default function MarketSegmentDetailPage() {
         const found = segments.find(s => s.id === parseInt(id));
         if (found) {
           setSegmentData(found);
-          setEditName(found.name || "");
-          setIsActive(found.is_active !== false && !found.disabled);
+          let nextName = found.name || "";
+          let nextProject = found.project || "";
+          let nextActive = found.is_active !== false && !found.disabled;
+          try {
+            const rawDraft = sessionStorage.getItem(`marketSegmentDetailDraft_${id}`);
+            if (rawDraft) {
+              const draft = JSON.parse(rawDraft);
+              if (draft.editName !== undefined) nextName = draft.editName;
+              if (draft.editProject !== undefined) nextProject = draft.editProject;
+              if (draft.isActive !== undefined) nextActive = draft.isActive;
+              sessionStorage.removeItem(`marketSegmentDetailDraft_${id}`);
+            }
+          } catch { }
+          const returnedProject = location.state?.newProject || sessionStorage.getItem("newlyCreatedProject");
+          if (returnedProject) {
+            nextProject = returnedProject;
+            setProjects((prev) => (prev.includes(returnedProject) ? prev : [...prev, returnedProject]));
+            sessionStorage.removeItem("newlyCreatedProject");
+          }
+          setEditName(nextName);
+          setEditProject(nextProject);
+          setIsActive(nextActive);
         } else {
           setError("Market segment not found");
         }
@@ -638,6 +675,7 @@ export default function MarketSegmentDetailPage() {
         },
         body: JSON.stringify({
           name: editName.trim(),
+          project: editProject || null,
           is_active: isActive,
         }),
       });
@@ -835,19 +873,60 @@ export default function MarketSegmentDetailPage() {
 
                   <div className="clp-form-group">
                     <label className="clp-label">
+                      <span>Project</span>
+                    </label>
+                    <SearchableSelect
+                      className="clp-input"
+                      name="project"
+                      value={editProject}
+                      onChange={(val) => setEditProject(val)}
+                      options={projects.map((p) => ({ value: p, label: p }))}
+                      placeholder="Search Project..."
+                      onCreateNew={() => {
+                        try {
+                          sessionStorage.setItem(`marketSegmentDetailDraft_${id}`, JSON.stringify({ editName, editProject, isActive }));
+                        } catch { }
+                        navigate("/projects/new", { state: { returnUrl: window.location.pathname, returnTo: window.location.pathname } });
+                      }}
+                      createNewText="+ Create a new Project"
+                      isReadOnly={!canWrite}
+                    />
+                  </div>
+
+                  <div className="clp-form-group">
+                    <label className="clp-label">
                       <span>Status</span>
                     </label>
-                    <label className="clp-checkbox-row">
-                      <input
-                        type="checkbox"
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 10, paddingTop: 4 }}>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: isActive ? 700 : 500,
+                          color: isActive ? "#10b981" : "var(--lp-text-secondary)",
+                          cursor: canWrite ? "pointer" : "default",
+                        }}
+                        onClick={() => canWrite && setIsActive(true)}
+                      >
+                        Active
+                      </span>
+                      <ToggleSwitch
+                        id="market-segment-status-toggle"
                         checked={isActive}
                         onChange={(e) => setIsActive(e.target.checked)}
                         disabled={!canWrite}
                       />
-                      <span className="clp-checkbox-text">
-                        {isActive ? "Active & Operational" : "Disabled / Inactive"}
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: !isActive ? 700 : 500,
+                          color: !isActive ? "#ef4444" : "var(--lp-text-secondary)",
+                          cursor: canWrite ? "pointer" : "default",
+                        }}
+                        onClick={() => canWrite && setIsActive(false)}
+                      >
+                        Inactive
                       </span>
-                    </label>
+                    </div>
                   </div>
                 </div>
               </div>

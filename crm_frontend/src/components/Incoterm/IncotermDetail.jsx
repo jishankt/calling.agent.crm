@@ -228,7 +228,7 @@ const css = `
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 9.5px;
     font-weight: 700;
     background: #f1f5f9;
@@ -721,7 +721,7 @@ const CreateIncoterm = () => {
                   if (backTarget) {
                     navigate(backTarget, { replace: true });
                   } else {
-                    navigate(isEditMode ? `/incoterms/${encodeURIComponent(id)}` : "/incoterms");
+                    navigate("/incoterms");
                   }
                 }}
               >

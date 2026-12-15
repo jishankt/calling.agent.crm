@@ -1,8 +1,9 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import SearchableSelect from "../common/SearchableSelect";
 import {
   CheckCircle2,
   Target,
@@ -11,8 +12,41 @@ import { API_BASE_URL } from "../../config";
 
 export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [name, setName] = useState("");
+  const [project, setProject] = useState("");
+  const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      const rawDraft = sessionStorage.getItem("newMarketSegmentDraft");
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft);
+        if (draft.name !== undefined) setName(draft.name);
+        if (draft.project !== undefined) setProject(draft.project);
+        sessionStorage.removeItem("newMarketSegmentDraft");
+      }
+    } catch { }
+    const returnedProject = location.state?.newProject || sessionStorage.getItem("newlyCreatedProject");
+    if (returnedProject) {
+      setProject(returnedProject);
+      sessionStorage.removeItem("newlyCreatedProject");
+    }
+    const token = localStorage.getItem("access_token");
+    fetch(`${API_BASE_URL}/projects`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        const raw = Array.isArray(data) ? data : (data?.projects || data?.items || data?.data || []);
+        const list = raw.map((p) => (typeof p === "string" ? p : p.project_name || p.name || p.series)).filter(Boolean);
+        if (returnedProject && !list.includes(returnedProject)) list.push(returnedProject);
+        setProjects(list);
+      })
+      .catch(() => { });
+  }, [isOpen, location.state]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -44,7 +78,7 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ name: name.trim(), is_active: true }),
+        body: JSON.stringify({ name: name.trim(), project: project || null, is_active: true }),
       });
     } catch (networkError) {
       setError(
@@ -123,6 +157,7 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
 
         .wh-modal-overlay .clp-section-card {
           width: 100% !important;
+          overflow: visible !important;
         }
 
         /* Alert notifications */
@@ -455,6 +490,27 @@ export default function NewMarketSegmentPage({ isOpen, onClose, onSuccess }) {
                           <span className="sal-hint-subtle">
                             Use clear, descriptive names for accurate audience targeting.
                           </span>
+                        </div>
+
+                        <div className="clp-form-group" style={{ marginTop: "14px" }}>
+                          <label className="clp-label" style={{ justifyContent: "flex-start", gap: "4px" }}>
+                            <span>Project</span>
+                          </label>
+                          <SearchableSelect
+                            className="clp-input"
+                            value={project}
+                            onChange={(val) => setProject(val)}
+                            options={projects.map((p) => ({ value: p, label: p }))}
+                            placeholder="Search Project..."
+                            onCreateNew={() => {
+                              try {
+                                sessionStorage.setItem("newMarketSegmentDraft", JSON.stringify({ name, project }));
+                                sessionStorage.setItem("reopenNewMarketSegmentModal", "true");
+                              } catch { }
+                              navigate("/projects/new", { state: { returnUrl: window.location.pathname + (window.location.search || ""), returnTo: window.location.pathname + (window.location.search || "") } });
+                            }}
+                            createNewText="+ Create a new Project"
+                          />
                         </div>
                       </div>
                     </div>
