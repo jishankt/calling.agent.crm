@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
-import { Settings } from "lucide-react";
+import { Settings, MoreVertical } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -68,6 +68,23 @@ export default function GlobalCreateCustomizeForm({ routeRules = [] }) {
   const [modalPath, setModalPath] = useState(null);
   const [hasNativeButton, setHasNativeButton] = useState(false);
   const [portalInfo, setPortalInfo] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [menuOpen]);
 
   const activeCreateDoctype = useMemo(() => {
     const path = location.pathname || "";
@@ -94,20 +111,40 @@ export default function GlobalCreateCustomizeForm({ routeRules = [] }) {
         return;
       }
 
+      const hasNativeMarker = Boolean(
+        document.querySelector('[data-native-customize-form="true"]') ||
+        document.querySelector('[data-has-customize-form="true"]')
+      );
       const buttons = Array.from(document.querySelectorAll("button, [role='button']"));
-      const found = Boolean(document.querySelector('[data-has-customize-form="true"]')) || buttons.some((btn) => {
-        if (btn.closest(".cfm-modal-backdrop") || btn.classList.contains("global-customize-form-btn")) {
-          return false;
-        }
-        const txt = (btn.textContent || "").trim().toLowerCase();
-        const title = (btn.getAttribute("title") || "").trim().toLowerCase();
-        const aria = (btn.getAttribute("aria-label") || "").trim().toLowerCase();
-        return (
-          txt.includes("customize form") ||
-          title.includes("customize form") ||
-          aria.includes("customize form")
-        );
-      });
+      const found =
+        hasNativeMarker ||
+        buttons.some((btn) => {
+          if (
+            btn.closest(".cfm-modal-backdrop") ||
+            btn.classList.contains("global-customize-form-btn") ||
+            btn.classList.contains("global-customize-more-btn") ||
+            btn.closest(".global-customize-more-wrapper")
+          ) {
+            return false;
+          }
+          if (
+            btn.classList.contains("clp-more-menu-btn") ||
+            btn.classList.contains("pl-more-btn") ||
+            btn.getAttribute("data-customize-in-menu") === "true"
+          ) {
+            return true;
+          }
+          const txt = (btn.textContent || "").trim().toLowerCase();
+          const title = (btn.getAttribute("title") || "").trim().toLowerCase();
+          const aria = (btn.getAttribute("aria-label") || "").trim().toLowerCase();
+          return (
+            txt.includes("customize form") ||
+            title.includes("customize form") ||
+            aria.includes("customize form") ||
+            title === "more options" ||
+            aria === "more options"
+          );
+        });
       setHasNativeButton(found);
 
       if (!found) {
@@ -140,37 +177,91 @@ export default function GlobalCreateCustomizeForm({ routeRules = [] }) {
   }
 
   const buttonEl = !hasNativeButton ? (
-    <button
-      type="button"
-      className="global-customize-form-btn"
-      data-customize-form-global="true"
-      data-doctype={activeCreateDoctype}
-      onClick={() => setModalPath(location.pathname)}
-      title={`Customize ${activeCreateDoctype} Form`}
+    <div
+      ref={menuRef}
+      className="global-customize-more-wrapper"
       style={{
+        position: "relative",
         display: "inline-flex",
         alignItems: "center",
-        justifyContent: "center",
-        gap: "6px",
-        height: "36px",
-        padding: "0 13px",
-        borderRadius: "8px",
-        border: "1px solid var(--clp-border, var(--pl-btn-secondary-border, #cbd5e1))",
-        background: "var(--clp-card-bg, var(--pl-btn-secondary-bg, #ffffff))",
-        color: "var(--clp-text-primary, var(--pl-btn-secondary-text, #1e293b))",
-        fontSize: "13px",
-        fontWeight: 600,
-        lineHeight: 1,
-        whiteSpace: "nowrap",
         flexShrink: 0,
-        cursor: "pointer",
-        transition: "all 0.15s ease",
         ...(portalInfo?.mode === "bar" ? { marginLeft: "auto" } : {}),
       }}
     >
-      <Settings size={14} />
-      <span>Customize Form</span>
-    </button>
+      <button
+        type="button"
+        className="clp-more-menu-btn global-customize-more-btn"
+        data-customize-form-global="true"
+        data-doctype={activeCreateDoctype}
+        onClick={() => setMenuOpen((prev) => !prev)}
+        title={`More Options (${activeCreateDoctype})`}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "32px",
+          height: "32px",
+          padding: 0,
+          borderRadius: "6px",
+          border: "1px solid var(--clp-border, var(--pl-btn-secondary-border, #cbd5e1))",
+          background: "var(--clp-card-bg, var(--pl-btn-secondary-bg, #ffffff))",
+          color: "var(--clp-text-secondary, var(--pl-btn-secondary-text, #475569))",
+          cursor: "pointer",
+          transition: "all 0.15s ease",
+        }}
+      >
+        <MoreVertical size={14} />
+      </button>
+
+      {menuOpen && (
+        <div
+          className="clp-more-dropdown-menu"
+          style={{
+            position: "absolute",
+            top: "calc(100% + 6px)",
+            right: 0,
+            minWidth: "170px",
+            background: "var(--clp-card-bg, #ffffff)",
+            border: "1px solid var(--clp-border, #e2e8f0)",
+            borderRadius: "8px",
+            boxShadow: "0 10px 25px rgba(15, 23, 42, 0.14)",
+            padding: "4px",
+            zIndex: 1000,
+          }}
+        >
+          <div
+            role="button"
+            tabIndex={0}
+            className="clp-more-dropdown-item global-customize-form-btn"
+            onClick={() => {
+              setMenuOpen(false);
+              setModalPath(location.pathname);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setMenuOpen(false);
+                setModalPath(location.pathname);
+              }
+            }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 12px",
+              borderRadius: "6px",
+              fontSize: "13px",
+              fontWeight: 500,
+              color: "var(--clp-text-primary, #0f172a)",
+              cursor: "pointer",
+            }}
+          >
+            <Settings size={14} />
+            <span>Customize Form</span>
+          </div>
+        </div>
+      )}
+    </div>
   ) : null;
 
   return (

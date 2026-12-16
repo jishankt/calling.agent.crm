@@ -1,10 +1,39 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import JoditEditor from 'jodit-react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Settings, Eye, EyeOff, Plus, X } from 'lucide-react';
-import axios from 'axios';
-import { API_BASE_URL } from '../../config';
-import CompanyCreateModal from '../company/CompanyCreateModal';
+import "../../styles/clp-theme.css";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import JoditEditor from "jodit-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import {
+  ChevronDown,
+  ChevronRight,
+  Settings,
+  Eye,
+  EyeOff,
+  Plus,
+  X,
+  Check,
+  MoreVertical,
+  Trash2,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
+  Edit3,
+  FileText,
+  Server,
+} from "lucide-react";
+import axios from "axios";
+import { API_BASE_URL } from "../../config";
+import CompanyCreateModal from "../company/CompanyCreateModal";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import {
+  validateEmailAccountBeforeSave,
+  formatEmailAccountServerAlert,
+} from "./emailAccountValidation";
+
+const DOCTYPE_ID = "EmailAccount";
+const DOCTYPE_LABEL = "Email Account";
 
 const emailServices = [
   {
@@ -18,7 +47,7 @@ const emailServices = [
     outgoing_port: "587",
     use_tls: true,
     enable_incoming: true,
-    enable_outgoing: true
+    enable_outgoing: true,
   },
   {
     id: "Outlook.com",
@@ -31,7 +60,7 @@ const emailServices = [
     outgoing_port: "587",
     use_tls: true,
     enable_incoming: true,
-    enable_outgoing: true
+    enable_outgoing: true,
   },
   {
     id: "Yahoo Mail",
@@ -44,7 +73,7 @@ const emailServices = [
     outgoing_port: "465",
     use_ssl: true,
     enable_incoming: true,
-    enable_outgoing: true
+    enable_outgoing: true,
   },
   {
     id: "Sendgrid",
@@ -52,7 +81,7 @@ const emailServices = [
     outgoing_server: "smtp.sendgrid.net",
     outgoing_port: "587",
     use_tls: true,
-    enable_outgoing: true
+    enable_outgoing: true,
   },
   {
     id: "SparkPost",
@@ -60,7 +89,7 @@ const emailServices = [
     outgoing_server: "smtp.sparkpostmail.com",
     outgoing_port: "587",
     use_tls: true,
-    enable_outgoing: true
+    enable_outgoing: true,
   },
   {
     id: "Yandex.Mail",
@@ -73,8 +102,8 @@ const emailServices = [
     outgoing_port: "465",
     use_ssl: true,
     enable_incoming: true,
-    enable_outgoing: true
-  }
+    enable_outgoing: true,
+  },
 ];
 
 const appendToDocTypes = [
@@ -86,8 +115,70 @@ const appendToDocTypes = [
   "Supplier",
   "Job Applicant",
   "Task",
-  "Project"
+  "Project",
 ];
+
+function EmailAccountSwitch({
+  checked = false,
+  onChange,
+  activeText = "Active",
+  inactiveText = "Inactive",
+  disabled = false,
+  name,
+  id,
+}) {
+  const isChecked = Boolean(checked);
+  return (
+    <div
+      className="lead-switch-control-wrap"
+      style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? "none" : "auto" }}
+    >
+      <span
+        className={`lead-switch-state-label ${isChecked ? "is-active" : ""}`}
+        onClick={() => !disabled && !isChecked && onChange?.(true)}
+      >
+        {activeText}
+      </span>
+      <label className="lead-switch-btn" title={isChecked ? activeText : inactiveText}>
+        <input
+          id={id || name}
+          type="checkbox"
+          className="lead-switch-input"
+          name={name}
+          checked={isChecked}
+          onChange={(e) => onChange?.(e.target.checked)}
+          disabled={disabled}
+        />
+        <span className="lead-switch-track">
+          <span className="lead-switch-icon lead-switch-icon-check" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <span className="lead-switch-icon lead-switch-icon-cross" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </span>
+          <span className="lead-switch-thumb">
+            <span className="lead-switch-grip">
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        </span>
+      </label>
+      <span
+        className={`lead-switch-state-label ${!isChecked ? "is-active" : ""}`}
+        onClick={() => !disabled && isChecked && onChange?.(false)}
+      >
+        {inactiveText}
+      </span>
+    </div>
+  );
+}
 
 // --- REUSABLE SEARCHABLE SELECT WITH CREATE NEW OPTION ---
 function EmailSearchableSelect({
@@ -101,19 +192,28 @@ function EmailSearchableSelect({
   createNewText = "Create New",
   allowCustom = false,
   disabled = false,
-  hint = null
+  hint = null,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
   const containerRef = useRef(null);
 
   const normalizedOptions = useMemo(() => {
-    return (options || []).map(opt => {
-      if (typeof opt === 'object' && opt !== null) {
+    return (options || []).map((opt) => {
+      if (typeof opt === "object" && opt !== null) {
         return {
           id: opt.id ?? opt.value ?? opt.company_name ?? opt.domain_name ?? opt.name,
-          label: opt.label ?? opt.domain_name ?? opt.company_name ?? opt.name ?? String(opt.id ?? opt.value),
-          sublabel: opt.sublabel ?? (opt.country ? `${opt.country}` : (opt.incoming_server ? `${opt.incoming_server}` : '')) ?? ""
+          label:
+            opt.label ??
+            opt.domain_name ??
+            opt.company_name ??
+            opt.name ??
+            String(opt.id ?? opt.value),
+          sublabel:
+            opt.sublabel ??
+            (opt.country ? `${opt.country}` : opt.incoming_server ? `${opt.incoming_server}` : "") ??
+            "",
         };
       }
       return { id: opt, label: String(opt), sublabel: "" };
@@ -122,46 +222,53 @@ function EmailSearchableSelect({
 
   const selectedItem = useMemo(() => {
     if (value === undefined || value === null || value === "") return null;
-    return normalizedOptions.find(o => String(o.id) === String(value) || String(o.label) === String(value));
+    return normalizedOptions.find(
+      (o) => String(o.id) === String(value) || String(o.label) === String(value)
+    );
   }, [normalizedOptions, value]);
 
+  const activeQuery = isTyping ? searchTerm : "";
+  const inputValue = isTyping
+    ? searchTerm
+    : selectedItem
+      ? selectedItem.label
+      : allowCustom && value
+        ? String(value)
+        : "";
+
   const filteredOptions = useMemo(() => {
-    if (!searchTerm.trim()) return normalizedOptions;
-    const term = searchTerm.toLowerCase();
-    return normalizedOptions.filter(o =>
-      o.label.toLowerCase().includes(term) ||
-      (o.sublabel && o.sublabel.toLowerCase().includes(term))
+    if (!activeQuery.trim()) return normalizedOptions;
+    const term = activeQuery.toLowerCase();
+    return normalizedOptions.filter(
+      (o) =>
+        o.label.toLowerCase().includes(term) ||
+        (o.sublabel && o.sublabel.toLowerCase().includes(term))
     );
-  }, [normalizedOptions, searchTerm]);
+  }, [normalizedOptions, activeQuery]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
-        if (allowCustom && searchTerm.trim() && (!selectedItem || selectedItem.label !== searchTerm)) {
+        if (
+          allowCustom &&
+          isTyping &&
+          searchTerm.trim() &&
+          (!selectedItem || selectedItem.label !== searchTerm)
+        ) {
           onChange(searchTerm.trim(), { id: searchTerm.trim(), label: searchTerm.trim() });
         }
+        setIsTyping(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [allowCustom, searchTerm, selectedItem, onChange]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      if (selectedItem) {
-        setSearchTerm(selectedItem.label);
-      } else if (allowCustom && value) {
-        setSearchTerm(String(value));
-      } else {
-        setSearchTerm("");
-      }
-    }
-  }, [isOpen, selectedItem, value, allowCustom]);
+  }, [allowCustom, isTyping, searchTerm, selectedItem, onChange]);
 
   const handleSelect = (item) => {
     onChange(item.id, item);
     setSearchTerm(item.label);
+    setIsTyping(false);
     setIsOpen(false);
   };
 
@@ -169,53 +276,50 @@ function EmailSearchableSelect({
     e.stopPropagation();
     onChange("", null);
     setSearchTerm("");
+    setIsTyping(false);
     setIsOpen(false);
   };
 
   return (
-    <div className={label ? "form-group" : ""} ref={containerRef} style={{ position: 'relative', width: '100%' }}>
+    <div className={label ? "clp-form-group" : ""} ref={containerRef} style={{ position: "relative", width: "100%" }}>
       {label && (
-        <label>
-          {label} {required && <span className="required">*</span>}
+        <label className="clp-label">
+          <span>
+            {label} {required && <span className="clp-required-star">*</span>}
+          </span>
         </label>
       )}
 
-      <div style={{ position: 'relative', width: '100%' }}>
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%' }}>
+      <div style={{ position: "relative", width: "100%" }}>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%" }}>
           <input
             type="text"
+            className="clp-input"
             disabled={disabled}
             placeholder={placeholder}
-            value={searchTerm}
+            value={inputValue}
             onChange={(e) => {
+              setIsTyping(true);
               setSearchTerm(e.target.value);
               if (!isOpen) setIsOpen(true);
               if (allowCustom) {
                 onChange(e.target.value, { id: e.target.value, label: e.target.value });
               }
             }}
-            onFocus={() => setIsOpen(true)}
-            style={{
-              width: '100%',
-              padding: '8px 12px',
-              paddingRight: '60px',
-              border: '1px solid #d1d5db',
-              borderRadius: '6px',
-              fontSize: '14px',
-              color: '#111827',
-              backgroundColor: '#ffffff',
-              cursor: disabled ? 'not-allowed' : 'text',
-              outline: 'none'
+            onFocus={() => {
+              setIsOpen(true);
+              setIsTyping(false);
             }}
+            style={{ width: "100%", paddingRight: "56px" }}
           />
 
           <div
             style={{
-              position: 'absolute',
-              right: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
+              position: "absolute",
+              right: "8px",
+              display: "flex",
+              alignItems: "center",
+              gap: "4px",
             }}
           >
             {value && !disabled && (
@@ -224,13 +328,13 @@ function EmailSearchableSelect({
                 onClick={handleClear}
                 title="Clear selection"
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: '2px',
-                  cursor: 'pointer',
-                  color: '#9ca3af',
-                  display: 'flex',
-                  alignItems: 'center'
+                  background: "none",
+                  border: "none",
+                  padding: "2px",
+                  cursor: "pointer",
+                  color: "var(--clp-text-muted)",
+                  display: "flex",
+                  alignItems: "center",
                 }}
               >
                 <X size={14} />
@@ -238,23 +342,23 @@ function EmailSearchableSelect({
             )}
             <button
               type="button"
-              onClick={() => setIsOpen(prev => !prev)}
+              onClick={() => setIsOpen((prev) => !prev)}
               tabIndex={-1}
               style={{
-                background: 'none',
-                border: 'none',
-                padding: '2px',
-                cursor: 'pointer',
-                color: '#9ca3af',
-                display: 'flex',
-                alignItems: 'center'
+                background: "none",
+                border: "none",
+                padding: "2px",
+                cursor: "pointer",
+                color: "var(--clp-text-muted)",
+                display: "flex",
+                alignItems: "center",
               }}
             >
               <ChevronDown
                 size={15}
                 style={{
-                  transform: isOpen ? 'rotate(180deg)' : 'none',
-                  transition: 'transform 0.15s ease'
+                  transform: isOpen ? "rotate(180deg)" : "none",
+                  transition: "transform 0.15s ease",
                 }}
               />
             </button>
@@ -262,221 +366,556 @@ function EmailSearchableSelect({
         </div>
 
         {isOpen && !disabled && (
-          <div
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 4px)',
-              left: 0,
-              width: '100%',
-              minWidth: '220px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
-              zIndex: 1050,
-              maxHeight: '220px',
-              overflowY: 'auto',
-              padding: '4px 0'
-            }}
-          >
+          <div className="clp-ea-dropdown">
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt) => {
                 const isSelected = selectedItem && String(selectedItem.id) === String(opt.id);
                 return (
                   <div
                     key={String(opt.id)}
+                    className={`clp-ea-dropdown-item ${isSelected ? "is-selected" : ""}`}
                     onMouseDown={(e) => {
                       e.preventDefault();
                       handleSelect(opt);
                     }}
-                    style={{
-                      padding: '8px 12px',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                      color: isSelected ? '#099268' : '#111827',
-                      fontWeight: isSelected ? '600' : '400',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      transition: 'background-color 0.12s'
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isSelected) e.currentTarget.style.backgroundColor = '#f8fafc';
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
-                    }}
                   >
                     <span>{opt.label}</span>
-                    {opt.sublabel && (
-                      <span style={{ fontSize: '11px', color: '#9ca3af', marginLeft: '8px' }}>
-                        {opt.sublabel}
-                      </span>
-                    )}
+                    {opt.sublabel && <span className="clp-ea-dropdown-sub">{opt.sublabel}</span>}
                   </div>
                 );
               })
             ) : (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  fontSize: '12.5px',
-                  color: '#9ca3af',
-                  fontStyle: 'italic'
-                }}
-              >
+              <div className="clp-ea-dropdown-empty">
                 {allowCustom && searchTerm.trim()
                   ? `Press enter or click outside to use "${searchTerm}"`
-                  : 'No matches found.'}
+                  : "No matches found."}
               </div>
             )}
 
-            {/* Create New option placed at the END of dropdown */}
             {onCreateNew && (
               <div
+                className="clp-ea-dropdown-create"
                 onMouseDown={(e) => {
                   e.preventDefault();
                   setIsOpen(false);
                   onCreateNew();
                 }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '10px 12px',
-                  fontWeight: 600,
-                  fontSize: '13px',
-                  color: '#099268',
-                  backgroundColor: '#ffffff',
-                  borderTop: '1px solid #e2e8f0',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.12s ease'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
-                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#ffffff'}
               >
                 <Plus size={14} />
-                <span>{createNewText.replace(/^\+\s*/, '')}</span>
+                <span>{createNewText.replace(/^\+\s*/, "")}</span>
               </div>
             )}
           </div>
         )}
       </div>
 
-      {hint && <span className="help-text" style={{ fontSize: '11px', color: '#6b7280', marginTop: '4px' }}>{hint}</span>}
+      {hint && <span className="clp-ea-helper">{hint}</span>}
     </div>
   );
 }
 
+const pageCss = `
+  .clp-ea-page .clp-input,
+  .clp-ea-page .clp-select {
+    height: 38px !important;
+    padding: 0 12px !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+    border: 1px solid var(--clp-input-border) !important;
+    background: var(--clp-input-bg) !important;
+    color: var(--clp-text-primary) !important;
+  }
+  .clp-ea-page .clp-input:hover,
+  .clp-ea-page .clp-select:hover {
+    border-color: var(--clp-input-hover) !important;
+  }
+  .clp-ea-page .clp-input:focus,
+  .clp-ea-page .clp-select:focus {
+    border-color: var(--clp-primary) !important;
+    box-shadow: 0 0 0 3px var(--clp-input-focus-ring) !important;
+  }
+  .clp-ea-page .clp-label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--clp-text-secondary) !important;
+    letter-spacing: 0.01em !important;
+    text-transform: none !important;
+  }
+  .clp-ea-page .clp-form-group {
+    gap: 5px !important;
+  }
+  .clp-ea-page .clp-grid-2 {
+    gap: 14px 18px !important;
+  }
+  .clp-ea-page .clp-form-column {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .clp-ea-page .clp-section-card {
+    overflow: visible !important;
+  }
+  .clp-ea-page .clp-section-body {
+    padding: 16px 20px 20px !important;
+  }
+  .clp-ea-page .clp-section-footer {
+    padding-top: 14px !important;
+    margin-top: 16px !important;
+  }
+  .clp-ea-helper {
+    font-size: 11.5px;
+    color: var(--clp-text-muted);
+    margin-top: 2px;
+    display: block;
+    line-height: 1.4;
+  }
+  .clp-ea-switch-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .clp-ea-switch-field:last-child {
+    margin-bottom: 0;
+  }
+  .clp-ea-switch-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+  }
+  .clp-ea-subcol {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .clp-ea-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 100%;
+    min-width: 220px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    z-index: 1050;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .clp-ea-dropdown-item {
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--clp-text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.12s;
+  }
+  .clp-ea-dropdown-item:hover {
+    background: var(--clp-card-subtle);
+  }
+  .clp-ea-dropdown-item.is-selected {
+    background: var(--clp-card-subtle);
+    color: var(--clp-primary);
+    font-weight: 600;
+  }
+  .clp-ea-dropdown-sub {
+    font-size: 11px;
+    color: var(--clp-text-muted);
+    margin-left: 8px;
+  }
+  .clp-ea-dropdown-empty {
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--clp-text-muted);
+    font-style: italic;
+  }
+  .clp-ea-dropdown-create {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--clp-primary);
+    background: var(--clp-card-bg);
+    border-top: 1px solid var(--clp-border);
+    cursor: pointer;
+  }
+  .clp-ea-dropdown-create:hover {
+    background: var(--clp-card-subtle);
+  }
+  .clp-ea-table-wrap {
+    width: 100%;
+    overflow: visible;
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    background: var(--clp-card-bg);
+  }
+  .clp-ea-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .clp-ea-table th {
+    background: var(--clp-card-subtle);
+    padding: 9px 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    border-bottom: 1px solid var(--clp-border);
+    white-space: nowrap;
+  }
+  .clp-ea-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    vertical-align: middle;
+    color: var(--clp-text-primary);
+    font-size: 13px;
+  }
+  .clp-ea-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .clp-ea-del-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--clp-text-muted);
+    padding: 5px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .clp-ea-del-btn:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+  }
+  .clp-ea-collapsible-group {
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    background: var(--clp-card-bg);
+    overflow: hidden;
+  }
+  .clp-ea-collapsible-sec {
+    border-bottom: 1px solid var(--clp-border);
+  }
+  .clp-ea-collapsible-sec:last-child {
+    border-bottom: none;
+  }
+  .clp-ea-collapsible-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 13px 18px;
+    user-select: none;
+    color: var(--clp-text-primary);
+    background: var(--clp-card-subtle);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .clp-ea-collapsible-body {
+    padding: 16px 18px;
+    background: var(--clp-card-bg);
+  }
+  .clp-ea-editor-wrap {
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .clp-ea-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    padding: 16px;
+  }
+  .clp-ea-modal-card {
+    max-width: 480px;
+    width: 100%;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
+  }
+  .lead-switch-control-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .lead-switch-state-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: color 0.2s ease, font-weight 0.2s ease;
+    cursor: pointer;
+    letter-spacing: -0.2px;
+  }
+  .lead-switch-state-label.is-active {
+    color: var(--clp-text-primary);
+    font-weight: 600;
+  }
+  .lead-switch-btn {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+    line-height: 0;
+  }
+  .lead-switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .lead-switch-track {
+    display: block;
+    width: 38px;
+    height: 20px;
+    background: #e2e8f0;
+    border: 1.2px solid #cbd5e1;
+    border-radius: 6px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+    box-sizing: border-box;
+  }
+  [data-theme="dark"] .lead-switch-track,
+  html[data-theme="dark"] .lead-switch-track {
+    background: #1e293b;
+    border-color: #334155;
+  }
+  .lead-switch-input:checked + .lead-switch-track {
+    background: #16a34a;
+    border-color: #15803d;
+    box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+  }
+  .lead-switch-icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .lead-switch-icon-check {
+    left: 4.5px;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .lead-switch-icon-cross {
+    right: 4.5px;
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-check {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-cross {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.65);
+  }
+  .lead-switch-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1.5px;
+    width: 16px;
+    height: 16px;
+    background: #ffffff;
+    border-radius: 4.5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-thumb {
+    transform: translateX(17.5px);
+  }
+  .lead-switch-grip {
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+    pointer-events: none;
+  }
+  .lead-switch-grip span {
+    display: block;
+    width: 1.2px;
+    height: 7.5px;
+    background: #cbd5e1;
+    border-radius: 1px;
+  }
+  .lead-switch-input:checked + .lead-switch-track .lead-switch-grip span {
+    background: #94a3b8;
+  }
+`;
+
 const CreateEmail = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const moreMenuRef = useRef(null);
+  const logoInputRef = useRef(null);
+
   const [formData, setFormData] = useState({
-    email_address: '',
-    domain: '',
-    company: '',
-    service: '',
-    email_account_name: '',
-    method: 'Basic',
-    password: '',
+    email_address: "",
+    domain: "",
+    company: "",
+    service: "",
+    email_account_name: "",
+    method: "Basic",
+    password: "",
     awaiting_password: false,
     use_different_email_id: false,
-    alternative_email_id: '',
+    alternative_email_id: "",
     use_ascii_encoding: false,
     enable_incoming: false,
     default_incoming: false,
     use_imap: true,
     incoming_use_ssl: false,
     use_starttls: false,
-    email_sync_option: 'UNSEEN',
-    initial_sync_count: '250',
+    email_sync_option: "UNSEEN",
+    initial_sync_count: "250",
     imap_folder: [],
-    incoming_server: '',
-    incoming_port: '',
-    attachment_limit: '',
+    incoming_server: "",
+    incoming_port: "",
+    attachment_limit: "",
     create_contacts_from_incoming: true,
     enable_automatic_linking: false,
     notify_if_unreplied: false,
     enable_outgoing: false,
     use_tls: false,
     use_ssl: false,
-    outgoing_server: '',
-    outgoing_port: '',
+    outgoing_server: "",
+    outgoing_port: "",
     default_outgoing: false,
     always_use_sender_address: false,
     always_use_sender_name: false,
     send_unsubscribe_message: true,
     track_email_status: true,
     disable_smtp_server_auth: false,
-    always_bcc_address: '',
-    signature: '',
+    always_bcc_address: "",
+    signature: "",
     add_signature: false,
-    auto_reply: '',
+    auto_reply: "",
     enable_auto_reply: false,
-    footer: ''
+    footer: "",
   });
 
   const [expandedSections, setExpandedSections] = useState({
     signature: false,
     auto_reply: false,
-    footer: false
+    footer: false,
   });
 
+  const [currentStep, setCurrentStep] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showIncomingWarning, setShowIncomingWarning] = useState(false);
   const [domains, setDomains] = useState([]);
   const [domainsData, setDomainsData] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [attachedLogoName, setAttachedLogoName] = useState("");
   const editor = useRef(null);
+
+  const emailCustom = useDocTypeCustomization(DOCTYPE_LABEL, {
+    form: formData,
+    setForm: setFormData,
+  });
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const fetchDependencies = async () => {
       try {
-        const token = localStorage.getItem('access_token');
-        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
         const [domainRes, compRes] = await Promise.all([
           axios.get(`${API_BASE_URL}/email-domains/`).catch(() => null),
-          fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null)
+          fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null),
         ]);
 
         if (domainRes && domainRes.data) {
           const domainList = domainRes.data || [];
           setDomainsData(domainList);
-          setDomains(domainList.map(d => ({
-            value: d.id || d.domain_name,
-            label: d.domain_name,
-            sublabel: d.incoming_server ? `${d.incoming_server}` : ''
-          })));
+          setDomains(
+            domainList.map((d) => ({
+              value: d.id || d.domain_name,
+              label: d.domain_name,
+              sublabel: d.incoming_server ? `${d.incoming_server}` : "",
+            }))
+          );
         }
 
+        let singleCompanyName = "";
         if (compRes && compRes.ok) {
           const compData = await compRes.json();
-          const list = compData.data || compData || [];
-          setCompanies(Array.isArray(list) ? list : []);
+          const list = Array.isArray(compData) ? compData : compData?.data || [];
+          setCompanies(list);
+          if (list.length === 1) {
+            singleCompanyName = list[0].company_name || list[0].name || "";
+          }
         }
 
         // Restore draft if returning from /email-domain/new
-        const cachedDraft = sessionStorage.getItem('email_account_draft');
+        const cachedDraft = sessionStorage.getItem("email_account_draft");
         if (cachedDraft) {
           try {
             const parsed = JSON.parse(cachedDraft);
-            sessionStorage.removeItem('email_account_draft');
-            const newlyCreatedDomain = location.state?.newDomain || sessionStorage.getItem('newlyCreatedEmailDomain');
+            sessionStorage.removeItem("email_account_draft");
+            const newlyCreatedDomain =
+              location.state?.newDomain || sessionStorage.getItem("newlyCreatedEmailDomain");
             if (newlyCreatedDomain) {
               parsed.domain = newlyCreatedDomain;
-              sessionStorage.removeItem('newlyCreatedEmailDomain');
+              sessionStorage.removeItem("newlyCreatedEmailDomain");
+            }
+            if (!parsed.company && singleCompanyName) {
+              parsed.company = singleCompanyName;
             }
             setFormData(parsed);
           } catch (e) {
             console.error("Failed to restore email draft:", e);
+            if (singleCompanyName) {
+              setFormData((prev) => ({ ...prev, company: prev.company || singleCompanyName }));
+            }
           }
+        } else if (singleCompanyName) {
+          setFormData((prev) => ({ ...prev, company: prev.company || singleCompanyName }));
         }
-      } catch (error) {
-        console.error("Error fetching email dependencies:", error);
+      } catch (err) {
+        console.error("Error fetching email dependencies:", err);
       }
     };
     fetchDependencies();
@@ -484,20 +923,25 @@ const CreateEmail = () => {
 
   const handleCompanyCreated = (newComp) => {
     if (!newComp) return;
-    const compName = newComp.company_name || newComp.name || '';
-    setCompanies(prev => [newComp, ...prev.filter(c => (c.company_name || c.name) !== compName)]);
-    setFormData(prev => ({ ...prev, company: compName }));
+    const compName = newComp.company_name || newComp.name || "";
+    setCompanies((prev) => [
+      newComp,
+      ...prev.filter((c) => (c.company_name || c.name) !== compName),
+    ]);
+    setFormData((prev) => ({ ...prev, company: compName }));
     setShowCompanyModal(false);
   };
 
   const handleNavigateToCreateDomain = () => {
-    sessionStorage.setItem('email_account_draft', JSON.stringify(formData));
-    navigate('/email-domain/new', { state: { returnTo: location.pathname } });
+    sessionStorage.setItem("email_account_draft", JSON.stringify(formData));
+    navigate("/email-domain/new", { state: { returnTo: location.pathname } });
   };
 
   const handleDomainSelect = (domainName) => {
-    const domainObj = domainsData.find(d => (d.domain_name === domainName || d.id === domainName));
-    setFormData(prev => {
+    const domainObj = domainsData.find(
+      (d) => d.domain_name === domainName || d.id === domainName
+    );
+    setFormData((prev) => {
       const updated = { ...prev, domain: domainName };
       if (domainObj) {
         if (domainObj.incoming_server) {
@@ -505,25 +949,30 @@ const CreateEmail = () => {
           updated.enable_incoming = true;
         }
         if (domainObj.incoming_port) updated.incoming_port = domainObj.incoming_port;
-        if (domainObj.use_imap !== undefined && domainObj.use_imap !== null) updated.use_imap = domainObj.use_imap;
-        if (domainObj.incoming_use_ssl !== undefined && domainObj.incoming_use_ssl !== null) updated.incoming_use_ssl = domainObj.incoming_use_ssl;
-        if (domainObj.use_starttls !== undefined && domainObj.use_starttls !== null) updated.use_starttls = domainObj.use_starttls;
+        if (domainObj.use_imap !== undefined && domainObj.use_imap !== null)
+          updated.use_imap = domainObj.use_imap;
+        if (domainObj.incoming_use_ssl !== undefined && domainObj.incoming_use_ssl !== null)
+          updated.incoming_use_ssl = domainObj.incoming_use_ssl;
+        if (domainObj.use_starttls !== undefined && domainObj.use_starttls !== null)
+          updated.use_starttls = domainObj.use_starttls;
         if (domainObj.attachment_limit) updated.attachment_limit = domainObj.attachment_limit;
         if (domainObj.outgoing_server) {
           updated.outgoing_server = domainObj.outgoing_server;
           updated.enable_outgoing = true;
         }
         if (domainObj.outgoing_port) updated.outgoing_port = domainObj.outgoing_port;
-        if (domainObj.use_tls !== undefined && domainObj.use_tls !== null) updated.use_tls = domainObj.use_tls;
-        if (domainObj.outgoing_use_ssl !== undefined && domainObj.outgoing_use_ssl !== null) updated.use_ssl = domainObj.outgoing_use_ssl;
+        if (domainObj.use_tls !== undefined && domainObj.use_tls !== null)
+          updated.use_tls = domainObj.use_tls;
+        if (domainObj.outgoing_use_ssl !== undefined && domainObj.outgoing_use_ssl !== null)
+          updated.use_ssl = domainObj.outgoing_use_ssl;
       }
       return updated;
     });
   };
 
   const handleServiceSelect = (serviceId) => {
-    const preset = emailServices.find(s => s.id === serviceId);
-    setFormData(prev => {
+    const preset = emailServices.find((s) => s.id === serviceId);
+    setFormData((prev) => {
       const updated = { ...prev, service: serviceId };
       if (preset) {
         if (preset.incoming_server) {
@@ -532,7 +981,8 @@ const CreateEmail = () => {
         }
         if (preset.incoming_port) updated.incoming_port = preset.incoming_port;
         if (preset.use_imap !== undefined) updated.use_imap = preset.use_imap;
-        if (preset.incoming_use_ssl !== undefined) updated.incoming_use_ssl = preset.incoming_use_ssl;
+        if (preset.incoming_use_ssl !== undefined)
+          updated.incoming_use_ssl = preset.incoming_use_ssl;
         if (preset.outgoing_server) {
           updated.outgoing_server = preset.outgoing_server;
           updated.enable_outgoing = true;
@@ -544,48 +994,91 @@ const CreateEmail = () => {
       return updated;
     });
   };
+
   const joditConfig = {
     readonly: false,
-    placeholder: 'Enter footer HTML or text...',
+    placeholder: "Enter footer HTML or text...",
     toolbarAdaptive: false,
     minHeight: 300,
-    buttons: ['paragraph', 'bold', 'italic', 'underline', 'strikethrough', 'font', 'brush', 'quote', 'source', 'align', 'link', 'image', 'ul', 'ol', 'indent', 'outdent', 'table']
+    buttons: [
+      "paragraph",
+      "bold",
+      "italic",
+      "underline",
+      "strikethrough",
+      "font",
+      "brush",
+      "quote",
+      "source",
+      "align",
+      "link",
+      "image",
+      "ul",
+      "ol",
+      "indent",
+      "outdent",
+      "table",
+    ],
   };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    if (name === 'enable_incoming' && checked) {
+    if (name === "enable_incoming" && checked) {
       setShowIncomingWarning(true);
     }
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: type === "checkbox" ? checked : value,
     }));
+  };
+
+  const handleSwitchChange = (name, val) => {
+    handleChange({ target: { name, type: "checkbox", checked: val } });
   };
 
   const handleIMAPFolderChange = (index, field, value) => {
     const newFolders = [...formData.imap_folder];
     newFolders[index][field] = value;
-    setFormData(prev => ({ ...prev, imap_folder: newFolders }));
+    setFormData((prev) => ({ ...prev, imap_folder: newFolders }));
   };
 
   const addIMAPFolderRow = () => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      imap_folder: [...prev.imap_folder, { folder_name: '', append_to: '' }]
+      imap_folder: [...prev.imap_folder, { folder_name: "", append_to: "" }],
+    }));
+  };
+
+  const removeIMAPFolderRow = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      imap_folder: prev.imap_folder.filter((_, i) => i !== index),
     }));
   };
 
   const toggleSection = (section) => {
-    setExpandedSections(prev => ({
+    setExpandedSections((prev) => ({
       ...prev,
-      [section]: !prev[section]
+      [section]: !prev[section],
     }));
   };
 
+  const handleOpenCustomize = () => {
+    setShowMoreMenu(false);
+    try {
+      const root = document.querySelector(`[data-doctype="${DOCTYPE_ID}"]`);
+      if (root) {
+        setDiscoveredSections(discoverFormLayoutFromDOM(root) || []);
+      }
+    } catch {
+      // Non-blocking
+    }
+    setShowCustomizeModal(true);
+  };
+
   const handleSave = async () => {
-    if (!formData.email_address) {
-      alert("Email Address is required.");
+    setError("");
+    if (!validateEmailAccountBeforeSave(formData, emailCustom, DOCTYPE_LABEL)) {
       return;
     }
 
@@ -596,989 +1089,1291 @@ const CreateEmail = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(formData),
       });
 
       if (res.ok) {
-        alert("Email Account created successfully!");
-        navigate("/email-accounts"); // Assume this route exists or they can navigate back
+        window.alert("Email Account Created Successfully!", DOCTYPE_LABEL);
+        navigate("/email-accounts");
       } else {
         const errData = await res.json();
-        alert(`Failed to save: ${errData.detail || 'Unknown error'}`);
+        const msg = errData.detail || "Failed to create Email Account.";
+        setError(msg);
+        window.alert(formatEmailAccountServerAlert(msg), DOCTYPE_LABEL);
       }
     } catch (err) {
       console.error(err);
-      alert("An error occurred while saving.");
+      const msg = "An error occurred while saving.";
+      setError(msg);
+      window.alert(msg, DOCTYPE_LABEL);
     } finally {
       setIsSaving(false);
     }
   };
 
+  const steps = [
+    {
+      id: "details",
+      num: "01",
+      title: `${getDoctypeAlias(DOCTYPE_LABEL)} Setup`,
+      desc: "Account, incoming, outgoing & signature",
+    },
+    {
+      id: "review",
+      num: "02",
+      title: "Review & Save",
+      desc: "Verify & confirm configuration",
+    },
+  ];
+
+  const isMainStepComplete = Boolean(formData.email_address?.trim());
+
+  const jumpToFormSection = (sectionId) => {
+    setCurrentStep(0);
+    setTimeout(() => {
+      const el = document.getElementById(sectionId);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
+
   return (
-    <div className="email-account-container">
-      <style>{`
-.email-account-container {
-  padding: 24px;
-  background-color: #f8f9fa;
-  min-height: 100vh;
-}
+    <>
+      <style>{pageCss}</style>
+      <div
+        className="clp-page clp-ea-page"
+        data-native-customize-form="true"
+        data-doctype={DOCTYPE_ID}
+      >
+        {/* Sticky Top Header */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate("/email-accounts")}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
 
-.email-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-}
-
-.breadcrumb {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.breadcrumb .current {
-  font-weight: 600;
-  color: #111827;
-}
-
-.save-btn {
-  background-color: #111827;
-  color: #ffffff;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  border: none;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.save-btn:hover {
-  background-color: #374151;
-}
-
-.save-btn:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
-}
-
-.email-form-card {
-  background-color: transparent;
-  border-radius: 0;
-  box-shadow: none;
-  padding: 0;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.email-section-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  overflow: visible;
-}
-
-.email-section-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.email-section-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
-  font-size: 11px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.email-section-header h3 {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0;
-}
-
-.email-section-body {
-  padding: 20px 24px 24px;
-}
-
-.status-badge {
-  position: absolute;
-  top: 32px;
-  left: 210px;
-  background-color: #fee2e2;
-  color: #b91c1c;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.form-title {
-  margin: 0 0 32px 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.form-section {
-  margin-bottom: 32px;
-}
-
-.form-section h3 {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0 0 24px 0;
-  color: #111827;
-}
-
-.form-row {
-  display: flex;
-  gap: 24px;
-  margin-bottom: 20px;
-}
-
-.form-row.flex-start {
-  align-items: flex-start;
-}
-
-.form-group {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.form-group label {
-  font-size: 13px;
-  font-weight: 500;
-  color: #374151;
-  margin-bottom: 8px;
-}
-
-.form-group label .required {
-  color: #ef4444;
-}
-
-.form-group input[type="text"],
-.form-group input[type="email"],
-.form-group input[type="password"],
-.form-group select {
-  padding: 8px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 14px;
-  color: #111827;
-  outline: none;
-  transition: border-color 0.2s;
-  background-color: #ffffff;
-}
-
-.form-group input:focus,
-.form-group select:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-
-.help-text {
-  font-size: 12px;
-  color: #6b7280;
-  margin-top: 6px;
-}
-
-.help-text.block {
-  display: block;
-}
-
-.checkbox-align {
-  justify-content: flex-end;
-  padding-bottom: 10px;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  color: #374151;
-  cursor: pointer;
-  user-select: none;
-  margin-bottom: 8px;
-}
-
-.checkbox-label input[type="checkbox"] {
-  margin-right: 8px;
-  width: 16px;
-  height: 16px;
-  accent-color: #2563eb;
-  cursor: pointer;
-}
-
-.checkbox-stack {
-  display: flex;
-  flex-direction: column;
-  margin-top: 16px;
-}
-
-.mt-0 { margin-top: 0 !important; }
-.mt-sm { margin-top: 8px; }
-.mt-md { margin-top: 16px; }
-.mb-md { margin-bottom: 16px; }
-
-.divider {
-  border: none;
-  border-top: 1px solid #e5e7eb;
-  margin: 32px 0;
-}
-
-.collapsible-group {
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background-color: #ffffff;
-  overflow: hidden;
-}
-
-.collapsible-section {
-  margin-bottom: 0;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.collapsible-section:last-child {
-  border-bottom: none;
-}
-
-.collapsible-header {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 16px 20px;
-  user-select: none;
-  color: #374151;
-  background-color: #ffffff;
-}
-
-.collapsible-title {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.collapsible-content {
-  padding: 16px 20px;
-  background-color: #ffffff;
-}
-
-.collapsible-content textarea {
-  width: 100%;
-  min-height: 120px;
-  padding: 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 14px;
-  resize: vertical;
-  outline: none;
-  font-family: inherit;
-}
-
-.collapsible-content textarea:focus {
-  border-color: #3b82f6;
-}
-.editor-container {
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.attach-btn {
-  padding: 6px 16px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-  font-size: 14px;
-  color: #374151;
-  cursor: pointer;
-}
-
-.attach-btn:hover {
-  background-color: #e5e7eb;
-}
-
-.mt-sm { margin-top: 4px; }
-.mt-md { margin-top: 12px; }
-.mt-lg { margin-top: 24px; }
-.mb-sm { margin-bottom: 4px; }
-.mb-md { margin-bottom: 12px; }
-.block { display: block; }
-.text-sm { font-size: 13px; }
-.text-gray-500 { color: #6b7280; }
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-      `}</style>
-      <div className="email-header" style={{ justifyContent: 'flex-end' }}>
-        <div className="header-actions">
-          <button className="save-btn" onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </div>
-
-      <div className="email-form-card">
-        <h2 className="form-title" style={{ marginBottom: 4 }}>New Email Account</h2>
-
-        {/* ACCOUNT SECTION */}
-        <div className="email-section-card">
-          <div className="email-section-header">
-            <span className="email-section-badge">01</span>
-            <h3>Account</h3>
-          </div>
-          <div className="email-section-body">
-            <div className="form-section" style={{ marginBottom: 0 }}>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Email Address <span className="required">*</span></label>
-              <input
-                type="email"
-                name="email_address"
-                value={formData.email_address}
-                onChange={handleChange}
-                autoComplete="off"
-              />
-            </div>
-            <div className="form-group" style={{ marginTop: '-4px' }}>
-              <EmailSearchableSelect
-                label="Domain"
-                value={formData.domain}
-                options={domains}
-                onChange={handleDomainSelect}
-                onCreateNew={handleNavigateToCreateDomain}
-                createNewText="Create New Email Domain"
-                placeholder="Select Domain..."
-                allowCustom={true}
-              />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <EmailSearchableSelect
-                label="Company"
-                value={formData.company}
-                placeholder="Select or enter company..."
-                options={companies.map(c => ({
-                  id: c.company_name || c.name,
-                  label: c.company_name || c.name,
-                  sublabel: c.country ? `${c.country}` : ''
-                }))}
-                onChange={(val) => setFormData(prev => ({ ...prev, company: val }))}
-                onCreateNew={() => setShowCompanyModal(true)}
-                createNewText="Create New Company"
-                allowCustom={true}
-              />
-            </div>
-            <div className="form-group">
-              <EmailSearchableSelect
-                label="Service"
-                value={formData.service}
-                placeholder="Select Email Service (Optional)..."
-                options={emailServices.map(s => ({
-                  id: s.id,
-                  label: s.label,
-                  sublabel: s.incoming_server ? `${s.incoming_server}` : ''
-                }))}
-                onChange={handleServiceSelect}
-                allowCustom={true}
-              />
-            </div>
-          </div>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Email Account Name</label>
-              <input
-                type="text"
-                name="email_account_name"
-                value={formData.email_account_name}
-                onChange={handleChange}
-                autoComplete="new-password"
-              />
-              <span className="help-text">e.g. "Support", "Sales", "Jerry Yang"</span>
-            </div>
-          </div>
-            </div>
-          </div>
-        </div>
-
-        {/* AUTHENTICATION SECTION */}
-        <div className="email-section-card">
-          <div className="email-section-header">
-            <span className="email-section-badge">02</span>
-            <h3>Authentication</h3>
-          </div>
-          <div className="email-section-body">
-            <div className="form-section" style={{ marginBottom: 0 }}>
-          <div className="form-row">
-            <div className="form-group">
-              <label>Method</label>
-              <select name="method" value={formData.method} onChange={handleChange}>
-                <option value="Basic">Basic</option>
-                <option value="OAuth">OAuth</option>
-              </select>
-            </div>
-            <div className="form-group checkbox-align" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-              <label className="checkbox-label" style={{ marginBottom: formData.use_different_email_id ? '16px' : '0' }}>
-                <input
-                  type="checkbox"
-                  name="use_different_email_id"
-                  checked={formData.use_different_email_id}
-                  onChange={handleChange}
-                />
-                Use different Email ID
-              </label>
-              {formData.use_different_email_id && (
-                <div style={{ width: '100%' }}>
-                  <label className="section-label block mb-sm text-sm text-gray-500">Alternative Email ID</label>
-                  <input
-                    type="email"
-                    name="alternative_email_id"
-                    value={formData.alternative_email_id}
-                    onChange={handleChange}
-                    style={{ width: '100%' }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-            <div className="form-row">
-              <div className="form-group" style={{ position: 'relative' }}>
-                <label>Password</label>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  style={{ paddingRight: '40px' }}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{
-                    position: 'absolute',
-                    right: '12px',
-                    top: '38px',
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    color: '#6b7280',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-                </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div className="clp-title-row">
+                <h1 className="clp-title">New {getDoctypeAlias(DOCTYPE_LABEL)}</h1>
+                <span className="clp-status-pill clp-status-rect">
+                  <span className="clp-status-dot" />
+                  Draft / Not Saved
+                </span>
               </div>
             </div>
-          <div className="checkbox-stack">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                name="awaiting_password"
-                checked={formData.awaiting_password}
-                onChange={handleChange}
-              />
-              Awaiting password
-            </label>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                name="use_ascii_encoding"
-                checked={formData.use_ascii_encoding}
-                onChange={handleChange}
-              />
-              Use ASCII encoding for password
-            </label>
-          </div>
-            </div>
-          </div>
-        </div>
-
-        {/* INCOMING SETTINGS */}
-        <div className="email-section-card">
-          <div className="email-section-header">
-            <span className="email-section-badge">03</span>
-            <h3>Incoming (POP/IMAP) Settings</h3>
-          </div>
-          <div className="email-section-body">
-            <div className="form-section" style={{ marginBottom: 0 }}>
-          <div className="form-row flex-start">
-            <div className="form-group" style={{ flex: 1, paddingRight: '20px' }}>
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  name="enable_incoming"
-                  checked={formData.enable_incoming}
-                  onChange={handleChange}
-                />
-                Enable Incoming
-              </label>
-              {formData.enable_incoming && (
-                <div className="mt-lg">
-                  <div className="mb-md">
-                    <label className="checkbox-label">
-                      <input type="checkbox" name="default_incoming" checked={formData.default_incoming} onChange={handleChange} />
-                      Default Incoming
-                    </label>
-                    <span className="help-text block mt-sm">e.g. replies@yourcompany.com. All replies will come to this inbox.</span>
-                  </div>
-                  <label className="checkbox-label mb-md block">
-                    <input type="checkbox" name="use_imap" checked={formData.use_imap} onChange={handleChange} />
-                    Use IMAP
-                  </label>
-                  <label className="checkbox-label mb-md block">
-                    <input type="checkbox" name="incoming_use_ssl" checked={formData.incoming_use_ssl} onChange={handleChange} />
-                    Use SSL
-                  </label>
-                  {formData.use_imap && !formData.incoming_use_ssl && (
-                    <label className="checkbox-label mb-lg block">
-                      <input type="checkbox" name="use_starttls" checked={formData.use_starttls} onChange={handleChange} />
-                      Use STARTTLS
-                    </label>
-                  )}
-                  <div className="form-group mb-md">
-                    <label>Incoming Server</label>
-                    <input type="text" name="incoming_server" value={formData.incoming_server} onChange={handleChange} style={{ width: '100%' }} />
-                    <span className="help-text block mt-sm">e.g. pop.gmail.com / imap.gmail.com</span>
-                  </div>
-                  <div className="form-group">
-                    <label>Port</label>
-                    <input type="text" name="incoming_port" value={formData.incoming_port} onChange={handleChange} style={{ width: '100%' }} />
-                    <span className="help-text block mt-sm">If non-standard port (e.g. POP3: 995/110, IMAP: 993/143)</span>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="form-group" style={{ flex: 1 }}>
-              {formData.enable_incoming && (
-                <div className="mt-lg">
-                  <div className="form-group mb-md">
-                    <label>Attachment Limit (MB)</label>
-                    <input type="number" name="attachment_limit" value={formData.attachment_limit} onChange={handleChange} style={{ width: '100%' }} />
-                    <span className="help-text block mt-sm">Ignore attachments over this size</span>
-                  </div>
-                  
-                  {formData.use_imap && (
-                    <>
-                      <div className="form-group mb-md">
-                        <label>Email Sync Option</label>
-                        <select name="email_sync_option" value={formData.email_sync_option} onChange={handleChange} style={{ width: '100%' }}>
-                          <option value="ALL">ALL</option>
-                          <option value="UNSEEN">UNSEEN</option>
-                        </select>
-                      </div>
-                      <div className="form-group">
-                        <label>Initial Sync Count</label>
-                        <select name="initial_sync_count" value={formData.initial_sync_count} onChange={handleChange} style={{ width: '100%' }}>
-                          <option value="100">100</option>
-                          <option value="250">250</option>
-                          <option value="500">500</option>
-                        </select>
-                        <span className="help-text block mt-sm">Total number of emails to sync in initial sync process</span>
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
           </div>
 
-          {formData.enable_incoming && formData.use_imap && (
-            <div className="mt-xl" style={{ marginTop: '32px' }}>
-              <h4 style={{ fontSize: '16px', fontWeight: 600, color: '#374151', marginBottom: '16px' }}>IMAP Details</h4>
-              <p style={{ fontSize: '13px', color: '#6b7280', marginBottom: '8px' }}>IMAP Folder</p>
-              
-              <div style={{ border: '1px solid #d1d5db', borderRadius: '4px', overflow: 'hidden', marginBottom: '16px' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-                  <thead style={{ backgroundColor: '#f9fafb', borderBottom: '1px solid #d1d5db' }}>
-                    <tr>
-                      <th style={{ padding: '8px 12px', width: '40px', borderRight: '1px solid #d1d5db' }}>
-                        <input type="checkbox" />
-                      </th>
-                      <th style={{ padding: '8px 12px', width: '40px', borderRight: '1px solid #d1d5db', color: '#6b7280', fontWeight: 'normal' }}>No.</th>
-                      <th style={{ padding: '8px 12px', borderRight: '1px solid #d1d5db', color: '#6b7280', fontWeight: 'normal' }}>Folder Name <span style={{ color: '#ef4444' }}>*</span></th>
-                      <th style={{ padding: '8px 12px', borderRight: '1px solid #d1d5db', color: '#6b7280', fontWeight: 'normal' }}>Append To</th>
-                      <th style={{ padding: '8px 12px', width: '40px', textAlign: 'center' }}>
-                        <Settings size={14} style={{ color: '#9ca3af' }} />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {formData.imap_folder.map((folder, idx) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb', textAlign: 'center' }}>
-                          <input type="checkbox" />
-                        </td>
-                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb', color: '#6b7280' }}>
-                          {idx + 1}
-                        </td>
-                        <td style={{ padding: '8px 12px', borderRight: '1px solid #e5e7eb' }}>
-                          <input 
-                            type="text" 
-                            value={folder.folder_name} 
-                            onChange={(e) => handleIMAPFolderChange(idx, 'folder_name', e.target.value)}
-                            style={{ width: '100%', border: 'none', background: 'transparent', outline: 'none', fontWeight: 600, color: '#111827' }} 
-                          />
-                        </td>
-                        <td style={{ padding: '4px 8px', borderRight: '1px solid #e5e7eb', minWidth: '180px' }}>
-                          <EmailSearchableSelect
-                            value={folder.append_to}
-                            placeholder="Append to DocType..."
-                            options={appendToDocTypes}
-                            onChange={(val) => handleIMAPFolderChange(idx, 'append_to', val)}
-                            allowCustom={true}
-                          />
-                        </td>
-                        <td style={{ padding: '8px 12px', textAlign: 'center' }}>
-                          <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: 0 }}>✎</button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              
-              <button 
-                type="button" 
-                onClick={addIMAPFolderRow}
-                style={{ padding: '6px 12px', background: '#f3f4f6', border: '1px solid #d1d5db', borderRadius: '4px', fontSize: '13px', cursor: 'pointer', color: '#374151' }}
+          <div className="clp-header-actions">
+            <div style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setShowMoreMenu((prev) => !prev)}
+                aria-label="More options"
+                title="More Options"
               >
-                Add Row
+                <MoreVertical size={14} />
               </button>
-            </div>
-          )}
-            </div>
-          </div>
-        </div>
-
-        {/* DOCUMENT LINKING */}
-        <div className="email-section-card">
-          <div className="email-section-header">
-            <span className="email-section-badge">04</span>
-            <h3>Document Linking</h3>
-          </div>
-          <div className="email-section-body">
-            <div className="form-section" style={{ marginBottom: 0 }}>
-          <div className="form-row">
-            <div className="form-group checkbox-align">
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  name="create_contacts_from_incoming"
-                  checked={formData.create_contacts_from_incoming}
-                  onChange={handleChange}
-                />
-                Create Contacts from Incoming Emails
-              </label>
-            </div>
-            <div className="form-group checkbox-align">
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  name="notify_if_unreplied"
-                  checked={formData.notify_if_unreplied}
-                  onChange={handleChange}
-                />
-                Notify if unreplied
-              </label>
-            </div>
-          </div>
-          <div className="checkbox-stack">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                name="enable_automatic_linking"
-                checked={formData.enable_automatic_linking}
-                onChange={handleChange}
-              />
-              Enable Automatic Linking in Documents
-            </label>
-            <span className="help-text">For more information, click here.</span>
-          </div>
-            </div>
-          </div>
-        </div>
-
-        {/* OUTGOING SETTINGS */}
-        <div className="email-section-card">
-          <div className="email-section-header">
-            <span className="email-section-badge">05</span>
-            <h3>Outgoing (SMTP) Settings</h3>
-          </div>
-          <div className="email-section-body">
-            <div className="form-section" style={{ marginBottom: 0 }}>
-          <div className="form-row flex-start">
-            <div className="form-group" style={{ flex: 1, paddingRight: '20px' }}>
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  name="enable_outgoing"
-                  checked={formData.enable_outgoing}
-                  onChange={handleChange}
-                />
-                Enable Outgoing
-              </label>
-              <span className="help-text block">SMTP Settings for outgoing emails</span>
-              
-              {formData.enable_outgoing && (
-                <div className="mt-lg">
-                  <label className="checkbox-label mb-md block">
-                    <input type="checkbox" name="use_tls" checked={formData.use_tls} onChange={handleChange} />
-                    Use TLS
-                  </label>
-                  <label className="checkbox-label mb-lg block">
-                    <input type="checkbox" name="use_ssl" checked={formData.use_ssl} onChange={handleChange} />
-                    Use SSL
-                  </label>
-                  <div className="form-group mb-md">
-                    <label>Outgoing Server</label>
-                    <input type="text" name="outgoing_server" value={formData.outgoing_server} onChange={handleChange} style={{ width: '100%' }} />
-                    <span className="help-text block mt-sm">e.g. smtp.gmail.com</span>
-                  </div>
-                  <div className="form-group">
-                    <label>Port</label>
-                    <input type="text" name="outgoing_port" value={formData.outgoing_port} onChange={handleChange} style={{ width: '100%' }} />
-                    <span className="help-text block mt-sm">If non standard port (e.g. 587). If on Google Cloud, try port 2525.</span>
+              {showMoreMenu && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    onClick={handleOpenCustomize}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
                   </div>
                 </div>
               )}
             </div>
-            <div className="form-group" style={{ flex: 1 }}>
-              <div className="checkbox-stack mt-0">
-                {formData.enable_outgoing && (
-                  <>
-                    <div className="mb-md">
-                      <label className="checkbox-label">
-                        <input type="checkbox" name="default_outgoing" checked={formData.default_outgoing} onChange={handleChange} />
-                        Default Outgoing
-                      </label>
-                      <span className="help-text block mt-sm">Notifications and bulk mails will be sent from this outgoing server.</span>
-                    </div>
-                    <label className="checkbox-label mb-md block">
-                      <input type="checkbox" name="always_use_sender_address" checked={formData.always_use_sender_address} onChange={handleChange} />
-                      Always use this email address as sender address
-                    </label>
-                    <label className="checkbox-label mb-lg block">
-                      <input type="checkbox" name="always_use_sender_name" checked={formData.always_use_sender_name} onChange={handleChange} />
-                      Always use this name as sender name
-                    </label>
-                  </>
-                )}
 
-                <label className="checkbox-label mb-md block">
-                  <input
-                    type="checkbox"
-                    name="send_unsubscribe_message"
-                    checked={formData.send_unsubscribe_message}
-                    onChange={handleChange}
-                  />
-                  Send unsubscribe message in email
-                </label>
-                
-                <div className="mb-md">
-                  <label className="checkbox-label block">
-                    <input
-                      type="checkbox"
-                      name="track_email_status"
-                      checked={formData.track_email_status}
-                      onChange={handleChange}
-                    />
-                    Track Email Status
-                  </label>
-                  <span className="help-text block mt-sm">
-                    Track if your email has been opened by the recipient.<br/>
-                    Note: If you're sending to multiple recipients, even if 1 recipient reads the email, it'll be considered "Opened"
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={() => navigate("/email-accounts")}
+            >
+              Discard
+            </button>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={isSaving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Check size={13} strokeWidth={2.5} />
+                    {isSaving ? "Saving..." : `Save ${getDoctypeAlias(DOCTYPE_LABEL)}`}
                   </span>
                 </div>
-
-                <label className="checkbox-label mb-md block">
-                  <input
-                    type="checkbox"
-                    name="disable_smtp_server_auth"
-                    checked={formData.disable_smtp_server_auth}
-                    onChange={handleChange}
-                  />
-                  Disable SMTP server authentication
-                </label>
-
-                <div className="mt-md">
-                  <label>Always BCC Address</label>
-                  <input
-                    type="text"
-                    name="always_bcc_address"
-                    value={formData.always_bcc_address}
-                    onChange={handleChange}
-                    style={{ width: '100%' }}
-                  />
-                  <span className="help-text block mt-sm">Use this, for example, if all sent emails should also be sent to an archive.</span>
-                </div>
               </div>
-            </div>
+            </button>
           </div>
-            </div>
-          </div>
-        </div>
+        </header>
 
-        {/* COLLAPSIBLE SECTIONS */}
-        <div className="email-section-card">
-          <div className="email-section-header">
-            <span className="email-section-badge">06</span>
-            <h3>Signature, Auto Reply &amp; Footer</h3>
-          </div>
-          <div className="email-section-body">
-            <div className="collapsible-group">
-          <div className="collapsible-section">
-            <div className="collapsible-header" onClick={() => toggleSection('signature')}>
-              <span className="collapsible-title">Signature</span>
-              {expandedSections.signature ? <ChevronDown size={16} color="#6b7280" /> : <ChevronRight size={16} color="#6b7280" />}
-            </div>
-            {expandedSections.signature && (
-              <div className="collapsible-content">
-                <label className="checkbox-label mb-md block">
-                  <input
-                    type="checkbox"
-                    name="add_signature"
-                    checked={formData.add_signature}
-                    onChange={handleChange}
-                  />
-                  Add Signature
-                </label>
-                {formData.add_signature && (
-                  <div className="mb-md">
-                    <label className="section-label block mb-sm text-sm text-gray-500">Signature</label>
-                    <div className="editor-container">
-                      <JoditEditor
-                        ref={editor}
-                        value={formData.signature}
-                        config={{ ...joditConfig, placeholder: '' }}
-                        tabIndex={1}
-                        onBlur={newContent => setFormData(prev => ({ ...prev, signature: newContent }))}
-                      />
+        {/* Main Scrollable Workspace */}
+        <main className="clp-workspace">
+          <div className="clp-container">
+            {error && (
+              <div
+                style={{
+                  background: "rgba(239, 68, 68, 0.10)",
+                  border: "1px solid rgba(239, 68, 68, 0.3)",
+                  color: "#EF4444",
+                  borderRadius: "10px",
+                  padding: "12px 18px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  fontSize: "13.5px",
+                  fontWeight: 500,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <AlertCircle size={18} />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setError("")}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#EF4444",
+                    cursor: "pointer",
+                    fontSize: "16px",
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {/* Stepper Bar */}
+            <div className="clp-stepper-bar">
+              {steps.map((step, idx) => {
+                const isActive = currentStep === idx;
+                const complete = idx === 0 ? isMainStepComplete && currentStep === 1 : false;
+                return (
+                  <div
+                    key={step.id}
+                    className={`clp-step-item ${isActive ? "active" : ""} ${complete ? "completed" : ""}`}
+                    onClick={() => setCurrentStep(idx)}
+                  >
+                    <div className="clp-step-badge">{complete ? <Check size={14} /> : step.num}</div>
+                    <div className="clp-step-info">
+                      <span className="clp-step-title">{step.title}</span>
+                      <span className="clp-step-desc">{step.desc}</span>
                     </div>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="collapsible-section">
-            <div className="collapsible-header" onClick={() => toggleSection('auto_reply')}>
-              <span className="collapsible-title">Auto Reply</span>
-              {expandedSections.auto_reply ? <ChevronDown size={16} color="#6b7280" /> : <ChevronRight size={16} color="#6b7280" />}
+                );
+              })}
             </div>
-            {expandedSections.auto_reply && (
-              <div className="collapsible-content">
-                <label className="checkbox-label mb-md block">
-                  <input
-                    type="checkbox"
-                    name="enable_auto_reply"
-                    checked={formData.enable_auto_reply}
-                    onChange={handleChange}
-                  />
-                  Enable Auto Reply
-                </label>
-                {formData.enable_auto_reply && (
-                  <div className="mb-md">
-                    <label className="section-label block mb-sm text-sm text-gray-500">Auto Reply Message</label>
-                    <div className="editor-container">
-                      <JoditEditor
-                        ref={editor}
-                        value={formData.auto_reply}
-                        config={{ ...joditConfig, placeholder: '' }}
-                        tabIndex={1}
-                        onBlur={newContent => setFormData(prev => ({ ...prev, auto_reply: newContent }))}
-                      />
+
+            {currentStep === 0 ? (
+              <div id="create-email-account-form" className="clp-form-column">
+                {/* 01 ACCOUNT SECTION */}
+                <section id="sec-ea-account" data-section="account" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">01</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Account</h2>
+                        <p className="clp-section-desc">
+                          Email address, domain, company and preset service
+                        </p>
+                      </div>
                     </div>
-                    <span className="help-text block mt-sm">ProTip: Add Reference: {'{{ reference_doctype }} {{ reference_name }}'} to send document reference</span>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-form-group">
+                        <label className="clp-label">
+                          <span>
+                            Email Address <span className="clp-required-star">*</span>
+                          </span>
+                        </label>
+                        <input
+                          type="email"
+                          name="email_address"
+                          className="clp-input"
+                          value={formData.email_address}
+                          onChange={handleChange}
+                          autoComplete="off"
+                        />
+                      </div>
 
-          <div className="collapsible-section">
-            <div className="collapsible-header" onClick={() => toggleSection('footer')}>
-              <span className="collapsible-title">Footer</span>
-              {expandedSections.footer ? <ChevronDown size={16} color="#6b7280" /> : <ChevronRight size={16} color="#6b7280" />}
-            </div>
-            {expandedSections.footer && (
-              <div className="collapsible-content">
-                <div className="mb-md">
-                  <label className="section-label block mb-sm text-sm text-gray-500">Footer Content</label>
-                  <div className="editor-container">
-                    <JoditEditor
-                      ref={editor}
-                      value={formData.footer}
-                      config={joditConfig}
-                      tabIndex={1}
-                      onBlur={newContent => setFormData(prev => ({ ...prev, footer: newContent }))}
-                    />
+                      <div>
+                        <EmailSearchableSelect
+                          label="Domain"
+                          value={formData.domain}
+                          options={domains}
+                          onChange={handleDomainSelect}
+                          onCreateNew={handleNavigateToCreateDomain}
+                          createNewText="Create New Email Domain"
+                          placeholder="Select Domain..."
+                          allowCustom={true}
+                        />
+                      </div>
+
+                      <div>
+                        <EmailSearchableSelect
+                          label="Company"
+                          value={formData.company}
+                          placeholder="Select or enter company..."
+                          options={companies.map((c) => ({
+                            id: c.company_name || c.name,
+                            label: c.company_name || c.name,
+                            sublabel: c.country ? `${c.country}` : "",
+                          }))}
+                          onChange={(val) => setFormData((prev) => ({ ...prev, company: val }))}
+                          onCreateNew={() => setShowCompanyModal(true)}
+                          createNewText="Create New Company"
+                          allowCustom={true}
+                        />
+                      </div>
+
+                      <div>
+                        <EmailSearchableSelect
+                          label="Service"
+                          value={formData.service}
+                          placeholder="Select Email Service (Optional)..."
+                          options={emailServices.map((s) => ({
+                            id: s.id,
+                            label: s.label,
+                            sublabel: s.incoming_server ? `${s.incoming_server}` : "",
+                          }))}
+                          onChange={handleServiceSelect}
+                          allowCustom={true}
+                        />
+                      </div>
+
+                      <div className="clp-form-group" style={{ gridColumn: "1 / -1" }}>
+                        <label className="clp-label">Email Account Name</label>
+                        <input
+                          type="text"
+                          name="email_account_name"
+                          className="clp-input"
+                          value={formData.email_account_name}
+                          onChange={handleChange}
+                          autoComplete="new-password"
+                        />
+                        <span className="clp-ea-helper">
+                          e.g. &quot;Support&quot;, &quot;Sales&quot;, &quot;Jerry Yang&quot;
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 02 AUTHENTICATION SECTION */}
+                <section id="sec-ea-auth" data-section="authentication" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">02</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Authentication</h2>
+                        <p className="clp-section-desc">
+                          Authentication method, credentials and encoding options
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-form-group">
+                        <label className="clp-label">Method</label>
+                        <select
+                          name="method"
+                          className="clp-select"
+                          value={formData.method}
+                          onChange={handleChange}
+                        >
+                          <option value="Basic">Basic</option>
+                          <option value="OAuth">OAuth</option>
+                        </select>
+                      </div>
+
+                      <div className="clp-ea-subcol">
+                        <div className="clp-ea-switch-field">
+                          <label className="clp-ea-switch-label" htmlFor="use_different_email_id">
+                            Use different Email ID
+                          </label>
+                          <EmailAccountSwitch
+                            id="use_different_email_id"
+                            name="use_different_email_id"
+                            checked={formData.use_different_email_id}
+                            onChange={(val) => handleSwitchChange("use_different_email_id", val)}
+                          />
+                        </div>
+                        {formData.use_different_email_id && (
+                          <div className="clp-form-group">
+                            <label className="clp-label">Alternative Email ID</label>
+                            <input
+                              type="email"
+                              name="alternative_email_id"
+                              className="clp-input"
+                              value={formData.alternative_email_id}
+                              onChange={handleChange}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="clp-form-group" style={{ gridColumn: "1 / -1", position: "relative" }}>
+                        <label className="clp-label">Password</label>
+                        <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            name="password"
+                            className="clp-input"
+                            value={formData.password}
+                            onChange={handleChange}
+                            style={{ width: "100%", paddingRight: "40px" }}
+                            autoComplete="new-password"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            style={{
+                              position: "absolute",
+                              right: "12px",
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                              color: "var(--clp-text-muted)",
+                              padding: 0,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            {showPassword ? <Eye size={17} /> : <EyeOff size={17} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="clp-ea-switch-field">
+                        <label className="clp-ea-switch-label" htmlFor="awaiting_password">
+                          Awaiting password
+                        </label>
+                        <EmailAccountSwitch
+                          id="awaiting_password"
+                          name="awaiting_password"
+                          checked={formData.awaiting_password}
+                          onChange={(val) => handleSwitchChange("awaiting_password", val)}
+                        />
+                      </div>
+
+                      <div className="clp-ea-switch-field">
+                        <label className="clp-ea-switch-label" htmlFor="use_ascii_encoding">
+                          Use ASCII encoding for password
+                        </label>
+                        <EmailAccountSwitch
+                          id="use_ascii_encoding"
+                          name="use_ascii_encoding"
+                          checked={formData.use_ascii_encoding}
+                          onChange={(val) => handleSwitchChange("use_ascii_encoding", val)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 03 INCOMING SETTINGS */}
+                <section id="sec-ea-incoming" data-section="incoming_settings" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">03</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Incoming (POP/IMAP) Settings</h2>
+                        <p className="clp-section-desc">
+                          Incoming mail server, sync limits and IMAP folder mappings
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2" style={{ alignItems: "flex-start" }}>
+                      <div className="clp-ea-subcol">
+                        <div className="clp-ea-switch-field">
+                          <label className="clp-ea-switch-label" htmlFor="enable_incoming">
+                            Enable Incoming
+                          </label>
+                          <EmailAccountSwitch
+                            id="enable_incoming"
+                            name="enable_incoming"
+                            checked={formData.enable_incoming}
+                            onChange={(val) => handleSwitchChange("enable_incoming", val)}
+                          />
+                        </div>
+
+                        {formData.enable_incoming && (
+                          <>
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="default_incoming">
+                                Default Incoming
+                              </label>
+                              <EmailAccountSwitch
+                                id="default_incoming"
+                                name="default_incoming"
+                                checked={formData.default_incoming}
+                                onChange={(val) => handleSwitchChange("default_incoming", val)}
+                              />
+                              <span className="clp-ea-helper">
+                                e.g. replies@yourcompany.com. All replies will come to this inbox.
+                              </span>
+                            </div>
+
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="use_imap">
+                                Use IMAP
+                              </label>
+                              <EmailAccountSwitch
+                                id="use_imap"
+                                name="use_imap"
+                                checked={formData.use_imap}
+                                onChange={(val) => handleSwitchChange("use_imap", val)}
+                              />
+                            </div>
+
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="incoming_use_ssl">
+                                Use SSL
+                              </label>
+                              <EmailAccountSwitch
+                                id="incoming_use_ssl"
+                                name="incoming_use_ssl"
+                                checked={formData.incoming_use_ssl}
+                                onChange={(val) => handleSwitchChange("incoming_use_ssl", val)}
+                              />
+                            </div>
+
+                            {formData.use_imap && !formData.incoming_use_ssl && (
+                              <div className="clp-ea-switch-field">
+                                <label className="clp-ea-switch-label" htmlFor="use_starttls">
+                                  Use STARTTLS
+                                </label>
+                                <EmailAccountSwitch
+                                  id="use_starttls"
+                                  name="use_starttls"
+                                  checked={formData.use_starttls}
+                                  onChange={(val) => handleSwitchChange("use_starttls", val)}
+                                />
+                              </div>
+                            )}
+
+                            <div className="clp-form-group">
+                              <label className="clp-label">Incoming Server</label>
+                              <input
+                                type="text"
+                                name="incoming_server"
+                                className="clp-input"
+                                value={formData.incoming_server}
+                                onChange={handleChange}
+                              />
+                              <span className="clp-ea-helper">
+                                e.g. pop.gmail.com / imap.gmail.com
+                              </span>
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label">Port</label>
+                              <input
+                                type="text"
+                                name="incoming_port"
+                                className="clp-input"
+                                value={formData.incoming_port}
+                                onChange={handleChange}
+                              />
+                              <span className="clp-ea-helper">
+                                If non-standard port (e.g. POP3: 995/110, IMAP: 993/143)
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="clp-ea-subcol">
+                        {formData.enable_incoming && (
+                          <>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Attachment Limit (MB)</label>
+                              <input
+                                type="number"
+                                name="attachment_limit"
+                                className="clp-input"
+                                value={formData.attachment_limit}
+                                onChange={handleChange}
+                              />
+                              <span className="clp-ea-helper">
+                                Ignore attachments over this size
+                              </span>
+                            </div>
+
+                            {formData.use_imap && (
+                              <>
+                                <div className="clp-form-group">
+                                  <label className="clp-label">Email Sync Option</label>
+                                  <select
+                                    name="email_sync_option"
+                                    className="clp-select"
+                                    value={formData.email_sync_option}
+                                    onChange={handleChange}
+                                  >
+                                    <option value="ALL">ALL</option>
+                                    <option value="UNSEEN">UNSEEN</option>
+                                  </select>
+                                </div>
+                                <div className="clp-form-group">
+                                  <label className="clp-label">Initial Sync Count</label>
+                                  <select
+                                    name="initial_sync_count"
+                                    className="clp-select"
+                                    value={formData.initial_sync_count}
+                                    onChange={handleChange}
+                                  >
+                                    <option value="100">100</option>
+                                    <option value="250">250</option>
+                                    <option value="500">500</option>
+                                  </select>
+                                  <span className="clp-ea-helper">
+                                    Total number of emails to sync in initial sync process
+                                  </span>
+                                </div>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {formData.enable_incoming && formData.use_imap && (
+                      <div style={{ marginTop: "20px" }}>
+                        <div style={{ fontSize: "13.5px", fontWeight: 700, marginBottom: "4px" }}>
+                          IMAP Details
+                        </div>
+                        <span className="clp-ea-helper" style={{ marginBottom: "10px" }}>
+                          IMAP Folder
+                        </span>
+
+                        <div className="clp-ea-table-wrap">
+                          <table className="clp-ea-table">
+                            <thead>
+                              <tr>
+                                <th style={{ width: 44, textAlign: "center" }}>
+                                  <input type="checkbox" className="clp-jl-checkbox" />
+                                </th>
+                                <th style={{ width: 52, textAlign: "center" }}>No.</th>
+                                <th>
+                                  Folder Name <span className="clp-required-star">*</span>
+                                </th>
+                                <th>Append To</th>
+                                <th style={{ width: 56, textAlign: "center" }}>
+                                  <Settings size={14} />
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {formData.imap_folder.map((folder, idx) => (
+                                <tr key={idx}>
+                                  <td style={{ textAlign: "center" }}>
+                                    <input type="checkbox" className="clp-jl-checkbox" />
+                                  </td>
+                                  <td style={{ textAlign: "center", color: "var(--clp-text-muted)" }}>
+                                    {idx + 1}
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="text"
+                                      className="clp-input"
+                                      value={folder.folder_name}
+                                      onChange={(e) =>
+                                        handleIMAPFolderChange(idx, "folder_name", e.target.value)
+                                      }
+                                      placeholder="e.g. INBOX"
+                                    />
+                                  </td>
+                                  <td style={{ minWidth: "200px" }}>
+                                    <EmailSearchableSelect
+                                      value={folder.append_to}
+                                      placeholder="Append to DocType..."
+                                      options={appendToDocTypes}
+                                      onChange={(val) =>
+                                        handleIMAPFolderChange(idx, "append_to", val)
+                                      }
+                                      allowCustom={true}
+                                    />
+                                  </td>
+                                  <td style={{ textAlign: "center" }}>
+                                    <button
+                                      type="button"
+                                      className="clp-ea-del-btn"
+                                      onClick={() => removeIMAPFolderRow(idx)}
+                                      title="Remove Row"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <div style={{ marginTop: "10px" }}>
+                          <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            style={{ height: 32, padding: "0 12px" }}
+                            onClick={addIMAPFolderRow}
+                          >
+                            <Plus size={14} /> Add Row
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* 04 DOCUMENT LINKING */}
+                <section id="sec-ea-linking" data-section="document_linking" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">04</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Document Linking</h2>
+                        <p className="clp-section-desc">
+                          Contact creation, unreplied alerts and automatic linking
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2">
+                      <div className="clp-ea-switch-field">
+                        <label className="clp-ea-switch-label" htmlFor="create_contacts_from_incoming">
+                          Create Contacts from Incoming Emails
+                        </label>
+                        <EmailAccountSwitch
+                          id="create_contacts_from_incoming"
+                          name="create_contacts_from_incoming"
+                          checked={formData.create_contacts_from_incoming}
+                          onChange={(val) =>
+                            handleSwitchChange("create_contacts_from_incoming", val)
+                          }
+                        />
+                      </div>
+
+                      <div className="clp-ea-switch-field">
+                        <label className="clp-ea-switch-label" htmlFor="notify_if_unreplied">
+                          Notify if unreplied
+                        </label>
+                        <EmailAccountSwitch
+                          id="notify_if_unreplied"
+                          name="notify_if_unreplied"
+                          checked={formData.notify_if_unreplied}
+                          onChange={(val) => handleSwitchChange("notify_if_unreplied", val)}
+                        />
+                      </div>
+
+                      <div className="clp-ea-switch-field" style={{ gridColumn: "1 / -1" }}>
+                        <label className="clp-ea-switch-label" htmlFor="enable_automatic_linking">
+                          Enable Automatic Linking in Documents
+                        </label>
+                        <EmailAccountSwitch
+                          id="enable_automatic_linking"
+                          name="enable_automatic_linking"
+                          checked={formData.enable_automatic_linking}
+                          onChange={(val) => handleSwitchChange("enable_automatic_linking", val)}
+                        />
+                        <span className="clp-ea-helper">For more information, click here.</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 05 OUTGOING SETTINGS */}
+                <section id="sec-ea-outgoing" data-section="outgoing_settings" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">05</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Outgoing (SMTP) Settings</h2>
+                        <p className="clp-section-desc">
+                          SMTP transport, tracking, sender identity and BCC options
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="clp-grid-2" style={{ alignItems: "flex-start" }}>
+                      <div className="clp-ea-subcol">
+                        <div className="clp-ea-switch-field">
+                          <label className="clp-ea-switch-label" htmlFor="enable_outgoing">
+                            Enable Outgoing
+                          </label>
+                          <EmailAccountSwitch
+                            id="enable_outgoing"
+                            name="enable_outgoing"
+                            checked={formData.enable_outgoing}
+                            onChange={(val) => handleSwitchChange("enable_outgoing", val)}
+                          />
+                          <span className="clp-ea-helper">SMTP Settings for outgoing emails</span>
+                        </div>
+
+                        {formData.enable_outgoing && (
+                          <>
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="use_tls">
+                                Use TLS
+                              </label>
+                              <EmailAccountSwitch
+                                id="use_tls"
+                                name="use_tls"
+                                checked={formData.use_tls}
+                                onChange={(val) => handleSwitchChange("use_tls", val)}
+                              />
+                            </div>
+
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="use_ssl">
+                                Use SSL
+                              </label>
+                              <EmailAccountSwitch
+                                id="use_ssl"
+                                name="use_ssl"
+                                checked={formData.use_ssl}
+                                onChange={(val) => handleSwitchChange("use_ssl", val)}
+                              />
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label">Outgoing Server</label>
+                              <input
+                                type="text"
+                                name="outgoing_server"
+                                className="clp-input"
+                                value={formData.outgoing_server}
+                                onChange={handleChange}
+                              />
+                              <span className="clp-ea-helper">e.g. smtp.gmail.com</span>
+                            </div>
+
+                            <div className="clp-form-group">
+                              <label className="clp-label">Port</label>
+                              <input
+                                type="text"
+                                name="outgoing_port"
+                                className="clp-input"
+                                value={formData.outgoing_port}
+                                onChange={handleChange}
+                              />
+                              <span className="clp-ea-helper">
+                                If non standard port (e.g. 587). If on Google Cloud, try port 2525.
+                              </span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="clp-ea-subcol">
+                        {formData.enable_outgoing && (
+                          <>
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="default_outgoing">
+                                Default Outgoing
+                              </label>
+                              <EmailAccountSwitch
+                                id="default_outgoing"
+                                name="default_outgoing"
+                                checked={formData.default_outgoing}
+                                onChange={(val) => handleSwitchChange("default_outgoing", val)}
+                              />
+                              <span className="clp-ea-helper">
+                                Notifications and bulk mails will be sent from this outgoing server.
+                              </span>
+                            </div>
+
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="always_use_sender_address">
+                                Always use this email address as sender address
+                              </label>
+                              <EmailAccountSwitch
+                                id="always_use_sender_address"
+                                name="always_use_sender_address"
+                                checked={formData.always_use_sender_address}
+                                onChange={(val) =>
+                                  handleSwitchChange("always_use_sender_address", val)
+                                }
+                              />
+                            </div>
+
+                            <div className="clp-ea-switch-field">
+                              <label className="clp-ea-switch-label" htmlFor="always_use_sender_name">
+                                Always use this name as sender name
+                              </label>
+                              <EmailAccountSwitch
+                                id="always_use_sender_name"
+                                name="always_use_sender_name"
+                                checked={formData.always_use_sender_name}
+                                onChange={(val) =>
+                                  handleSwitchChange("always_use_sender_name", val)
+                                }
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        <div className="clp-ea-switch-field">
+                          <label className="clp-ea-switch-label" htmlFor="send_unsubscribe_message">
+                            Send unsubscribe message in email
+                          </label>
+                          <EmailAccountSwitch
+                            id="send_unsubscribe_message"
+                            name="send_unsubscribe_message"
+                            checked={formData.send_unsubscribe_message}
+                            onChange={(val) => handleSwitchChange("send_unsubscribe_message", val)}
+                          />
+                        </div>
+
+                        <div className="clp-ea-switch-field">
+                          <label className="clp-ea-switch-label" htmlFor="track_email_status">
+                            Track Email Status
+                          </label>
+                          <EmailAccountSwitch
+                            id="track_email_status"
+                            name="track_email_status"
+                            checked={formData.track_email_status}
+                            onChange={(val) => handleSwitchChange("track_email_status", val)}
+                          />
+                          <span className="clp-ea-helper">
+                            Track if your email has been opened by the recipient.
+                            <br />
+                            Note: If you&apos;re sending to multiple recipients, even if 1 recipient
+                            reads the email, it&apos;ll be considered &quot;Opened&quot;
+                          </span>
+                        </div>
+
+                        <div className="clp-ea-switch-field">
+                          <label className="clp-ea-switch-label" htmlFor="disable_smtp_server_auth">
+                            Disable SMTP server authentication
+                          </label>
+                          <EmailAccountSwitch
+                            id="disable_smtp_server_auth"
+                            name="disable_smtp_server_auth"
+                            checked={formData.disable_smtp_server_auth}
+                            onChange={(val) => handleSwitchChange("disable_smtp_server_auth", val)}
+                          />
+                        </div>
+
+                        <div className="clp-form-group">
+                          <label className="clp-label">Always BCC Address</label>
+                          <input
+                            type="text"
+                            name="always_bcc_address"
+                            className="clp-input"
+                            value={formData.always_bcc_address}
+                            onChange={handleChange}
+                          />
+                          <span className="clp-ea-helper">
+                            Use this, for example, if all sent emails should also be sent to an
+                            archive.
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 06 SIGNATURE, AUTO REPLY & FOOTER */}
+                <section id="sec-ea-signature" data-section="signature_footer" className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">06</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Signature, Auto Reply &amp; Footer</h2>
+                        <p className="clp-section-desc">
+                          Email signature, automated reply message and brand footer
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <div className="clp-ea-collapsible-group">
+                      <div className="clp-ea-collapsible-sec">
+                        <div
+                          className="clp-ea-collapsible-hdr"
+                          onClick={() => toggleSection("signature")}
+                        >
+                          <span>Signature</span>
+                          {expandedSections.signature ? (
+                            <ChevronDown size={16} />
+                          ) : (
+                            <ChevronRight size={16} />
+                          )}
+                        </div>
+                        {expandedSections.signature && (
+                          <div className="clp-ea-collapsible-body">
+                            <div className="clp-ea-switch-field" style={{ marginBottom: "14px" }}>
+                              <label className="clp-ea-switch-label" htmlFor="add_signature">
+                                Add Signature
+                              </label>
+                              <EmailAccountSwitch
+                                id="add_signature"
+                                name="add_signature"
+                                checked={formData.add_signature}
+                                onChange={(val) => handleSwitchChange("add_signature", val)}
+                              />
+                            </div>
+                            {formData.add_signature && (
+                              <div className="clp-form-group">
+                                <label className="clp-label">Signature</label>
+                                <div className="clp-ea-editor-wrap">
+                                  <JoditEditor
+                                    ref={editor}
+                                    value={formData.signature}
+                                    config={{ ...joditConfig, placeholder: "" }}
+                                    tabIndex={1}
+                                    onBlur={(newContent) =>
+                                      setFormData((prev) => ({ ...prev, signature: newContent }))
+                                    }
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="clp-ea-collapsible-sec">
+                        <div
+                          className="clp-ea-collapsible-hdr"
+                          onClick={() => toggleSection("auto_reply")}
+                        >
+                          <span>Auto Reply</span>
+                          {expandedSections.auto_reply ? (
+                            <ChevronDown size={16} />
+                          ) : (
+                            <ChevronRight size={16} />
+                          )}
+                        </div>
+                        {expandedSections.auto_reply && (
+                          <div className="clp-ea-collapsible-body">
+                            <div className="clp-ea-switch-field" style={{ marginBottom: "14px" }}>
+                              <label className="clp-ea-switch-label" htmlFor="enable_auto_reply">
+                                Enable Auto Reply
+                              </label>
+                              <EmailAccountSwitch
+                                id="enable_auto_reply"
+                                name="enable_auto_reply"
+                                checked={formData.enable_auto_reply}
+                                onChange={(val) => handleSwitchChange("enable_auto_reply", val)}
+                              />
+                            </div>
+                            {formData.enable_auto_reply && (
+                              <div className="clp-form-group">
+                                <label className="clp-label">Auto Reply Message</label>
+                                <div className="clp-ea-editor-wrap">
+                                  <JoditEditor
+                                    ref={editor}
+                                    value={formData.auto_reply}
+                                    config={{ ...joditConfig, placeholder: "" }}
+                                    tabIndex={1}
+                                    onBlur={(newContent) =>
+                                      setFormData((prev) => ({ ...prev, auto_reply: newContent }))
+                                    }
+                                  />
+                                </div>
+                                <span className="clp-ea-helper">
+                                  ProTip: Add Reference: {"{{ reference_doctype }} {{ reference_name }}"} to send document reference
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="clp-ea-collapsible-sec">
+                        <div
+                          className="clp-ea-collapsible-hdr"
+                          onClick={() => toggleSection("footer")}
+                        >
+                          <span>Footer</span>
+                          {expandedSections.footer ? (
+                            <ChevronDown size={16} />
+                          ) : (
+                            <ChevronRight size={16} />
+                          )}
+                        </div>
+                        {expandedSections.footer && (
+                          <div className="clp-ea-collapsible-body">
+                            <div className="clp-form-group">
+                              <label className="clp-label">Footer Content</label>
+                              <div className="clp-ea-editor-wrap">
+                                <JoditEditor
+                                  ref={editor}
+                                  value={formData.footer}
+                                  config={joditConfig}
+                                  tabIndex={1}
+                                  onBlur={(newContent) =>
+                                    setFormData((prev) => ({ ...prev, footer: newContent }))
+                                  }
+                                />
+                              </div>
+                            </div>
+                            <div className="clp-form-group" style={{ marginTop: "14px" }}>
+                              <label className="clp-label">Brand Logo</label>
+                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                <input
+                                  ref={logoInputRef}
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: "none" }}
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) setAttachedLogoName(file.name);
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  className="clp-btn clp-btn-ghost"
+                                  style={{ height: 34, padding: "0 14px" }}
+                                  onClick={() => logoInputRef.current?.click()}
+                                >
+                                  Attach
+                                </button>
+                                {attachedLogoName && (
+                                  <span className="clp-ea-helper" style={{ marginTop: 0 }}>
+                                    {attachedLogoName}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="clp-section-footer" style={{ justifyContent: "flex-end" }}>
+                      <button
+                        type="button"
+                        className="clp-btn clp-btn-primary"
+                        onClick={() => setCurrentStep(1)}
+                      >
+                        Review &amp; Save <ArrowRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            ) : (
+              /* STEP 02: Review & Save */
+              <section className="clp-section-card">
+                <div className="clp-section-header">
+                  <div className="clp-section-header-left">
+                    <div className="clp-section-number-badge">02</div>
+                    <div className="clp-section-title-wrap">
+                      <h2 className="clp-section-title">Review &amp; Save</h2>
+                      <p className="clp-section-desc">
+                        Verify all entered email account settings before saving
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div className="mt-lg">
-                  <label className="section-label block mb-sm text-sm text-gray-500">Brand Logo</label>
-                  <button className="attach-btn">Attach</button>
+
+                <div className="clp-section-body">
+                  <div className="clp-review-grid">
+                    <div className="clp-review-card">
+                      <div className="clp-review-card-header">
+                        <span className="clp-review-card-title">
+                          <FileText size={14} /> Account Details
+                        </span>
+                        <button
+                          type="button"
+                          className="clp-review-edit-btn"
+                          onClick={() => jumpToFormSection("sec-ea-account")}
+                        >
+                          <Edit3 size={12} /> Edit
+                        </button>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Email Address:</span>
+                        <span className="clp-review-value">{formData.email_address || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Account Name:</span>
+                        <span className="clp-review-value">
+                          {formData.email_account_name || "--"}
+                        </span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Domain:</span>
+                        <span className="clp-review-value">{formData.domain || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Company:</span>
+                        <span className="clp-review-value">{formData.company || "--"}</span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Service:</span>
+                        <span className="clp-review-value">{formData.service || "--"}</span>
+                      </div>
+                    </div>
+
+                    <div className="clp-review-card">
+                      <div className="clp-review-card-header">
+                        <span className="clp-review-card-title">
+                          <Server size={14} /> Mail Servers &amp; Options
+                        </span>
+                        <button
+                          type="button"
+                          className="clp-review-edit-btn"
+                          onClick={() => jumpToFormSection("sec-ea-incoming")}
+                        >
+                          <Edit3 size={12} /> Edit
+                        </button>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Incoming Enabled:</span>
+                        <span className="clp-review-value">
+                          {formData.enable_incoming ? "Yes" : "No"}
+                        </span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Incoming Server:</span>
+                        <span className="clp-review-value">
+                          {formData.incoming_server || "--"}
+                        </span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Outgoing Enabled:</span>
+                        <span className="clp-review-value">
+                          {formData.enable_outgoing ? "Yes" : "No"}
+                        </span>
+                      </div>
+                      <div className="clp-review-row">
+                        <span className="clp-review-label">Outgoing Server:</span>
+                        <span className="clp-review-value">
+                          {formData.outgoing_server || "--"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clp-section-footer" style={{ justifyContent: "space-between" }}>
+                    <button
+                      type="button"
+                      className="clp-btn clp-btn-ghost"
+                      onClick={() => setCurrentStep(0)}
+                    >
+                      <ArrowLeft size={14} /> Back to Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="primary-btn-3d clp-save-btn-compact"
+                      onClick={handleSave}
+                      disabled={isSaving}
+                    >
+                      <div className="button-outer">
+                        <div className="button-inner">
+                          <span>
+                            <Check size={13} strokeWidth={2.5} />
+                            {isSaving ? "Saving..." : `Save ${getDoctypeAlias(DOCTYPE_LABEL)}`}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </section>
             )}
           </div>
-        </div>
-          </div>
-        </div>
+        </main>
       </div>
 
       {showIncomingWarning && (
-        <div className="modal-overlay">
-          <div className="modal-content confirm-modal" style={{ maxWidth: '500px', background: '#fff', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid #e5e7eb' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Confirm</h3>
-              <button onClick={() => { setShowIncomingWarning(false); setFormData(prev => ({ ...prev, enable_incoming: false })); }} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px', color: '#6b7280' }}>&times;</button>
-            </div>
-            <div style={{ padding: '24px', color: '#4b5563', fontSize: '14px', lineHeight: '1.5' }}>
-              Enabling auto reply on an incoming email account will send automated replies to all the synchronized emails. Do you wish to continue?
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', padding: '16px 24px', borderTop: '1px solid #e5e7eb', background: '#f9fafb' }}>
+        <div className="clp-ea-modal-overlay">
+          <div className="clp-ea-modal-card">
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "14px 20px",
+                borderBottom: "1px solid var(--clp-border)",
+              }}
+            >
+              <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>Confirm</h3>
               <button
-                onClick={() => { setShowIncomingWarning(false); setFormData(prev => ({ ...prev, enable_incoming: false })); }}
-                style={{ padding: '6px 16px', border: '1px solid #d1d5db', background: '#fff', borderRadius: '4px', cursor: 'pointer', color: '#374151' }}
+                type="button"
+                onClick={() => {
+                  setShowIncomingWarning(false);
+                  setFormData((prev) => ({ ...prev, enable_incoming: false }));
+                }}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "20px",
+                  color: "var(--clp-text-muted)",
+                }}
+              >
+                &times;
+              </button>
+            </div>
+            <div
+              style={{
+                padding: "20px",
+                color: "var(--clp-text-secondary)",
+                fontSize: "13.5px",
+                lineHeight: 1.5,
+              }}
+            >
+              Enabling auto reply on an incoming email account will send automated replies to all
+              the synchronized emails. Do you wish to continue?
+            </div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "10px",
+                padding: "12px 20px",
+                borderTop: "1px solid var(--clp-border)",
+                background: "var(--clp-card-subtle)",
+              }}
+            >
+              <button
+                type="button"
+                className="clp-btn clp-btn-ghost"
+                onClick={() => {
+                  setShowIncomingWarning(false);
+                  setFormData((prev) => ({ ...prev, enable_incoming: false }));
+                }}
               >
                 No
               </button>
               <button
+                type="button"
+                className="clp-btn clp-btn-primary"
                 onClick={() => setShowIncomingWarning(false)}
-                style={{ padding: '6px 16px', border: 'none', background: '#0f172a', color: '#fff', borderRadius: '4px', cursor: 'pointer' }}
               >
                 Yes
               </button>
@@ -1587,14 +2382,23 @@ const CreateEmail = () => {
         </div>
       )}
 
-      {/* Company Modal */}
       <CompanyCreateModal
         isOpen={showCompanyModal}
         onClose={() => setShowCompanyModal(false)}
         onSubmit={handleCompanyCreated}
         isEditing={false}
       />
-    </div>
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype={DOCTYPE_LABEL}
+        docType={DOCTYPE_LABEL}
+        discoveredSections={discoveredSections}
+        onSave={() => emailCustom?.refresh?.()}
+        onSaveCustomization={() => emailCustom?.refresh?.()}
+      />
+    </>
   );
 };
 

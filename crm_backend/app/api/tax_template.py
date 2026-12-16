@@ -93,6 +93,7 @@ def get_tax_template_details(
         "disabled": template.disabled,
         "is_inter_state": template.is_inter_state,
         "tax_category": template.tax_category,
+        "created_at": template.created_at,
         "taxes": [
             {
                 "id": t.id,
@@ -252,6 +253,7 @@ def get_purchase_tax_template_details(
         "disabled": template.disabled,
         "is_inter_state": template.is_inter_state,
         "tax_category": template.tax_category,
+        "created_at": template.created_at,
         "taxes": [
             {
                 "id": t.id,

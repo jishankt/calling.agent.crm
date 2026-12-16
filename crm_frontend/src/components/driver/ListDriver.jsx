@@ -6,7 +6,9 @@ import { MoreHorizontal, Plus, RefreshCw, Search, Settings, Trash2 } from "lucid
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
 import CustomizeFormModal from "../CustomizeFormModal";
+import ExportReportModal from "../common/ExportReportModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { confirmAction } from "../../utils/crmConfirm";
 
 const ListDriver = () => {
     const [__pgPage, __setPgPage] = useState(1);
@@ -19,6 +21,7 @@ const ListDriver = () => {
     const [statusFilter, setStatusFilter] = useState("all");
     const [sortField, setSortField] = useState("default");
     const [viewMode, setViewMode] = useState("table");
+    const [showExportModal, setShowExportModal] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [showMoreMenu, setShowMoreMenu] = useState(false);
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
@@ -82,7 +85,11 @@ const ListDriver = () => {
 
     const handleDelete = async (id, e) => {
         e.stopPropagation();
-        if (!window.confirm("Are you sure you want to delete this driver?")) return;
+        const confirmed = await confirmAction(
+            "Are you sure you want to delete this driver?",
+            { title: "Confirm Deletion", doctype: "Driver", isDestructive: true }
+        );
+        if (!confirmed) return;
         try {
             const token = localStorage.getItem("access_token");
             const res = await fetch(`${API_BASE_URL}/drivers/${id}`, {
@@ -92,18 +99,23 @@ const ListDriver = () => {
             if (res.ok) {
                 setDrivers((prev) => prev.filter((d) => d.id !== id));
                 setSelectedIds((prev) => prev.filter((sid) => sid !== id));
+                window.alert("Driver Deleted Successfully!", "Driver");
             } else {
-                alert("Failed to delete driver");
+                window.alert("Failed to delete driver.", "Driver");
             }
         } catch (err) {
             console.error(err);
-            alert("Error deleting driver");
+            window.alert("Error deleting driver.", "Driver");
         }
     };
 
     const handleDeleteSelected = async () => {
         if (selectedIds.length === 0) return;
-        if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected driver(s)?`)) return;
+        const confirmed = await confirmAction(
+            `Are you sure you want to delete ${selectedIds.length} selected driver(s)?`,
+            { title: "Confirm Deletion", doctype: "Driver", isDestructive: true }
+        );
+        if (!confirmed) return;
         try {
             const token = localStorage.getItem("access_token");
             await Promise.all(
@@ -116,8 +128,10 @@ const ListDriver = () => {
             );
             setDrivers((prev) => prev.filter((d) => !selectedIds.includes(d.id)));
             setSelectedIds([]);
+            window.alert("Selected Drivers Deleted Successfully!", "Driver");
         } catch (err) {
             console.error(err);
+            window.alert("Failed to delete selected drivers.", "Driver");
         }
     };
 
@@ -178,19 +192,37 @@ const ListDriver = () => {
       gap: 2px;
       min-width: 0;
     }
+    h1.ld-page-title,
     .ld-page-title {
-      font-family: 'Sora', var(--clp-font-family);
+      font-family: 'Sora', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      line-height: 1.45;
+      margin: 0 0 4px 0;
+    }
+    [data-theme="dark"] h1.ld-page-title,
+    html[data-theme="dark"] h1.ld-page-title,
+    [data-theme="dark"] .ld-page-title,
+    html[data-theme="dark"] .ld-page-title {
       font-size: 26px;
       font-weight: 800;
-      color: var(--clp-text-primary);
-      letter-spacing: -0.02em;
+      color: #ffffff;
       margin: 0;
-      line-height: 1.2;
     }
     .ld-page-subtitle {
-      font-size: 13px;
-      color: var(--clp-text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      color: #64748b;
       font-weight: 500;
+      line-height: 1.45;
+      margin: 0;
+    }
+    [data-theme="dark"] .ld-page-subtitle,
+    html[data-theme="dark"] .ld-page-subtitle {
+      font-size: 13px;
+      color: #94a3b8;
     }
     .ld-action-group {
       display: flex;
@@ -616,18 +648,29 @@ const ListDriver = () => {
       .ld-filter-group-left,
       .ld-filter-group-right { width: 100%; flex-wrap: wrap; }
       .ld-search-wrap { flex: 1; min-width: 200px; }
+      [data-theme="dark"] h1.ld-page-title,
+      html[data-theme="dark"] h1.ld-page-title,
+      [data-theme="dark"] .ld-page-title,
+      html[data-theme="dark"] .ld-page-title { font-size: 20px; }
+      [data-theme="dark"] .ld-page-subtitle,
+      html[data-theme="dark"] .ld-page-subtitle { font-size: 12px; }
     }
     @media (max-width: 768px) {
       .ld-main { padding: 12px 10px; gap: 10px; }
       .ld-action-bar { flex-direction: row; align-items: center; }
-      .ld-page-title { font-size: 20px; }
-      .ld-page-subtitle { font-size: 12px; }
       .ld-search-wrap { width: 100%; }
     }
     @media (max-width: 599px) {
       .ld-main { padding: 10px 8px; gap: 10px; }
-      .ld-page-title { font-size: 17px; }
+      h1.ld-page-title,
+      .ld-page-title { font-size: 18px; }
       .ld-page-subtitle { font-size: 11px; }
+      [data-theme="dark"] h1.ld-page-title,
+      html[data-theme="dark"] h1.ld-page-title,
+      [data-theme="dark"] .ld-page-title,
+      html[data-theme="dark"] .ld-page-title { font-size: 17px; }
+      [data-theme="dark"] .ld-page-subtitle,
+      html[data-theme="dark"] .ld-page-subtitle { font-size: 11px; }
       .ld-filter-bar { padding: 10px; }
       .ld-table th { padding: 8px 10px; font-size: 10px; }
       .ld-table td { padding: 8px 10px; font-size: 12px; }
@@ -637,7 +680,7 @@ const ListDriver = () => {
     return (
         <>
             <style>{css}</style>
-            <div className="clp-page ld-shell">
+            <div className="clp-page ld-shell" data-doctype="Driver">
                 <main className="ld-main">
                     {/* Page Title & Action Bar */}
                     <div className="ld-action-bar">
@@ -654,6 +697,8 @@ const ListDriver = () => {
                             >
                                 <option value="table">List View</option>
                                 <option value="card">Card View</option>
+                                <option value="kanban">Kanban View</option>
+                                <option value="report">Report View</option>
                             </select>
 
                             <button
@@ -676,6 +721,18 @@ const ListDriver = () => {
                                 </button>
                                 {showMoreMenu && (
                                     <div className="ld-more-dropdown">
+                                        {viewMode === "report" && (
+                                            <button
+                                                type="button"
+                                                className="ld-more-item"
+                                                onClick={() => {
+                                                    setShowMoreMenu(false);
+                                                    setShowExportModal(true);
+                                                }}
+                                            >
+                                                <span>⤓ Export Report</span>
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
                                             className="ld-more-item"
@@ -792,7 +849,7 @@ const ListDriver = () => {
                                                         <th>
                                                             <input
                                                                 type="checkbox"
-                                                                className="ld-checkbox"
+                                                                className="ld-checkbox clp-jl-checkbox"
                                                                 onChange={handleSelectAll}
                                                                 checked={
                                                                     paginatedDrivers.length > 0 &&
@@ -811,30 +868,35 @@ const ListDriver = () => {
                                                     {paginatedDrivers.map((driver) => (
                                                         <tr
                                                             key={driver.id}
-                                                            className={selectedIds.includes(driver.id) ? "selected-row" : ""}
+                                                            className={selectedIds.includes(driver.id) ? "selected-row clp-jl-row-selected" : ""}
                                                             onClick={() => navigate(`/drivers/${driver.id}`)}
                                                         >
                                                             <td onClick={(e) => e.stopPropagation()}>
                                                                 <input
                                                                     type="checkbox"
-                                                                    className="ld-checkbox"
+                                                                    className="ld-checkbox clp-jl-checkbox"
                                                                     checked={selectedIds.includes(driver.id)}
                                                                     onChange={(e) => handleSelectRow(driver.id, e)}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <span className="ld-name-text">{driver.full_name}</span>
+                                                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                                                    <div className="clp-jl-avatar">
+                                                                        {String(driver.full_name || "DR").trim().substring(0, 2).toUpperCase()}
+                                                                    </div>
+                                                                    <span className="ld-name-text clp-jl-name">{driver.full_name}</span>
+                                                                </div>
                                                             </td>
                                                             <td>
-                                                                <span className={`ld-status-badge status-${driver.status}`}>
+                                                                <span className={`ld-status-badge clp-jl-status-badge status-${driver.status}`}>
                                                                     {driver.status}
                                                                 </span>
                                                             </td>
-                                                            <td style={{ color: "var(--clp-text-secondary)" }}>
-                                                                {driver.employee || "-"}
+                                                            <td>
+                                                                <span className="clp-jl-text">{driver.employee || "-"}</span>
                                                             </td>
-                                                            <td style={{ color: "var(--clp-text-secondary)" }}>
-                                                                {driver.cellphone_number || "-"}
+                                                            <td>
+                                                                <span className="clp-jl-text">{driver.cellphone_number || "-"}</span>
                                                             </td>
                                                             <td onClick={(e) => e.stopPropagation()}>
                                                                 <button
@@ -872,6 +934,113 @@ const ListDriver = () => {
                                         </div>
                                     </>
                                 )}
+                            </div>
+                        ) : viewMode === "kanban" ? (
+                            <div className="clp-kanban-board">
+                                {(() => {
+                                    const baseStatuses = ["Active", "Inactive", "Suspended"];
+                                    const groups = baseStatuses.reduce((acc, st) => {
+                                        acc[st] = filtered.filter((d) => (d.status || "Active").toLowerCase() === st.toLowerCase());
+                                        return acc;
+                                    }, {});
+                                    const otherDrivers = filtered.filter(
+                                        (d) => !baseStatuses.some((st) => st.toLowerCase() === (d.status || "Active").toLowerCase())
+                                    );
+                                    if (otherDrivers.length > 0) groups.Other = otherDrivers;
+                                    return Object.entries(groups).map(([st, list]) => (
+                                        <div key={st} className="clp-kanban-column">
+                                            <div className="clp-kanban-column-header">
+                                                <span>{st}</span>
+                                                <span className="clp-kanban-count">{list.length}</span>
+                                            </div>
+                                            <div className="clp-kanban-cards">
+                                                {list.length === 0 ? (
+                                                    <div className="clp-kanban-empty">No drivers</div>
+                                                ) : (
+                                                    list.map((driver) => (
+                                                        <div
+                                                            key={driver.id}
+                                                            className="clp-kanban-card"
+                                                            onClick={() => navigate(`/drivers/${driver.id}`)}
+                                                        >
+                                                            <div className="clp-kanban-card-header">
+                                                                <div className="clp-kanban-card-content">
+                                                                    <div className="clp-kanban-card-title">{driver.full_name}</div>
+                                                                    <div className="clp-kanban-card-meta">
+                                                                        {driver.employee || "No Employee"}
+                                                                    </div>
+                                                                    <div className="clp-kanban-card-value">
+                                                                        {driver.cellphone_number || "No Phone"}
+                                                                    </div>
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    className="ld-trash-btn"
+                                                                    onClick={(e) => handleDelete(driver.id, e)}
+                                                                    title="Delete Driver"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
+                                    ));
+                                })()}
+                            </div>
+                        ) : viewMode === "report" ? (
+                            <div className="clp-report-container">
+                                <div className="clp-report-toolbar">
+                                    <span style={{ fontSize: 13, fontWeight: 700 }}>
+                                        Driver Report ({filtered.length})
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="clp-btn clp-btn-ghost"
+                                        style={{ height: 32, padding: "0 12px", fontSize: 12 }}
+                                        onClick={() => setShowExportModal(true)}
+                                    >
+                                        ⤓ Export Report
+                                    </button>
+                                </div>
+                                <div className="clp-report-scroll">
+                                    <table className="clp-report-table">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Full Name</th>
+                                                <th>Status</th>
+                                                <th>Employee</th>
+                                                <th>Cellphone</th>
+                                                <th>License Number</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {filtered.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="6" className="clp-kanban-empty">No drivers found.</td>
+                                                </tr>
+                                            ) : (
+                                                filtered.map((driver) => (
+                                                    <tr key={driver.id} onClick={() => navigate(`/drivers/${driver.id}`)}>
+                                                        <td>#{driver.id}</td>
+                                                        <td style={{ fontWeight: 600 }}>{driver.full_name}</td>
+                                                        <td>
+                                                            <span className={`ld-status-badge status-${driver.status}`}>
+                                                                {driver.status}
+                                                            </span>
+                                                        </td>
+                                                        <td>{driver.employee || "-"}</td>
+                                                        <td>{driver.cellphone_number || "-"}</td>
+                                                        <td>{driver.license_number || "-"}</td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         ) : (
                             <div className="ld-card-grid">
@@ -915,9 +1084,26 @@ const ListDriver = () => {
                 onSave={() => driverCustom?.refresh?.()}
                 onSaveCustomization={() => driverCustom?.refresh?.()}
             />
+
+            <ExportReportModal
+                isOpen={showExportModal}
+                onClose={() => setShowExportModal(false)}
+                doctype="Driver"
+                data={filtered}
+                columns={[
+                    { key: "id", label: "ID" },
+                    { key: "full_name", label: "Full Name" },
+                    { key: "status", label: "Status" },
+                    { key: "employee", label: "Employee" },
+                    { key: "cellphone_number", label: "Cellphone" },
+                    { key: "license_number", label: "License Number" }
+                ]}
+                totalCount={drivers.length}
+            />
         </>
     );
 };
 
 export default ListDriver;
+
 

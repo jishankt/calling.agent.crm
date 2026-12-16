@@ -759,6 +759,33 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
           background: #f8fafc !important;
           color: #2563eb !important;
         }
+
+        .terr-cancel-btn {
+          background: #dc2626 !important;
+          color: #ffffff !important;
+          border: 1px solid #b91c1c !important;
+          box-shadow: 0 1px 3px rgba(220, 38, 38, 0.2) !important;
+        }
+
+        .terr-cancel-btn:hover:not(:disabled) {
+          background: #b91c1c !important;
+          color: #ffffff !important;
+          border-color: #991b1b !important;
+          box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35) !important;
+        }
+
+        [data-theme="dark"] .terr-cancel-btn,
+        html[data-theme="dark"] .terr-cancel-btn {
+          background: #dc2626 !important;
+          color: #ffffff !important;
+          border: 1px solid #ef4444 !important;
+        }
+
+        [data-theme="dark"] .terr-cancel-btn:hover:not(:disabled),
+        html[data-theme="dark"] .terr-cancel-btn:hover:not(:disabled) {
+          background: #ef4444 !important;
+          color: #ffffff !important;
+        }
       `}</style>
 
       <div className="wh-modal-overlay">
@@ -863,7 +890,7 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
               </div>
               <button
                 type="button"
-                className="clp-btn clp-btn-ghost"
+                className="clp-btn clp-btn-action clp-btn-cancel terr-cancel-btn"
                 onClick={handleClose}
               >
                 Cancel

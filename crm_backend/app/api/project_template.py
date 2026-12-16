@@ -56,7 +56,7 @@ def get_all_project_templates(
         check_doc_permission(db, current_user, "ProjectTemplate", "read")
         query = db.query(ProjectTemplate)
         query = filter_query_by_owner(db, current_user, "ProjectTemplate", query, ProjectTemplate)
-        return query.all()
+        return query.order_by(ProjectTemplate.id.asc()).all()
     except HTTPException:
         raise
     except Exception as e:
@@ -73,3 +73,59 @@ def get_project_template(
         raise HTTPException(status_code=404, detail="Project Template not found")
     check_doc_permission(db, current_user, "ProjectTemplate", "read", record=db_template)
     return db_template
+
+@router.put("/{template_id}", response_model=ProjectTemplateResponse)
+def update_project_template(
+    template_id: int,
+    payload: ProjectTemplateCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    db_template = db.query(ProjectTemplate).filter(ProjectTemplate.id == template_id).first()
+    if not db_template:
+        raise HTTPException(status_code=404, detail="Project Template not found")
+    check_doc_permission(db, current_user, "ProjectTemplate", "write", record=db_template)
+    try:
+        db_template.name = payload.name
+        db_template.project_type = payload.project_type
+
+        db.query(ProjectTemplateTask).filter(
+            ProjectTemplateTask.project_template_id == template_id
+        ).delete()
+
+        if payload.tasks:
+            for task_item in payload.tasks:
+                db.add(ProjectTemplateTask(
+                    project_template_id=template_id,
+                    task=task_item.task,
+                    subject=task_item.subject
+                ))
+
+        db.commit()
+        db.refresh(db_template)
+        return db_template
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+@router.delete("/{template_id}")
+def delete_project_template(
+    template_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    db_template = db.query(ProjectTemplate).filter(ProjectTemplate.id == template_id).first()
+    if not db_template:
+        raise HTTPException(status_code=404, detail="Project Template not found")
+    check_doc_permission(db, current_user, "ProjectTemplate", "delete", record=db_template)
+    try:
+        db.delete(db_template)
+        db.commit()
+        return {"message": "Project Template deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))

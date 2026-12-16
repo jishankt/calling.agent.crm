@@ -1,14 +1,19 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Check, MoreVertical, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import SearchableSelect from "../common/SearchableSelect";
 import UOMModal from "../uom/UOMModal";
 
 const CreateVehicle = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const moreMenuRef = useRef(null);
     const [formData, setFormData] = useState(() => {
         const empty = {
             license_plate: "",
@@ -55,6 +60,35 @@ const CreateVehicle = () => {
     const [employees, setEmployees] = useState([]);
     const [uoms, setUoms] = useState([]);
     const [showUOMModal, setShowUOMModal] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const vehicleCustom = useDocTypeCustomization("Vehicle");
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        setShowMoreMenu(false);
+        try {
+            const formEl = document.querySelector(".vh-main") || document.body;
+            const discovered = discoverFormLayoutFromDOM(formEl, "Vehicle");
+            if (discovered?.sections?.length) {
+                setDiscoveredSections(discovered.sections);
+            }
+        } catch {
+            // ignore DOM discovery fallback errors
+        }
+        setShowCustomizeModal(true);
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -62,12 +96,13 @@ const CreateVehicle = () => {
     };
 
     const handleSave = async (e) => {
-        e.preventDefault();
+        if (e?.preventDefault) e.preventDefault();
         if (!formData.license_plate || !formData.make || !formData.model || !formData.owner_email || !formData.odometer_value || !formData.fuel_type || !formData.fuel_uom) {
-            alert("Please fill all required fields");
+            window.alert("Please fill all required fields.", "Vehicle");
             return;
         }
 
+        setSaving(true);
         try {
             const token = localStorage.getItem("access_token");
             const res = await fetch(`${API_BASE_URL}/vehicles`, {
@@ -79,7 +114,7 @@ const CreateVehicle = () => {
                 body: JSON.stringify(formData)
             });
             if (res.ok) {
-                alert("Vehicle saved successfully");
+                window.alert("Vehicle Created Successfully!", "Vehicle");
                 if (location.state?.returnTo) {
                     navigate(location.state.returnTo);
                 } else {
@@ -87,11 +122,13 @@ const CreateVehicle = () => {
                 }
             } else {
                 const errorData = await res.json();
-                alert(`Failed to save vehicle: ${errorData.detail || "Unknown error"}`);
+                window.alert(`Failed to save vehicle: ${errorData.detail || "Unknown error"}`, "Vehicle");
             }
         } catch (err) {
             console.error(err);
-            alert("An error occurred");
+            window.alert("An error occurred while saving Vehicle.", "Vehicle");
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -154,67 +191,10 @@ const CreateVehicle = () => {
       overflow: hidden;
     }
 
-    .vh-topbar {
-      height: 48px;
-      min-height: 48px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--clp-border);
-      background: var(--clp-header-bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      z-index: 20;
-      gap: 12px;
-    }
-    .vh-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .vh-menu-icon {
-      color: var(--clp-text-secondary);
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: color 0.15s ease;
-    }
-    .vh-menu-icon:hover {
-      color: var(--clp-text-primary);
-    }
-    .vh-topbar-title {
-      font-family: 'Sora', var(--clp-font-family);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--clp-text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .vh-badge {
-      background: #fff5f5;
-      color: #e11d48;
-      border: 1px solid #ffe4e6;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-family: var(--clp-font-family);
-      font-size: 11px;
-      font-weight: 600;
-    }
-    [data-theme="dark"] .vh-badge,
-    html[data-theme="dark"] .vh-badge {
-      background: rgba(244, 63, 94, 0.14);
-      color: #fb7185;
-      border-color: rgba(244, 63, 94, 0.3);
-    }
-    .vh-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .vh-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
     }
     .vh-shell .clp-save-btn-compact .button-inner {
       height: 32px !important;
@@ -292,23 +272,40 @@ const CreateVehicle = () => {
     }
 
     @media (max-width: 1023px) {
-      .vh-topbar { padding: 0 16px; }
+      .vh-shell .clp-header { padding: 0 16px !important; gap: 12px; }
       .vh-main { padding: 14px 16px 24px; }
     }
     @media (max-width: 767px) {
+      .vh-shell .clp-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 10px 14px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .vh-shell .clp-header-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .vh-shell .clp-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       .vh-main { padding: 12px; }
       .vh-card { padding: 14px; }
       .vh-two-col { grid-template-columns: 1fr; }
-      .vh-topbar-title { font-size: 13.5px; }
     }
   `;
 
     return (
         <>
             <style>{css}</style>
-            <div className="clp-page vh-shell">
-                <div className="clp-header vh-topbar">
-                    <div className="vh-topbar-left">
+            <div className="clp-page vh-shell" data-native-customize-form="true" data-doctype="Vehicle">
+                <header className="clp-header">
+                    <div className="clp-header-left">
                         <button
                             type="button"
                             className="uiverse-back-btn"
@@ -323,24 +320,71 @@ const CreateVehicle = () => {
                             </div>
                             <span className="btn-label">Go Back</span>
                         </button>
-                        <span className="vh-topbar-title">
-                            New Vehicle <span className="vh-badge">Not Saved</span>
-                        </span>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                            <div className="clp-title-row">
+                                <h1 className="clp-title">New Vehicle</h1>
+                                <span className="clp-status-pill clp-status-rect">
+                                    <span className="clp-status-dot" />
+                                    Draft / Not Saved
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <div className="vh-topbar-right">
+                    <div className="clp-header-actions">
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setShowMoreMenu((prev) => !prev)}
+                                title="More Options"
+                                aria-label="More options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        onClick={handleOpenCustomize}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={() => navigate(-1)}
+                        >
+                            Discard
+                        </button>
                         <button
                             type="button"
                             className="primary-btn-3d clp-save-btn-compact"
                             onClick={handleSave}
+                            disabled={saving}
                         >
                             <div className="button-outer">
                                 <div className="button-inner">
-                                    <span>Save</span>
+                                    <span>
+                                        {saving ? (
+                                            <>Saving...</>
+                                        ) : (
+                                            <>
+                                                <Check size={13} strokeWidth={2.5} />
+                                                Save Vehicle
+                                            </>
+                                        )}
+                                    </span>
                                 </div>
                             </div>
                         </button>
                     </div>
-                </div>
+                </header>
 
                 <div className="vh-body">
                     <main className="vh-main">
@@ -557,10 +601,23 @@ const CreateVehicle = () => {
                     }
                 }}
             />
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Vehicle"
+                    docType="Vehicle"
+                    discoveredSections={discoveredSections}
+                    onSave={() => vehicleCustom?.refresh?.()}
+                    onSaveCustomization={() => vehicleCustom?.refresh?.()}
+                />
+            )}
         </>
     );
 };
 
 export default CreateVehicle;
+
 
 

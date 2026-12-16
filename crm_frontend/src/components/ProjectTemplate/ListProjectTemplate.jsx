@@ -2,11 +2,12 @@ import "../../styles/clp-theme.css";
 import React, { useEffect, useState, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
-import { MoreVertical, Plus, Search, Settings } from "lucide-react";
+import { MoreVertical, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { confirmAction } from "../../utils/crmConfirm";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
 import CustomizeFormModal from "../CustomizeFormModal";
-import RecordSidebar from "../common/RecordSidebar";
+import ExportReportModal from "../common/ExportReportModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 
 const css = `
@@ -30,15 +31,12 @@ const css = `
     --lp-primary-soft: var(--clp-primary-tint);
   }
 
-  /* Sticky Top Header matching Journal / Lead clp-header */
+  /* Page Header matching Journal Entries / Lead ListScreen */
   .lpt-topbar {
-    height: 48px;
-    min-height: 48px;
-    padding: 0 24px;
-    border-bottom: 1px solid var(--clp-border);
-    background: var(--clp-header-bg);
+    padding: 18px 24px 12px;
+    background: var(--clp-bg);
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     flex-shrink: 0;
     z-index: 20;
@@ -46,37 +44,44 @@ const css = `
   }
   .lpt-topbar-left {
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
   }
-  .lpt-topbar-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, var(--clp-primary) 0%, var(--clp-primary-hover) 100%);
-    box-shadow: 0 2px 6px var(--clp-primary-glow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: #ffffff;
-  }
+  h1.lpt-topbar-title,
   .lpt-topbar-title {
-    font-family: 'Sora', var(--clp-font-family);
-    font-size: 15px;
+    font-family: 'Sora', sans-serif;
+    font-size: 22px;
     font-weight: 700;
-    color: var(--clp-text-primary);
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    line-height: 1.45;
+    margin: 0 0 4px 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  [data-theme="dark"] h1.lpt-topbar-title,
+  html[data-theme="dark"] h1.lpt-topbar-title,
+  [data-theme="dark"] .lpt-topbar-title,
+  html[data-theme="dark"] .lpt-topbar-title {
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+  }
   .lpt-topbar-sub {
-    font-family: var(--clp-font-family);
-    font-size: 12px;
-    color: var(--clp-text-muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: #64748b;
     font-weight: 500;
-    margin-left: 6px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  [data-theme="dark"] .lpt-topbar-sub,
+  html[data-theme="dark"] .lpt-topbar-sub {
+    font-size: 13px;
+    color: #94a3b8;
   }
   .lpt-topbar-right {
     display: flex;
@@ -98,109 +103,6 @@ const css = `
     min-height: 0;
     display: flex;
     overflow: hidden;
-  }
-
-  /* Right Sidebar importing shared RecordSidebar with clp-theme tokens */
-  .lpt-sidebar {
-    width: 280px;
-    flex-shrink: 0;
-    background: var(--clp-card-bg);
-    border-left: 1px solid var(--clp-border);
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    padding-bottom: 24px;
-  }
-  .lpt-sidebar::-webkit-scrollbar { width: 4px; }
-  .lpt-sidebar::-webkit-scrollbar-thumb { background: var(--clp-border); border-radius: 4px; }
-  .lpt-avatar-block {
-    padding: 24px 20px 18px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    border-bottom: 1px solid var(--clp-border-subtle);
-  }
-  .lpt-avatar {
-    width: 72px;
-    height: 72px;
-    border-radius: 14px;
-    background: var(--clp-primary-tint);
-    border: 1px solid var(--clp-primary-tint-hover);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Sora', var(--clp-font-family);
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--clp-primary);
-    letter-spacing: 0.5px;
-    flex-shrink: 0;
-  }
-  .lpt-avatar-name {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--clp-text-secondary);
-    text-align: center;
-    word-break: break-word;
-  }
-  .lpt-nav { padding: 14px 10px 0; }
-  .lpt-nav-link {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 9px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--clp-text-secondary);
-    cursor: pointer;
-    transition: all 0.15s;
-    border: none;
-    background: transparent;
-    width: 100%;
-    text-align: left;
-    position: relative;
-  }
-  .lpt-nav-link:hover {
-    background: var(--clp-card-subtle);
-    color: var(--clp-text-primary);
-  }
-  .lpt-nav-link.active {
-    background: var(--clp-primary-tint);
-    color: var(--clp-primary);
-    font-weight: 600;
-  }
-  .lpt-nav-link.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    background: var(--clp-primary);
-    border-radius: 0 3px 3px 0;
-  }
-  .lpt-nav-link-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-    flex-shrink: 0;
-    opacity: 0.5;
-  }
-  .lpt-nav-link.active .lpt-nav-link-dot { opacity: 1; }
-  .lpt-meta-divider {
-    height: 1px;
-    background: var(--clp-border-subtle);
-    margin: 14px 16px 4px;
-  }
-  .lpt-record-sidebar-wrap {
-    padding: 0 16px;
-  }
-  .lpt-shell .record-sidebar-tag-input:focus {
-    border-color: var(--clp-primary);
-    box-shadow: 0 0 0 2px var(--clp-primary-tint);
   }
 
   /* Main Area */
@@ -343,11 +245,13 @@ const css = `
   .lpt-tasks-count {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 78px;
     gap: 6px;
     background: var(--clp-primary-tint);
     border: 1px solid var(--clp-primary-tint-hover);
     padding: 3px 10px;
-    border-radius: 20px;
+    border-radius: 6px;
     font-size: 12px;
     font-weight: 600;
     color: var(--clp-text-secondary);
@@ -402,38 +306,386 @@ const css = `
   }
   .lpt-footer-count strong { color: var(--clp-text-primary); }
 
+  /* ── VIEW DROPDOWN, CARD VIEW, KANBAN VIEW & REPORT VIEW ── */
+  .lpt-shell .clp-view-dropdown {
+    height: 32px;
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+    cursor: pointer;
+    outline: none;
+    font-family: var(--clp-font-family);
+    transition: border-color 0.15s, background 0.15s;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+  }
+  .lpt-shell .clp-view-dropdown:hover {
+    border-color: var(--clp-primary);
+    background: var(--clp-card-subtle);
+  }
+  .lpt-shell .clp-view-dropdown option {
+    background: var(--clp-card-bg);
+    color: var(--clp-text-primary);
+  }
+
+  .lpt-shell .clp-jl-id-code {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: fit-content !important;
+    max-width: fit-content !important;
+    min-width: 0 !important;
+    padding: 3px 10px !important;
+    border-radius: 6px !important;
+    background: var(--clp-btn-ghost-bg) !important;
+    border: 1px solid var(--clp-border) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    color: var(--clp-text-secondary) !important;
+    white-space: nowrap !important;
+  }
+  .lpt-shell .clp-jl-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #fdf2f8;
+    border: 1px solid #fbcfe8;
+    color: #db2777;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  [data-theme="dark"] .lpt-shell .clp-jl-avatar,
+  html[data-theme="dark"] .lpt-shell .clp-jl-avatar {
+    background: rgba(219, 39, 119, 0.16);
+    border-color: rgba(244, 114, 182, 0.35);
+    color: #f472b6;
+  }
+
+  .lpt-shell .clp-list-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+    padding: 4px 0 12px;
+  }
+  .lpt-shell .clp-list-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .lpt-shell .clp-list-card:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    transform: translateY(-1px);
+  }
+  .lpt-shell .lpt-card-body-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0;
+  }
+  .lpt-shell .lpt-card-detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--clp-text-secondary);
+  }
+  .lpt-shell .lpt-card-detail-val {
+    font-weight: 600;
+    color: var(--clp-text-primary);
+  }
+  .lpt-shell .clp-list-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .lpt-shell .clp-list-card-avatar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+  .lpt-shell .clp-list-card-title {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--clp-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lpt-shell .clp-list-card-subtitle {
+    font-size: 12px;
+    color: var(--clp-text-secondary);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lpt-shell .clp-list-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--clp-border-subtle);
+    font-size: 12px;
+    color: var(--clp-text-secondary);
+  }
+  .lpt-shell .clp-list-card-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    background: var(--clp-btn-ghost-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 5px;
+    padding: 2px 8px;
+  }
+
+  .lpt-shell .clp-kanban-board {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 4px 2px 12px;
+    align-items: flex-start;
+    min-height: 260px;
+  }
+  .lpt-shell .clp-kanban-column {
+    flex: 0 0 280px;
+    min-width: 280px;
+    background: var(--clp-card-subtle);
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    max-height: 62vh;
+  }
+  .lpt-shell .clp-kanban-column-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--clp-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--clp-text-primary);
+    flex-shrink: 0;
+  }
+  .lpt-shell .clp-kanban-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--clp-primary-tint);
+    color: var(--clp-primary);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .lpt-shell .clp-kanban-cards {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .lpt-shell .clp-kanban-card {
+    background: var(--clp-card-bg);
+    border: 1px solid var(--clp-border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .lpt-shell .clp-kanban-card:hover {
+    border-color: var(--clp-primary);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+  .lpt-shell .clp-kanban-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--clp-text-primary);
+  }
+  .lpt-shell .clp-kanban-card-meta {
+    font-size: 11.5px;
+    color: var(--clp-text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .lpt-shell .clp-kanban-card-value {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-primary);
+    padding-top: 2px;
+  }
+  .lpt-shell .clp-kanban-empty {
+    padding: 32px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--clp-text-muted);
+  }
+
+  .lpt-shell .clp-report-container {
+    border: 1px solid var(--clp-border);
+    border-radius: 10px;
+    background: var(--clp-card-bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .lpt-shell .clp-report-toolbar {
+    padding: 10px 14px;
+    background: var(--clp-card-subtle);
+    border-bottom: 1px solid var(--clp-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--clp-text-primary);
+  }
+  .lpt-shell .clp-report-scroll {
+    overflow-x: auto;
+    width: 100%;
+  }
+  .lpt-shell .clp-report-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+  }
+  .lpt-shell .clp-report-table th {
+    background: var(--clp-card-subtle);
+    padding: 10px 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--clp-text-secondary);
+    border-bottom: 1px solid var(--clp-border);
+    white-space: nowrap;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .lpt-shell .clp-report-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--clp-border-subtle);
+    vertical-align: middle;
+    font-size: 13px;
+    color: var(--clp-text-primary);
+  }
+  .lpt-shell .clp-report-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .lpt-shell .clp-report-table tbody tr {
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .lpt-shell .clp-report-table tbody tr:hover {
+    background: var(--clp-card-subtle);
+  }
+
+  .lpt-delete-pill {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid #dc2626;
+    background: #ef4444;
+    color: #ffffff;
+    font-family: var(--clp-font-family);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.25);
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .lpt-delete-pill:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
+  }
+  .lpt-checkbox {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: var(--clp-primary, #2563eb);
+  }
+  .lpt-row-selected td {
+    background: var(--clp-primary-tint, #eff6ff) !important;
+  }
+  .lpt-row-del-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--clp-text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+  .lpt-row-del-btn:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.25);
+  }
+
   @media (max-width: 1023px) {
     .lpt-topbar { padding: 0 16px; }
     .lpt-main { padding: 14px 16px 24px; overflow-y: visible; }
     .lpt-body { flex-direction: column; overflow-y: auto; }
-    .lpt-sidebar {
-      width: 100%;
-      padding: 14px 16px 20px;
-      border-left: none;
-      border-top: 1px solid var(--clp-border);
-      overflow-y: visible;
-      flex-shrink: 0;
-    }
-    .lpt-avatar-block {
-      flex-direction: row;
-      padding: 0 0 12px;
-      gap: 10px;
-    }
-    .lpt-avatar { width: 36px; height: 36px; border-radius: 9px; font-size: 12px; }
-    .lpt-nav { padding: 10px 0 0; }
-    .lpt-nav-link { width: auto; padding: 6px 10px; }
-    .lpt-nav-link.active::before { display: none; }
-    .lpt-meta-divider { margin: 12px 0 4px; }
-    .lpt-record-sidebar-wrap { padding: 0; }
   }
 
+  @media (max-width: 1024px) {
+    [data-theme="dark"] h1.lpt-topbar-title,
+    html[data-theme="dark"] h1.lpt-topbar-title,
+    [data-theme="dark"] .lpt-topbar-title,
+    html[data-theme="dark"] .lpt-topbar-title { font-size: 20px; }
+    [data-theme="dark"] .lpt-topbar-sub,
+    html[data-theme="dark"] .lpt-topbar-sub { font-size: 12px; }
+  }
   @media (max-width: 767px) {
     .lpt-main { padding: 12px; }
     .lpt-card { padding: 14px; }
     .lpt-search-box { flex-direction: column; align-items: stretch; }
-    .lpt-topbar-title { font-size: 13.5px; }
-    .lpt-topbar-sub { display: none; }
     .lpt-footer { padding: 0 14px; }
+  }
+  @media (max-width: 599px) {
+    h1.lpt-topbar-title,
+    .lpt-topbar-title { font-size: 18px; }
+    .lpt-topbar-sub { font-size: 11px; }
+    [data-theme="dark"] h1.lpt-topbar-title,
+    html[data-theme="dark"] h1.lpt-topbar-title,
+    [data-theme="dark"] .lpt-topbar-title,
+    html[data-theme="dark"] .lpt-topbar-title { font-size: 17px; }
+    [data-theme="dark"] .lpt-topbar-sub,
+    html[data-theme="dark"] .lpt-topbar-sub { font-size: 11px; }
   }
 `;
 
@@ -445,6 +697,9 @@ const ListProjectTemplate = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [viewMode, setViewMode] = useState("table");
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
   const moreMenuRef = useRef(null);
   const navigate = useNavigate();
 
@@ -467,34 +722,6 @@ const ListProjectTemplate = () => {
     fetchTemplates();
   }, []);
 
-  const [assignedTo, setAssignedTo] = useState("");
-  const [ownerOptions, setOwnerOptions] = useState([]);
-  const [tags, setTags] = useState("");
-  const [pendingAttachments, setPendingAttachments] = useState([]);
-
-  useEffect(() => {
-    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-    fetch(`${API_BASE_URL}/users`, {
-      method: "GET",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((res) => (res.ok ? res.json() : {}))
-      .then((data) => {
-        const rawUsers = data.users || data.data || (Array.isArray(data) ? data : []);
-        const usersList = rawUsers.map((user) => ({
-          email: user.email || user.name || user.id || "No Email",
-          name:
-            user.full_name ||
-            [user.first_name, user.last_name].filter(Boolean).join(" ") ||
-            user.first_name ||
-            user.username ||
-            "",
-        }));
-        setOwnerOptions(usersList);
-      })
-      .catch(() => { });
-  }, []);
-
   useEffect(() => {
     const handleOutsideClick = (e) => {
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
@@ -513,34 +740,93 @@ const ListProjectTemplate = () => {
         template.project_type.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
-  const getInitials = () => "PT";
+  const kanbanColumns = filteredTemplates.reduce((acc, item) => {
+    const group = (item.project_type || "").trim() || "General";
+    if (!acc[group]) acc[group] = [];
+    acc[group].push(item);
+    return acc;
+  }, {});
 
-  const navLinks = [{ key: "templates", label: "All Templates" }];
+  const paginatedTemplates = paginateItems(filteredTemplates, __pgPage, __pgSize);
 
-  const [activeSection, setActiveSection] = useState("templates");
+  const handleDeleteTemplate = async (templateId) => {
+    const confirmed = await confirmAction(
+      "Are you sure you want to delete this Project Template?",
+      { title: "Confirm Deletion", doctype: "ProjectTemplate", isDestructive: true }
+    );
+    if (!confirmed) return;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const res = await fetch(`${API_BASE_URL}/project-templates/${templateId}`, {
+        method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        setTemplates((prev) => prev.filter((t) => t.id !== templateId));
+        setSelectedIds((prev) => prev.filter((id) => id !== templateId));
+        window.alert("Project Template Deleted Successfully!", "ProjectTemplate");
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        window.alert(errData.detail || "Failed to delete template.", "ProjectTemplate");
+      }
+    } catch (err) {
+      console.error("Delete failed:", err);
+      window.alert("Failed to delete template.", "ProjectTemplate");
+    }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+    const confirmed = await confirmAction(
+      `Are you sure you want to delete ${selectedIds.length} selected project template(s)?`,
+      { title: "Confirm Deletion", doctype: "ProjectTemplate", isDestructive: true }
+    );
+    if (!confirmed) return;
+    try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      await Promise.all(
+        selectedIds.map((tid) =>
+          fetch(`${API_BASE_URL}/project-templates/${tid}`, {
+            method: "DELETE",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          })
+        )
+      );
+      setTemplates((prev) => prev.filter((t) => !selectedIds.includes(t.id)));
+      setSelectedIds([]);
+      window.alert("Selected Project Templates Deleted Successfully!", "ProjectTemplate");
+    } catch (err) {
+      console.error("Bulk delete failed:", err);
+      window.alert("Failed to delete selected project templates.", "ProjectTemplate");
+    }
+  };
 
   return (
     <>
       <style>{css}</style>
-      <div className="clp-page lpt-shell" data-native-customize-form="true">
+      <div className="clp-page lpt-shell" data-native-customize-form="true" data-doctype="ProjectTemplate">
         {/* TOP BAR */}
         <div className="lpt-topbar">
           <div className="lpt-topbar-left">
-            <div className="lpt-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
-            </div>
-            <span className="lpt-topbar-title">
-              Project Templates
-              <span className="lpt-topbar-sub">
-                — {templates.length} template{templates.length !== 1 ? "s" : ""}
-              </span>
+            <h1 className="lpt-topbar-title">Project Templates</h1>
+            <span className="lpt-topbar-sub">
+              Manage and track your project templates
             </span>
           </div>
 
           <div className="lpt-topbar-right">
+            <select
+              className="clp-view-dropdown"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+              aria-label="View Mode"
+            >
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
+
             <div style={{ position: "relative" }} ref={moreMenuRef}>
               <button
                 type="button"
@@ -554,6 +840,19 @@ const ListProjectTemplate = () => {
 
               {showMoreMenu && (
                 <div className="clp-more-dropdown-menu">
+                  {viewMode === "report" && (
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className="clp-more-dropdown-item"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setShowExportModal(true);
+                      }}
+                    >
+                      <span>⤓ Export Report</span>
+                    </div>
+                  )}
                   <div
                     role="button"
                     tabIndex={0}
@@ -569,6 +868,16 @@ const ListProjectTemplate = () => {
                 </div>
               )}
             </div>
+
+            {selectedIds.length > 0 && (
+              <button
+                type="button"
+                className="lpt-delete-pill"
+                onClick={handleDeleteSelected}
+              >
+                Delete ({selectedIds.length})
+              </button>
+            )}
 
             <button
               type="button"
@@ -632,128 +941,282 @@ const ListProjectTemplate = () => {
                 )}
               </div>
 
-              {/* Table */}
-              <div className="lpt-table-wrap">
-                <table className="lpt-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: "12%" }}>ID</th>
-                      <th style={{ width: "35%" }}>Name</th>
-                      <th style={{ width: "30%" }}>Project Type</th>
-                      <th style={{ width: "23%", textAlign: "center" }}>Tasks Count</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginateItems(filteredTemplates, __pgPage, __pgSize).map((template) => (
-                      <tr
-                        key={template.id}
-                        onClick={() => navigate(`/project-templates/${template.id}`)}
-                      >
-                        <td>
-                          <span className="lpt-id">{template.id}</span>
-                        </td>
-                        <td>
-                          <span className="lpt-name">{template.name}</span>
-                        </td>
-                        <td>
-                          <span className="lpt-type">{template.project_type || "—"}</span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          <span className="lpt-tasks-count">
-                            <span>{template.tasks?.length || 0}</span> task
-                            {template.tasks?.length !== 1 ? "s" : ""}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredTemplates.length === 0 && (
-                      <tr>
-                        <td colSpan="4">
-                          <div className="lpt-empty-state">
-                            <div className="lpt-empty-icon">📦</div>
-                            <div className="lpt-empty-title">
-                              {searchTerm ? "No matching templates found" : "No templates created yet"}
-                            </div>
-                            <div className="lpt-empty-desc">
-                              {searchTerm
-                                ? `Try adjusting your search for "${searchTerm}"`
-                                : "Create your first project template to get started"}
-                            </div>
-                            {!searchTerm && (
-                              <div style={{ display: "flex", justifyContent: "center" }}>
-                                <button
-                                  type="button"
-                                  className="primary-btn-3d clp-save-btn-compact"
-                                  onClick={() => navigate("/project-templates/new")}
-                                >
-                                  <div className="button-outer">
-                                    <div className="button-inner">
-                                      <span>
-                                        <Plus size={13} strokeWidth={2.5} />
-                                        Create Template
-                                      </span>
-                                    </div>
-                                  </div>
-                                </button>
+              {/* View Content */}
+              {viewMode === "card" ? (
+                <>
+                  {filteredTemplates.length === 0 ? (
+                    <div className="lpt-empty-state">
+                      <div className="lpt-empty-icon">📦</div>
+                      <div className="lpt-empty-title">
+                        {searchTerm ? "No matching templates found" : "No templates created yet"}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="clp-list-card-grid">
+                      {paginateItems(filteredTemplates, __pgPage, __pgSize).map((template) => (
+                        <div
+                          key={template.id}
+                          className="clp-list-card"
+                          onClick={() => navigate(`/project-templates/${template.id}`)}
+                        >
+                          <div className="clp-list-card-header">
+                            <div className="clp-list-card-avatar-wrap">
+                              <div className="clp-jl-avatar">
+                                {String(template.name || "PT").trim().substring(0, 2).toUpperCase()}
                               </div>
-                            )}
+                              <div style={{ minWidth: 0 }}>
+                                <div className="clp-list-card-title">{template.name}</div>
+                                <div className="clp-list-card-subtitle">{template.project_type || "General"}</div>
+                              </div>
+                            </div>
+                            <span className="lpt-tasks-count">
+                              <span>{template.tasks?.length || 0}</span> task{template.tasks?.length !== 1 ? "s" : ""}
+                            </span>
                           </div>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                          <div className="lpt-card-body-rows">
+                            <div className="lpt-card-detail-row">
+                              <span>Project Type:</span>
+                              <span className="lpt-card-detail-val">{template.project_type || "General"}</span>
+                            </div>
+                          </div>
+                          <div className="clp-list-card-footer">
+                            <span className="clp-list-card-id">{template.id}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <PaginationBar
+                    totalItems={(filteredTemplates || []).length}
+                    currentPage={__pgPage}
+                    pageSize={__pgSize}
+                    onPageChange={__setPgPage}
+                    onPageSizeChange={__setPgSize}
+                  />
+                </>
+              ) : viewMode === "kanban" ? (
+                <div className="clp-kanban-board">
+                  {Object.keys(kanbanColumns).length === 0 ? (
+                    <div className="clp-kanban-empty" style={{ width: "100%" }}>No project templates found.</div>
+                  ) : (
+                    Object.entries(kanbanColumns).map(([groupName, items]) => (
+                      <div key={groupName} className="clp-kanban-column">
+                        <div className="clp-kanban-column-header">
+                          <span>{groupName}</span>
+                          <span className="clp-kanban-count">{items.length}</span>
+                        </div>
+                        <div className="clp-kanban-cards">
+                          {items.map((template) => (
+                            <div
+                              key={template.id}
+                              className="clp-kanban-card"
+                              onClick={() => navigate(`/project-templates/${template.id}`)}
+                            >
+                              <div className="clp-kanban-card-title">{template.name}</div>
+                              <div className="clp-kanban-card-meta">ID {template.id}</div>
+                              <div className="clp-kanban-card-value">
+                                {template.tasks?.length || 0} task{template.tasks?.length !== 1 ? "s" : ""}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : viewMode === "report" ? (
+                <div className="clp-report-container">
+                  <div className="clp-report-toolbar">
+                    <span style={{ fontSize: 13, fontWeight: 700 }}>
+                      Project Templates Report ({filteredTemplates.length})
+                    </span>
+                    <button
+                      type="button"
+                      className="clp-btn clp-btn-ghost"
+                      style={{ height: 32, padding: "0 12px", fontSize: 12 }}
+                      onClick={() => setShowExportModal(true)}
+                    >
+                      ⤓ Export Report
+                    </button>
+                  </div>
+                  <div className="clp-report-scroll">
+                    <table className="clp-report-table">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Name</th>
+                          <th>Project Type</th>
+                          <th>Tasks Count</th>
+                          <th>Created At</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredTemplates.length === 0 ? (
+                          <tr>
+                            <td colSpan="5" className="clp-kanban-empty">No project templates found.</td>
+                          </tr>
+                        ) : (
+                          filteredTemplates.map((template) => (
+                            <tr key={template.id} onClick={() => navigate(`/project-templates/${template.id}`)}>
+                              <td><span className="lpt-id">{template.id}</span></td>
+                              <td style={{ fontWeight: 600 }}>{template.name}</td>
+                              <td>{template.project_type || "—"}</td>
+                              <td>{template.tasks?.length || 0}</td>
+                              <td>{template.created_at ? new Date(template.created_at).toLocaleDateString() : "—"}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="lpt-table-wrap">
+                    <table className="lpt-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 44, textAlign: "center" }}>
+                            <input
+                              type="checkbox"
+                              className="lpt-checkbox"
+                              checked={
+                                paginatedTemplates.length > 0 &&
+                                paginatedTemplates.every((t) => selectedIds.includes(t.id))
+                              }
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  const pageIds = paginatedTemplates.map((t) => t.id);
+                                  setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+                                } else {
+                                  const pageIds = new Set(paginatedTemplates.map((t) => t.id));
+                                  setSelectedIds((prev) => prev.filter((id) => !pageIds.has(id)));
+                                }
+                              }}
+                              aria-label="Select all templates"
+                            />
+                          </th>
+                          <th style={{ width: "10%" }}>ID</th>
+                          <th style={{ width: "33%" }}>Name</th>
+                          <th style={{ width: "28%" }}>Project Type</th>
+                          <th style={{ width: "18%", textAlign: "center" }}>Tasks Count</th>
+                          <th style={{ width: 80, textAlign: "center" }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paginatedTemplates.map((template) => {
+                          const isSelected = selectedIds.includes(template.id);
+                          return (
+                          <tr
+                            key={template.id}
+                            className={isSelected ? "lpt-row-selected" : ""}
+                            onClick={() => navigate(`/project-templates/${template.id}`)}
+                          >
+                            <td
+                              style={{ textAlign: "center" }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <input
+                                type="checkbox"
+                                className="lpt-checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedIds((prev) => [...prev, template.id]);
+                                  } else {
+                                    setSelectedIds((prev) => prev.filter((id) => id !== template.id));
+                                  }
+                                }}
+                                aria-label={`Select ${template.name}`}
+                              />
+                            </td>
+                            <td>
+                              <span className="lpt-id clp-jl-id-code">{template.id}</span>
+                            </td>
+                            <td>
+                              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                <div className="clp-jl-avatar">
+                                  {String(template.name || "PT").trim().substring(0, 2).toUpperCase()}
+                                </div>
+                                <span className="lpt-name clp-jl-name">{template.name}</span>
+                              </div>
+                            </td>
+                            <td>
+                              <span className="lpt-type clp-jl-text">{template.project_type || "—"}</span>
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              <span className="lpt-tasks-count">
+                                <span>{template.tasks?.length || 0}</span> task
+                                {template.tasks?.length !== 1 ? "s" : ""}
+                              </span>
+                            </td>
+                            <td
+                              style={{ textAlign: "center" }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                className="lpt-row-del-btn"
+                                title="Delete Template"
+                                aria-label={`Delete ${template.name}`}
+                                onClick={() => handleDeleteTemplate(template.id)}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </td>
+                          </tr>
+                          );
+                        })}
+                        {filteredTemplates.length === 0 && (
+                          <tr>
+                            <td colSpan="6">
+                              <div className="lpt-empty-state">
+                                <div className="lpt-empty-icon">📦</div>
+                                <div className="lpt-empty-title">
+                                  {searchTerm ? "No matching templates found" : "No templates created yet"}
+                                </div>
+                                <div className="lpt-empty-desc">
+                                  {searchTerm
+                                    ? `Try adjusting your search for "${searchTerm}"`
+                                    : "Create your first project template to get started"}
+                                </div>
+                                {!searchTerm && (
+                                  <div style={{ display: "flex", justifyContent: "center" }}>
+                                    <button
+                                      type="button"
+                                      className="primary-btn-3d clp-save-btn-compact"
+                                      onClick={() => navigate("/project-templates/new")}
+                                    >
+                                      <div className="button-outer">
+                                        <div className="button-inner">
+                                          <span>
+                                            <Plus size={13} strokeWidth={2.5} />
+                                            Create Template
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
 
-              <PaginationBar
-                totalItems={(filteredTemplates || []).length}
-                currentPage={__pgPage}
-                pageSize={__pgSize}
-                onPageChange={__setPgPage}
-                onPageSizeChange={__setPgSize}
-              />
+                  <PaginationBar
+                    totalItems={(filteredTemplates || []).length}
+                    currentPage={__pgPage}
+                    pageSize={__pgSize}
+                    onPageChange={__setPgPage}
+                    onPageSizeChange={__setPgSize}
+                  />
+                </>
+              )}
             </div>
           </main>
-
-          {/* RIGHT SIDEBAR (Shared Global RecordSidebar) */}
-          <aside className="lpt-sidebar">
-            <div className="lpt-avatar-block">
-              <div className="lpt-avatar">{getInitials()}</div>
-              <div className="lpt-avatar-name">Project Templates</div>
-            </div>
-            <div className="lpt-nav">
-              {navLinks.map((link) => (
-                <button
-                  type="button"
-                  key={link.key}
-                  className={`lpt-nav-link${activeSection === link.key ? " active" : ""}`}
-                  onClick={() => setActiveSection(link.key)}
-                >
-                  <span className="lpt-nav-link-dot" />
-                  {link.label}
-                </button>
-              ))}
-            </div>
-            <div className="lpt-meta-divider" />
-            <div className="lpt-record-sidebar-wrap">
-              <RecordSidebar
-                doctype="Project Template"
-                docId="new"
-                assignedTo={assignedTo}
-                onAssignedTo={setAssignedTo}
-                ownerOptions={ownerOptions}
-                tags={tags}
-                onTagsChange={setTags}
-                pendingAttachments={pendingAttachments}
-                onAddPendingAttachment={(file) =>
-                  setPendingAttachments((prev) => [...prev, file])
-                }
-                onRemovePendingAttachment={(idx) =>
-                  setPendingAttachments((prev) => prev.filter((_, i) => i !== idx))
-                }
-              />
-            </div>
-          </aside>
         </div>
 
         {/* FOOTER */}
@@ -773,6 +1236,20 @@ const ListProjectTemplate = () => {
         docType="Project Template"
         onSave={() => templateCustom?.refresh?.()}
         onSaveCustomization={() => templateCustom?.refresh?.()}
+      />
+
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Project Template"
+        data={filteredTemplates}
+        columns={[
+          { key: "id", label: "ID" },
+          { key: "name", label: "Name" },
+          { key: "project_type", label: "Project Type" },
+          { key: "created_at", label: "Created At" }
+        ]}
+        totalCount={templates.length}
       />
     </>
   );

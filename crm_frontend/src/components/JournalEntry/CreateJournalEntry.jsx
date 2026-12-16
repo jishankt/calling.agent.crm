@@ -1208,7 +1208,6 @@ export default function CreateJournalEntry() {
                       </div>
                       <div className="clp-section-title-wrap">
                         <h2 className="clp-section-title">
-                          [ {formSections.find((s) => s.id === "details")?.num || "01"} ]{" "}
                           {journalEntryCustom?.getSectionLabel(
                             "details",
                             `${getDoctypeAlias("Journal Entry")} Details`
@@ -1503,7 +1502,6 @@ export default function CreateJournalEntry() {
                       </div>
                       <div className="clp-section-title-wrap">
                         <h2 className="clp-section-title">
-                          [ {formSections.find((s) => s.id === "accounting_entries")?.num || "02"} ]{" "}
                           {journalEntryCustom?.getSectionLabel(
                             "accounting_entries",
                             "Accounting Entries"
@@ -1574,7 +1572,6 @@ export default function CreateJournalEntry() {
                       </div>
                       <div className="clp-section-title-wrap">
                         <h2 className="clp-section-title">
-                          [ {formSections.find((s) => s.id === "reference")?.num || "03"} ]{" "}
                           {journalEntryCustom?.getSectionLabel(
                             "reference",
                             `${getDoctypeAlias("Reference")} Details`
@@ -1740,7 +1737,6 @@ export default function CreateJournalEntry() {
                       </div>
                       <div className="clp-section-title-wrap">
                         <h2 className="clp-section-title">
-                          [ {formSections.find((s) => s.id === "more_info")?.num || "04"} ]{" "}
                           {journalEntryCustom?.getSectionLabel(
                             "more_info",
                             "Additional Information"
@@ -1879,7 +1875,7 @@ export default function CreateJournalEntry() {
                         <div className="clp-section-number-badge">{stepNum}</div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            [ {stepNum} ] {sec.label || "Custom Section"}
+                            {sec.label || "Custom Section"}
                           </h2>
                           <p className="clp-section-desc">Enter custom field details</p>
                         </div>
@@ -1922,7 +1918,7 @@ export default function CreateJournalEntry() {
                     </div>
                     <div className="clp-section-title-wrap">
                       <h2 className="clp-section-title">
-                        [ {steps.find((s) => s.id === "review_save")?.num || "05"} ] Review & Save Summary
+                        Review & Save Summary
                       </h2>
                       <p className="clp-section-desc">
                         Verify entered information before saving changes

@@ -2171,6 +2171,9 @@ export default function ItemDetail() {
     const [priceListsData, setPriceListsData] = useState([]);
     const [taxCategories, setTaxCategories] = useState([]);
     const [taxCategoriesData, setTaxCategoriesData] = useState([]);
+    // [BRAND_DOCTYPE_EDIT] Brand state
+    const [brands, setBrands] = useState([]);
+    const [brandsData, setBrandsData] = useState([]);
     const [boms, setBoms] = useState([]);
     const [itemAttributes, setItemAttributes] = useState([]);
     const [itemAttributesData, setItemAttributesData] = useState([]);
@@ -2371,6 +2374,7 @@ export default function ItemDetail() {
                 { url: `${API_BASE_URL}/users`, setter: (data) => { if (data.users) setUsers(data.users); } },
                 { url: `${API_BASE_URL}/items/barcode-types`, setter: (data) => { if (Array.isArray(data) && data.length > 0) setBarcodeTypes(data); } },
                 { url: `${API_BASE_URL}/bom/?limit=500`, setter: (data) => { const arr = Array.isArray(data) ? data : (data.data || []); setBoms(arr.map(b => b.id).filter(Boolean)); } },
+                { url: `${API_BASE_URL}/brands/?limit=500`, setter: (data) => { setBrandsData(data); setBrands(data.map(b => b.brand_name || b.name).filter(Boolean)); } },
             ];
 
             await Promise.all(endpoints.map(async ({ url, setter }) => {
@@ -2545,6 +2549,13 @@ export default function ItemDetail() {
                                 else parsedData.company_defaults.push({ company: lastCompany, default_warehouse: "", default_price_list: "", income_account: "", expense_account: "" });
                             }
                             sessionStorage.removeItem('newlyCreatedCompany');
+                        }
+
+                        const lastBrand = sessionStorage.getItem('newlyCreatedBrand');
+                        if (lastBrand) {
+                            parsedData.brand = lastBrand;
+                            setBrands(prev => (prev.includes(lastBrand) ? prev : [...prev, lastBrand]));
+                            sessionStorage.removeItem('newlyCreatedBrand');
                         }
 
                         const createdSupplierStr = sessionStorage.getItem('itemCreatedSupplier') || sessionStorage.getItem('newlyCreatedSupplier') || location.state?.newSupplierValue;
@@ -3881,7 +3892,24 @@ export default function ItemDetail() {
                                                 <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false} defaultOrder={5}>
                                                     <div className="form-group" data-fieldname="brand" data-original-label="Brand">
                                                         <label>{getFieldProperty("brand").label || "Brand"}</label>
-                                                        <input type="text" value={form.brand || ''} onChange={e => handleChange("brand", e.target.value)} placeholder="Brand name" disabled={isFieldReadOnly("brand")} />
+                                                        {/* [BRAND_DOCTYPE_EDIT] Linked Brand field */}
+                                                        <SearchableSelect
+                                                            options={brands}
+                                                            value={form.brand || ''}
+                                                            onChange={(val) => handleChange("brand", val)}
+                                                            placeholder={getFieldProperty("brand").placeholder || "Select brand..."}
+                                                            entityName="Brand"
+                                                            onCreateNew={() => navigateAway('/brands/new', 'brand')}
+                                                            canNavigate={true}
+                                                            onNavigateToDetail={() => {
+                                                                const found = brandsData.find(b => b.brand_name === form.brand);
+                                                                if (found) {
+                                                                    saveModalState();
+                                                                    navigate(`/brands/${found.id}`);
+                                                                }
+                                                            }}
+                                                            disabled={isFieldReadOnly("brand")}
+                                                        />
                                                     </div>
                                                 </CustomFormField>
                                                 <CustomFormField fieldname="model_number" section="basic" customization={itemCustom} label="Model Number" showLabel={false} defaultOrder={6}>

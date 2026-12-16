@@ -1,8 +1,12 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
+import { Check, MoreVertical, Settings } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DriverLicenseCategoriesTable from "./DriverLicenseCategoriesTable";
 import SearchableSelect from "../common/SearchableSelect";
 import AddressModal from "../addressList/AddressModal";
@@ -10,6 +14,7 @@ import AddressModal from "../addressList/AddressModal";
 const CreateDriver = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const moreMenuRef = useRef(null);
     const [formData, setFormData] = useState(() => {
         const empty = {
             series: "",
@@ -53,6 +58,35 @@ const CreateDriver = () => {
     const [addresses, setAddresses] = useState([]);
     const [showAddressModal, setShowAddressModal] = useState(false);
     const [preModalAddresses, setPreModalAddresses] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const driverCustom = useDocTypeCustomization("Driver");
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        setShowMoreMenu(false);
+        try {
+            const formEl = document.querySelector(".dr-main") || document.body;
+            const discovered = discoverFormLayoutFromDOM(formEl, "Driver");
+            if (discovered?.sections?.length) {
+                setDiscoveredSections(discovered.sections);
+            }
+        } catch {
+            // ignore DOM discovery fallback errors
+        }
+        setShowCustomizeModal(true);
+    };
 
     const fetchLookupLists = useCallback(async () => {
         try {
@@ -184,9 +218,10 @@ const CreateDriver = () => {
 
     const handleSave = async () => {
         if (!formData.full_name) {
-            alert("Please fill required fields (Full Name).");
+            window.alert("Please fill required fields (Full Name).", "Driver");
             return;
         }
+        setSaving(true);
         try {
             const token = localStorage.getItem("access_token");
             const payload = {
@@ -209,7 +244,7 @@ const CreateDriver = () => {
             });
 
             if (response.ok) {
-                alert("Driver saved successfully!");
+                window.alert("Driver Created Successfully!", "Driver");
                 if (location.state?.returnTo) {
                     navigate(location.state.returnTo);
                 } else {
@@ -217,11 +252,13 @@ const CreateDriver = () => {
                 }
             } else {
                 const errorData = await response.json();
-                alert(`Error saving driver: ${errorData.detail || "Unknown error"}`);
+                window.alert(`Error saving driver: ${errorData.detail || "Unknown error"}`, "Driver");
             }
         } catch (error) {
             console.error("Error saving driver:", error);
-            alert("Error saving driver");
+            window.alert("Error saving driver.", "Driver");
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -237,58 +274,10 @@ const CreateDriver = () => {
       overflow: hidden;
     }
 
-    .dr-topbar {
-      height: 48px;
-      min-height: 48px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--clp-border);
-      background: var(--clp-header-bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      z-index: 20;
-      gap: 12px;
-    }
-    .dr-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .dr-topbar-title {
-      font-family: 'Sora', var(--clp-font-family);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--clp-text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .dr-topbar-sub {
-      font-family: var(--clp-font-family);
-      font-size: 11px;
-      color: #ea580c;
-      background: #fff7ed;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-weight: 600;
-      border: 1px solid #ffedd5;
-    }
-    [data-theme="dark"] .dr-topbar-sub,
-    html[data-theme="dark"] .dr-topbar-sub {
-      background: rgba(249, 115, 22, 0.14);
-      color: #fb923c;
-      border-color: rgba(249, 115, 22, 0.3);
-    }
-    .dr-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .dr-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
     }
     .dr-shell .clp-save-btn-compact .button-inner {
       height: 32px !important;
@@ -461,25 +450,42 @@ const CreateDriver = () => {
     }
 
     @media (max-width: 1023px) {
-      .dr-topbar { padding: 0 16px; }
+      .dr-shell .clp-header { padding: 0 16px !important; gap: 12px; }
       .dr-main { padding: 14px 16px 24px; }
       .dr-three-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 767px) {
+      .dr-shell .clp-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 10px 14px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .dr-shell .clp-header-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .dr-shell .clp-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       .dr-main { padding: 12px; }
       .dr-section-body { padding: 14px; }
       .dr-two-col,
       .dr-three-col { grid-template-columns: 1fr; }
-      .dr-topbar-title { font-size: 13.5px; }
     }
   `;
 
     return (
         <>
             <style>{css}</style>
-            <div className="clp-page dr-shell">
-                <div className="clp-header dr-topbar">
-                    <div className="dr-topbar-left">
+            <div className="clp-page dr-shell" data-native-customize-form="true" data-doctype="Driver">
+                <header className="clp-header">
+                    <div className="clp-header-left">
                         <button
                             type="button"
                             className="uiverse-back-btn"
@@ -494,25 +500,71 @@ const CreateDriver = () => {
                             </div>
                             <span className="btn-label">Go Back</span>
                         </button>
-                        <span className="dr-topbar-title">
-                            New Driver
-                            <span className="dr-topbar-sub">Not Saved</span>
-                        </span>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                            <div className="clp-title-row">
+                                <h1 className="clp-title">New Driver</h1>
+                                <span className="clp-status-pill clp-status-rect">
+                                    <span className="clp-status-dot" />
+                                    Draft / Not Saved
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <div className="dr-topbar-right">
+                    <div className="clp-header-actions">
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setShowMoreMenu((prev) => !prev)}
+                                title="More Options"
+                                aria-label="More options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        onClick={handleOpenCustomize}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={() => navigate(-1)}
+                        >
+                            Discard
+                        </button>
                         <button
                             type="button"
                             className="primary-btn-3d clp-save-btn-compact"
                             onClick={handleSave}
+                            disabled={saving}
                         >
                             <div className="button-outer">
                                 <div className="button-inner">
-                                    <span>Save</span>
+                                    <span>
+                                        {saving ? (
+                                            <>Saving...</>
+                                        ) : (
+                                            <>
+                                                <Check size={13} strokeWidth={2.5} />
+                                                Save Driver
+                                            </>
+                                        )}
+                                    </span>
                                 </div>
                             </div>
                         </button>
                     </div>
-                </div>
+                </header>
 
                 <div className="dr-body">
                     <main className="dr-main">
@@ -674,10 +726,23 @@ const CreateDriver = () => {
                     onClose={handleCloseAddressModal}
                 />
             )}
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Driver"
+                    docType="Driver"
+                    discoveredSections={discoveredSections}
+                    onSave={() => driverCustom?.refresh?.()}
+                    onSaveCustomization={() => driverCustom?.refresh?.()}
+                />
+            )}
         </>
     );
 };
 
 export default CreateDriver;
+
 
 

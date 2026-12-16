@@ -2,13 +2,12 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { API_BASE_URL } from "../../config";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Check, MoreVertical, Settings, Trash2, XCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Check, MoreVertical, Settings, Trash2 } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import RecordSidebar from "../common/RecordSidebar";
-import SearchableSelect from "../common/SearchableSelect";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const css = `
@@ -33,58 +32,10 @@ const css = `
   }
 
   /* Sticky Top Header matching Journal / Lead clp-header */
-  .pt-topbar {
-    height: 48px;
-    min-height: 48px;
-    padding: 0 24px;
-    border-bottom: 1px solid var(--clp-border);
-    background: var(--clp-header-bg);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-    z-index: 20;
-    gap: 12px;
-  }
-  .pt-topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .pt-topbar-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, var(--clp-primary) 0%, var(--clp-primary-hover) 100%);
-    box-shadow: 0 2px 6px var(--clp-primary-glow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: #ffffff;
-  }
-  .pt-topbar-title {
-    font-family: 'Sora', var(--clp-font-family);
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--clp-text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pt-topbar-sub {
-    font-family: var(--clp-font-family);
-    font-size: 12px;
-    color: var(--clp-text-muted);
-    font-weight: 500;
-    margin-left: 6px;
-  }
-  .pt-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
+  .pt-shell .clp-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 24px !important;
   }
 
   .pt-shell .clp-save-btn-compact .button-inner {
@@ -93,53 +44,6 @@ const css = `
   }
   .pt-shell .clp-save-btn-compact .button-inner span {
     font-size: 12px !important;
-  }
-
-  /* Red Cancel Button matching Journal Entry & Lead Detail */
-  .pt-shell .clp-btn-action {
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    transition: all 0.18s ease;
-    text-decoration: none;
-    user-select: none;
-    font-family: var(--clp-font-family);
-  }
-  .pt-shell .clp-btn-action:hover {
-    transform: translateY(-1px);
-  }
-  .pt-shell .clp-btn-action:active {
-    transform: translateY(0);
-  }
-  .pt-shell .clp-btn-cancel {
-    background: #dc2626;
-    color: #ffffff;
-    border: 1px solid #b91c1c;
-    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.2);
-  }
-  .pt-shell .clp-btn-cancel:hover {
-    background: #b91c1c;
-    color: #ffffff;
-    border-color: #991b1b;
-    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
-  }
-  [data-theme="dark"] .pt-shell .clp-btn-cancel,
-  html[data-theme="dark"] .pt-shell .clp-btn-cancel {
-    background: #dc2626;
-    color: #ffffff;
-    border: 1px solid #ef4444;
-  }
-  [data-theme="dark"] .pt-shell .clp-btn-cancel:hover,
-  html[data-theme="dark"] .pt-shell .clp-btn-cancel:hover {
-    background: #ef4444;
-    color: #ffffff;
   }
 
   .pt-body {
@@ -321,7 +225,7 @@ const css = `
   .pt-table-wrap {
     border: 1px solid var(--clp-border);
     border-radius: 8px;
-    overflow: visible;
+    overflow-x: auto;
     background: var(--clp-card-bg);
   }
   .pt-table {
@@ -394,7 +298,7 @@ const css = `
   }
 
   @media (max-width: 1023px) {
-    .pt-topbar { padding: 0 16px; }
+    .pt-shell .clp-header { padding: 0 16px !important; gap: 12px; }
     .pt-main { padding: 14px 16px 24px; }
     .pt-body { flex-direction: column; overflow-y: auto; }
     .pt-main { overflow-y: visible; }
@@ -420,43 +324,33 @@ const css = `
   }
 
   @media (max-width: 767px) {
+    .pt-shell .clp-header {
+      height: auto !important;
+      min-height: 52px !important;
+      padding: 10px 14px !important;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pt-shell .clp-header-left {
+      width: 100%;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pt-shell .clp-header-actions {
+      width: 100%;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .pt-main { padding: 12px; }
     .pt-card { padding: 14px; }
     .pt-two-col { grid-template-columns: 1fr; }
-    .pt-topbar-title { font-size: 13.5px; }
-    .pt-topbar-sub { display: none; }
     .pt-footer { padding: 0 14px; }
   }
 `;
 
 const CreateProjectTemplate = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [taskOptions, setTaskOptions] = useState([]);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    fetch(`${API_BASE_URL}/tasks/`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => setTaskOptions(Array.isArray(d) ? d : d?.data || []))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (location.state?.newTask) {
-      const nt = location.state.newTask;
-      const idx = location.state.taskRowIndex ?? 0;
-      setTaskOptions((prev) => (prev.some((t) => t.id === nt.id) ? prev : [nt, ...prev]));
-      setTasks((prev) =>
-        prev.map((row, i) =>
-          i === idx ? { ...row, task: nt.subject, subject: row.subject || nt.subject } : row
-        )
-      );
-      navigate(location.pathname, { replace: true, state: {} });
-    }
-  }, [location.state]);
   const moreMenuRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -576,7 +470,9 @@ const CreateProjectTemplate = () => {
     setError("");
 
     if (!formData.name.trim()) {
-      setError("Name is required.");
+      const msg = "Name is required.";
+      setError(msg);
+      window.alert(msg, "ProjectTemplate");
       return;
     }
 
@@ -614,14 +510,19 @@ const CreateProjectTemplate = () => {
           }
         }
         setSuccess(true);
+        window.alert("Project Template Created Successfully!", "ProjectTemplate");
         setTimeout(() => navigate("/project-templates"), 800);
       } else {
         const errorData = await response.json().catch(() => ({}));
-        setError(errorData.detail || `Validation Error: ${JSON.stringify(errorData)}`);
+        const errMsg = errorData.detail || `Validation Error: ${JSON.stringify(errorData)}`;
+        setError(errMsg);
+        window.alert(errMsg, "ProjectTemplate");
       }
     } catch (err) {
       console.error("Network error:", err);
-      setError("Failed to connect to the server.");
+      const errMsg = "Failed to connect to the server.";
+      setError(errMsg);
+      window.alert(errMsg, "ProjectTemplate");
     } finally {
       setSaving(false);
     }
@@ -662,11 +563,12 @@ const CreateProjectTemplate = () => {
       <div
         className="clp-page pt-shell"
         data-native-customize-form="true"
+        data-doctype="ProjectTemplate"
         onKeyDown={handleKeyDown}
       >
         {/* TOP BAR */}
-        <div className="pt-topbar">
-          <div className="pt-topbar-left">
+        <header className="clp-header">
+          <div className="clp-header-left">
             <button
               type="button"
               className="uiverse-back-btn"
@@ -681,19 +583,19 @@ const CreateProjectTemplate = () => {
               </div>
               <span className="btn-label">Go Back</span>
             </button>
-            <div className="pt-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div className="clp-title-row">
+                <h1 className="clp-title">Create Project Template</h1>
+                <span className="clp-status-pill clp-status-rect">
+                  <span className="clp-status-dot" />
+                  Draft / Not Saved
+                </span>
+              </div>
             </div>
-            <span className="pt-topbar-title">
-              Create Project Template
-              <span className="pt-topbar-sub">— Fill all required fields</span>
-            </span>
           </div>
 
-          <div className="pt-topbar-right">
+          <div className="clp-header-actions">
             <div style={{ position: "relative" }} ref={moreMenuRef}>
               <button
                 type="button"
@@ -722,11 +624,10 @@ const CreateProjectTemplate = () => {
 
             <button
               type="button"
-              className="clp-btn-action clp-btn-cancel"
-              onClick={() => navigate(-1)}
+              className="clp-btn clp-btn-ghost"
+              onClick={() => navigate("/project-templates")}
             >
-              <XCircle size={14} />
-              <span>Cancel</span>
+              Discard
             </button>
 
             <button
@@ -738,14 +639,20 @@ const CreateProjectTemplate = () => {
               <div className="button-outer">
                 <div className="button-inner">
                   <span>
-                    <Check size={13} strokeWidth={2.5} />
-                    {saving ? "Saving..." : "Save Template"}
+                    {saving ? (
+                      <>Saving...</>
+                    ) : (
+                      <>
+                        <Check size={13} strokeWidth={2.5} />
+                        Save Project Template
+                      </>
+                    )}
                   </span>
                 </div>
               </div>
             </button>
           </div>
-        </div>
+        </header>
 
         {/* BODY */}
         <div className="pt-body">
@@ -766,7 +673,6 @@ const CreateProjectTemplate = () => {
                 <div className="pt-card-header">
                   <div className="clp-section-number-badge">01</div>
                   <span className="pt-card-title">
-                    [ 01 ]{" "}
                     {templateCustom?.getSectionLabel?.(
                       "project_template_details",
                       `${getDoctypeAlias("General")} Details`
@@ -835,7 +741,7 @@ const CreateProjectTemplate = () => {
                 <div className="pt-card-header">
                   <div className="clp-section-number-badge">02</div>
                   <span className="pt-card-title">
-                    [ 02 ] {templateCustom?.getSectionLabel?.("tasks", "Template Tasks")}
+                    {templateCustom?.getSectionLabel?.("tasks", "Template Tasks")}
                   </span>
                 </div>
                 <div className="pt-table-wrap">
@@ -853,16 +759,13 @@ const CreateProjectTemplate = () => {
                       {tasks.map((row, index) => (
                         <tr key={index}>
                           <td>
-                            <SearchableSelect
+                            <input
+                              type="text"
+                              required
                               value={row.task}
-                              onChange={(val) => {
-                                handleTaskChange(index, "task", val);
-                                if (!row.subject) handleTaskChange(index, "subject", val);
-                              }}
-                              options={taskOptions.map((t) => ({ value: t.subject, label: t.subject }))}
-                              placeholder="Select Task"
-                              onCreateNew={() => navigate("/tasks/new", { state: { returnTo: "/project-templates/new", taskRowIndex: index } })}
-                              createNewText="+ Create a new Task"
+                              onChange={(e) => handleTaskChange(index, "task", e.target.value)}
+                              className="clp-input pt-ti"
+                              placeholder="Task Name"
                             />
                           </td>
                           <td>
@@ -909,7 +812,7 @@ const CreateProjectTemplate = () => {
                     <div className="pt-card-header">
                       <div className="clp-section-number-badge">{secNum}</div>
                       <span className="pt-card-title">
-                        [ {secNum} ] {sec.label || "Custom Section"}
+                        {sec.label || "Custom Section"}
                       </span>
                     </div>
                     <div className="pt-two-col">

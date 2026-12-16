@@ -294,7 +294,7 @@ from app import models
 @router.get("/api/users/")
 def get_all_users(
     skip: int = 0,
-    limit: int = 20,
+    limit: int = 500,
     search: str = "",
     exclude_admins: bool = False,
     db: Session = Depends(get_db),

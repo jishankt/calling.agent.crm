@@ -2907,6 +2907,9 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
     const [priceListsData, setPriceListsData] = useState([]);
     const [taxCategories, setTaxCategories] = useState([]);
     const [taxCategoriesData, setTaxCategoriesData] = useState([]);
+    // [BRAND_DOCTYPE_EDIT] Brand state
+    const [brands, setBrands] = useState([]);
+    const [brandsData, setBrandsData] = useState([]);
     const [boms, setBoms] = useState([]);
 
     const [imagePreview, setImagePreview] = useState(null);
@@ -3716,6 +3719,18 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
             const dataArray = extractDataArray(data);
             setBoms(dataArray.map(b => b.id).filter(Boolean));
         } catch (e) { console.error("BOMs fetch error:", e); }
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/brands/?limit=500`, {
+                headers: authHeaders
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const dataArray = extractDataArray(data);
+                setBrandsData(dataArray);
+                setBrands(dataArray.map(b => b.brand_name || b.name).filter(Boolean));
+            }
+        } catch (e) { console.error("Brands fetch error:", e); }
     };
 
     const fetchAttributeOptions = async (attributeName) => {
@@ -4105,6 +4120,14 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                             parsedData.tax_category = lastTC;
                         }
                         sessionStorage.removeItem('newlyCreatedTaxCategory');
+                    }
+
+                    // 1b. Brand
+                    const lastBrand = sessionStorage.getItem('newlyCreatedBrand');
+                    if (lastBrand) {
+                        parsedData.brand = lastBrand;
+                        setBrands(prev => (prev.includes(lastBrand) ? prev : [...prev, lastBrand]));
+                        sessionStorage.removeItem('newlyCreatedBrand');
                     }
 
                     // 4. UOM
@@ -5189,10 +5212,24 @@ export default function ItemModal({ isOpen, onClose, onSubmit, initialData, isEd
                                                 <CustomFormField fieldname="brand" section="basic" customization={itemCustom} label="Brand" showLabel={false} defaultOrder={5}>
                                                     <div className="form-group" data-fieldname="brand" data-original-label="Brand" style={{ order: getFieldOrder("brand", 5) }}>
                                                         <label>{getFieldProperty("brand", { label: "Brand" }).label || "Brand"}{isFieldRequired("brand") && <span className="required-star">*</span>}</label>
-                                                        <input type="text" value={formData.brand || ''}
-                                                            onChange={e => handleChange("brand", e.target.value)}
-                                                            placeholder={getFieldProperty("brand").placeholder || "Brand name"}
-                                                            disabled={isFieldReadOnly("brand")} />
+                                                        {/* [BRAND_DOCTYPE_EDIT] Linked Brand field */}
+                                                        <SearchableSelect
+                                                            options={brands}
+                                                            value={formData.brand || ''}
+                                                            onChange={(val) => handleChange("brand", val)}
+                                                            placeholder={getFieldProperty("brand").placeholder || "Select brand..."}
+                                                            entityName="Brand"
+                                                            onCreateNew={() => navigateAway('/brands/new', 'brand')}
+                                                            canNavigate={true}
+                                                            onNavigateToDetail={() => {
+                                                                const found = brandsData.find(b => b.brand_name === formData.brand);
+                                                                if (found) {
+                                                                    saveModalState();
+                                                                    navigate(`/brands/${found.id}`);
+                                                                }
+                                                            }}
+                                                            disabled={isFieldReadOnly("brand")}
+                                                        />
                                                     </div>
                                                 </CustomFormField>
                                             )}

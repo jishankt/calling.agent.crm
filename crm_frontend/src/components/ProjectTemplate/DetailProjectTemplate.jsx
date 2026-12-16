@@ -1,14 +1,14 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { confirmAction } from "../../utils/crmConfirm";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
-import { CheckCircle2, MoreVertical, RotateCcw, Save, Settings, Trash2, XCircle } from "lucide-react";
+import { MoreVertical, Save, Settings, Trash2 } from "lucide-react";
 import ActivityLog from "../common/ActivityLog";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
-import SearchableSelect from "../common/SearchableSelect";
 import RecordSidebar from "../common/RecordSidebar";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
@@ -34,58 +34,10 @@ const css = `
   }
 
   /* Sticky Top Header matching Journal / Lead clp-header */
-  .pt-topbar {
-    height: 48px;
-    min-height: 48px;
-    padding: 0 24px;
-    border-bottom: 1px solid var(--clp-border);
-    background: var(--clp-header-bg);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-    z-index: 20;
-    gap: 12px;
-  }
-  .pt-topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-  .pt-topbar-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, var(--clp-primary) 0%, var(--clp-primary-hover) 100%);
-    box-shadow: 0 2px 6px var(--clp-primary-glow);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: #ffffff;
-  }
-  .pt-topbar-title {
-    font-family: 'Sora', var(--clp-font-family);
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--clp-text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .pt-topbar-sub {
-    font-family: var(--clp-font-family);
-    font-size: 12px;
-    color: var(--clp-text-muted);
-    font-weight: 500;
-    margin-left: 6px;
-  }
-  .pt-topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
+  .pt-shell .clp-header {
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 24px !important;
   }
 
   .pt-shell .clp-save-btn-compact .button-inner {
@@ -375,7 +327,7 @@ const css = `
   .pt-table-wrap {
     border: 1px solid var(--clp-border);
     border-radius: 8px;
-    overflow: visible;
+    overflow-x: auto;
     background: var(--clp-card-bg);
   }
   .pt-table {
@@ -483,7 +435,7 @@ const css = `
   }
 
   @media (max-width: 1023px) {
-    .pt-topbar { padding: 0 16px; }
+    .pt-shell .clp-header { padding: 0 16px !important; gap: 12px; }
     .pt-main { padding: 14px 16px 24px; }
     .pt-body { flex-direction: column; overflow-y: auto; }
     .pt-main { overflow-y: visible; }
@@ -510,11 +462,27 @@ const css = `
   }
 
   @media (max-width: 767px) {
+    .pt-shell .clp-header {
+      height: auto !important;
+      min-height: 52px !important;
+      padding: 10px 14px !important;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pt-shell .clp-header-left {
+      width: 100%;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pt-shell .clp-header-actions {
+      width: 100%;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .pt-main { padding: 12px; }
     .pt-card { padding: 14px; }
     .pt-two-col { grid-template-columns: 1fr; }
-    .pt-topbar-title { font-size: 13.5px; }
-    .pt-topbar-sub { display: none; }
     .pt-footer { padding: 0 14px; }
   }
 `;
@@ -522,43 +490,9 @@ const css = `
 const DetailProjectTemplate = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [taskOptions, setTaskOptions] = useState([]);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    fetch(`${API_BASE_URL}/tasks/`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => setTaskOptions(Array.isArray(d) ? d : d?.data || []))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (location.state?.newTask) {
-      const nt = location.state.newTask;
-      const idx = location.state.taskRowIndex ?? 0;
-      setTaskOptions((prev) => (prev.some((t) => t.id === nt.id) ? prev : [nt, ...prev]));
-      setTasks((prev) =>
-        prev.map((row, i) =>
-          i === idx ? { ...row, task: nt.subject, subject: row.subject || nt.subject } : row
-        )
-      );
-      navigate(location.pathname, { replace: true, state: {} });
-    }
-  }, [location.state]);
   const moreMenuRef = useRef(null);
 
   const [template, setTemplate] = useState(null);
-  const [workflowStage, setWorkflowStage] = useState(() => {
-    const saved = sessionStorage.getItem(`pt_workflow_stage_${id}`);
-    return saved === "save" || saved === "cancel" ? saved : "amend";
-  });
-  const [isEditing, setIsEditing] = useState(() => {
-    const saved = sessionStorage.getItem(`pt_workflow_stage_${id}`);
-    return saved === "save";
-  });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -703,12 +637,14 @@ const DetailProjectTemplate = () => {
     }
   };
 
-  const handleWorkflowUpdate = async (targetStage) => {
+  const handleSave = async () => {
     setError("");
     setSuccess("");
 
     if (!formData.name.trim()) {
-      setError("Name is required.");
+      const msg = "Name is required.";
+      setError(msg);
+      window.alert(msg, "ProjectTemplate");
       return;
     }
 
@@ -735,46 +671,23 @@ const DetailProjectTemplate = () => {
         const updatedData = await response.json();
         setTemplate(updatedData);
         setTasks(updatedData.tasks || []);
+        setActivityRefreshKey((k) => k + 1);
 
-        const actionLabel = targetStage === "submit" ? "Submitted" : "Saved";
-        try {
-          await fetch(`${API_BASE_URL}/activity-logs`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...authHeaders(),
-            },
-            body: JSON.stringify({
-              doctype: "Project Template",
-              doc_id: String(id),
-              action: actionLabel,
-              details: `${actionLabel} template "${payload.name}" (${payload.tasks.length} tasks)`,
-            }),
-          });
-          setActivityRefreshKey((k) => k + 1);
-        } catch {
-          // Non-blocking activity log write
-        }
-
-        if (targetStage === "submit") {
-          sessionStorage.setItem(`pt_workflow_stage_${id}`, "save");
-          setWorkflowStage("save");
-          setIsEditing(true);
-          setSuccess("Submitted! Click Save to finalize.");
-        } else {
-          sessionStorage.setItem(`pt_workflow_stage_${id}`, "cancel");
-          setWorkflowStage("cancel");
-          setIsEditing(false);
-          setSuccess("Project Template saved successfully!");
-        }
+        const msg = "Project Template Saved Successfully!";
+        setSuccess(msg);
+        window.alert(msg, "ProjectTemplate");
         setTimeout(() => setSuccess(""), 3000);
       } else {
         const errorData = await response.json().catch(() => ({}));
-        setError(errorData.detail || `Update Error: ${JSON.stringify(errorData)}`);
+        const errMsg = errorData.detail || `Update Error: ${JSON.stringify(errorData)}`;
+        setError(errMsg);
+        window.alert(errMsg, "ProjectTemplate");
       }
     } catch (err) {
       console.error("Network error:", err);
-      setError("Failed to connect to the server.");
+      const errMsg = "Failed to connect to the server.";
+      setError(errMsg);
+      window.alert(errMsg, "ProjectTemplate");
     } finally {
       setIsLoading(false);
     }
@@ -782,71 +695,40 @@ const DetailProjectTemplate = () => {
 
   const handleUpdate = async (e) => {
     if (e) e.preventDefault();
-    if (workflowStage === "submit") {
-      await handleWorkflowUpdate("submit");
-    } else if (workflowStage === "save") {
-      await handleWorkflowUpdate("save");
-    }
-  };
-
-  const handleCancelStage = async () => {
-    setError("");
-    setSuccess("");
-    setIsLoading(true);
-    try {
-      await fetch(`${API_BASE_URL}/activity-logs`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeaders(),
-        },
-        body: JSON.stringify({
-          doctype: "Project Template",
-          doc_id: String(id),
-          action: "Cancelled",
-          details: `Cancelled template "${formData.name || template?.name || id}"`,
-        }),
-      });
-      setActivityRefreshKey((k) => k + 1);
-    } catch {
-      // Non-blocking activity log write
-    } finally {
-      setIsLoading(false);
-    }
-    sessionStorage.removeItem(`pt_workflow_stage_${id}`);
-    setIsEditing(false);
-    setWorkflowStage("amend");
-    setSuccess("Cancelled. Click Amend to edit again.");
-    setTimeout(() => setSuccess(""), 3000);
+    await handleSave();
   };
 
   const handleDelete = async () => {
     setShowMoreMenu(false);
-    if (!window.confirm("Are you sure you want to delete this Project Template?")) return;
+    const confirmed = await confirmAction(
+      "Are you sure you want to delete this Project Template?",
+      { title: "Confirm Deletion", doctype: "ProjectTemplate", isDestructive: true }
+    );
+    if (!confirmed) return;
     try {
       const response = await fetch(`${API_BASE_URL}/project-templates/${id}`, {
         method: "DELETE",
         headers: authHeaders(),
       });
       if (response.ok) {
+        window.alert("Project Template Deleted Successfully!", "ProjectTemplate");
         navigate("/project-templates");
       } else {
         const errData = await response.json().catch(() => ({}));
-        setError(errData.detail || "Failed to delete template.");
+        const errMsg = errData.detail || "Failed to delete template.";
+        setError(errMsg);
+        window.alert(errMsg, "ProjectTemplate");
       }
     } catch (err) {
       console.error("Delete failed:", err);
-      setError("Failed to delete template.");
+      const errMsg = "Failed to delete template.";
+      setError(errMsg);
+      window.alert(errMsg, "ProjectTemplate");
     }
   };
 
   const handleKeyDown = (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "e" && workflowStage === "amend") {
-      e.preventDefault();
-      sessionStorage.removeItem(`pt_workflow_stage_${id}`);
-      setWorkflowStage("submit");
-      setIsEditing(true);
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && isEditing) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
       handleUpdate();
     }
@@ -901,11 +783,12 @@ const DetailProjectTemplate = () => {
       <div
         className="clp-page pt-shell"
         data-native-customize-form="true"
+        data-doctype="ProjectTemplate"
         onKeyDown={handleKeyDown}
       >
         {/* TOP BAR */}
-        <div className="pt-topbar">
-          <div className="pt-topbar-left">
+        <header className="clp-header">
+          <div className="clp-header-left">
             <button
               type="button"
               className="uiverse-back-btn"
@@ -920,19 +803,21 @@ const DetailProjectTemplate = () => {
               </div>
               <span className="btn-label">Go Back</span>
             </button>
-            <div className="pt-topbar-icon">
-              <svg viewBox="0 0 24 24" style={{ width: 15, height: 15, stroke: "#fff", fill: "none", strokeWidth: 2 }}>
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
+
+            <div className="clp-header-avatar">
+              {getInitials(formData.name || template.name)}
             </div>
-            <span className="pt-topbar-title">
-              {`${getDoctypeAlias("Project Template")} Details`}
-              <span className="pt-topbar-sub">— #{template.id}</span>
-            </span>
+
+            <div className="clp-lead-name-col">
+              <div className="clp-lead-name-row">
+                <h1 className="clp-lead-name" title={formData.name || template.name || `${getDoctypeAlias("Project Template")} Details`}>
+                  {formData.name || template.name || `${getDoctypeAlias("Project Template")} #${template.id}`}
+                </h1>
+              </div>
+            </div>
           </div>
 
-          <div className="pt-topbar-right">
+          <div className="clp-header-actions">
             <div style={{ position: "relative" }} ref={moreMenuRef}>
               <button
                 type="button"
@@ -969,81 +854,24 @@ const DetailProjectTemplate = () => {
               )}
             </div>
 
-            {workflowStage === "amend" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={() => {
-                  sessionStorage.removeItem(`pt_workflow_stage_${id}`);
-                  setWorkflowStage("submit");
-                  setIsEditing(true);
-                }}
-                disabled={isLoading}
-                title="Amend Project Template"
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <RotateCcw size={13} strokeWidth={2.5} />
-                      Amend
-                    </span>
-                  </div>
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={isLoading}
+              title="Save Project Template"
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Save size={13} strokeWidth={2.5} />
+                    {isLoading ? "Saving..." : "Save"}
+                  </span>
                 </div>
-              </button>
-            )}
-
-            {workflowStage === "submit" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={() => handleWorkflowUpdate("submit")}
-                disabled={isLoading}
-                title="Submit Changes"
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <CheckCircle2 size={13} strokeWidth={2.5} />
-                      {isLoading ? "Submitting..." : "Submit"}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {workflowStage === "save" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={() => handleWorkflowUpdate("save")}
-                disabled={isLoading}
-                title="Save Project Template"
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <Save size={13} strokeWidth={2.5} />
-                      {isLoading ? "Saving..." : "Save"}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {workflowStage === "cancel" && (
-              <button
-                type="button"
-                className="clp-btn-action clp-btn-cancel"
-                onClick={handleCancelStage}
-                disabled={isLoading}
-                title="Cancel Project Template"
-              >
-                <XCircle size={14} />
-                <span>{isLoading ? "Cancelling..." : "Cancel"}</span>
-              </button>
-            )}
+              </div>
+            </button>
           </div>
-        </div>
+        </header>
 
         {/* BODY */}
         <div className="pt-body">
@@ -1064,7 +892,6 @@ const DetailProjectTemplate = () => {
                 <div className="pt-card-header">
                   <div className="clp-section-number-badge">01</div>
                   <span className="pt-card-title">
-                    [ 01 ]{" "}
                     {templateCustom?.getSectionLabel?.(
                       "project_template_details",
                       `${getDoctypeAlias("General")} Details`
@@ -1087,7 +914,7 @@ const DetailProjectTemplate = () => {
                         required
                         value={formData.name}
                         onChange={handleFormChange}
-                        disabled={!isEditing || templateCustom?.isFieldReadOnly?.("name")}
+                        disabled={templateCustom?.isFieldReadOnly?.("name")}
                         className="clp-input"
                         placeholder="Enter template name..."
                       />
@@ -1107,7 +934,7 @@ const DetailProjectTemplate = () => {
                         name="project_type"
                         value={formData.project_type}
                         onChange={handleFormChange}
-                        disabled={!isEditing || templateCustom?.isFieldReadOnly?.("project_type")}
+                        disabled={templateCustom?.isFieldReadOnly?.("project_type")}
                         className="clp-input"
                         placeholder="e.g., Development, Design, Marketing..."
                       />
@@ -1121,7 +948,7 @@ const DetailProjectTemplate = () => {
                         value={formData.custom_fields?.[cf.fieldname]}
                         onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
                         disabled={
-                          !isEditing || templateCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)
+                          templateCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)
                         }
                         labelClassName="clp-label"
                         inputClassName="clp-input"
@@ -1136,7 +963,7 @@ const DetailProjectTemplate = () => {
                 <div className="pt-card-header">
                   <div className="clp-section-number-badge">02</div>
                   <span className="pt-card-title">
-                    [ 02 ] {templateCustom?.getSectionLabel?.("tasks", "Template Tasks")}
+                    {templateCustom?.getSectionLabel?.("tasks", "Template Tasks")}
                   </span>
                   <span className="pt-card-meta-right">
                     {tasks.length} task{tasks.length !== 1 ? "s" : ""}
@@ -1157,17 +984,13 @@ const DetailProjectTemplate = () => {
                       {tasks.map((row, index) => (
                         <tr key={index}>
                           <td>
-                            <SearchableSelect
+                            <input
+                              type="text"
+                              required
                               value={row.task || ""}
-                              onChange={(val) => {
-                                handleTaskChange(index, "task", val);
-                                if (!row.subject) handleTaskChange(index, "subject", val);
-                              }}
-                              options={taskOptions.map((t) => ({ value: t.subject, label: t.subject }))}
-                              placeholder="Select Task"
-                              isReadOnly={!isEditing}
-                              onCreateNew={() => navigate("/tasks/new", { state: { returnTo: `/project-templates/${id}`, taskRowIndex: index } })}
-                              createNewText="+ Create a new Task"
+                              onChange={(e) => handleTaskChange(index, "task", e.target.value)}
+                              className="clp-input pt-ti"
+                              placeholder="Task Name"
                             />
                           </td>
                           <td>
@@ -1175,7 +998,6 @@ const DetailProjectTemplate = () => {
                               type="text"
                               value={row.subject || ""}
                               onChange={(e) => handleTaskChange(index, "subject", e.target.value)}
-                              disabled={!isEditing}
                               className="clp-input pt-ti"
                               placeholder="Optional Subject"
                             />
@@ -1184,7 +1006,7 @@ const DetailProjectTemplate = () => {
                             <button
                               type="button"
                               onClick={() => removeTaskRow(index)}
-                              disabled={!isEditing || tasks.length <= 1}
+                              disabled={tasks.length <= 1}
                               className="pt-del-btn"
                               title="Remove Row"
                             >
@@ -1201,12 +1023,11 @@ const DetailProjectTemplate = () => {
                     type="button"
                     className="clp-btn clp-btn-ghost"
                     onClick={addTaskRow}
-                    disabled={!isEditing}
                   >
                     + Add Task Row
                   </button>
                   <span className="pt-footer-hint">
-                    {isEditing ? "Add or remove tasks as needed" : 'Click "Amend" to modify tasks'}
+                    Add or remove tasks as needed
                   </span>
                 </div>
               </div>
@@ -1221,7 +1042,7 @@ const DetailProjectTemplate = () => {
                     <div className="pt-card-header">
                       <div className="clp-section-number-badge">{secNum}</div>
                       <span className="pt-card-title">
-                        [ {secNum} ] {sec.label || "Custom Section"}
+                        {sec.label || "Custom Section"}
                       </span>
                     </div>
                     <div className="pt-two-col">
@@ -1232,7 +1053,6 @@ const DetailProjectTemplate = () => {
                             value={formData.custom_fields?.[cf.fieldname]}
                             onChange={(val) => handleCustomFieldChange(cf.fieldname, val)}
                             disabled={
-                              !isEditing ||
                               templateCustom?.isFieldReadOnly?.(cf.fieldname, cf.read_only)
                             }
                             labelClassName="clp-label"
@@ -1250,10 +1070,6 @@ const DetailProjectTemplate = () => {
 
           {/* RIGHT SIDEBAR (Shared Global RecordSidebar) */}
           <aside className="pt-sidebar">
-            <div className="pt-avatar-block">
-              <div className="pt-avatar">{getInitials(formData.name || template.name)}</div>
-              <div className="pt-avatar-name">{formData.name || template.name}</div>
-            </div>
             <div className="pt-nav">
               {navLinks.map((link) => (
                 <button
@@ -1286,6 +1102,7 @@ const DetailProjectTemplate = () => {
                 doctype="Project Template"
                 docId={String(id)}
                 refreshKey={activityRefreshKey}
+                createdAt={template?.created_at}
               />
             </div>
           </aside>
@@ -1294,13 +1111,7 @@ const DetailProjectTemplate = () => {
         {/* FOOTER */}
         <div className="pt-footer">
           <span className="pt-footer-hint">
-            {workflowStage === "amend"
-              ? "Click Amend to make changes"
-              : workflowStage === "submit"
-                ? "Make changes and click Submit"
-                : workflowStage === "save"
-                  ? "Click Save to finalize changes"
-                  : "Saved · Click Cancel if you want to undo or re-amend"}
+            Press Ctrl+S or click Save to update template
           </span>
         </div>
       </div>

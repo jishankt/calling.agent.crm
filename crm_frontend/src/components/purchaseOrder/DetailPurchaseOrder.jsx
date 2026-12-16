@@ -329,41 +329,34 @@ const css = `
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 7px;
+    padding: 2px 9px;
     border-radius: 6px;
-    font-size: 9.5px;
-    font-weight: 700;
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    font-family: var(--clp-font-family, inherit);
+    font-size: 10.5px;
+    font-weight: 600;
+    background: var(--clp-btn-ghost-bg, #f1f5f9);
+    color: var(--clp-text-secondary, #475569);
+    border: 1px solid var(--clp-border, #e2e8f0);
     flex-shrink: 0;
   }
   .clp-status-dot, .pl-status-dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: #f59e0b;
     flex-shrink: 0;
   }
-  .clp-status-pill.status-submitted, .pl-status-pill.status-submitted {
-    background: rgba(16, 185, 129, 0.1);
-    color: #059669;
-    border-color: rgba(16, 185, 129, 0.2);
+  .clp-status-pill.status-submitted, .pl-status-pill.status-submitted,
+  .clp-status-pill.status-cancelled, .pl-status-pill.status-cancelled {
+    background: var(--clp-btn-ghost-bg, #f1f5f9);
+    color: var(--clp-text-secondary, #475569);
+    border-color: var(--clp-border, #e2e8f0);
   }
   .clp-status-pill.status-submitted .clp-status-dot,
-  .pl-status-pill.status-submitted .pl-status-dot {
-    background: #10b981;
-  }
-  .clp-status-pill.status-cancelled, .pl-status-pill.status-cancelled {
-    background: rgba(239, 68, 68, 0.1);
-    color: #dc2626;
-    border-color: rgba(239, 68, 68, 0.2);
-  }
+  .pl-status-pill.status-submitted .pl-status-dot,
   .clp-status-pill.status-cancelled .clp-status-dot,
   .pl-status-pill.status-cancelled .pl-status-dot {
-    background: #ef4444;
+    background: #f59e0b;
   }
   html[data-theme="dark"] .clp-status-pill,
   [data-theme="dark"] .clp-status-pill,
@@ -3774,6 +3767,9 @@ const DetailPurchaseOrder = () => {
             base_amount: data.base_amount || 0,
             custom_fields: data.custom_fields || {}
           });
+          if (data.tc_details) {
+            setTcDetails(data.tc_details);
+          }
           if (data.items && data.items.length > 0) {
             setItems(data.items.map(item => ({ ...item, id: item.id || Date.now() + Math.random() })));
           }
@@ -3826,22 +3822,14 @@ const DetailPurchaseOrder = () => {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
-        navigate("/purchase-orders/new", {
-          state: {
-            isAmend: true,
-            amendedId: id,
-            sourceData: {
-              ...form,
-              id: form.id || id,
-              series: form.series,
-              items: items.map(({ id: _i, ...rest }) => rest),
-              taxes: taxes.map(({ id: _t, ...rest }) => rest),
-              payment_schedule: payment_schedule.map(({ id: _p, ...rest }) => rest),
-              addresses,
-              amended_from: form.series || String(id)
-            }
-          }
-        });
+        setForm(prev => ({
+          ...prev,
+          status: "Draft",
+          amended_from: prev.amended_from || String(id)
+        }));
+        setIsDirty(true);
+        setSidebarRefresh(prev => prev + 1);
+        alert("Purchase Order amended successfully. Status reverted to Draft.");
       } else {
         const errorData = await res.json();
         alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
@@ -3919,6 +3907,10 @@ const DetailPurchaseOrder = () => {
         required_by: form.required_by || null,
         from_date: form.from_date || null,
         to_date: form.to_date || null,
+        exchange_rate: Number(form.exchange_rate) || 1,
+        base_amount: Number(form.base_amount) || 0,
+        reverse_charge_applicable: form.reverse_charge_applicable_vat1 || "N",
+        tc_details: tcDetails || "",
         assigned_to: assignedTo || null,
         tags: Array.isArray(tags) ? (tags.length > 0 ? tags.join(", ") : null) : (tags || null),
         items: (validItems.length > 0 ? validItems : items).map(({ id: _id, purchase_order_id: _pid, ...i }) => ({

@@ -1,17 +1,40 @@
-import React, { useState, useEffect } from 'react';
+import "../../styles/clp-theme.css";
+import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { Check, MoreVertical, Settings } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import SearchableSelect from '../common/SearchableSelect';
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const CreateDataImport = () => {
   const navigate = useNavigate();
+  const moreMenuRef = useRef(null);
   const [doctypes, setDoctypes] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
   const [formData, setFormData] = useState({
     document_type: '',
     import_type: '',
     dont_send_emails: true,
   });
+
+  const dataImportCustom = useDocTypeCustomization("Data Import");
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -21,297 +44,374 @@ const CreateDataImport = () => {
     }));
   };
 
-  useEffect(() => {
-    const fetchDoctypes = async () => {
-      try {
-        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
-        const res = await axios.get(`${API_BASE_URL}/system/doctypes`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.data && res.data.doctypes) {
-          const options = res.data.doctypes.map(dt => ({ value: dt, label: dt }));
-          setDoctypes(options);
-        }
-      } catch (error) {
-        console.error("Error fetching doctypes:", error);
+  const loadDoctypes = useCallback(async () => {
+    try {
+      const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+      const res = await axios.get(`${API_BASE_URL}/system/doctypes`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data && res.data.doctypes) {
+        return res.data.doctypes.map(dt => ({ value: dt, label: dt }));
       }
-    };
-    fetchDoctypes();
+      return [];
+    } catch (error) {
+      console.error("Error fetching doctypes:", error);
+      return [];
+    }
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    loadDoctypes().then((options) => {
+      if (active) setDoctypes(options);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadDoctypes]);
+
+  const handleOpenCustomize = () => {
+    setShowMoreMenu(false);
+    try {
+      const formEl = document.querySelector(".di-form-main") || document.body;
+      const discovered = discoverFormLayoutFromDOM(formEl, "Data Import");
+      if (discovered?.sections?.length) {
+        setDiscoveredSections(discovered.sections);
+      }
+    } catch {
+      // ignore DOM discovery fallback errors
+    }
+    setShowCustomizeModal(true);
+  };
+
   const handleSave = async () => {
+    setLoading(true);
     try {
       const token = localStorage.getItem("token") || localStorage.getItem("access_token");
       const res = await axios.post(`${API_BASE_URL}/data-imports`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      window.alert("Data Import Created Successfully!", "DataImport");
       navigate(`/data-import/${res.data.id}`);
     } catch (error) {
       console.error("Error creating data import:", error);
-      alert("Failed to save. Please try again.");
+      window.alert("Failed to save Data Import. Please try again.", "DataImport");
+    } finally {
+      setLoading(false);
     }
   };
 
+  const css = `
+    .di-form-shell {
+      height: 100%;
+      min-height: 0;
+      background: var(--clp-bg);
+      color: var(--clp-text-primary);
+      display: flex;
+      flex-direction: column;
+      font-family: var(--clp-font-family);
+      overflow: hidden;
+    }
+
+    .di-form-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
+    }
+    .di-form-shell .clp-save-btn-compact .button-inner {
+      height: 32px !important;
+      padding: 0 14px !important;
+    }
+    .di-form-shell .clp-save-btn-compact .button-inner span {
+      font-size: 12px !important;
+    }
+
+    .di-form-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 32px;
+      background: var(--clp-bg);
+      min-width: 0;
+    }
+    .di-form-main::-webkit-scrollbar { width: 6px; }
+    .di-form-main::-webkit-scrollbar-thumb {
+      background: var(--clp-border);
+      border-radius: 10px;
+    }
+
+    .di-section-card {
+      background: var(--clp-card-bg);
+      border: 1px solid var(--clp-border);
+      border-radius: 12px;
+      box-shadow: var(--clp-card-shadow);
+      overflow: visible;
+    }
+    .di-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--clp-border-subtle);
+    }
+    .di-section-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .di-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--clp-text-primary);
+      margin: 0;
+    }
+    .di-section-body {
+      padding: 18px 20px;
+    }
+
+    .di-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+      align-items: end;
+    }
+    .di-fg {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .di-check-row {
+      display: flex;
+      align-items: center;
+      height: 38px;
+      gap: 8px;
+    }
+    .di-checkbox-input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--clp-primary);
+      cursor: pointer;
+    }
+    .di-form-shell .clp-label {
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      color: var(--clp-text-secondary) !important;
+      letter-spacing: 0.01em !important;
+      text-transform: none !important;
+    }
+    .di-form-shell .clp-input,
+    .di-form-shell .searchable-input,
+    .di-form-shell select.clp-input {
+      height: 38px !important;
+      padding: 0 12px !important;
+      border-radius: 7px !important;
+      font-size: 13px !important;
+      border: 1px solid var(--clp-input-border) !important;
+      background: var(--clp-input-bg) !important;
+      color: var(--clp-text-primary) !important;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .di-form-shell .clp-input:hover:not(:disabled),
+    .di-form-shell .searchable-input:hover:not(:disabled) {
+      border-color: var(--clp-input-hover) !important;
+    }
+    .di-form-shell .clp-input:focus,
+    .di-form-shell .searchable-input:focus {
+      outline: none;
+      border-color: var(--clp-primary) !important;
+      box-shadow: 0 0 0 3px var(--clp-input-focus-ring) !important;
+    }
+
+    @media (max-width: 1023px) {
+      .di-form-shell .clp-header { padding: 0 16px !important; gap: 12px; }
+      .di-form-main { padding: 14px 16px 24px; }
+    }
+    @media (max-width: 767px) {
+      .di-form-shell .clp-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 10px 14px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .di-form-shell .clp-header-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .di-form-shell .clp-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .di-form-main { padding: 12px; }
+      .di-section-body { padding: 14px; }
+      .di-two-col { grid-template-columns: 1fr; }
+    }
+  `;
+
   return (
-    <div className="lead-page" style={{ backgroundColor: 'var(--clp-bg)', minHeight: '100vh' }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    <>
+      <style>{css}</style>
+      <div className="clp-page clp-page--detail di-form-shell" data-native-customize-form="true" data-doctype="DataImport">
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate('/data-import')}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
+            </button>
 
-        :root, [data-theme="light"], html[data-theme="light"] {
-          --clp-bg: #F8FAFC;
-          --clp-header-bg: #FFFFFF;
-          --clp-card-bg: #FFFFFF;
-          --clp-border: #E2E8F0;
-          --clp-border-focus: #2563EB;
-          --clp-input-bg: #FFFFFF;
-          --clp-input-border: #E2E8F0;
-          --clp-text-primary: #0F172A;
-          --clp-text-secondary: #475569;
-          --clp-text-muted: #94A3B8;
-          --clp-primary: #2563EB;
-          --clp-primary-tint: #EFF6FF;
-          --clp-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
-          --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-
-        [data-theme="dark"], html[data-theme="dark"] {
-          --clp-bg: #0B1118;
-          --clp-header-bg: #0D141D;
-          --clp-card-bg: #111A24;
-          --clp-border: #263445;
-          --clp-border-focus: #00A878;
-          --clp-input-bg: #182330;
-          --clp-input-border: #263445;
-          --clp-text-primary: #F1F5F9;
-          --clp-text-secondary: #94A3B8;
-          --clp-text-muted: #64748B;
-          --clp-primary: #00A878;
-          --clp-primary-tint: rgba(0, 168, 120, 0.14);
-          --clp-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-          --clp-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-
-        .lead-page {
-          font-family: var(--clp-font-family);
-        }
-
-        .clp-header {
-          min-height: 56px;
-          background: var(--clp-header-bg);
-          border-bottom: 1px solid var(--clp-border);
-          padding: 0 24px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          z-index: 40;
-          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-        }
-
-        .clp-header-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
-
-        .clp-title {
-          font-size: 16px;
-          font-weight: 700;
-          letter-spacing: -0.02em;
-          color: var(--clp-text-primary);
-          margin: 0;
-        }
-
-        .clp-page-content {
-          padding: 24px;
-          width: 100%;
-        }
-
-        .clp-card {
-          background: var(--clp-card-bg);
-          border-radius: 12px;
-          border: 1px solid var(--clp-border);
-          box-shadow: var(--clp-card-shadow);
-          padding: 24px;
-          margin-bottom: 24px;
-        }
-
-        .form-row {
-          display: flex;
-          gap: 24px;
-          margin-bottom: 20px;
-          align-items: flex-end;
-        }
-
-        .form-group {
-          flex: 1;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .form-group label {
-          font-size: 10.5px;
-          font-weight: 600;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          color: var(--clp-text-secondary);
-          margin-bottom: 6px;
-        }
-
-        .clp-input {
-          padding: 0 12px;
-          height: 34px;
-          border: 1px solid var(--clp-input-border);
-          border-radius: 6px;
-          font-size: 13.5px;
-          font-family: var(--clp-font-family);
-          color: var(--clp-text-primary);
-          background-color: var(--clp-input-bg);
-          outline: none;
-          transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        .clp-input:focus {
-          border-color: var(--clp-primary);
-          box-shadow: 0 0 0 2px var(--clp-primary-tint);
-        }
-
-        .btn-ghost {
-          background: transparent;
-          border: 1px solid var(--clp-border);
-          color: var(--clp-text-primary);
-          padding: 0 14px;
-          height: 30px;
-          border-radius: 6px;
-          font-size: 12px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.2s;
-        }
-        
-        .btn-ghost:hover {
-          background: var(--clp-primary-tint);
-        }
-
-        .primary-btn-3d {
-          all: unset;
-          cursor: pointer;
-          position: relative;
-          border-radius: 100em;
-          background-color: rgba(0, 0, 0, 0.75);
-          box-shadow: -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25), 0.0375em 0.0375em 0.0675em 0 rgba(5, 5, 5, 0.1);
-          display: inline-block;
-          flex-shrink: 0 !important;
-          white-space: nowrap !important;
-        }
-        
-        .primary-btn-3d .button-outer {
-          position: relative;
-          z-index: 1;
-          border-radius: inherit;
-          box-shadow: 0 0.05em 0.05em -0.01em rgba(5, 5, 5, 1), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.5), 0.15em 0.3em 0.1em -0.01em rgba(5, 5, 5, 0.25);
-        }
-        
-        .primary-btn-3d .button-inner {
-          position: relative;
-          z-index: 1;
-          border-radius: inherit;
-          padding: 0 16px;
-          height: 32px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
-          border: 1px solid rgba(255, 255, 255, 0.45);
-          overflow: clip;
-          clip-path: inset(0 0 0 0 round 100em);
-        }
-        
-        .primary-btn-3d .button-inner span {
-          position: relative;
-          z-index: 4;
-          font-family: "Inter", sans-serif;
-          letter-spacing: -0.02em;
-          font-weight: 700;
-          font-size: 13.5px;
-          color: #ffffff;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-        }
-      `}</style>
-
-      <div className="clp-header">
-        <div className="clp-header-left">
-          <div style={{ color: 'var(--clp-text-muted)', fontSize: '13px' }}>Dashboard / Data Import</div>
-          <div style={{ width: '1px', height: '16px', background: 'var(--clp-border)' }}></div>
-          <h1 className="clp-title">
-            New Data Import
-          </h1>
-          <span style={{
-            padding: '2px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 500,
-            background: 'var(--clp-primary-tint)',
-            color: 'var(--clp-primary)'
-          }}>
-            Draft
-          </span>
-        </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn-ghost" onClick={() => navigate('/data-imports')}>
-            Cancel
-          </button>
-          <button className="primary-btn-3d" onClick={handleSave}>
-            <div className="button-outer">
-              <div className="button-inner">
-                <span>Save Import</span>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <div className="clp-title-row">
+                <h1 className="clp-title">New Data Import</h1>
+                <span className="clp-status-pill clp-status-rect">
+                  <span className="clp-status-dot" />
+                  Draft / Not Saved
+                </span>
               </div>
             </div>
-          </button>
-        </div>
-      </div>
-
-      <div className="clp-page-content">
-        <div className="clp-card">
-          <div className="form-row">
-            <div className="form-group" style={{ position: 'relative' }}>
-              <SearchableSelect
-                label={<>Document Type <span style={{color: '#ef4444'}}>*</span></>}
-                value={formData.document_type}
-                options={doctypes}
-                onChange={(val) => setFormData(prev => ({ ...prev, document_type: val }))}
-                placeholder="Select Document Type"
-                className="clp-input"
-              />
-            </div>
-            <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', height: '38px', gap: '8px' }}>
-              <input
-                type="checkbox"
-                name="dont_send_emails"
-                checked={formData.dont_send_emails}
-                onChange={handleChange}
-                style={{ width: '16px', height: '16px' }}
-              />
-              <label style={{ margin: 0 }}>Don't Send Emails</label>
-            </div>
           </div>
 
-          <div className="form-row">
-            <div className="form-group" style={{ maxWidth: '50%' }}>
-              <label>Import Type <span style={{color: '#ef4444'}}>*</span></label>
-              <select
-                name="import_type"
-                className="clp-input"
-                value={formData.import_type}
-                onChange={handleChange}
+          <div className="clp-header-actions">
+            <div style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setShowMoreMenu((prev) => !prev)}
+                title="More Options"
+                aria-label="More options"
               >
-                <option value=""></option>
-                <option value="insert">Insert New Records</option>
-                <option value="update">Update Existing Records</option>
-              </select>
+                <MoreVertical size={14} />
+              </button>
+              {showMoreMenu && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    onClick={handleOpenCustomize}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={() => navigate('/data-import')}
+            >
+              Discard
+            </button>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={loading}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    {loading ? (
+                      <>Saving...</>
+                    ) : (
+                      <>
+                        <Check size={13} strokeWidth={2.5} />
+                        Save Import
+                      </>
+                    )}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </header>
+
+        <div className="di-form-main">
+          <div className="di-section-card">
+            <div className="di-section-header">
+              <div className="di-section-header-left">
+                <span className="clp-section-number-badge">01</span>
+                <h3 className="di-section-title">{getDoctypeAlias('Data Import')} Details</h3>
+              </div>
+            </div>
+
+            <div className="di-section-body">
+              <div className="di-two-col">
+                <div className="di-fg" style={{ position: 'relative' }}>
+                  <label className="clp-label">
+                    Document Type <span className="clp-required-star">*</span>
+                  </label>
+                  <SearchableSelect
+                    value={formData.document_type}
+                    options={doctypes}
+                    onChange={(val) => setFormData(prev => ({ ...prev, document_type: val }))}
+                    placeholder="Select Document Type"
+                    className="clp-input"
+                  />
+                </div>
+
+                <div className="di-check-row">
+                  <input
+                    id="create-di-dont-send-emails"
+                    type="checkbox"
+                    name="dont_send_emails"
+                    className="di-checkbox-input"
+                    checked={formData.dont_send_emails}
+                    onChange={handleChange}
+                  />
+                  <label htmlFor="create-di-dont-send-emails" className="clp-label" style={{ margin: 0, cursor: 'pointer' }}>
+                    Don&apos;t Send Emails
+                  </label>
+                </div>
+
+                <div className="di-fg">
+                  <label className="clp-label">
+                    Import Type <span className="clp-required-star">*</span>
+                  </label>
+                  <select
+                    name="import_type"
+                    className="clp-input"
+                    value={formData.import_type}
+                    onChange={handleChange}
+                  >
+                    <option value=""></option>
+                    <option value="insert">Insert New Records</option>
+                    <option value="update">Update Existing Records</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Data Import"
+          docType="Data Import"
+          discoveredSections={discoveredSections}
+          onSave={() => dataImportCustom?.refresh?.()}
+          onSaveCustomization={() => dataImportCustom?.refresh?.()}
+        />
+      )}
+    </>
   );
 };
 

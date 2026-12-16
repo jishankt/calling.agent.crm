@@ -10,6 +10,7 @@ import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { confirmAction } from "../../utils/crmConfirm";
 
 const css = `
   /* --- KyleCRM Theme (Matching LeadListScreen) --- */
@@ -1956,10 +1957,14 @@ const ListJournalEntry = () => {
     e.stopPropagation();
     const entryToDelete = entries.find((entry) => entry.id === id);
     if (entryToDelete && entryToDelete.status === "Submitted") {
-      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      window.alert("Cannot delete a submitted document. Please cancel it first before deleting.", "JournalEntry");
       return;
     }
-    if (!window.confirm("Are you sure you want to delete this journal entry?")) return;
+    const confirmed = await confirmAction(
+      "Are you sure you want to delete this journal entry?",
+      { title: "Confirm Deletion", doctype: "JournalEntry", isDestructive: true }
+    );
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -1973,13 +1978,14 @@ const ListJournalEntry = () => {
         setSelectedEntries((prev) => prev.filter((selId) => selId !== id));
         setSuccessMessage("Journal entry deleted");
         setShowSuccess(true);
+        window.alert("Journal Entry Deleted Successfully!", "JournalEntry");
         setTimeout(() => setShowSuccess(false), 3000);
       } else {
-        alert("Failed to delete the journal entry");
+        window.alert("Failed to delete the journal entry.", "JournalEntry");
       }
     } catch (err) {
       console.error(err);
-      alert("Network error.");
+      window.alert("Network error while deleting Journal Entry.", "JournalEntry");
     }
   };
 
@@ -1989,10 +1995,14 @@ const ListJournalEntry = () => {
       return entry && entry.status === "Submitted";
     });
     if (hasSubmitted) {
-      alert("Cannot delete a submitted document. Please cancel it first before deleting.");
+      window.alert("Cannot delete a submitted document. Please cancel it first before deleting.", "JournalEntry");
       return;
     }
-    if (!window.confirm(`Are you sure you want to delete ${selectedEntries.length} selected entries?`)) return;
+    const confirmed = await confirmAction(
+      `Are you sure you want to delete ${selectedEntries.length} selected entries?`,
+      { title: "Confirm Deletion", doctype: "JournalEntry", isDestructive: true }
+    );
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -2006,17 +2016,20 @@ const ListJournalEntry = () => {
       const responses = await Promise.all(deletePromises);
       const failed = responses.filter((r) => !r.ok && r.status !== 204);
       if (failed.length > 0) {
-        alert(`Failed to delete ${failed.length} entries.`);
+        window.alert(`Failed to delete ${failed.length} entries.`, "JournalEntry");
       }
 
       setEntries((prev) => prev.filter((entry) => !selectedEntries.includes(entry.id)));
       setSelectedEntries([]);
       setSuccessMessage("Selected journal entries deleted");
       setShowSuccess(true);
+      if (failed.length === 0) {
+        window.alert("Selected Journal Entries Deleted Successfully!", "JournalEntry");
+      }
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (err) {
       console.error(err);
-      alert("Network error while deleting.");
+      window.alert("Network error while deleting Journal Entries.", "JournalEntry");
     }
   };
 
@@ -2092,7 +2105,7 @@ const ListJournalEntry = () => {
   return (
     <>
       <style>{css}</style>
-      <div className="app-container">
+      <div className="app-container" data-doctype="JournalEntry">
         <div className="main-content">
           {/* Page Title & Action Buttons */}
           <div className="page-action-bar">

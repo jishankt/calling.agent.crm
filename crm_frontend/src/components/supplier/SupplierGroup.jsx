@@ -1370,7 +1370,7 @@ export default function SupplierGroup() {
             </div>
           </div>
 
-          <div className="clp-header-actions pl-header-actions">
+          <div className="clp-header-actions pl-header-actions" data-native-customize-form="true">
             {/* More Actions 3-Dots Menu */}
             <div style={{ position: "relative" }} ref={moreMenuRef}>
               <button

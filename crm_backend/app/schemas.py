@@ -3644,6 +3644,7 @@ class ProjectTemplateCreate(ProjectTemplateBase):
 
 class ProjectTemplateResponse(ProjectTemplateBase):
     id: int
+    created_at: Optional[datetime] = None
     tasks: List[ProjectTemplateTaskResponse] = []
 
     class Config:
@@ -4554,6 +4555,9 @@ class PurchaseOrderBase(BaseModel):
     date: Optional[dt.date] = None
     posting_time: Optional[str] = None
     currency: Optional[str] = ""
+    exchange_rate: Optional[float] = 1.0
+    base_currency: Optional[str] = ""
+    base_amount: Optional[float] = 0.0
     price_list: Optional[str] = ""
     supplier: Optional[str] = None
     required_by: Optional[dt.date] = None
@@ -4575,9 +4579,12 @@ class PurchaseOrderBase(BaseModel):
     advance_paid: Optional[float] = 0.0
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
+    tc_details: Optional[str] = None
     permit_number: Optional[str] = None
     reverse_charge_applicable: Optional[str] = "N"
+    reverse_charge_applicable_vat2: Optional[str] = "N"
     recoverable_standard_rated_expenses: Optional[str] = None
+    net_total: Optional[float] = 0.0
     print_heading: Optional[str] = None
     print_language: Optional[str] = None
     from_date: Optional[dt.date] = None
@@ -4587,6 +4594,7 @@ class PurchaseOrderBase(BaseModel):
     amended_from: Optional[str] = None
     assigned_to: Optional[str] = None
     tags: Optional[str] = None
+    custom_fields: Optional[dict] = {}
 
 class PurchaseOrderCreate(PurchaseOrderBase):
     items: Optional[List[PurchaseOrderItemCreate]] = []
@@ -5159,6 +5167,8 @@ class PurchaseReceiptBase(BaseModel):
     price_list: Optional[str] = ""
     supplier: Optional[str] = None
     purchase_order: Optional[str] = None
+    supplier_delivery_note: Optional[str] = None
+    edit_posting_date_and_time: Optional[bool] = False
     required_by: Optional[dt.date] = None
     apply_tax_withholding_amount: Optional[bool] = False
     is_subcontracted: Optional[bool] = False
@@ -5174,24 +5184,38 @@ class PurchaseReceiptBase(BaseModel):
     shipping_rule: Optional[str] = None
     incoterm: Optional[str] = None
     purchase_taxes_and_charges_template: Optional[str] = None
+    taxes_and_charges_added: Optional[float] = 0.0
+    taxes_and_charges_deducted: Optional[float] = 0.0
     total_taxes_and_charges: Optional[float] = 0.0
+    apply_additional_discount_on: Optional[str] = "Grand Total"
+    additional_discount_percentage: Optional[float] = 0.0
+    additional_discount_amount: Optional[float] = 0.0
     grand_total: Optional[float] = 0.0
     disable_rounded_total: Optional[bool] = True
     advance_paid: Optional[float] = 0.0
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
+    tc_details: Optional[str] = None
     permit_number: Optional[str] = None
     reverse_charge_applicable: Optional[str] = "N"
+    reverse_charge_applicable_vat2: Optional[str] = "N"
     recoverable_standard_rated_expenses: Optional[str] = None
     print_heading: Optional[str] = None
     print_language: Optional[str] = None
     from_date: Optional[dt.date] = None
     to_date: Optional[dt.date] = None
+    transporter_name: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    vehicle_date: Optional[str] = None
+    instructions: Optional[str] = None
+    remarks: Optional[str] = None
+    consumed_items: Optional[List[dict]] = []
     is_internal_supplier: Optional[bool] = False
     status: Optional[str] = "Draft"
     amended_from: Optional[str] = None
     assigned_to: Optional[str] = None
     tags: Optional[str] = None
+    custom_fields: Optional[dict] = {}
     
     addresses: Optional[List['AddressResponse']] = []
 
@@ -7775,5 +7799,68 @@ class PDCEntryResponse(PDCEntryBase):
     created_by: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ==============================================================================
+# [BRAND_DOCTYPE_EDIT] BRAND & BRAND DEFAULT SCHEMAS
+# ==============================================================================
+
+class BrandDefaultBase(BaseModel):
+    idx: int = 1
+    company: str
+    default_warehouse: Optional[str] = None
+    default_price_list: Optional[str] = None
+    default_discount_account: Optional[str] = None
+    default_inventory_account: Optional[str] = None
+    inventory_account_currency: Optional[str] = None
+    buying_cost_center: Optional[str] = None
+    expense_account: Optional[str] = None
+    purchase_expense_account: Optional[str] = None
+    default_supplier: Optional[str] = None
+    default_provisional_account: Optional[str] = None
+    purchase_expense_contra_account: Optional[str] = None
+    selling_cost_center: Optional[str] = None
+    income_account: Optional[str] = None
+    default_cogs_account: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = {}
+
+
+class BrandDefaultCreate(BrandDefaultBase):
+    pass
+
+
+class BrandDefaultResponse(BrandDefaultBase):
+    id: int
+    brand_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BrandBase(BaseModel):
+    brand_name: str
+    description: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = {}
+
+
+class BrandCreate(BrandBase):
+    brand_defaults: List[BrandDefaultCreate] = []
+
+
+class BrandUpdate(BaseModel):
+    brand_name: Optional[str] = None
+    description: Optional[str] = None
+    custom_fields: Optional[Dict[str, Any]] = None
+    brand_defaults: Optional[List[BrandDefaultCreate]] = None
+
+
+class BrandResponse(BrandBase):
+    id: int
+    company_id: Optional[str] = None
+    user_id: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    brand_defaults: List[BrandDefaultResponse] = []
 
     model_config = ConfigDict(from_attributes=True)

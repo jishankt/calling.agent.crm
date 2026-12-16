@@ -27,8 +27,12 @@ def create_purchase_order(
         db_order = models.PurchaseOrder(
             series=generated_series,
             date=order.date,
+            posting_time=order.posting_time,
             supplier=order.supplier,
             currency=order.currency,
+            exchange_rate=order.exchange_rate,
+            base_currency=order.base_currency,
+            base_amount=order.base_amount,
             price_list=order.price_list,
             required_by=order.required_by,
             apply_tax_withholding_amount=order.apply_tax_withholding_amount,
@@ -49,11 +53,15 @@ def create_purchase_order(
             advance_paid=order.advance_paid,
             payment_terms=order.payment_terms,
             tc_name=order.tc_name,
+            tc_details=order.tc_details,
             permit_number=order.permit_number,
             reverse_charge_applicable=order.reverse_charge_applicable,
+            reverse_charge_applicable_vat2=order.reverse_charge_applicable_vat2,
             recoverable_standard_rated_expenses=order.recoverable_standard_rated_expenses,
             print_heading=order.print_heading,
             print_language=order.print_language,
+            net_total=order.net_total,
+            custom_fields=order.custom_fields or {},
             from_date=order.from_date,
             to_date=order.to_date,
             is_internal_supplier=order.is_internal_supplier,
@@ -65,7 +73,7 @@ def create_purchase_order(
         db.refresh(db_order)
 
         # Items
-        for item in order.items:
+        for item in (order.items or []):
             db_item = models.PurchaseOrderItem(
                 purchase_order_id=db_order.id,
                 item_code=item.item_code,
@@ -77,7 +85,7 @@ def create_purchase_order(
             db.add(db_item)
 
         # Taxes
-        for tax in order.taxes:
+        for tax in (order.taxes or []):
             db_tax = models.PurchaseOrderTax(
                 purchase_order_id=db_order.id,
                 type=tax.type,
@@ -89,7 +97,7 @@ def create_purchase_order(
             db.add(db_tax)
 
         # Payment Schedule
-        for ps in order.payment_schedule:
+        for ps in (order.payment_schedule or []):
             db_ps = models.PurchaseOrderPaymentSchedule(
                 purchase_order_id=db_order.id,
                 payment_term=ps.payment_term,
@@ -215,15 +223,15 @@ def update_purchase_order(
 
         # Clear and recreate nested items
         db.query(models.PurchaseOrderItem).filter(models.PurchaseOrderItem.purchase_order_id == order_id).delete()
-        for item in order.items:
+        for item in (order.items or []):
             db.add(models.PurchaseOrderItem(purchase_order_id=order_id, **item.dict()))
 
         db.query(models.PurchaseOrderTax).filter(models.PurchaseOrderTax.purchase_order_id == order_id).delete()
-        for tax in order.taxes:
+        for tax in (order.taxes or []):
             db.add(models.PurchaseOrderTax(purchase_order_id=order_id, **tax.dict()))
 
         db.query(models.PurchaseOrderPaymentSchedule).filter(models.PurchaseOrderPaymentSchedule.purchase_order_id == order_id).delete()
-        for ps in order.payment_schedule:
+        for ps in (order.payment_schedule or []):
             db.add(models.PurchaseOrderPaymentSchedule(purchase_order_id=order_id, **ps.dict()))
 
         if order.addresses is not None:

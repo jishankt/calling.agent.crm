@@ -765,8 +765,10 @@ app.include_router(supplier_group.router)
 app.include_router(document_permissions.router)
 app.include_router(document_attachments.router)
 app.include_router(sales_person.router)
-from app.api import journal_entry
+# [BRAND_DOCTYPE_EDIT] Register Brand router
+from app.api import journal_entry, brand
 app.include_router(journal_entry.router)
+app.include_router(brand.router)
 app.include_router(fiscal_year.router)
 app.include_router(system_settings.router)
 app.include_router(material_requests.router)
@@ -1019,7 +1021,17 @@ try:
             """), {"schema": schema}).scalar()
             
             if po_exists:
-                for col, col_type in [('currency', 'VARCHAR DEFAULT \'\''), ('price_list', 'VARCHAR DEFAULT \'\'')]:
+                for col, col_type in [
+                    ('currency', 'VARCHAR DEFAULT \'\''),
+                    ('price_list', 'VARCHAR DEFAULT \'\''),
+                    ('exchange_rate', 'DOUBLE PRECISION DEFAULT 1.0'),
+                    ('base_currency', 'VARCHAR'),
+                    ('base_amount', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('tc_details', 'TEXT'),
+                    ('reverse_charge_applicable_vat2', 'VARCHAR DEFAULT \'N\''),
+                    ('net_total', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('custom_fields', 'JSON DEFAULT \'{}\'::json'),
+                ]:
                     col_exists = conn.execute(text("""
                         SELECT EXISTS (
                             SELECT FROM information_schema.columns 
@@ -1040,7 +1052,27 @@ try:
             """), {"schema": schema}).scalar()
             
             if pr_exists:
-                for col, col_type in [('currency', 'VARCHAR DEFAULT \'\''), ('price_list', 'VARCHAR DEFAULT \'\'')]:
+                for col, col_type in [
+                    ('currency', 'VARCHAR DEFAULT \'\''),
+                    ('price_list', 'VARCHAR DEFAULT \'\''),
+                    ('supplier_delivery_note', 'VARCHAR'),
+                    ('edit_posting_date_and_time', 'BOOLEAN DEFAULT FALSE'),
+                    ('rejected_warehouse', 'VARCHAR'),
+                    ('taxes_and_charges_added', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('taxes_and_charges_deducted', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('apply_additional_discount_on', 'VARCHAR DEFAULT \'Grand Total\''),
+                    ('additional_discount_percentage', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('additional_discount_amount', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('tc_details', 'TEXT'),
+                    ('reverse_charge_applicable_vat2', 'VARCHAR DEFAULT \'N\''),
+                    ('transporter_name', 'VARCHAR'),
+                    ('vehicle_number', 'VARCHAR'),
+                    ('vehicle_date', 'VARCHAR'),
+                    ('instructions', 'TEXT'),
+                    ('remarks', 'TEXT'),
+                    ('consumed_items', 'JSON DEFAULT \'[]\'::json'),
+                    ('custom_fields', 'JSON DEFAULT \'{}\'::json'),
+                ]:
                     col_exists = conn.execute(text("""
                         SELECT EXISTS (
                             SELECT FROM information_schema.columns 
@@ -1051,6 +1083,44 @@ try:
                     if not col_exists:
                         conn.execute(text(f"ALTER TABLE {schema}.purchase_receipts ADD COLUMN {col} {col_type}"))
                         print(f"[OK] Added {col} to {schema}.purchase_receipts")
+
+            # Check for project_templates missing created_at column
+            pt_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'project_templates'
+                )
+            """), {"schema": schema}).scalar()
+            if pt_exists:
+                pt_col_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'project_templates' AND column_name = 'created_at'
+                    )
+                """), {"schema": schema}).scalar()
+                if not pt_col_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.project_templates ADD COLUMN created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()"))
+                    print(f"[OK] Added created_at to {schema}.project_templates")
+                conn.execute(text(f"UPDATE {schema}.project_templates SET created_at = NOW() WHERE created_at IS NULL"))
+
+            # Check for purchase_taxes_templates missing created_at column
+            ptt_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'purchase_taxes_templates'
+                )
+            """), {"schema": schema}).scalar()
+            if ptt_exists:
+                ptt_col_exists = conn.execute(text("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.columns 
+                        WHERE table_schema = :schema AND table_name = 'purchase_taxes_templates' AND column_name = 'created_at'
+                    )
+                """), {"schema": schema}).scalar()
+                if not ptt_col_exists:
+                    conn.execute(text(f"ALTER TABLE {schema}.purchase_taxes_templates ADD COLUMN created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()"))
+                    print(f"[OK] Added created_at to {schema}.purchase_taxes_templates")
+                conn.execute(text(f"UPDATE {schema}.purchase_taxes_templates SET created_at = NOW() WHERE created_at IS NULL"))
 
             # Check for stock_settings missing columns
             ss_exists = conn.execute(text("""

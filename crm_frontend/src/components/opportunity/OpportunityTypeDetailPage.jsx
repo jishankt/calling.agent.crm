@@ -1,22 +1,26 @@
 ﻿import "../../styles/clp-theme.css";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Tag,
   Trash2,
   CheckCircle2,
-  Edit3,
-  RotateCcw,
+  MoreVertical,
   Save,
-  ShieldCheck,
-  XCircle
+  Settings,
+  ShieldCheck
 } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
+import { confirmAction } from "../../utils/crmConfirm";
 
 export default function OpportunityTypeDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const moreMenuRef = useRef(null);
 
   const [typeData, setTypeData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,20 +29,39 @@ export default function OpportunityTypeDetailPage() {
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const [workflowStage, setWorkflowStage] = useState(() => {
-    const saved = sessionStorage.getItem(`ot_workflow_stage_${id}`);
-    return saved === "submit" || saved === "save" || saved === "cancel" ? saved : "amend";
-  });
-  const [isEditing, setIsEditing] = useState(() => {
-    const saved = sessionStorage.getItem(`ot_workflow_stage_${id}`);
-    return saved === "submit" || saved === "save";
-  });
-
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
   const [ownerOptions, setOwnerOptions] = useState([]);
   const [tags, setTags] = useState("");
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+  const oppTypeCustom = useDocTypeCustomization("Opportunity Type");
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const handleOpenCustomize = () => {
+    setShowMoreMenu(false);
+    try {
+      const formEl = document.querySelector(".otd-main") || document.body;
+      const discovered = discoverFormLayoutFromDOM(formEl, "Opportunity Type");
+      if (discovered?.sections?.length) {
+        setDiscoveredSections(discovered.sections);
+      }
+    } catch {
+      // ignore DOM discovery fallback errors
+    }
+    setShowCustomizeModal(true);
+  };
 
   useEffect(() => {
     const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -90,11 +113,13 @@ export default function OpportunityTypeDetailPage() {
     };
   }, [id]);
 
-  const handleWorkflowUpdate = async (targetStage) => {
+  const handleSave = async () => {
     setActionError("");
     setSuccess("");
     if (!editName.trim()) {
-      setActionError("Type Name is required.");
+      const msg = "Type Name is required.";
+      setActionError(msg);
+      window.alert(msg, "OpportunityType");
       return;
     }
 
@@ -122,58 +147,48 @@ export default function OpportunityTypeDetailPage() {
         setEditName(updatedData.name || "");
         setEditDescription(updatedData.description || "");
 
-        if (targetStage === "submit") {
-          sessionStorage.setItem(`ot_workflow_stage_${id}`, "save");
-          setWorkflowStage("save");
-          setIsEditing(true);
-          setSuccess("Submitted! Click Save to finalize.");
-        } else {
-          sessionStorage.setItem(`ot_workflow_stage_${id}`, "cancel");
-          setWorkflowStage("cancel");
-          setIsEditing(false);
-          setSuccess("Changes saved! Click Cancel if needed.");
-        }
+        const msg = "Opportunity Type Saved Successfully!";
+        setSuccess(msg);
+        window.alert(msg, "OpportunityType");
         setTimeout(() => setSuccess(""), 3000);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        setActionError(errorData.detail || "Failed to update");
+        const errMsg = errorData.detail || "Failed to update opportunity type.";
+        setActionError(errMsg);
+        window.alert(errMsg, "OpportunityType");
       }
     } catch (err) {
       console.error(err);
-      setActionError("Network error occurred");
+      const errMsg = "Network error occurred while updating Opportunity Type.";
+      setActionError(errMsg);
+      window.alert(errMsg, "OpportunityType");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleCancelStage = () => {
-    setActionError("");
-    sessionStorage.setItem(`ot_workflow_stage_${id}`, "amend");
-    setWorkflowStage("amend");
-    setIsEditing(false);
-    setSuccess("Cancelled. Click Amend to edit again.");
-    setTimeout(() => setSuccess(""), 3000);
-  };
-
-  const handleAmendStage = () => {
-    setActionError("");
-    setSuccess("");
-    sessionStorage.setItem(`ot_workflow_stage_${id}`, "submit");
-    setWorkflowStage("submit");
-    setIsEditing(true);
-  };
-
   const handleDelete = async () => {
-    if (!window.confirm("Delete this opportunity type permanently? This may affect existing opportunities.")) return;
+    setShowMoreMenu(false);
+    const confirmed = await confirmAction(
+      "Delete this opportunity type permanently? This may affect existing opportunities.",
+      { title: "Confirm Deletion", doctype: "OpportunityType", isDestructive: true }
+    );
+    if (!confirmed) return;
     try {
       const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_BASE_URL}/opportunity-types/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) navigate("/opportunity-types");
+      if (res.ok) {
+        window.alert("Opportunity Type Deleted Successfully!", "OpportunityType");
+        navigate("/opportunity-types");
+      } else {
+        window.alert("Failed to delete opportunity type.", "OpportunityType");
+      }
     } catch (err) {
       console.error(err);
+      window.alert("Error deleting opportunity type.", "OpportunityType");
     }
   };
 
@@ -189,59 +204,10 @@ export default function OpportunityTypeDetailPage() {
       overflow: hidden;
     }
 
-    .otd-topbar {
-      height: 48px;
-      min-height: 48px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--clp-border);
-      background: var(--clp-header-bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      z-index: 20;
-      gap: 12px;
-    }
-    .otd-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .otd-topbar-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--clp-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      color: #ffffff;
-    }
-    .otd-topbar-title {
-      font-family: 'Sora', var(--clp-font-family);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--clp-text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .otd-topbar-sub {
-      font-family: var(--clp-font-family);
-      font-size: 12px;
-      color: var(--clp-text-muted);
-      font-weight: 500;
-    }
-    .otd-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .otd-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
     }
     .otd-shell .clp-save-btn-compact .button-inner {
       height: 32px !important;
@@ -526,7 +492,7 @@ export default function OpportunityTypeDetailPage() {
     }
 
     @media (max-width: 1023px) {
-      .otd-topbar { padding: 0 16px; }
+      .otd-shell .clp-header { padding: 0 16px !important; gap: 12px; }
       .otd-main { padding: 14px 16px 24px; }
       .otd-body { flex-direction: column; overflow-y: auto; }
       .otd-main { overflow-y: visible; }
@@ -549,11 +515,27 @@ export default function OpportunityTypeDetailPage() {
     }
 
     @media (max-width: 767px) {
+      .otd-shell .clp-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 10px 14px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .otd-shell .clp-header-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .otd-shell .clp-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       .otd-main { padding: 12px; }
       .otd-card { padding: 14px; }
       .otd-info-grid { grid-template-columns: 1fr; }
-      .otd-topbar-title { font-size: 13.5px; }
-      .otd-topbar-sub { display: none; }
     }
   `;
 
@@ -589,16 +571,32 @@ export default function OpportunityTypeDetailPage() {
           </button>
         </div>
       </div>
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Opportunity Type"
+          docType="Opportunity Type"
+          discoveredSections={discoveredSections}
+          onSave={() => oppTypeCustom?.refresh?.()}
+          onSaveCustomization={() => oppTypeCustom?.refresh?.()}
+        />
+      )}
     </>
   );
+
+  const oppInitials = typeData?.name
+    ? typeData.name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "OT"
+    : "OT";
 
   return (
     <>
       <style>{css}</style>
-      <div className="clp-page clp-page--detail otd-shell">
+      <div className="clp-page clp-page--detail otd-shell" data-native-customize-form="true" data-doctype="OpportunityType">
         {/* TOP BAR */}
-        <div className="otd-topbar">
-          <div className="otd-topbar-left">
+        <header className="clp-header">
+          <div className="clp-header-left">
             <button
               type="button"
               className="uiverse-back-btn"
@@ -613,91 +611,70 @@ export default function OpportunityTypeDetailPage() {
               </div>
               <span className="btn-label">Go Back</span>
             </button>
-            <div className="otd-topbar-icon">
-              <Tag size={14} />
+            <div className="clp-header-avatar">{oppInitials}</div>
+            <div className="clp-lead-name-col">
+              <div className="clp-lead-name-row">
+                <h1 className="clp-lead-name" title={typeData?.name || "Opportunity Type Details"}>
+                  {typeData?.name || "Opportunity Type Details"}
+                </h1>
+              </div>
             </div>
-            <span className="otd-topbar-title">
-              {typeData?.name || "Opportunity Type Details"}
-              <span className="otd-topbar-sub">— #{typeData?.id}</span>
-            </span>
           </div>
 
-          <div className="otd-topbar-right">
-            <button type="button" className="otd-del-header-btn" onClick={handleDelete} title="Delete">
-              <Trash2 size={16} />
+          <div className="clp-header-actions">
+            <div style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setShowMoreMenu((prev) => !prev)}
+                title="More Options"
+                aria-label="More options"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {showMoreMenu && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    onClick={handleOpenCustomize}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </div>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    style={{ color: "#ef4444" }}
+                    onClick={handleDelete}
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={saving}
+              title="Save Opportunity Type"
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Save size={13} strokeWidth={2.5} />
+                    {saving ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
             </button>
-
-            {workflowStage === "amend" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleAmendStage}
-                disabled={saving}
-                title="Amend Opportunity Type"
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <RotateCcw size={13} strokeWidth={2.5} />
-                      Amend
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {workflowStage === "submit" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={() => handleWorkflowUpdate("submit")}
-                disabled={saving}
-                title="Submit Changes"
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <CheckCircle2 size={13} strokeWidth={2.5} />
-                      {saving ? "Submitting..." : "Submit"}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {workflowStage === "save" && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={() => handleWorkflowUpdate("save")}
-                disabled={saving}
-                title="Save Opportunity Type"
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <Save size={13} strokeWidth={2.5} />
-                      {saving ? "Saving..." : "Save"}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {workflowStage === "cancel" && (
-              <button
-                type="button"
-                className="clp-btn-action clp-btn-cancel"
-                onClick={handleCancelStage}
-                disabled={saving}
-                title="Cancel Opportunity Type"
-              >
-                <XCircle size={14} />
-                <span>{saving ? "Cancelling..." : "Cancel"}</span>
-              </button>
-            )}
           </div>
-        </div>
+        </header>
 
         {/* BODY */}
         <div className="otd-body">
@@ -721,41 +698,22 @@ export default function OpportunityTypeDetailPage() {
 
               <div className="otd-fg">
                 <label className="clp-label">Type Name</label>
-                {isEditing ? (
-                  <input
-                    className="clp-input"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    autoFocus
-                  />
-                ) : (
-                  <div className="otd-field-box">
-                    <span>{typeData?.name}</span>
-                    <Edit3 size={14} style={{ color: "var(--clp-text-muted)", flexShrink: 0 }} />
-                  </div>
-                )}
+                <input
+                  className="clp-input"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
               </div>
 
               <div className="otd-fg">
                 <label className="clp-label">Description</label>
-                {isEditing ? (
-                  <textarea
-                    className="clp-input otd-textarea"
-                    value={editDescription}
-                    onChange={(e) => setEditDescription(e.target.value)}
-                    placeholder="Add a description for this opportunity type..."
-                    rows={4}
-                  />
-                ) : (
-                  <div className="otd-field-box otd-field-box-description">
-                    <span>
-                      {typeData?.description || (
-                        <span style={{ color: "var(--clp-text-muted)" }}>No description provided. Click to add.</span>
-                      )}
-                    </span>
-                    <Edit3 size={14} style={{ color: "var(--clp-text-muted)", flexShrink: 0, marginLeft: "12px" }} />
-                  </div>
-                )}
+                <textarea
+                  className="clp-input otd-textarea"
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  placeholder="Add a description for this opportunity type..."
+                  rows={4}
+                />
               </div>
 
               <div className="otd-info-grid">
@@ -796,6 +754,18 @@ export default function OpportunityTypeDetailPage() {
           </aside>
         </div>
       </div>
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctype="Opportunity Type"
+          docType="Opportunity Type"
+          discoveredSections={discoveredSections}
+          onSave={() => oppTypeCustom?.refresh?.()}
+          onSaveCustomization={() => oppTypeCustom?.refresh?.()}
+        />
+      )}
     </>
   );
 }

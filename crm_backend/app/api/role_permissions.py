@@ -23,7 +23,7 @@ router = APIRouter(
 
 STANDARD_DOCTYPES = [
     'Account', 'Address', 'Bank', 'BankAccount', 'BankAccountSubtype', 'BankAccountType',
-    'Batch', 'BOM', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'CouponCode',
+    'Batch', 'BOM', 'Brand', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'CouponCode',  # [BRAND_DOCTYPE_EDIT] Added Brand
     'Currency', 'Customer', 'CustomerGroup', 'DeliveryNote', 'DeliveryTrip', 'Department',
     'Driver', 'DriverLicenseCategory', 'EmailAccount', 'EmailDomain', 'Employee',
     'Estimation', 'EstimationBasedOn', 'ExchangeRate', 'FiscalYear', 'Gender', 'Industry',

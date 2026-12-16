@@ -44,6 +44,8 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import ClickToCopy from "../common/ClickToCopy";
 import { fetchAndApplyTaxTemplate } from "../purchaseOrder/PurchaseTaxTable";
+import { getShippingRules } from "../../services/shippingRuleService";
+import { getIncoterms } from "../../services/incotermService";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -103,7 +105,8 @@ const css = `
     --clp-primary-tint: #eff6ff;
 
     background: var(--pl-bg);
-    min-height: calc(100vh - 72px);
+    height: calc(100vh - 72px);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -328,50 +331,37 @@ const css = `
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 7px;
-    border-radius: 9999px;
-    font-size: 9.5px;
-    font-weight: 700;
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-family: var(--clp-font-family, inherit);
+    font-size: 10.5px;
+    font-weight: 600;
+    background: var(--clp-btn-ghost-bg, #f1f5f9);
+    color: var(--clp-text-secondary, #475569);
+    border: 1px solid var(--clp-border, #e2e8f0);
     flex-shrink: 0;
   }
   .clp-status-dot, .pl-status-dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: #64748b;
+    background: #f59e0b;
     flex-shrink: 0;
   }
-  .clp-status-pill.status-submitted, .pl-status-pill.status-submitted {
-    background: rgba(16, 185, 129, 0.1);
-    color: #059669;
-    border-color: rgba(16, 185, 129, 0.2);
+  .clp-status-pill.status-submitted, .pl-status-pill.status-submitted,
+  .clp-status-pill.status-cancelled, .pl-status-pill.status-cancelled,
+  .clp-status-pill.status-draft, .pl-status-pill.status-draft {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
   }
   .clp-status-pill.status-submitted .clp-status-dot,
-  .pl-status-pill.status-submitted .pl-status-dot {
-    background: #10b981;
-  }
-  .clp-status-pill.status-cancelled, .pl-status-pill.status-cancelled {
-    background: rgba(239, 68, 68, 0.1);
-    color: #dc2626;
-    border-color: rgba(239, 68, 68, 0.2);
-  }
+  .pl-status-pill.status-submitted .pl-status-dot,
   .clp-status-pill.status-cancelled .clp-status-dot,
-  .pl-status-pill.status-cancelled .pl-status-dot {
-    background: #ef4444;
-  }
-  .clp-status-pill.status-draft, .pl-status-pill.status-draft {
-    background: rgba(59, 130, 246, 0.1);
-    color: #2563eb;
-    border-color: rgba(59, 130, 246, 0.2);
-  }
+  .pl-status-pill.status-cancelled .pl-status-dot,
   .clp-status-pill.status-draft .clp-status-dot,
   .pl-status-pill.status-draft .pl-status-dot {
-    background: #3b82f6;
+    background: #f59e0b;
   }
   html[data-theme="dark"] .clp-status-pill,
   [data-theme="dark"] .clp-status-pill,
@@ -388,6 +378,67 @@ const css = `
     gap: 8px;
     flex-shrink: 0;
     margin-left: auto !important;
+  }
+
+  .clp-btn-action {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    text-decoration: none;
+    user-select: none;
+    box-sizing: border-box;
+    outline: none;
+    border: 1px solid transparent;
+  }
+  .clp-btn-action:hover {
+    transform: translateY(-1px);
+  }
+  .clp-btn-action:active {
+    transform: translateY(0);
+  }
+  .clp-btn-submit {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+  }
+  .clp-btn-submit:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+  [data-theme="dark"] .clp-btn-submit,
+  html[data-theme="dark"] .clp-btn-submit {
+    background: rgba(37, 99, 235, 0.2) !important;
+    color: #60a5fa !important;
+    border: 1px solid rgba(59, 130, 246, 0.45) !important;
+  }
+  .clp-btn-cancel {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #dc2626;
+  }
+  .clp-btn-cancel:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+  }
+  .clp-btn-amend {
+    background: #fef3c7;
+    color: #d97706;
+    border: 1px solid #fcd34d;
+  }
+  .clp-btn-amend:hover {
+    background: #fde68a;
+    border-color: #f59e0b;
   }
 
   /* 3D Primary Button */
@@ -662,8 +713,9 @@ const css = `
   /* Form Body & 2-Column Workspace */
   .pl-body {
     flex: 1;
-    overflow-y: auto;
-    padding: 20px 24px 40px;
+    min-height: 0;
+    overflow: hidden;
+    padding: 20px 24px 0;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -672,31 +724,53 @@ const css = `
     margin: 0;
     box-sizing: border-box;
   }
-  .pl-body::-webkit-scrollbar { width: 6px; }
-  .pl-body::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 3px; }
 
   .pl-layout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
     display: flex;
     gap: 24px;
     width: 100%;
-    align-items: flex-start;
+    align-items: stretch;
     box-sizing: border-box;
   }
   .pl-main-column {
     flex: 1 1 0;
     min-width: 0;
     width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    padding-bottom: 40px;
+    padding-right: 4px;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  main.pl-main-column::-webkit-scrollbar,
+  .pl-main-column::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
   .pl-summary-column {
     flex: 0 0 310px;
     min-width: 290px;
-    position: sticky;
-    top: 0;
+    max-height: 100%;
+    overflow-y: auto;
     align-self: flex-start;
     display: flex;
     flex-direction: column;
     gap: 16px;
+    padding-bottom: 24px;
     z-index: 10;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  aside.pl-summary-column::-webkit-scrollbar,
+  .pl-summary-column::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
 
   .pl-form-container {
@@ -1265,11 +1339,15 @@ const css = `
     max-height: calc(100vh - 120px);
     box-sizing: border-box;
     width: 100%;
-    scrollbar-width: thin;
-    -ms-overflow-style: auto;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
   }
-  .ls-panel::-webkit-scrollbar { width: 4px; }
-  .ls-panel::-webkit-scrollbar-thumb { background: var(--pl-scrollbar-thumb); border-radius: 4px; }
+  div.ls-panel::-webkit-scrollbar,
+  .ls-panel::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
   .ls-panel-head {
     display: flex;
     align-items: center;
@@ -1487,13 +1565,31 @@ const css = `
   }
 
   @media (max-width: 1080px) {
+    .pl-form-shell {
+      height: auto;
+      min-height: calc(100vh - 72px);
+      overflow: visible;
+    }
+    .pl-body {
+      overflow-y: visible;
+      padding-bottom: 40px;
+    }
     .pl-layout {
       flex-direction: column;
+      overflow: visible;
+    }
+    .pl-main-column {
+      height: auto;
+      overflow: visible;
+      padding-bottom: 0;
+      padding-right: 0;
     }
     .pl-summary-column {
       width: 100%;
       flex: 1 1 auto;
       position: static;
+      max-height: none;
+      overflow: visible;
     }
   }
 
@@ -1973,7 +2069,55 @@ const DetailsPurchaseReceipt = () => {
     const [pendingAttachments, setPendingAttachments] = useState([]);
     const [sidebarRefresh, setSidebarRefresh] = useState(0);
 
-    const [addresses, setAddresses] = useState([]);
+    const clearPrDetailDraft = () => {
+        sessionStorage.removeItem('prDetailDocId');
+        sessionStorage.removeItem('prDetailReturning');
+        sessionStorage.removeItem('prDetailFormData');
+        sessionStorage.removeItem('prDetailItemsData');
+        sessionStorage.removeItem('prDetailConsumedItemsData');
+        sessionStorage.removeItem('prDetailTaxesData');
+        sessionStorage.removeItem('prDetailPaymentScheduleData');
+        sessionStorage.removeItem('prDetailAddressesData');
+        sessionStorage.removeItem('prDetailTcDetails');
+    };
+
+    const isReturningFromSubpage = Boolean(
+        id && sessionStorage.getItem('prDetailDocId') === String(id) && (
+            sessionStorage.getItem('prDetailReturning') === 'true' ||
+            sessionStorage.getItem('itemTableCreatedItem') ||
+            sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') ||
+            sessionStorage.getItem('newlyCreatedTaxCategory') ||
+            sessionStorage.getItem('newlyCreatedPaymentTermsTemplate') ||
+            sessionStorage.getItem('newlyCreatedPaymentTerm') ||
+            sessionStorage.getItem('newlyCreatedWarehouse') ||
+            sessionStorage.getItem('newlyCreatedPriceList') ||
+            sessionStorage.getItem('newlyCreatedShippingRule') ||
+            sessionStorage.getItem('newlyCreatedIncoterm') ||
+            sessionStorage.getItem('newlyCreatedAccount') ||
+            sessionStorage.getItem('newlyCreatedTerms') ||
+            sessionStorage.getItem('newlyCreatedProject') ||
+            (location.state && (
+                location.state.newProject ||
+                location.state.newSupplierValue ||
+                location.state.preservedForm ||
+                location.state.newlyCreatedShippingRule ||
+                location.state.newlyCreatedIncoterm ||
+                location.state.returnUrl ||
+                location.state.returnTo
+            ))
+        )
+    );
+    const isReturningRef = useRef(isReturningFromSubpage);
+
+    const [addresses, setAddresses] = useState(() => {
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('prDetailAddressesData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [];
+    });
     const [seriesOptions, setSeriesOptions] = useState([]);
     const [suppliers, setSuppliers] = useState([]);
     const [showSupplierModal, setShowSupplierModal] = useState(false);
@@ -1981,72 +2125,92 @@ const DetailsPurchaseReceipt = () => {
     const [paymentTermTemplates, setPaymentTermTemplates] = useState([]);
     const [paymentTermsList, setPaymentTermsList] = useState([]);
     const [termsList, setTermsList] = useState([]);
-    const [tcDetails, setTcDetails] = useState("");
-    const [payment_schedule, setPaymentSchedule] = useState([]);
+    const [tcDetails, setTcDetails] = useState(() => (isReturningFromSubpage ? (sessionStorage.getItem('prDetailTcDetails') || "") : ""));
+    const [payment_schedule, setPaymentSchedule] = useState(() => {
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('prDetailPaymentScheduleData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [];
+    });
 
     const [costCenters, setCostCenters] = useState([]);
     const [projects, setProjects] = useState([]);
     const [showCostCenterModal, setShowCostCenterModal] = useState(false);
     const [purchaseTaxesTemplates, setPurchaseTaxesTemplates] = useState([]);
     const [taxCategories, setTaxCategories] = useState([]);
+    const [shippingRules, setShippingRules] = useState([]);
+    const [incoterms, setIncoterms] = useState([]);
     const [currencies, setCurrencies] = useState([]);
     const [priceLists, setPriceLists] = useState([]);
     const [warehouses, setWarehouses] = useState([]);
     const [stockSettings, setStockSettings] = useState(null);
 
-    const [form, setForm] = useState({
-        series: "",
-        date: new Date().toISOString().split("T")[0],
-        posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }),
-        edit_posting_date_and_time: false,
-        supplier: "",
-        required_by: "",
-        apply_tax_withholding_amount: false,
-        is_subcontracted: false,
-        cost_center: "",
-        project: "",
-        scan_barcode: "",
-        accepted_warehouse: "",
-        rejected_warehouse: "",
-        set_target_warehouse: "",
-        total_quantity: 0,
-        total: 0,
-        tax_category: "",
-        shipping_rule: "",
-        incoterm: "",
-        purchase_taxes_and_charges_template: "",
-        total_taxes_and_charges: 0,
-        taxes_and_charges_added: 0,
-        taxes_and_charges_deducted: 0,
-        grand_total: 0,
-        disable_rounded_total: true,
-        apply_additional_discount_on: "Grand Total",
-        additional_discount_percentage: "",
-        additional_discount_amount: "",
-        advance_paid: 0,
-        payment_terms: "",
-        tc_name: "",
-        permit_number: "",
-        reverse_charge_applicable_vat1: "N",
-        recoverable_standard_rated_expenses: "0.00",
-        reverse_charge_applicable_vat2: "N",
-        print_heading: "",
-        print_language: "",
-        transporter_name: "",
-        vehicle_date: "",
-        vehicle_number: "",
-        instructions: "",
-        remarks: "",
-        from_date: "",
-        to_date: "",
-        is_internal_supplier: false,
-        status: "Draft",
-        currency: "",
-        exchange_rate: 1,
-        base_currency: "",
-        base_amount: "0.00",
-        price_list: "",
-        custom_fields: {}
+    const [form, setForm] = useState(() => {
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('prDetailFormData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        } else {
+            clearPrDetailDraft();
+        }
+        return {
+            series: "",
+            date: new Date().toISOString().split("T")[0],
+            posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }),
+            edit_posting_date_and_time: false,
+            supplier: "",
+            required_by: "",
+            apply_tax_withholding_amount: false,
+            is_subcontracted: false,
+            cost_center: "",
+            project: "",
+            scan_barcode: "",
+            accepted_warehouse: "",
+            rejected_warehouse: "",
+            set_target_warehouse: "",
+            total_quantity: 0,
+            total: 0,
+            tax_category: "",
+            shipping_rule: "",
+            incoterm: "",
+            purchase_taxes_and_charges_template: "",
+            total_taxes_and_charges: 0,
+            taxes_and_charges_added: 0,
+            taxes_and_charges_deducted: 0,
+            grand_total: 0,
+            disable_rounded_total: true,
+            apply_additional_discount_on: "Grand Total",
+            additional_discount_percentage: "",
+            additional_discount_amount: "",
+            advance_paid: 0,
+            payment_terms: "",
+            tc_name: "",
+            permit_number: "",
+            reverse_charge_applicable_vat1: "N",
+            recoverable_standard_rated_expenses: "0.00",
+            reverse_charge_applicable_vat2: "N",
+            print_heading: "",
+            print_language: "",
+            transporter_name: "",
+            vehicle_date: "",
+            vehicle_number: "",
+            instructions: "",
+            remarks: "",
+            from_date: "",
+            to_date: "",
+            is_internal_supplier: false,
+            status: "Draft",
+            currency: "",
+            exchange_rate: 1,
+            base_currency: "",
+            base_amount: "0.00",
+            price_list: "",
+            custom_fields: {}
+        };
     });
 
     const purchaseReceiptCustom = useDocTypeCustomization("PurchaseReceipt", {
@@ -2067,6 +2231,7 @@ const DetailsPurchaseReceipt = () => {
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
     const [discoveredSections, setDiscoveredSections] = useState([]);
     const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const [isDirty, setIsDirty] = useState(() => isReturningFromSubpage);
     const moreMenuRef = useRef(null);
 
     useEffect(() => {
@@ -2206,13 +2371,123 @@ const DetailsPurchaseReceipt = () => {
         );
     };
 
-    const [items, setItems] = useState([
-        { id: Date.now(), item_code: "", item_name: "", description: "", qty: 1, received_qty: 1, uom: "Nos", rate: 0, amount: 0 }
-    ]);
-    const [consumedItems, setConsumedItems] = useState([]);
-    const [taxes, setTaxes] = useState([
-        { id: Date.now(), type: "On Net Total", account_head: "", tax_rate: 0, amount: 0, total: 0 }
-    ]);
+    const [items, setItems] = useState(() => {
+        let savedItems = null;
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('prDetailItemsData');
+            if (saved) {
+                try { savedItems = JSON.parse(saved); } catch (e) { }
+            }
+        }
+        if (!savedItems) {
+            savedItems = [{ id: Date.now(), item_code: "", item_name: "", description: "", qty: 1, received_qty: 1, uom: "Nos", rate: 0, amount: 0 }];
+        }
+        const createdItemStr = sessionStorage.getItem('itemTableCreatedItem');
+        const rowIndexStr = sessionStorage.getItem('itemTableRowIndex');
+        if (createdItemStr && rowIndexStr !== null) {
+            try {
+                const createdItem = JSON.parse(createdItemStr);
+                const rowIdx = parseInt(rowIndexStr, 10);
+                if (!isNaN(rowIdx) && savedItems[rowIdx]) {
+                    savedItems[rowIdx] = {
+                        ...savedItems[rowIdx],
+                        item_code: createdItem.item_code || createdItem.name || createdItem.id,
+                        item_name: createdItem.item_name || createdItem.name || "",
+                        description: createdItem.description || createdItem.item_name || createdItem.name || "",
+                        uom: createdItem.stock_uom_id || createdItem.uom || "Nos",
+                        rate: createdItem.selling_price || createdItem.standard_rate || 0,
+                        amount: (Number(savedItems[rowIdx].qty) || 1) * Number(createdItem.selling_price || createdItem.standard_rate || 0)
+                    };
+                }
+            } catch (e) { }
+            sessionStorage.removeItem('itemTableCreatedItem');
+            sessionStorage.removeItem('itemTableRowIndex');
+        }
+        return savedItems;
+    });
+    const [consumedItems, setConsumedItems] = useState(() => {
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('prDetailConsumedItemsData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [];
+    });
+    const [taxes, setTaxes] = useState(() => {
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('prDetailTaxesData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [{ id: Date.now(), type: "On Net Total", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+    });
+
+    const savePrDetailDraftForSubpage = () => {
+        if (!id) return;
+        sessionStorage.setItem('prDetailDocId', String(id));
+        sessionStorage.setItem('prDetailReturning', 'true');
+        sessionStorage.setItem('prDetailFormData', JSON.stringify(form));
+        sessionStorage.setItem('prDetailItemsData', JSON.stringify(items));
+        sessionStorage.setItem('prDetailConsumedItemsData', JSON.stringify(consumedItems));
+        sessionStorage.setItem('prDetailTaxesData', JSON.stringify(taxes));
+        sessionStorage.setItem('prDetailPaymentScheduleData', JSON.stringify(payment_schedule));
+        sessionStorage.setItem('prDetailAddressesData', JSON.stringify(addresses));
+        sessionStorage.setItem('prDetailTcDetails', tcDetails || "");
+    };
+
+    useEffect(() => {
+        if (!id) return;
+        if (isReturningRef.current || isDirty) {
+            sessionStorage.setItem('prDetailDocId', String(id));
+            sessionStorage.setItem('prDetailFormData', JSON.stringify(form));
+            sessionStorage.setItem('prDetailItemsData', JSON.stringify(items));
+            sessionStorage.setItem('prDetailConsumedItemsData', JSON.stringify(consumedItems));
+            sessionStorage.setItem('prDetailTaxesData', JSON.stringify(taxes));
+            sessionStorage.setItem('prDetailPaymentScheduleData', JSON.stringify(payment_schedule));
+            sessionStorage.setItem('prDetailAddressesData', JSON.stringify(addresses));
+            sessionStorage.setItem('prDetailTcDetails', tcDetails || "");
+        }
+    }, [id, isDirty, form, items, consumedItems, taxes, payment_schedule, addresses, tcDetails]);
+
+    useEffect(() => {
+        const newWarehouse = sessionStorage.getItem('newlyCreatedWarehouse');
+        if (newWarehouse) {
+            const target = sessionStorage.getItem('warehouseCreationTarget');
+            if (target === 'rejected_warehouse') {
+                setForm(prev => ({ ...prev, rejected_warehouse: newWarehouse }));
+            } else {
+                setForm(prev => ({ ...prev, accepted_warehouse: newWarehouse }));
+            }
+            setWarehouses(prev => prev.some(w => (w.warehouse_name || w.name) === newWarehouse) ? prev : [...prev, { name: newWarehouse, warehouse_name: newWarehouse }]);
+        }
+        const newProject = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
+        if (newProject) {
+            setForm(prev => ({ ...prev, project: newProject }));
+            setProjects(prev => prev.some(p => (p.project_name || p.name) === newProject) ? prev : [...prev, { name: newProject, project_name: newProject }]);
+        }
+        if (location.state) {
+            if (location.state.newSupplierValue) {
+                setForm(prev => ({ ...prev, supplier: location.state.newSupplierValue }));
+                setSuppliers(prev => prev.some(s => (s.supplier_name || s.name) === location.state.newSupplierValue) ? prev : [...prev, { name: location.state.newSupplierValue, supplier_name: location.state.newSupplierValue }]);
+            }
+        }
+        const t = setTimeout(() => {
+            sessionStorage.removeItem('prDetailReturning');
+            if (newWarehouse) {
+                sessionStorage.removeItem('newlyCreatedWarehouse');
+                sessionStorage.removeItem('warehouseCreationTarget');
+            }
+            if (newProject) {
+                sessionStorage.removeItem('newlyCreatedProject');
+            }
+            if (location.state) {
+                window.history.replaceState({}, document.title);
+            }
+        }, 500);
+        return () => clearTimeout(t);
+    }, [location.state]);
 
     const isReadOnly = form.status === "Submitted" || form.status === "Cancelled";
 
@@ -2224,6 +2499,7 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const handleChange = (field, value) => {
+        setIsDirty(true);
         let actualField = field;
         let actualValue = value;
         if (field && field.target) {
@@ -2364,22 +2640,103 @@ const DetailsPurchaseReceipt = () => {
 
         fetch(`${API_BASE_URL}/accounts?limit=500`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setAccounts(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const newAccount = sessionStorage.getItem('newlyCreatedAccount');
+                const rowIdxStr = sessionStorage.getItem('newlyCreatedAccountRowIndex');
+                if (newAccount) {
+                    const matched = list.find(a => (a.account_name || a.name) === newAccount);
+                    setAccounts(matched ? list : [...list, { name: newAccount, account_name: newAccount }]);
+                    const rowIdx = rowIdxStr !== null ? parseInt(rowIdxStr, 10) : 0;
+                    setTaxes(prev => prev.map((row, idx) => idx === rowIdx ? {
+                        ...row,
+                        account_head: newAccount,
+                        ...(matched?.tax_rate != null && Number(matched.tax_rate) > 0 ? { tax_rate: Number(matched.tax_rate) } : {})
+                    } : row));
+                    sessionStorage.removeItem('newlyCreatedAccount');
+                    sessionStorage.removeItem('newlyCreatedAccountRowIndex');
+                } else {
+                    setAccounts(list);
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setPaymentTermsList(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const newTerm = sessionStorage.getItem('newlyCreatedPaymentTerm');
+                const rowIdxStr = sessionStorage.getItem('newlyCreatedPaymentTermRowIndex');
+                if (newTerm) {
+                    const matched = list.find(t => (t.term_name || t.name || String(t.id)) === newTerm);
+                    setPaymentTermsList(matched ? list : [...list, { name: newTerm, term_name: newTerm }]);
+                    const rowIdx = rowIdxStr !== null ? parseInt(rowIdxStr, 10) : 0;
+                    setPaymentSchedule(prev => prev.map((row, idx) => idx === rowIdx ? {
+                        ...row,
+                        payment_term: newTerm,
+                        ...(matched?.description ? { description: matched.description } : {})
+                    } : row));
+                    sessionStorage.removeItem('newlyCreatedPaymentTerm');
+                    sessionStorage.removeItem('newlyCreatedPaymentTermRowIndex');
+                } else {
+                    setPaymentTermsList(list);
+                    setPaymentSchedule(prev => prev.map(row => {
+                        if (!row.description && row.payment_term) {
+                            const m = list.find(t => (t.term_name || t.name || String(t.id)) === String(row.payment_term));
+                            if (m?.description) return { ...row, description: m.description };
+                        }
+                        return row;
+                    }));
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setPaymentTermTemplates(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                setPaymentTermTemplates(list);
+                const newPaymentTerm = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate');
+                if (newPaymentTerm) {
+                    setForm(prev => ({ ...prev, payment_terms: newPaymentTerm }));
+                    const foundTemplate = list.find(t =>
+                        t.template_name === newPaymentTerm || t.name === newPaymentTerm || (t.id && t.id.toString() === newPaymentTerm)
+                    );
+                    if (foundTemplate && foundTemplate.rows) {
+                        const netTotal = Number(form.grand_total || form.total || 0);
+                        setPaymentSchedule(foundTemplate.rows.map(row => {
+                            const portion = parseFloat(row.invoice_portion) || 0;
+                            const termName = row.payment_term?.term_name || row.payment_term?.name || "";
+                            return {
+                                id: Date.now() + Math.random(),
+                                payment_term: termName || row.payment_term_id || row.payment_term?.id || "",
+                                description: row.description || row.payment_term?.description || foundTemplate.description || "",
+                                due_date: "",
+                                invoice_portion: portion,
+                                payment_amount: ((netTotal * portion) / 100).toFixed(2)
+                            };
+                        }));
+                    }
+                    sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+                }
+            })
             .catch(() => { });
 
-        fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/terms?t=${Date.now()}`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setTermsList(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const newTerms = sessionStorage.getItem('newlyCreatedTerms');
+                if (newTerms) {
+                    const matched = list.find(t => String(t.title || t.name || t.id) === String(newTerms));
+                    setTermsList(matched ? list : [...list, { title: newTerms, name: newTerms }]);
+                    setForm(prev => ({ ...prev, tc_name: newTerms }));
+                    if (matched?.terms_and_conditions) setTcDetails(matched.terms_and_conditions);
+                    sessionStorage.removeItem('newlyCreatedTerms');
+                } else {
+                    setTermsList(list);
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/suppliers?skip=0&limit=500&t=${Date.now()}`, { method: "GET", headers })
@@ -2392,14 +2749,69 @@ const DetailsPurchaseReceipt = () => {
             .then(data => setCostCenters(Array.isArray(data) ? data : (data.data || [])))
             .catch(() => { });
 
-        fetch(`${API_BASE_URL}/projects`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/projects?t=${Date.now()}`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setProjects(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const newProj = location.state?.newProject || sessionStorage.getItem('newlyCreatedProject');
+                if (newProj) {
+                    const exists = list.some(p => (p.project_name || p.name || String(p.id)) === newProj);
+                    setProjects(exists ? list : [...list, { name: newProj, project_name: newProj }]);
+                    setForm(prev => ({ ...prev, project: newProj }));
+                } else {
+                    setProjects(list);
+                }
+            })
             .catch(() => { });
 
-        fetch(`${API_BASE_URL}/warehouses`, { method: "GET", headers })
+        fetch(`${API_BASE_URL}/warehouses?t=${Date.now()}`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setWarehouses(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const newWh = sessionStorage.getItem('newlyCreatedWarehouse');
+                if (newWh) {
+                    const exists = list.some(w => (w.warehouse_name || w.name || String(w.id)) === newWh);
+                    setWarehouses(exists ? list : [...list, { name: newWh, warehouse_name: newWh }]);
+                    const target = sessionStorage.getItem('warehouseCreationTarget');
+                    if (target === 'rejected_warehouse') {
+                        setForm(prev => ({ ...prev, rejected_warehouse: newWh }));
+                    } else {
+                        setForm(prev => ({ ...prev, accepted_warehouse: newWh }));
+                    }
+                } else {
+                    setWarehouses(list);
+                }
+            })
+            .catch(() => { });
+
+        getShippingRules({ limit: 200 })
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
+                const newRule = location.state?.newlyCreatedShippingRule || sessionStorage.getItem('newlyCreatedShippingRule');
+                if (newRule) {
+                    const exists = list.some(r => (r.shipping_rule_label || r.label || r.title || r.name || String(r.id)) === newRule);
+                    setShippingRules(exists ? list : [...list, { shipping_rule_label: newRule, label: newRule, name: newRule }]);
+                    setForm(prev => ({ ...prev, shipping_rule: newRule }));
+                    sessionStorage.removeItem('newlyCreatedShippingRule');
+                } else {
+                    setShippingRules(list);
+                }
+            })
+            .catch(() => { });
+
+        getIncoterms({ limit: 200 })
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
+                const newInc = location.state?.newlyCreatedIncoterm || sessionStorage.getItem('newlyCreatedIncoterm');
+                if (newInc) {
+                    const exists = list.some(inc => (inc.code || inc.title || inc.name || String(inc.id)) === newInc);
+                    setIncoterms(exists ? list : [...list, { code: newInc, title: newInc, name: newInc }]);
+                    setForm(prev => ({ ...prev, incoterm: newInc }));
+                    sessionStorage.removeItem('newlyCreatedIncoterm');
+                } else {
+                    setIncoterms(list);
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/currencies?t=${Date.now()}`, { method: "GET", headers })
@@ -2409,17 +2821,45 @@ const DetailsPurchaseReceipt = () => {
 
         fetch(`${API_BASE_URL}/price-lists`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setPriceLists(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                const newPriceList = location.state?.newPriceList || location.state?.newlyCreatedPriceList || sessionStorage.getItem('newlyCreatedPriceList');
+                if (newPriceList) {
+                    const exists = list.some(p => (p.name || p.price_list_name || String(p.id)) === newPriceList);
+                    setPriceLists(exists ? list : [...list, { name: newPriceList, price_list_name: newPriceList }]);
+                    setForm(prev => ({ ...prev, price_list: newPriceList }));
+                    sessionStorage.removeItem('newlyCreatedPriceList');
+                } else {
+                    setPriceLists(list);
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/purchase-taxes-templates`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setPurchaseTaxesTemplates(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const templates = Array.isArray(data) ? data : (data.data || []);
+                setPurchaseTaxesTemplates(templates);
+                const newTemplate = sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate');
+                if (newTemplate) {
+                    setForm(prev => ({ ...prev, purchase_taxes_and_charges_template: newTemplate }));
+                    fetchAndApplyTaxTemplate(newTemplate, templates, setTaxes);
+                    sessionStorage.removeItem('newlyCreatedPurchaseTaxesTemplate');
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/tax-categories`, { method: "GET", headers })
             .then(res => res.ok ? res.json() : [])
-            .then(data => setTaxCategories(Array.isArray(data) ? data : (data.data || [])))
+            .then(data => {
+                const list = Array.isArray(data) ? data : (data.data || []);
+                setTaxCategories(list);
+                const newTaxCat = sessionStorage.getItem('newlyCreatedTaxCategory');
+                if (newTaxCat) {
+                    setForm(prev => ({ ...prev, tax_category: newTaxCat }));
+                    sessionStorage.removeItem('newlyCreatedTaxCategory');
+                }
+            })
             .catch(() => { });
 
         fetch(`${API_BASE_URL}/naming-series-setup/Purchase Receipt?t=${Date.now()}`, { method: "GET", headers })
@@ -2449,6 +2889,15 @@ const DetailsPurchaseReceipt = () => {
                 });
                 if (res.ok) {
                     const data = await res.json();
+                    if (isReturningRef.current) {
+                        prMetaRef.current = {
+                            series: data.series || "",
+                            purchase_order: data.purchase_order || "",
+                            supplier: data.supplier || ""
+                        };
+                        fetchConnections(data);
+                        return;
+                    }
                     setForm({
                         series: data.series || "",
                         date: data.date || new Date().toISOString().split("T")[0],
@@ -2457,6 +2906,7 @@ const DetailsPurchaseReceipt = () => {
                         currency: data.currency || "",
                         price_list: data.price_list || "",
                         supplier: data.supplier || "",
+                        supplier_delivery_note: data.supplier_delivery_note || "",
                         purchase_order: data.purchase_order || "",
                         required_by: data.required_by || "",
                         apply_tax_withholding_amount: Boolean(data.apply_tax_withholding_amount),
@@ -2464,9 +2914,9 @@ const DetailsPurchaseReceipt = () => {
                         cost_center: data.cost_center || "",
                         project: data.project || "",
                         scan_barcode: data.scan_barcode || "",
-                        accepted_warehouse: data.accepted_warehouse || "",
+                        accepted_warehouse: data.accepted_warehouse || data.set_target_warehouse || "",
                         rejected_warehouse: data.rejected_warehouse || "",
-                        set_target_warehouse: data.set_target_warehouse || "",
+                        set_target_warehouse: data.set_target_warehouse || data.accepted_warehouse || "",
                         total_quantity: data.total_quantity || 0,
                         total: data.total || 0,
                         tax_category: data.tax_category || "",
@@ -2485,7 +2935,7 @@ const DetailsPurchaseReceipt = () => {
                         payment_terms: data.payment_terms || "",
                         tc_name: data.tc_name || "",
                         permit_number: data.permit_number || "",
-                        reverse_charge_applicable_vat1: data.reverse_charge_applicable_vat1 || "N",
+                        reverse_charge_applicable_vat1: data.reverse_charge_applicable_vat1 || data.reverse_charge_applicable || "N",
                         recoverable_standard_rated_expenses: data.recoverable_standard_rated_expenses || "0.00",
                         reverse_charge_applicable_vat2: data.reverse_charge_applicable_vat2 || "N",
                         print_heading: data.print_heading || "",
@@ -2505,6 +2955,9 @@ const DetailsPurchaseReceipt = () => {
                         custom_fields: data.custom_fields || {}
                     });
 
+                    if (data.tc_details) {
+                        setTcDetails(data.tc_details);
+                    }
                     if (data.items && data.items.length > 0) {
                         setItems(data.items.map(item => ({ ...item, id: item.id || Date.now() + Math.random() })));
                     }
@@ -2512,7 +2965,17 @@ const DetailsPurchaseReceipt = () => {
                         setTaxes(data.taxes.map(tax => ({ ...tax, id: tax.id || Date.now() + Math.random() })));
                     }
                     if (data.consumed_items && data.consumed_items.length > 0) {
-                        setConsumedItems(data.consumed_items.map(ci => ({ ...ci, id: ci.id || Date.now() + Math.random() })));
+                        setConsumedItems(data.consumed_items.map(ci => ({
+                            ...ci,
+                            id: ci.id || Date.now() + Math.random(),
+                            main_item_code: ci.main_item_code || ci.item_code || "",
+                            raw_material_code: ci.raw_material_code || ci.raw_material_item_code || "",
+                            raw_material_name: ci.raw_material_name || ci.raw_material_item_code || "",
+                            required_qty: ci.required_qty ?? ci.available_qty ?? 0,
+                            consumed_qty: ci.consumed_qty ?? ci.qty_to_be_consumed ?? 0,
+                            rate: ci.rate ?? 0,
+                            amount: ci.amount ?? 0
+                        })));
                     }
                     if (data.payment_schedule && data.payment_schedule.length > 0) {
                         setPaymentSchedule(data.payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() })));
@@ -2672,32 +3135,9 @@ const DetailsPurchaseReceipt = () => {
         });
     };
 
-    // Handle incoming navigation state
-    useEffect(() => {
-        if (location.state) {
-            if (location.state.preservedForm) setForm(location.state.preservedForm);
-            if (location.state.preservedItems) setItems(location.state.preservedItems);
-            if (location.state.preservedTaxes) setTaxes(location.state.preservedTaxes);
-            if (location.state.newSupplierValue) {
-                setForm(prev => ({ ...prev, supplier: location.state.newSupplierValue }));
-                setSuppliers(prev => [...prev, { name: location.state.newSupplierValue, supplier_name: location.state.newSupplierValue }]);
-            }
-            if (location.state.newProject) {
-                setForm(prev => ({ ...prev, project: location.state.newProject }));
-                setProjects(prev => [...prev, { name: location.state.newProject, project_name: location.state.newProject }]);
-            }
-            if (location.state.newTaxCategoryValue) {
-                setForm(prev => ({ ...prev, tax_category: location.state.newTaxCategoryValue }));
-            }
-            if (location.state.newPurchaseTaxesTemplateValue) {
-                setForm(prev => ({ ...prev, purchase_taxes_and_charges_template: location.state.newPurchaseTaxesTemplateValue }));
-            }
-            window.history.replaceState({}, document.title);
-        }
-    }, [location.state]);
-
     // Table Row Operations: Items
     const handleItemChange = (index, field, value, extraOpt = null) => {
+        setIsDirty(true);
         setItems(prev => {
             const next = [...prev];
             const row = { ...next[index], [field]: value };
@@ -2723,6 +3163,7 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const addItemRow = () => {
+        setIsDirty(true);
         setItems(prev => [
             ...prev,
             { id: Date.now() + Math.random(), item_code: "", item_name: "", description: "", qty: 1, received_qty: 1, uom: "Nos", rate: 0, amount: 0 }
@@ -2730,12 +3171,14 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const removeItemRow = (index) => {
+        setIsDirty(true);
         setItems(prev => prev.filter((_, i) => i !== index));
         setSelectedItemRows(prev => prev.filter(i => i !== index).map(i => (i > index ? i - 1 : i)));
     };
 
     // Table Row Operations: Taxes
     const handleTaxChange = (index, field, value) => {
+        setIsDirty(true);
         setTaxes(prev => {
             const next = [...prev];
             const row = { ...next[index], [field]: value };
@@ -2756,6 +3199,7 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const addTaxRow = () => {
+        setIsDirty(true);
         setTaxes(prev => [
             ...prev,
             { id: Date.now() + Math.random(), type: "On Net Total", account_head: "", tax_rate: 0, amount: 0, total: 0 }
@@ -2763,12 +3207,14 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const removeTaxRow = (index) => {
+        setIsDirty(true);
         setTaxes(prev => prev.filter((_, i) => i !== index));
         setSelectedTaxRows(prev => prev.filter(i => i !== index).map(i => (i > index ? i - 1 : i)));
     };
 
     // Table Row Operations: Consumed Items
     const handleConsumedItemChange = (index, field, value, extraOpt = null) => {
+        setIsDirty(true);
         setConsumedItems(prev => {
             const next = [...prev];
             const row = { ...next[index], [field]: value };
@@ -2785,6 +3231,7 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const addConsumedRow = () => {
+        setIsDirty(true);
         setConsumedItems(prev => [
             ...prev,
             { id: Date.now() + Math.random(), main_item_code: "", raw_material_code: "", raw_material_name: "", required_qty: 1, consumed_qty: 1, uom: "Nos", rate: 0, amount: 0 }
@@ -2792,12 +3239,14 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const removeConsumedRow = (index) => {
+        setIsDirty(true);
         setConsumedItems(prev => prev.filter((_, i) => i !== index));
         setSelectedConsumedRows(prev => prev.filter(i => i !== index).map(i => (i > index ? i - 1 : i)));
     };
 
     // Table Row Operations: Payment Schedule
     const handlePaymentRowChange = (index, field, value) => {
+        setIsDirty(true);
         setPaymentSchedule(prev => {
             const next = [...prev];
             const row = { ...next[index], [field]: value };
@@ -2812,6 +3261,7 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const addPaymentRow = () => {
+        setIsDirty(true);
         setPaymentSchedule(prev => [
             ...prev,
             { id: Date.now() + Math.random(), payment_term: "", description: "", due_date: "", invoice_portion: 100, payment_amount: form.grand_total || 0 }
@@ -2819,6 +3269,7 @@ const DetailsPurchaseReceipt = () => {
     };
 
     const removePaymentRow = (index) => {
+        setIsDirty(true);
         setPaymentSchedule(prev => prev.filter((_, i) => i !== index));
         setSelectedPaymentRows(prev => prev.filter(i => i !== index).map(i => (i > index ? i - 1 : i)));
     };
@@ -2832,23 +3283,14 @@ const DetailsPurchaseReceipt = () => {
                 headers: { "Authorization": `Bearer ${token}` }
             });
             if (res.ok) {
-                navigate("/purchase-receipts/new", {
-                    state: {
-                        isAmend: true,
-                        amendedId: id,
-                        sourceData: {
-                            ...form,
-                            id: form.id || id,
-                            series: form.series,
-                            items: items.map(({ id: _i, ...rest }) => rest),
-                            taxes: taxes.map(({ id: _t, ...rest }) => rest),
-                            consumed_items: consumedItems.map(({ id: _c, ...rest }) => rest),
-                            payment_schedule: payment_schedule.map(({ id: _p, ...rest }) => rest),
-                            addresses,
-                            amended_from: form.series || String(id)
-                        }
-                    }
-                });
+                setForm(prev => ({
+                    ...prev,
+                    status: "Draft",
+                    amended_from: prev.amended_from || String(id)
+                }));
+                setIsDirty(true);
+                setSidebarRefresh(prev => prev + 1);
+                alert("Purchase Receipt amended successfully. Status reverted to Draft.");
             } else {
                 const errorData = await res.json();
                 alert(`Failed to amend: ${errorData.detail || "Unknown error"}`);
@@ -2929,6 +3371,12 @@ const DetailsPurchaseReceipt = () => {
                 required_by: form.required_by || null,
                 from_date: form.from_date || null,
                 to_date: form.to_date || null,
+                exchange_rate: Number(form.exchange_rate) || 1,
+                base_amount: Number(form.base_amount) || 0,
+                additional_discount_percentage: Number(form.additional_discount_percentage) || 0,
+                additional_discount_amount: Number(form.additional_discount_amount) || 0,
+                reverse_charge_applicable: form.reverse_charge_applicable_vat1 || "N",
+                tc_details: tcDetails || "",
                 assigned_to: assignedTo || null,
                 tags: tags.length > 0 ? tags.join(", ") : null,
                 items: (validItems.length > 0 ? validItems : items).map(({ id: _id, purchase_receipt_id: _prid, ...i }) => ({
@@ -2973,6 +3421,8 @@ const DetailsPurchaseReceipt = () => {
                 if (statusBeingSaved === "Cancelled") msg = "Purchase Receipt cancelled successfully!";
                 if (statusBeingSaved === "Draft" && form.status !== "Draft") msg = "Purchase Receipt amended successfully!";
                 alert(msg);
+                clearPrDetailDraft();
+                setIsDirty(false);
                 setForm(prev => ({ ...prev, status: statusBeingSaved }));
                 setSidebarRefresh(prev => prev + 1);
             } else {
@@ -3025,7 +3475,10 @@ const DetailsPurchaseReceipt = () => {
                         <button
                             type="button"
                             className="uiverse-back-btn"
-                            onClick={() => navigate("/purchase-receipts")}
+                            onClick={() => {
+                                clearPrDetailDraft();
+                                navigate("/purchase-receipts");
+                            }}
                             title="Back to Purchase Receipts"
                         >
                             <span className="green-box back-arrow-box">
@@ -3054,33 +3507,42 @@ const DetailsPurchaseReceipt = () => {
 
                     <div className="clp-header-actions pl-header-actions">
                         {form.status !== "Submitted" && form.status !== "Cancelled" && (
-                            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                            isDirty ? (
                                 <PermissionGuard doctype="Purchase Receipt" action="write">
                                     <button
                                         type="button"
-                                        className="pl-btn-secondary"
+                                        className="primary-btn-3d clp-save-btn-compact"
                                         onClick={() => handleSave()}
                                         title="Save Purchase Receipt"
                                     >
-                                        Save
+                                        <div className="button-outer">
+                                            <div className="button-inner">
+                                                <span>
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round">
+                                                        <polyline points="20 6 9 17 4 12" />
+                                                    </svg>
+                                                    <span>Save</span>
+                                                </span>
+                                            </div>
+                                        </div>
                                     </button>
                                 </PermissionGuard>
+                            ) : (
                                 <PermissionGuard doctype="Purchase Receipt" action="submit">
                                     <button
                                         type="button"
-                                        className="pl-btn-secondary"
+                                        className="clp-btn-action clp-btn-submit"
                                         onClick={() => handleSave("Submitted")}
-                                        style={{
-                                            color: "#059669",
-                                            borderColor: "rgba(16, 185, 129, 0.3)",
-                                            background: "rgba(16, 185, 129, 0.08)"
-                                        }}
                                         title="Submit Purchase Receipt"
                                     >
-                                        Submit
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }} strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                            <polyline points="22 4 12 14.01 9 11.01" />
+                                        </svg>
+                                        <span>Submit</span>
                                     </button>
                                 </PermissionGuard>
-                            </div>
+                            )
                         )}
 
                         {form.status === "Submitted" && (
@@ -3088,11 +3550,16 @@ const DetailsPurchaseReceipt = () => {
                                 <div style={{ position: "relative" }}>
                                     <button
                                         type="button"
-                                        className="pl-btn-secondary pl-btn-create"
+                                        className="clp-btn-action"
+                                        style={{
+                                            background: "var(--pl-btn-secondary-bg, #ffffff)",
+                                            color: "var(--pl-text, #0f172a)",
+                                            border: "1px solid var(--pl-btn-secondary-border, #e2e8f0)",
+                                        }}
                                         onClick={() => setIsCreateDropdownOpen(!isCreateDropdownOpen)}
                                         onBlur={() => setTimeout(() => setIsCreateDropdownOpen(false), 200)}
                                     >
-                                        Create
+                                        + Create
                                         <ChevronDown size={14} />
                                     </button>
                                     {isCreateDropdownOpen && (
@@ -3124,13 +3591,8 @@ const DetailsPurchaseReceipt = () => {
                                 <PermissionGuard doctype="Purchase Receipt" action="cancel">
                                     <button
                                         type="button"
-                                        className="pl-btn-secondary"
+                                        className="clp-btn-action clp-btn-cancel"
                                         onClick={() => handleSave("Cancelled")}
-                                        style={{
-                                            color: "#dc2626",
-                                            borderColor: "rgba(239, 68, 68, 0.3)",
-                                            background: "rgba(239, 68, 68, 0.08)"
-                                        }}
                                     >
                                         Cancel
                                     </button>
@@ -3142,13 +3604,8 @@ const DetailsPurchaseReceipt = () => {
                             <PermissionGuard doctype="Purchase Receipt" action="amend">
                                 <button
                                     type="button"
-                                    className="pl-btn-secondary"
+                                    className="clp-btn-action clp-btn-amend"
                                     onClick={handleAmendDocument}
-                                    style={{
-                                        color: "#2563eb",
-                                        borderColor: "rgba(37, 99, 235, 0.3)",
-                                        background: "rgba(37, 99, 235, 0.08)"
-                                    }}
                                 >
                                     Amend
                                 </button>
@@ -3464,14 +3921,17 @@ const DetailsPurchaseReceipt = () => {
                                                             options={projects.map(p => ({ value: p.project_name || p.name || p.id, label: p.project_name || p.name }))}
                                                             placeholder="Select Project..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-project", {
-                                                                state: {
-                                                                    returnTo: location.pathname,
-                                                                    preservedForm: form,
-                                                                    preservedItems: items,
-                                                                    preservedTaxes: taxes
-                                                                }
-                                                            })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/create-project", {
+                                                                    state: {
+                                                                        returnTo: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                });
+                                                            }}
                                                             createNewText="+ Create a new Project"
                                                         />
                                                     </CustomFormField>
@@ -3534,7 +3994,10 @@ const DetailsPurchaseReceipt = () => {
                                                                     type="number"
                                                                     className="pl-input clp-input"
                                                                     name="exchange_rate"
+                                                                    style={{ textAlign: "right" }}
                                                                     value={form.exchange_rate ?? ''}
+                                                                    onFocus={() => { if (form.exchange_rate === 0 || form.exchange_rate === "0" || form.exchange_rate === "0.00") handleChange("exchange_rate", ""); }}
+                                                                    onBlur={() => { if (form.exchange_rate === "" || form.exchange_rate === null || form.exchange_rate === undefined) handleChange("exchange_rate", 0); }}
                                                                     onChange={(e) => handleChange("exchange_rate", e.target.value)}
                                                                     disabled={isReadOnly}
                                                                 />
@@ -3562,9 +4025,13 @@ const DetailsPurchaseReceipt = () => {
                                                                 </label>
                                                                 <input
                                                                     type="number"
+                                                                    step="0.01"
                                                                     className="pl-input clp-input"
                                                                     name="base_amount"
+                                                                    style={{ textAlign: "right" }}
                                                                     value={form.base_amount ?? ''}
+                                                                    onFocus={() => { if (form.base_amount === 0 || form.base_amount === "0" || form.base_amount === "0.00") handleChange("base_amount", ""); }}
+                                                                    onBlur={() => { handleChange("base_amount", Number(form.base_amount || 0).toFixed(2)); }}
                                                                     onChange={(e) => handleChange("base_amount", e.target.value)}
                                                                     disabled={isReadOnly}
                                                                 />
@@ -3583,7 +4050,10 @@ const DetailsPurchaseReceipt = () => {
                                                             options={priceLists.map(p => ({ value: p.name || p.price_list_name || p.id, label: p.name || p.price_list_name }))}
                                                             placeholder="Select Price List..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/price-lists/new", { state: { returnUrl: location.pathname } })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/price-lists/new", { state: { returnUrl: location.pathname, returnTo: location.pathname, preservedForm: form } });
+                                                            }}
                                                             createNewText="+ Create a new Price List"
                                                         />
                                                     </CustomFormField>
@@ -3657,7 +4127,11 @@ const DetailsPurchaseReceipt = () => {
                                                             options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
                                                             placeholder="Search Warehouse..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/warehouses", { state: { returnUrl: location.pathname } })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                sessionStorage.setItem('warehouseCreationTarget', 'accepted_warehouse');
+                                                                navigate("/warehouses/new", { state: { returnUrl: location.pathname, returnTo: location.pathname, preservedForm: form } });
+                                                            }}
                                                             createNewText="+ Create a new Warehouse"
                                                         />
                                                     </CustomFormField>
@@ -3673,7 +4147,11 @@ const DetailsPurchaseReceipt = () => {
                                                             options={warehouses.map((wh) => ({ value: wh.warehouse_name || wh.name || wh.id, label: wh.warehouse_name || wh.name }))}
                                                             placeholder="Search Warehouse..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/warehouses", { state: { returnUrl: location.pathname } })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                sessionStorage.setItem('warehouseCreationTarget', 'rejected_warehouse');
+                                                                navigate("/warehouses/new", { state: { returnUrl: location.pathname, returnTo: location.pathname, preservedForm: form } });
+                                                            }}
                                                             createNewText="+ Create a new Warehouse"
                                                         />
                                                     </CustomFormField>
@@ -3742,14 +4220,12 @@ const DetailsPurchaseReceipt = () => {
                                                                                 }))}
                                                                                 placeholder="Select Item..."
                                                                                 readOnly={isReadOnly}
-                                                                                onCreateNew={() => navigate("/items/new", {
-                                                                                    state: {
-                                                                                        returnUrl: location.pathname,
-                                                                                        preservedForm: form,
-                                                                                        preservedItems: items,
-                                                                                        preservedTaxes: taxes
-                                                                                    }
-                                                                                })}
+                                                                                onCreateNew={() => {
+                                                                                    savePrDetailDraftForSubpage();
+                                                                                    sessionStorage.setItem('itemTableReturnUrl', window.location.pathname + window.location.search);
+                                                                                    sessionStorage.setItem('itemTableRowIndex', index);
+                                                                                    navigate("/create-item");
+                                                                                }}
                                                                                 createNewText="+ Create New Item"
                                                                             />
                                                                         </td>
@@ -3771,6 +4247,8 @@ const DetailsPurchaseReceipt = () => {
                                                                                 style={{ textAlign: "right" }}
                                                                                 placeholder="1"
                                                                                 value={row.qty ?? ""}
+                                                                                onFocus={() => { if (row.qty === 0 || row.qty === "0" || row.qty === "0.00") handleItemChange(index, "qty", ""); }}
+                                                                                onBlur={() => { if (row.qty === "" || row.qty === null || row.qty === undefined) handleItemChange(index, "qty", 0); }}
                                                                                 onChange={(e) => handleItemChange(index, "qty", e.target.value)}
                                                                                 disabled={isReadOnly}
                                                                             />
@@ -3788,11 +4266,13 @@ const DetailsPurchaseReceipt = () => {
                                                                         <td>
                                                                             <input
                                                                                 type="number"
-                                                                                step="any"
+                                                                                step="0.01"
                                                                                 className="pl-table-input"
                                                                                 style={{ textAlign: "right" }}
                                                                                 placeholder="0.00"
                                                                                 value={row.rate ?? ""}
+                                                                                onFocus={() => { if (row.rate === 0 || row.rate === "0" || row.rate === "0.00") handleItemChange(index, "rate", ""); }}
+                                                                                onBlur={() => { handleItemChange(index, "rate", Number(row.rate || 0).toFixed(2)); }}
                                                                                 onChange={(e) => handleItemChange(index, "rate", e.target.value)}
                                                                                 disabled={isReadOnly}
                                                                             />
@@ -3888,14 +4368,17 @@ const DetailsPurchaseReceipt = () => {
                                                             options={taxCategories.map(t => ({ value: t.title || t.name || t.tax_category_name || t.id, label: t.title || t.name || t.tax_category_name }))}
                                                             placeholder="Select Tax Category..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-tax-category", {
-                                                                state: {
-                                                                    returnUrl: location.pathname,
-                                                                    preservedForm: form,
-                                                                    preservedItems: items,
-                                                                    preservedTaxes: taxes
-                                                                }
-                                                            })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/create-tax-category", {
+                                                                    state: {
+                                                                        returnUrl: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                });
+                                                            }}
                                                             createNewText="+ Create a new Tax Category"
                                                         />
                                                     </CustomFormField>
@@ -3904,13 +4387,29 @@ const DetailsPurchaseReceipt = () => {
                                                             {purchaseReceiptCustom?.getFieldLabel?.("shipping_rule", "Shipping Rule") || "Shipping Rule"}
                                                             {purchaseReceiptCustom?.isFieldRequired?.("shipping_rule", false) && <span className="req clp-required-star">*</span>}
                                                         </label>
-                                                        <input
-                                                            type="text"
-                                                            className="pl-input clp-input"
+                                                        <SearchableSelect
+                                                            className="pl-input"
                                                             value={form.shipping_rule}
-                                                            onChange={(e) => handleChange("shipping_rule", e.target.value)}
-                                                            placeholder="Enter Shipping Rule"
-                                                            disabled={isReadOnly}
+                                                            onChange={(val) => handleChange("shipping_rule", val)}
+                                                            options={shippingRules.map(r => ({
+                                                                value: r.shipping_rule_label || r.label || r.title || r.name || r.id,
+                                                                label: r.shipping_rule_label || r.label || r.title || r.name
+                                                            }))}
+                                                            placeholder="Select Shipping Rule..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/shipping-rules/new", {
+                                                                    state: {
+                                                                        returnUrl: location.pathname,
+                                                                        returnTo: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                });
+                                                            }}
+                                                            createNewText="+ Create a new Shipping Rule"
                                                         />
                                                     </CustomFormField>
                                                     <CustomFormField fieldname="incoterm" section="taxes_and_charges" customization={purchaseReceiptCustom} label={"Incoterm"} required={false} showLabel={false} className="pl-field-group clp-form-group">
@@ -3918,13 +4417,29 @@ const DetailsPurchaseReceipt = () => {
                                                             {purchaseReceiptCustom?.getFieldLabel?.("incoterm", "Incoterm") || "Incoterm"}
                                                             {purchaseReceiptCustom?.isFieldRequired?.("incoterm", false) && <span className="req clp-required-star">*</span>}
                                                         </label>
-                                                        <input
-                                                            type="text"
-                                                            className="pl-input clp-input"
+                                                        <SearchableSelect
+                                                            className="pl-input"
                                                             value={form.incoterm}
-                                                            onChange={(e) => handleChange("incoterm", e.target.value)}
-                                                            placeholder="Enter Incoterm"
-                                                            disabled={isReadOnly}
+                                                            onChange={(val) => handleChange("incoterm", val)}
+                                                            options={incoterms.map(inc => ({
+                                                                value: inc.code || inc.title || inc.name || inc.id,
+                                                                label: inc.code && inc.title ? `${inc.code} - ${inc.title}` : (inc.title || inc.code || inc.name)
+                                                            }))}
+                                                            placeholder="Select Incoterm..."
+                                                            isReadOnly={isReadOnly}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/incoterms/new", {
+                                                                    state: {
+                                                                        returnUrl: location.pathname,
+                                                                        returnTo: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                });
+                                                            }}
+                                                            createNewText="+ Create a new Incoterm"
                                                         />
                                                     </CustomFormField>
                                                     <CustomFormField fieldname="purchase_taxes_and_charges_template" section="taxes_and_charges" customization={purchaseReceiptCustom} label={"Purchase Taxes and Charges Template"} required={true} showLabel={false} className="pl-field-group clp-form-group">
@@ -3942,14 +4457,17 @@ const DetailsPurchaseReceipt = () => {
                                                             options={purchaseTaxesTemplates.map(t => ({ value: t.title || t.name || t.id, label: t.title || t.name }))}
                                                             placeholder="Select Template..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/purchase-taxes-templates/new", {
-                                                                state: {
-                                                                    returnUrl: location.pathname,
-                                                                    preservedForm: form,
-                                                                    preservedItems: items,
-                                                                    preservedTaxes: taxes
-                                                                }
-                                                            })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/purchase-taxes-templates/new", {
+                                                                    state: {
+                                                                        returnUrl: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                });
+                                                            }}
                                                             createNewText="+ Create a new Template"
                                                         />
                                                     </CustomFormField>
@@ -4029,6 +4547,18 @@ const DetailsPurchaseReceipt = () => {
                                                                                 }))}
                                                                                 placeholder="Select Account Head..."
                                                                                 readOnly={isReadOnly}
+                                                                                onCreateNew={() => {
+                                                                                    savePrDetailDraftForSubpage();
+                                                                                    sessionStorage.setItem('newlyCreatedAccountRowIndex', String(index));
+                                                                                    navigate("/accounts/new", {
+                                                                                        state: {
+                                                                                            returnUrl: location.pathname,
+                                                                                            returnTo: location.pathname,
+                                                                                            preservedForm: form
+                                                                                        }
+                                                                                    });
+                                                                                }}
+                                                                                createNewText=" Create a new Account Head"
                                                                             />
                                                                         </td>
                                                                         <td>
@@ -4039,6 +4569,8 @@ const DetailsPurchaseReceipt = () => {
                                                                                 style={{ textAlign: "right" }}
                                                                                 placeholder="0.00"
                                                                                 value={row.tax_rate ?? ""}
+                                                                                onFocus={() => { if (row.tax_rate === 0 || row.tax_rate === "0" || row.tax_rate === "0.00") handleTaxChange(index, "tax_rate", ""); }}
+                                                                                onBlur={() => { if (row.tax_rate === "" || row.tax_rate === null || row.tax_rate === undefined) handleTaxChange(index, "tax_rate", 0); }}
                                                                                 onChange={(e) => handleTaxChange(index, "tax_rate", e.target.value)}
                                                                                 disabled={isReadOnly}
                                                                             />
@@ -4046,11 +4578,13 @@ const DetailsPurchaseReceipt = () => {
                                                                         <td>
                                                                             <input
                                                                                 type="number"
-                                                                                step="any"
+                                                                                step="0.01"
                                                                                 className="pl-table-input"
                                                                                 style={{ textAlign: "right" }}
                                                                                 placeholder="0.00"
-                                                                                value={row.amount ?? ""}
+                                                                                value={row.type !== "Actual" ? Number(row.amount || 0).toFixed(2) : (row.amount ?? "")}
+                                                                                onFocus={() => { if (row.amount === 0 || row.amount === "0" || row.amount === "0.00") handleTaxChange(index, "amount", ""); }}
+                                                                                onBlur={() => { handleTaxChange(index, "amount", Number(row.amount || 0).toFixed(2)); }}
                                                                                 onChange={(e) => handleTaxChange(index, "amount", e.target.value)}
                                                                                 disabled={isReadOnly}
                                                                             />
@@ -4256,7 +4790,11 @@ const DetailsPurchaseReceipt = () => {
                                                         <input
                                                             type="number"
                                                             className="pl-input clp-input"
-                                                            value={form.additional_discount_percentage || ""}
+                                                            style={{ textAlign: "right" }}
+                                                            placeholder="0"
+                                                            value={form.additional_discount_percentage ?? ""}
+                                                            onFocus={() => { if (form.additional_discount_percentage === 0 || form.additional_discount_percentage === "0" || form.additional_discount_percentage === "0.00") handleChange("additional_discount_percentage", ""); }}
+                                                            onBlur={() => { if (form.additional_discount_percentage === "" || form.additional_discount_percentage === null || form.additional_discount_percentage === undefined) handleChange("additional_discount_percentage", 0); }}
                                                             onChange={(e) => handleChange("additional_discount_percentage", e.target.value)}
                                                             disabled={isReadOnly}
                                                         />
@@ -4268,8 +4806,13 @@ const DetailsPurchaseReceipt = () => {
                                                         </label>
                                                         <input
                                                             type="number"
+                                                            step="0.01"
                                                             className="pl-input clp-input"
-                                                            value={form.additional_discount_amount || ""}
+                                                            style={{ textAlign: "right" }}
+                                                            placeholder="0.00"
+                                                            value={form.additional_discount_amount ?? ""}
+                                                            onFocus={() => { if (form.additional_discount_amount === 0 || form.additional_discount_amount === "0" || form.additional_discount_amount === "0.00") handleChange("additional_discount_amount", ""); }}
+                                                            onBlur={() => { handleChange("additional_discount_amount", Number(form.additional_discount_amount || 0).toFixed(2)); }}
                                                             onChange={(e) => handleChange("additional_discount_amount", e.target.value)}
                                                             disabled={isReadOnly}
                                                         />
@@ -4564,14 +5107,17 @@ const DetailsPurchaseReceipt = () => {
                                                             options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
                                                             placeholder="Select Template..."
                                                             isReadOnly={isReadOnly}
-                                                            onCreateNew={() => navigate("/create-payment-terms-template", {
-                                                                state: {
-                                                                    returnUrl: location.pathname,
-                                                                    preservedForm: form,
-                                                                    preservedItems: items,
-                                                                    preservedTaxes: taxes
-                                                                }
-                                                            })}
+                                                            onCreateNew={() => {
+                                                                savePrDetailDraftForSubpage();
+                                                                navigate("/create-payment-terms-template", {
+                                                                    state: {
+                                                                        returnUrl: location.pathname,
+                                                                        preservedForm: form,
+                                                                        preservedItems: items,
+                                                                        preservedTaxes: taxes
+                                                                    }
+                                                                });
+                                                            }}
                                                             createNewText="+ Create a new Template"
                                                         />
                                                     </CustomFormField>
@@ -4635,6 +5181,18 @@ const DetailsPurchaseReceipt = () => {
                                                                                 }))}
                                                                                 placeholder="Payment Term..."
                                                                                 readOnly={isReadOnly}
+                                                                                onCreateNew={() => {
+                                                                                    savePrDetailDraftForSubpage();
+                                                                                    sessionStorage.setItem('newlyCreatedPaymentTermRowIndex', String(index));
+                                                                                    navigate("/create-payment-terms", {
+                                                                                        state: {
+                                                                                            returnUrl: location.pathname,
+                                                                                            returnTo: location.pathname,
+                                                                                            preservedForm: form
+                                                                                        }
+                                                                                    });
+                                                                                }}
+                                                                                createNewText=" Create a new Payment Term"
                                                                             />
                                                                         </td>
                                                                         <td>
@@ -4665,6 +5223,8 @@ const DetailsPurchaseReceipt = () => {
                                                                                 style={{ textAlign: "right" }}
                                                                                 placeholder="0"
                                                                                 value={row.invoice_portion ?? ""}
+                                                                                onFocus={() => { if (row.invoice_portion === 0 || row.invoice_portion === "0" || row.invoice_portion === "0.00") handlePaymentRowChange(index, "invoice_portion", ""); }}
+                                                                                onBlur={() => { if (row.invoice_portion === "" || row.invoice_portion === null || row.invoice_portion === undefined) handlePaymentRowChange(index, "invoice_portion", 0); }}
                                                                                 onChange={(e) => handlePaymentRowChange(index, "invoice_portion", e.target.value)}
                                                                                 disabled={isReadOnly}
                                                                             />
@@ -4672,11 +5232,13 @@ const DetailsPurchaseReceipt = () => {
                                                                         <td>
                                                                             <input
                                                                                 type="number"
-                                                                                step="any"
+                                                                                step="0.01"
                                                                                 className="pl-table-input"
                                                                                 style={{ textAlign: "right" }}
                                                                                 placeholder="0.00"
                                                                                 value={row.payment_amount ?? ""}
+                                                                                onFocus={() => { if (row.payment_amount === 0 || row.payment_amount === "0" || row.payment_amount === "0.00") handlePaymentRowChange(index, "payment_amount", ""); }}
+                                                                                onBlur={() => { handlePaymentRowChange(index, "payment_amount", Number(row.payment_amount || 0).toFixed(2)); }}
                                                                                 onChange={(e) => handlePaymentRowChange(index, "payment_amount", e.target.value)}
                                                                                 disabled={isReadOnly}
                                                                             />
@@ -4727,6 +5289,16 @@ const DetailsPurchaseReceipt = () => {
                                                     onTcDetailsChange={setTcDetails}
                                                     termsList={termsList}
                                                     isReadOnly={isReadOnly}
+                                                    onCreateNew={() => {
+                                                        savePrDetailDraftForSubpage();
+                                                        navigate("/terms/new", {
+                                                            state: {
+                                                                returnUrl: location.pathname,
+                                                                returnTo: location.pathname,
+                                                                preservedForm: form
+                                                            }
+                                                        });
+                                                    }}
                                                 />
 
                                                 {renderCustomFieldsForSection("terms") && (
@@ -4833,7 +5405,10 @@ const DetailsPurchaseReceipt = () => {
                                                             <input
                                                                 type="text"
                                                                 className="pl-input clp-input"
+                                                                style={{ textAlign: "right" }}
                                                                 value={form.recoverable_standard_rated_expenses}
+                                                                onFocus={() => { if (form.recoverable_standard_rated_expenses === 0 || form.recoverable_standard_rated_expenses === "0" || form.recoverable_standard_rated_expenses === "0.00") handleChange("recoverable_standard_rated_expenses", ""); }}
+                                                                onBlur={() => { handleChange("recoverable_standard_rated_expenses", Number(form.recoverable_standard_rated_expenses || 0).toFixed(2)); }}
                                                                 onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)}
                                                                 disabled={isReadOnly}
                                                             />

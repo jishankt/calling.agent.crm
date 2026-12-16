@@ -61,7 +61,10 @@ def _norm_doctype(dt: str) -> str:
         s = s[:-3] + "y"
     elif s.endswith("s") and len(s) > 3:
         s = s[:-1]
-    return s
+    return {
+        "purchasetaxestemplate": "purchasetaxesandchargestemplate",
+        "salestaxestemplate": "salestaxesandchargestemplate",
+    }.get(s, s)
 
 
 def _get_doc_created_at(db: Session, target_norm: str, doc_id: str) -> Optional[str]:
@@ -458,9 +461,13 @@ def auto_log_doc_activity(session, flush_context, instances):
             if doc_id is None:
                 continue
 
-            doctype = {"DBProject": "Project", "DBProjectUser": "ProjectUser", "TaskDB": "Task"}.get(
-                obj.__class__.__name__, obj.__class__.__name__
-            )
+            doctype = {
+                "DBProject": "Project",
+                "DBProjectUser": "ProjectUser",
+                "TaskDB": "Task",
+                "PurchaseTaxesTemplate": "Purchase Taxes and Charges Template",
+                "SalesTaxesTemplate": "Sales Taxes and Charges Template",
+            }.get(obj.__class__.__name__, obj.__class__.__name__)
             for ch in changes:
                 _add_change(doctype, str(doc_id), ch)
 

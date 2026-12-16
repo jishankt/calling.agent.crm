@@ -1,9 +1,13 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useCallback } from "react";
+import { confirmAction } from "../../utils/crmConfirm";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { CheckCircle2, RotateCcw, Save, Trash2, XCircle } from "lucide-react";
+import { MoreVertical, Save, Settings, Trash2 } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DriverLicenseCategoriesTable from "./DriverLicenseCategoriesTable";
 import SearchableSelect from "../common/SearchableSelect";
 import AddressModal from "../addressList/AddressModal";
@@ -11,6 +15,7 @@ import AddressModal from "../addressList/AddressModal";
 const DetailsDriver = () => {
     const navigate = useNavigate();
     const { id } = useParams();
+    const moreMenuRef = useRef(null);
     const [formData, setFormData] = useState({
         series: "",
         full_name: "",
@@ -35,14 +40,35 @@ const DetailsDriver = () => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
-    const [workflowStage, setWorkflowStage] = useState(() => {
-        return sessionStorage.getItem(`dr_workflow_stage_${id}`) || "submit";
-    });
-    const [isEditing, setIsEditing] = useState(() => {
-        const savedStage = sessionStorage.getItem(`dr_workflow_stage_${id}`) || "submit";
-        return savedStage === "submit" || savedStage === "save";
-    });
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const driverCustom = useDocTypeCustomization("Driver");
     const location = useLocation();
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        setShowMoreMenu(false);
+        try {
+            const formEl = document.querySelector(".dr-main") || document.body;
+            const discovered = discoverFormLayoutFromDOM(formEl, "Driver");
+            if (discovered?.sections?.length) {
+                setDiscoveredSections(discovered.sections);
+            }
+        } catch {
+            // ignore DOM discovery fallback errors
+        }
+        setShowCustomizeModal(true);
+    };
 
     const fetchLookupLists = useCallback(async () => {
         try {
@@ -222,11 +248,13 @@ const DetailsDriver = () => {
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleWorkflowUpdate = async (targetStage) => {
+    const handleSave = async () => {
         setError("");
         setSuccess("");
         if (!formData.full_name) {
-            setError("Please fill required fields (Full Name).");
+            const msg = "Please fill required fields (Full Name).";
+            setError(msg);
+            window.alert(msg, "Driver");
             return;
         }
         setSaving(true);
@@ -252,49 +280,33 @@ const DetailsDriver = () => {
             });
 
             if (response.ok) {
-                if (targetStage === "submit") {
-                    sessionStorage.setItem(`dr_workflow_stage_${id}`, "save");
-                    setWorkflowStage("save");
-                    setIsEditing(true);
-                    setSuccess("Submitted! Click Save to finalize.");
-                } else {
-                    sessionStorage.setItem(`dr_workflow_stage_${id}`, "cancel");
-                    setWorkflowStage("cancel");
-                    setIsEditing(false);
-                    setSuccess("Driver updated successfully!");
-                }
+                const msg = "Driver Saved Successfully!";
+                setSuccess(msg);
+                window.alert(msg, "Driver");
                 setTimeout(() => setSuccess(""), 3000);
             } else {
                 const errorData = await response.json().catch(() => ({}));
-                setError(`Error updating driver: ${errorData.detail || "Unknown error"}`);
+                const errMsg = `Error updating driver: ${errorData.detail || "Unknown error"}`;
+                setError(errMsg);
+                window.alert(errMsg, "Driver");
             }
         } catch (err) {
             console.error("Error updating driver:", err);
-            setError("Error updating driver");
+            const errMsg = "Error updating driver.";
+            setError(errMsg);
+            window.alert(errMsg, "Driver");
         } finally {
             setSaving(false);
         }
     };
 
-    const handleCancelStage = () => {
-        setError("");
-        sessionStorage.setItem(`dr_workflow_stage_${id}`, "amend");
-        setIsEditing(false);
-        setWorkflowStage("amend");
-        setSuccess("Cancelled. Click Amend to edit again.");
-        setTimeout(() => setSuccess(""), 3000);
-    };
-
-    const handleAmendStage = () => {
-        setError("");
-        setSuccess("");
-        sessionStorage.setItem(`dr_workflow_stage_${id}`, "submit");
-        setWorkflowStage("submit");
-        setIsEditing(true);
-    };
-
     const handleDelete = async () => {
-        if (!window.confirm("Are you sure you want to delete this driver?")) return;
+        setShowMoreMenu(false);
+        const confirmed = await confirmAction(
+            "Are you sure you want to delete this driver?",
+            { title: "Confirm Deletion", doctype: "Driver", isDestructive: true }
+        );
+        if (!confirmed) return;
         try {
             const token = localStorage.getItem("access_token");
             const res = await fetch(`${API_BASE_URL}/drivers/${id}`, {
@@ -302,13 +314,14 @@ const DetailsDriver = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
+                window.alert("Driver Deleted Successfully!", "Driver");
                 navigate("/drivers");
             } else {
-                alert("Failed to delete driver");
+                window.alert("Failed to delete driver.", "Driver");
             }
         } catch (err) {
             console.error(err);
-            alert("Error deleting driver");
+            window.alert("Error deleting driver.", "Driver");
         }
     };
 
@@ -330,42 +343,10 @@ const DetailsDriver = () => {
       overflow: hidden;
     }
 
-    .dr-topbar {
-      height: 48px;
-      min-height: 48px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--clp-border);
-      background: var(--clp-header-bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      z-index: 20;
-      gap: 12px;
-    }
-    .dr-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .dr-topbar-title {
-      font-family: 'Sora', var(--clp-font-family);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--clp-text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .dr-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .dr-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
     }
     .dr-shell .clp-save-btn-compact .button-inner {
       height: 32px !important;
@@ -604,25 +585,46 @@ const DetailsDriver = () => {
     }
 
     @media (max-width: 1023px) {
-      .dr-topbar { padding: 0 16px; }
+      .dr-shell .clp-header { padding: 0 16px !important; gap: 12px; }
       .dr-main { padding: 14px 16px 24px; }
       .dr-three-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 767px) {
+      .dr-shell .clp-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 10px 14px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .dr-shell .clp-header-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .dr-shell .clp-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       .dr-main { padding: 12px; }
       .dr-section-body { padding: 14px; }
       .dr-two-col,
       .dr-three-col { grid-template-columns: 1fr; }
-      .dr-topbar-title { font-size: 13.5px; }
     }
   `;
+
+    const driverInitials = formData.full_name
+        ? formData.full_name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "DR"
+        : "DR";
 
     return (
         <>
             <style>{css}</style>
-            <div className="clp-page clp-page--detail dr-shell">
-                <div className="clp-header dr-topbar">
-                    <div className="dr-topbar-left">
+            <div className="clp-page clp-page--detail dr-shell" data-native-customize-form="true" data-doctype="Driver">
+                <header className="clp-header">
+                    <div className="clp-header-left">
                         <button
                             type="button"
                             className="uiverse-back-btn"
@@ -637,82 +639,68 @@ const DetailsDriver = () => {
                             </div>
                             <span className="btn-label">Go Back</span>
                         </button>
-                        <span className="dr-topbar-title">
-                            {formData.full_name || `${getDoctypeAlias('Driver')} Details`}
-                        </span>
+                        <div className="clp-header-avatar">{driverInitials}</div>
+                        <div className="clp-lead-name-col">
+                            <div className="clp-lead-name-row">
+                                <h1 className="clp-lead-name" title={formData.full_name || `${getDoctypeAlias('Driver')} Details`}>
+                                    {formData.full_name || `${getDoctypeAlias('Driver')} #${id}`}
+                                </h1>
+                            </div>
+                        </div>
                     </div>
-                    <div className="dr-topbar-right">
-                        <button type="button" className="dr-del-header-btn" onClick={handleDelete} title="Delete">
-                            <Trash2 size={16} />
+                    <div className="clp-header-actions">
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setShowMoreMenu((prev) => !prev)}
+                                title="More Options"
+                                aria-label="More options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        onClick={handleOpenCustomize}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        style={{ color: "#ef4444" }}
+                                        onClick={handleDelete}
+                                    >
+                                        <Trash2 size={14} />
+                                        <span>Delete Driver</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSave}
+                            disabled={saving}
+                            title="Save Driver"
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span>
+                                        <Save size={13} strokeWidth={2.5} />
+                                        {saving ? "Saving..." : "Save"}
+                                    </span>
+                                </div>
+                            </div>
                         </button>
-                        {workflowStage === "submit" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={() => handleWorkflowUpdate("submit")}
-                                disabled={saving}
-                                title="Submit Driver"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <CheckCircle2 size={13} strokeWidth={2.5} />
-                                            {saving ? "Submitting..." : "Submit"}
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
-                        {workflowStage === "save" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={() => handleWorkflowUpdate("save")}
-                                disabled={saving}
-                                title="Save Driver"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Save size={13} strokeWidth={2.5} />
-                                            {saving ? "Saving..." : "Save"}
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
-                        {workflowStage === "cancel" && (
-                            <button
-                                type="button"
-                                className="clp-btn-action clp-btn-cancel"
-                                onClick={handleCancelStage}
-                                disabled={saving}
-                                title="Cancel Driver"
-                            >
-                                <XCircle size={14} />
-                                <span>{saving ? "Cancelling..." : "Cancel"}</span>
-                            </button>
-                        )}
-                        {workflowStage === "amend" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleAmendStage}
-                                disabled={saving}
-                                title="Amend Driver"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <RotateCcw size={13} strokeWidth={2.5} />
-                                            Amend
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
                     </div>
-                </div>
+                </header>
 
                 <div className="dr-body">
                     <main className="dr-main">
@@ -743,7 +731,7 @@ const DetailsDriver = () => {
                                                 placeholder="Select Series..."
                                                 onCreateNew={() => navigate("/naming-series")}
                                                 createNewText="+ Create a new Series"
-                                                disabled={!isEditing}
+                                                disabled={false}
                                             />
                                         </div>
                                         <div className="dr-fg">
@@ -755,7 +743,7 @@ const DetailsDriver = () => {
                                                 placeholder="Select Employee..."
                                                 onCreateNew={() => handleNavigateForCreation("/employee-create", "employee", employees)}
                                                 createNewText="+ Create a new Employee"
-                                                disabled={!isEditing}
+                                                disabled={false}
                                             />
                                         </div>
                                     </div>
@@ -763,18 +751,18 @@ const DetailsDriver = () => {
                                     <div className="dr-two-col" style={{ marginBottom: '14px' }}>
                                         <div className="dr-fg">
                                             <label className="clp-label">Full Name <span className="clp-required-star">*</span></label>
-                                            <input className="clp-input" type="text" name="full_name" value={formData.full_name} onChange={handleChange} disabled={!isEditing} required />
+                                            <input className="clp-input" type="text" name="full_name" value={formData.full_name} onChange={handleChange} disabled={false} required />
                                         </div>
                                         <div className="dr-fg">
                                             <label className="clp-label">Cellphone Number</label>
-                                            <input className="clp-input" type="text" name="cellphone_number" value={formData.cellphone_number} onChange={handleChange} disabled={!isEditing} />
+                                            <input className="clp-input" type="text" name="cellphone_number" value={formData.cellphone_number} onChange={handleChange} disabled={false} />
                                         </div>
                                     </div>
 
                                     <div className="dr-two-col" style={{ marginBottom: '14px' }}>
                                         <div className="dr-fg">
                                             <label className="clp-label">Status <span className="clp-required-star">*</span></label>
-                                            <select className="clp-input" name="status" value={formData.status} onChange={handleChange} disabled={!isEditing}>
+                                            <select className="clp-input" name="status" value={formData.status} onChange={handleChange} disabled={false}>
                                                 <option value="Active">Active</option>
                                                 <option value="Inactive">Inactive</option>
                                                 <option value="Suspended">Suspended</option>
@@ -797,15 +785,13 @@ const DetailsDriver = () => {
                                                     >
                                                         {formData.address}
                                                     </span>
-                                                    {isEditing && (
-                                                        <div
-                                                            style={{ cursor: 'pointer', color: 'var(--clp-text-muted)', display: 'flex', alignItems: 'center' }}
-                                                            onClick={() => handleChange({ target: { name: "address", value: "" } })}
-                                                            title="Change Address"
-                                                        >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                                        </div>
-                                                    )}
+                                                    <div
+                                                        style={{ cursor: 'pointer', color: 'var(--clp-text-muted)', display: 'flex', alignItems: 'center' }}
+                                                        onClick={() => handleChange({ target: { name: "address", value: "" } })}
+                                                        title="Change Address"
+                                                    >
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                    </div>
                                                 </div>
                                             ) : (
                                                 <SearchableSelect
@@ -815,7 +801,7 @@ const DetailsDriver = () => {
                                                     placeholder="Select Address..."
                                                     onCreateNew={handleOpenAddressModal}
                                                     createNewText="+ Create a new Address"
-                                                    disabled={!isEditing}
+                                                    disabled={false}
                                                 />
                                             )}
                                         </div>
@@ -831,7 +817,7 @@ const DetailsDriver = () => {
                                                 placeholder="Select Transporter..."
                                                 onCreateNew={() => handleNavigateForCreation("/create-supplier", "supplier", suppliers)}
                                                 createNewText="+ Create a new Supplier"
-                                                disabled={!isEditing}
+                                                disabled={false}
                                             />
                                             <div className="dr-help-text">Applicable for external driver</div>
                                         </div>
@@ -850,15 +836,15 @@ const DetailsDriver = () => {
                                     <div className="dr-three-col">
                                         <div className="dr-fg">
                                             <label className="clp-label">License Number</label>
-                                            <input className="clp-input" type="text" name="license_number" value={formData.license_number} onChange={handleChange} disabled={!isEditing} />
+                                            <input className="clp-input" type="text" name="license_number" value={formData.license_number} onChange={handleChange} disabled={false} />
                                         </div>
                                         <div className="dr-fg">
                                             <label className="clp-label">Issuing Date</label>
-                                            <input className="clp-input" type="date" name="issuing_date" value={formData.issuing_date} onChange={handleChange} disabled={!isEditing} />
+                                            <input className="clp-input" type="date" name="issuing_date" value={formData.issuing_date} onChange={handleChange} disabled={false} />
                                         </div>
                                         <div className="dr-fg">
                                             <label className="clp-label">Expiry Date</label>
-                                            <input className="clp-input" type="date" name="expiry_date" value={formData.expiry_date} onChange={handleChange} disabled={!isEditing} />
+                                            <input className="clp-input" type="date" name="expiry_date" value={formData.expiry_date} onChange={handleChange} disabled={false} />
                                         </div>
                                     </div>
                                 </div>
@@ -875,7 +861,7 @@ const DetailsDriver = () => {
                                     <DriverLicenseCategoriesTable
                                         categories={categories}
                                         setCategories={setCategories}
-                                        disabled={!isEditing}
+                                        disabled={false}
                                     />
                                 </div>
                             </div>
@@ -890,9 +876,22 @@ const DetailsDriver = () => {
                     onClose={handleCloseAddressModal}
                 />
             )}
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Driver"
+                    docType="Driver"
+                    discoveredSections={discoveredSections}
+                    onSave={() => driverCustom?.refresh?.()}
+                    onSaveCustomization={() => driverCustom?.refresh?.()}
+                />
+            )}
         </>
     );
 };
 
 export default DetailsDriver;
+
 

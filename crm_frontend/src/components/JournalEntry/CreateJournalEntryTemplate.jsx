@@ -21,6 +21,7 @@ import AccountModal from "../accounts/AccountModal";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
+import LeadToggleSwitch from "../common/LeadToggleSwitch";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
 const pageCss = `
@@ -84,40 +85,11 @@ const pageCss = `
     margin-top: 16px !important;
   }
 
-  /* Toggle Switch matching CreateLeadPage LeadSwitch */
-  .clp-jet-switch-wrap {
-    height: 38px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 12px;
-    border: 1px solid var(--clp-input-border);
-    border-radius: 7px;
-    background: var(--clp-input-bg);
-    cursor: pointer;
-    user-select: none;
-    transition: border-color 0.15s ease;
-  }
-  .clp-jet-switch-wrap:hover {
-    border-color: var(--clp-input-hover);
-  }
-  .clp-jet-switch-wrap input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--clp-primary);
-    cursor: pointer;
-    margin: 0;
-  }
-  .clp-jet-switch-text {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--clp-text-primary);
-  }
-
   /* Accounting Entries Table inside .clp-section-card */
   .clp-jet-table-wrap {
     width: 100%;
-    overflow: visible;
+    overflow-x: auto;
+    overflow-y: visible;
     border: 1px solid var(--clp-border);
     border-radius: 8px;
     background: var(--clp-card-bg);
@@ -906,7 +878,6 @@ export default function CreateJournalEntryTemplate() {
                     </div>
                     <div className="clp-section-title-wrap">
                       <h2 className="clp-section-title">
-                        [ {steps.find((s) => s.id === "template_details")?.num || "01"} ]{" "}
                         {templateCustom?.getSectionLabel("template_details", "Template Details")}
                       </h2>
                       <p className="clp-section-desc">
@@ -1066,17 +1037,15 @@ export default function CreateJournalEntryTemplate() {
                             {templateCustom?.getFieldLabel("multi_currency", "Multi Currency")}
                           </span>
                         </label>
-                        <label className="clp-jet-switch-wrap" htmlFor="multiCurCheck">
-                          <input
-                            type="checkbox"
-                            name="multi_currency"
-                            checked={formData.multi_currency}
-                            onChange={handleChange}
-                            id="multiCurCheck"
-                            disabled={templateCustom?.isFieldReadOnly?.("multi_currency")}
-                          />
-                          <span className="clp-jet-switch-text">Enable Multi Currency</span>
-                        </label>
+                        <LeadToggleSwitch
+                          id="multiCurCheck"
+                          name="multi_currency"
+                          checked={Boolean(formData.multi_currency)}
+                          onChange={(checked) =>
+                            setFormData((prev) => ({ ...prev, multi_currency: checked }))
+                          }
+                          disabled={Boolean(templateCustom?.isFieldReadOnly?.("multi_currency"))}
+                        />
                       </div>
                     )}
 
@@ -1117,7 +1086,6 @@ export default function CreateJournalEntryTemplate() {
                     </div>
                     <div className="clp-section-title-wrap">
                       <h2 className="clp-section-title">
-                        [ {steps.find((s) => s.id === "accounting_entries")?.num || "02"} ]{" "}
                         {templateCustom?.getSectionLabel(
                           "accounting_entries",
                           "Accounting Entries"
@@ -1178,6 +1146,7 @@ export default function CreateJournalEntryTemplate() {
                                 onCreateNew={() => setActiveAccountRowIndex(index)}
                                 createNewText="+ Create a new Account"
                                 className="clp-select clp-jet-table-input"
+                                usePortal={true}
                               />
                             </td>
                             <td style={{ textAlign: "center" }}>
@@ -1258,7 +1227,7 @@ export default function CreateJournalEntryTemplate() {
                         <div className="clp-section-number-badge">{stepNum}</div>
                         <div className="clp-section-title-wrap">
                           <h2 className="clp-section-title">
-                            [ {stepNum} ] {sec.label || "Custom Section"}
+                            {sec.label || "Custom Section"}
                           </h2>
                           <p className="clp-section-desc">Enter custom field details</p>
                         </div>
@@ -1301,7 +1270,7 @@ export default function CreateJournalEntryTemplate() {
                     </div>
                     <div className="clp-section-title-wrap">
                       <h2 className="clp-section-title">
-                        [ {steps.find((s) => s.id === "review_save")?.num || "03"} ] Review & Save Summary
+                        Review & Save Summary
                       </h2>
                       <p className="clp-section-desc">
                         Verify entered information before saving changes

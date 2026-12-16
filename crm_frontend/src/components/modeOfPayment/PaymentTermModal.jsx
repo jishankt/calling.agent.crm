@@ -105,6 +105,12 @@ export default function PaymentTermModal({ isOpen, onClose, initialData, isEditi
 
       if (response.ok) {
         const responseData = await response.json();
+        if (!isEditing && responseData) {
+          const termName = responseData.term_name || responseData.name || responseData.id;
+          if (termName) {
+            sessionStorage.setItem('newlyCreatedPaymentTerm', String(termName));
+          }
+        }
         setSuccess(isEditing ? "Payment term updated successfully!" : "Payment term created successfully!");
         setTimeout(() => {
           onClose(responseData.id);

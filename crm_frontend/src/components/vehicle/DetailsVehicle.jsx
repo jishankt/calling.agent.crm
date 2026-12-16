@@ -1,9 +1,13 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
-import React, { useState, useEffect, useCallback } from "react";
+import { confirmAction } from "../../utils/crmConfirm";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { CheckCircle2, RotateCcw, Save, Trash2, XCircle } from "lucide-react";
+import { MoreVertical, Save, Settings, Trash2 } from "lucide-react";
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import SearchableSelect from "../common/SearchableSelect";
 import UOMModal from "../uom/UOMModal";
 
@@ -11,18 +15,15 @@ const DetailsVehicle = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { id } = useParams();
+    const moreMenuRef = useRef(null);
     const [loading, setLoading] = useState(true);
-    const [workflowStage, setWorkflowStage] = useState(() => {
-        const saved = sessionStorage.getItem(`vh_workflow_stage_${id}`);
-        return saved === "save" || saved === "cancel" || saved === "amend" ? saved : "submit";
-    });
-    const [isEditing, setIsEditing] = useState(() => {
-        const saved = sessionStorage.getItem(`vh_workflow_stage_${id}`);
-        return saved !== "cancel" && saved !== "amend";
-    });
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [discoveredSections, setDiscoveredSections] = useState(null);
+    const vehicleCustom = useDocTypeCustomization("Vehicle");
     const [formData, setFormData] = useState(() => {
         const empty = {
             license_plate: "",
@@ -161,11 +162,12 @@ const DetailsVehicle = () => {
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleWorkflowUpdate = async (targetStage) => {
+    const handleSave = async () => {
         setError("");
         setSuccess("");
         if (!formData.license_plate || !formData.make || !formData.model || !formData.owner_email || !formData.odometer_value || !formData.fuel_type || !formData.fuel_uom) {
             setError("Please fill all required fields.");
+            window.alert("Please fill all required fields.", "Vehicle");
             return;
         }
 
@@ -195,45 +197,22 @@ const DetailsVehicle = () => {
                     }));
                 }
 
-                if (targetStage === "submit") {
-                    sessionStorage.setItem(`vh_workflow_stage_${id}`, "save");
-                    setWorkflowStage("save");
-                    setIsEditing(true);
-                    setSuccess("Submitted! Click Save to finalize.");
-                } else {
-                    sessionStorage.setItem(`vh_workflow_stage_${id}`, "cancel");
-                    setWorkflowStage("cancel");
-                    setIsEditing(false);
-                    setSuccess("Vehicle saved successfully!");
-                }
+                setSuccess("Vehicle saved successfully!");
+                window.alert("Vehicle Saved Successfully!", "Vehicle");
                 setTimeout(() => setSuccess(""), 3000);
             } else {
                 const errorData = await res.json().catch(() => ({}));
-                setError(`Failed to update vehicle: ${errorData.detail || "Unknown error"}`);
+                const errMsg = `Failed to update vehicle: ${errorData.detail || "Unknown error"}`;
+                setError(errMsg);
+                window.alert(errMsg, "Vehicle");
             }
         } catch (err) {
             console.error(err);
             setError("An error occurred while updating vehicle.");
+            window.alert("An error occurred while updating vehicle.", "Vehicle");
         } finally {
             setSaving(false);
         }
-    };
-
-    const handleCancelStage = () => {
-        setError("");
-        sessionStorage.setItem(`vh_workflow_stage_${id}`, "amend");
-        setIsEditing(false);
-        setWorkflowStage("amend");
-        setSuccess("Cancelled. Click Amend to edit again.");
-        setTimeout(() => setSuccess(""), 3000);
-    };
-
-    const handleAmendStage = () => {
-        setError("");
-        setSuccess("");
-        sessionStorage.setItem(`vh_workflow_stage_${id}`, "submit");
-        setWorkflowStage("submit");
-        setIsEditing(true);
     };
 
     const handleNavigateForCreation = (path, entityType, currentList) => {
@@ -243,8 +222,37 @@ const DetailsVehicle = () => {
         navigate(path, { state: { returnTo: location.pathname } });
     };
 
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, []);
+
+    const handleOpenCustomize = () => {
+        setShowMoreMenu(false);
+        try {
+            const formEl = document.querySelector(".vh-main") || document.body;
+            const discovered = discoverFormLayoutFromDOM(formEl, "Vehicle");
+            if (discovered?.sections?.length) {
+                setDiscoveredSections(discovered.sections);
+            }
+        } catch {
+            // ignore DOM discovery fallback errors
+        }
+        setShowCustomizeModal(true);
+    };
+
     const handleDelete = async () => {
-        if (!window.confirm("Are you sure you want to delete this vehicle?")) return;
+        setShowMoreMenu(false);
+        const confirmed = await confirmAction(
+            "Are you sure you want to delete this vehicle?",
+            { title: "Confirm Deletion", doctype: "Vehicle", isDestructive: true }
+        );
+        if (!confirmed) return;
         try {
             const token = localStorage.getItem("access_token");
             const res = await fetch(`${API_BASE_URL}/vehicles/${id}`, {
@@ -252,11 +260,14 @@ const DetailsVehicle = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
+                window.alert("Vehicle Deleted Successfully!", "Vehicle");
                 navigate("/vehicles");
+            } else {
+                window.alert("Failed to delete vehicle.", "Vehicle");
             }
         } catch (err) {
             console.error(err);
-            alert("Error deleting vehicle");
+            window.alert("Error deleting vehicle.", "Vehicle");
         }
     };
 
@@ -274,51 +285,10 @@ const DetailsVehicle = () => {
       overflow: hidden;
     }
 
-    .vh-topbar {
-      height: 48px;
-      min-height: 48px;
-      padding: 0 24px;
-      border-bottom: 1px solid var(--clp-border);
-      background: var(--clp-header-bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-      z-index: 20;
-      gap: 12px;
-    }
-    .vh-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .vh-menu-icon {
-      color: var(--clp-text-secondary);
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: color 0.15s ease;
-    }
-    .vh-menu-icon:hover {
-      color: var(--clp-text-primary);
-    }
-    .vh-topbar-title {
-      font-family: 'Sora', var(--clp-font-family);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--clp-text-primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .vh-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .vh-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
     }
     .vh-shell .clp-save-btn-compact .button-inner {
       height: 32px !important;
@@ -462,14 +432,31 @@ const DetailsVehicle = () => {
     }
 
     @media (max-width: 1023px) {
-      .vh-topbar { padding: 0 16px; }
+      .vh-shell .clp-header { padding: 0 16px !important; gap: 12px; }
       .vh-main { padding: 14px 16px 24px; }
     }
     @media (max-width: 767px) {
+      .vh-shell .clp-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 10px 14px !important;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .vh-shell .clp-header-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .vh-shell .clp-header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
       .vh-main { padding: 12px; }
       .vh-card { padding: 14px; }
       .vh-two-col { grid-template-columns: 1fr; }
-      .vh-topbar-title { font-size: 13.5px; }
     }
   `;
 
@@ -479,12 +466,16 @@ const DetailsVehicle = () => {
         </div>
     );
 
+    const vehicleInitials = formData.license_plate
+        ? formData.license_plate.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "VH"
+        : "VH";
+
     return (
         <>
             <style>{css}</style>
-            <div className="clp-page vh-shell">
-                <div className="clp-header vh-topbar">
-                    <div className="vh-topbar-left">
+            <div className="clp-page clp-page--detail vh-shell" data-native-customize-form="true" data-doctype="Vehicle">
+                <header className="clp-header">
+                    <div className="clp-header-left">
                         <button
                             type="button"
                             className="uiverse-back-btn"
@@ -499,86 +490,69 @@ const DetailsVehicle = () => {
                             </div>
                             <span className="btn-label">Go Back</span>
                         </button>
-                        <span className="vh-topbar-title">
-                            {formData.license_plate || `${getDoctypeAlias('Vehicle')} Details`}
-                        </span>
+                        <div className="clp-header-avatar">{vehicleInitials}</div>
+                        <div className="clp-lead-name-col">
+                            <div className="clp-lead-name-row">
+                                <h1 className="clp-lead-name" title={formData.license_plate || `${getDoctypeAlias('Vehicle')} Details`}>
+                                    {formData.license_plate || `${getDoctypeAlias('Vehicle')} #${id}`}
+                                </h1>
+                            </div>
+                        </div>
                     </div>
-                    <div className="vh-topbar-right">
-                        <button type="button" className="vh-del-btn" onClick={handleDelete} title="Delete">
-                            <Trash2 size={16} />
+                    <div className="clp-header-actions">
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setShowMoreMenu((prev) => !prev)}
+                                title="More Options"
+                                aria-label="More options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {showMoreMenu && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        onClick={handleOpenCustomize}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        style={{ color: "#ef4444" }}
+                                        onClick={handleDelete}
+                                    >
+                                        <Trash2 size={14} />
+                                        <span>Delete Vehicle</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSave}
+                            disabled={saving}
+                            title="Save Vehicle"
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span>
+                                        <Save size={13} strokeWidth={2.5} />
+                                        {saving ? "Saving..." : "Save"}
+                                    </span>
+                                </div>
+                            </div>
                         </button>
-
-                        {workflowStage === "submit" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={() => handleWorkflowUpdate("submit")}
-                                disabled={saving}
-                                title="Submit Changes"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <CheckCircle2 size={13} strokeWidth={2.5} />
-                                            {saving ? "Submitting..." : "Submit"}
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
-
-                        {workflowStage === "save" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={() => handleWorkflowUpdate("save")}
-                                disabled={saving}
-                                title="Save Vehicle"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Save size={13} strokeWidth={2.5} />
-                                            {saving ? "Saving..." : "Save"}
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
-
-                        {workflowStage === "cancel" && (
-                            <button
-                                type="button"
-                                className="clp-btn-action clp-btn-cancel"
-                                onClick={handleCancelStage}
-                                disabled={saving}
-                                title="Cancel Vehicle"
-                            >
-                                <XCircle size={14} />
-                                <span>{saving ? "Cancelling..." : "Cancel"}</span>
-                            </button>
-                        )}
-
-                        {workflowStage === "amend" && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleAmendStage}
-                                disabled={saving}
-                                title="Amend Vehicle"
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <RotateCcw size={13} strokeWidth={2.5} />
-                                            Amend
-                                        </span>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
                     </div>
-                </div>
+                </header>
 
                 <div className="vh-body">
                     <main className="vh-main">
@@ -600,19 +574,19 @@ const DetailsVehicle = () => {
                                 <div className="vh-two-col">
                                     <div className="vh-fg">
                                         <label className="clp-label">License Plate <span className="clp-required-star">*</span></label>
-                                        <input className="clp-input" type="text" name="license_plate" value={formData.license_plate} onChange={handleChange} disabled={!isEditing} required />
+                                        <input className="clp-input" type="text" name="license_plate" value={formData.license_plate} onChange={handleChange} disabled={false} required />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Model <span className="clp-required-star">*</span></label>
-                                        <input className="clp-input" type="text" name="model" value={formData.model} onChange={handleChange} disabled={!isEditing} required />
+                                        <input className="clp-input" type="text" name="model" value={formData.model} onChange={handleChange} disabled={false} required />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Make <span className="clp-required-star">*</span></label>
-                                        <input className="clp-input" type="text" name="make" value={formData.make} onChange={handleChange} disabled={!isEditing} required />
+                                        <input className="clp-input" type="text" name="make" value={formData.make} onChange={handleChange} disabled={false} required />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Owner Email <span className="clp-required-star">*</span></label>
-                                        <input className="clp-input" type="email" name="owner_email" value={formData.owner_email} onChange={handleChange} disabled={!isEditing} required />
+                                        <input className="clp-input" type="email" name="owner_email" value={formData.owner_email} onChange={handleChange} disabled={false} required />
                                     </div>
                                 </div>
                             </div>
@@ -626,23 +600,23 @@ const DetailsVehicle = () => {
                                 <div className="vh-two-col">
                                     <div className="vh-fg">
                                         <label className="clp-label">Odometer Value (Last) <span className="clp-required-star">*</span></label>
-                                        <input className="clp-input" type="text" name="odometer_value" value={formData.odometer_value} onChange={handleChange} disabled={!isEditing} required />
+                                        <input className="clp-input" type="text" name="odometer_value" value={formData.odometer_value} onChange={handleChange} disabled={false} required />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Chassis No</label>
-                                        <input className="clp-input" type="text" name="chassis_no" value={formData.chassis_no} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="chassis_no" value={formData.chassis_no} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Acquisition Date</label>
-                                        <input className="clp-input" type="date" name="acquisition_date" value={formData.acquisition_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="acquisition_date" value={formData.acquisition_date} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Vehicle Value</label>
-                                        <input className="clp-input" type="text" name="vehicle_value" value={formData.vehicle_value} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="vehicle_value" value={formData.vehicle_value} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Location</label>
-                                        <input className="clp-input" type="text" name="location" value={formData.location} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="location" value={formData.location} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Employee</label>
@@ -651,7 +625,7 @@ const DetailsVehicle = () => {
                                             onChange={(val) => handleChange({ target: { name: "employee", value: val } })}
                                             options={Array.isArray(employees) ? employees.map(e => ({ value: e.first_name || e.name || e.id, label: `${e.first_name || ''} ${e.last_name || ''}`.trim() || e.name })) : []}
                                             placeholder="Select Employee..."
-                                            disabled={!isEditing}
+                                            disabled={false}
                                             onCreateNew={() => handleNavigateForCreation("/employee-create", "employee", employees)}
                                             createNewText="+ Create a new Employee"
                                         />
@@ -668,19 +642,19 @@ const DetailsVehicle = () => {
                                 <div className="vh-two-col">
                                     <div className="vh-fg">
                                         <label className="clp-label">Insurance Company</label>
-                                        <input className="clp-input" type="text" name="insurance_company" value={formData.insurance_company} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="insurance_company" value={formData.insurance_company} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Start Date</label>
-                                        <input className="clp-input" type="date" name="insurance_start_date" value={formData.insurance_start_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="insurance_start_date" value={formData.insurance_start_date} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Policy No</label>
-                                        <input className="clp-input" type="text" name="policy_no" value={formData.policy_no} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="policy_no" value={formData.policy_no} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">End Date</label>
-                                        <input className="clp-input" type="date" name="insurance_end_date" value={formData.insurance_end_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="insurance_end_date" value={formData.insurance_end_date} onChange={handleChange} disabled={false} />
                                     </div>
                                 </div>
                             </div>
@@ -694,19 +668,19 @@ const DetailsVehicle = () => {
                                 <div className="vh-two-col">
                                     <div className="vh-fg">
                                         <label className="clp-label">Registration Number</label>
-                                        <input className="clp-input" type="text" name="registration_number" value={formData.registration_number} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="registration_number" value={formData.registration_number} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Registration Start Date</label>
-                                        <input className="clp-input" type="date" name="registration_start_date" value={formData.registration_start_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="registration_start_date" value={formData.registration_start_date} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Registration End Date</label>
-                                        <input className="clp-input" type="date" name="registration_end_date" value={formData.registration_end_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="registration_end_date" value={formData.registration_end_date} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Authority</label>
-                                        <input className="clp-input" type="text" name="authority" value={formData.authority} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="authority" value={formData.authority} onChange={handleChange} disabled={false} />
                                     </div>
                                 </div>
                             </div>
@@ -720,19 +694,19 @@ const DetailsVehicle = () => {
                                 <div className="vh-two-col">
                                     <div className="vh-fg">
                                         <label className="clp-label">Bank</label>
-                                        <input className="clp-input" type="text" name="bank" value={formData.bank} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="bank" value={formData.bank} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Loan Start date</label>
-                                        <input className="clp-input" type="date" name="loan_start_date" value={formData.loan_start_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="loan_start_date" value={formData.loan_start_date} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Loan Amount</label>
-                                        <input className="clp-input" type="text" name="loan_amount" value={formData.loan_amount} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="loan_amount" value={formData.loan_amount} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Loan End Date</label>
-                                        <input className="clp-input" type="date" name="loan_end_date" value={formData.loan_end_date} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="loan_end_date" value={formData.loan_end_date} onChange={handleChange} disabled={false} />
                                     </div>
                                 </div>
                             </div>
@@ -746,7 +720,7 @@ const DetailsVehicle = () => {
                                 <div className="vh-two-col">
                                     <div className="vh-fg">
                                         <label className="clp-label">Fuel Type <span className="clp-required-star">*</span></label>
-                                        <select className="clp-input" name="fuel_type" value={formData.fuel_type} onChange={handleChange} disabled={!isEditing} required>
+                                        <select className="clp-input" name="fuel_type" value={formData.fuel_type} onChange={handleChange} disabled={false} required>
                                             {fuelTypes.map(ft => (
                                                 <option key={ft} value={ft}>{ft}</option>
                                             ))}
@@ -754,7 +728,7 @@ const DetailsVehicle = () => {
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Color</label>
-                                        <input className="clp-input" type="text" name="color" value={formData.color} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="color" value={formData.color} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Fuel UOM <span className="clp-required-star">*</span></label>
@@ -763,22 +737,22 @@ const DetailsVehicle = () => {
                                             onChange={(val) => handleChange({ target: { name: "fuel_uom", value: val } })}
                                             options={Array.isArray(uoms) ? uoms.map(u => ({ value: u.uom_name || u.name || u.id, label: u.uom_name || u.name })) : []}
                                             placeholder="Select UOM..."
-                                            disabled={!isEditing}
+                                            disabled={false}
                                             onCreateNew={() => setShowUOMModal(true)}
                                             createNewText="+ Create a new UOM"
                                         />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Wheels</label>
-                                        <input className="clp-input" type="text" name="wheels" value={formData.wheels} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="wheels" value={formData.wheels} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Last Carbon Check</label>
-                                        <input className="clp-input" type="date" name="last_carbon_check" value={formData.last_carbon_check} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="date" name="last_carbon_check" value={formData.last_carbon_check} onChange={handleChange} disabled={false} />
                                     </div>
                                     <div className="vh-fg">
                                         <label className="clp-label">Doors</label>
-                                        <input className="clp-input" type="text" name="doors" value={formData.doors} onChange={handleChange} disabled={!isEditing} />
+                                        <input className="clp-input" type="text" name="doors" value={formData.doors} onChange={handleChange} disabled={false} />
                                     </div>
                                 </div>
                             </div>
@@ -805,9 +779,22 @@ const DetailsVehicle = () => {
                     }
                 }}
             />
+
+            {showCustomizeModal && (
+                <CustomizeFormModal
+                    isOpen={showCustomizeModal}
+                    onClose={() => setShowCustomizeModal(false)}
+                    doctype="Vehicle"
+                    docType="Vehicle"
+                    discoveredSections={discoveredSections}
+                    onSave={() => vehicleCustom?.refresh?.()}
+                    onSaveCustomization={() => vehicleCustom?.refresh?.()}
+                />
+            )}
         </>
     );
 };
 
 export default DetailsVehicle;
+
 

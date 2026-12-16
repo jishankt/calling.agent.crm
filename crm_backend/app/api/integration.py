@@ -374,8 +374,11 @@ def create_integration(
     db: Session = Depends(get_db)
 ):
     try:
-        integration_data = integration.dict()
-        integration_data["company_id"] = str(current_user.get("company_id"))
+        integration_data = integration.dict(exclude={"webhook_url"})
+        company_id = current_user.get("company_id")
+        integration_data["company_id"] = str(company_id) if company_id is not None else None
+        if not integration_data.get("webhook_secret"):
+            integration_data.pop("webhook_secret", None)
         new_integration = models.Integration(**integration_data)
         db.add(new_integration)
         db.commit()

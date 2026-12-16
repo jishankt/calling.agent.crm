@@ -38,7 +38,7 @@ def normalize_doctype_name(doctype: str) -> str:
 _CHILD_KEYWORDS = [
     "item", "tax", "schedule", "team", "detail", "stop", "charge",
     "qualification", "experience", "approver", "reorder", "condition",
-    "barcode", "conversion", "target", "mapping", "balance", "operation", "scrap"
+    "barcode", "conversion", "target", "mapping", "balance", "operation", "scrap", "default"  # [BRAND_DOCTYPE_EDIT] Added "default" for BrandDefault child table
 ]
 _STRUCTURAL_STANDALONE_SUFFIXES = ("master", "category", "group", "template", "type", "conditions", "settings")
 

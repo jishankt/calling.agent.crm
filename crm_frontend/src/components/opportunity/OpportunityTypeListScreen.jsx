@@ -5,7 +5,6 @@ import {
   Plus,
   Search,
   Trash2,
-  ChevronRight,
   RefreshCw,
   MoreHorizontal,
   Settings,
@@ -15,9 +14,11 @@ import {
 import { API_BASE_URL } from "../../config";
 import OpportunityTypeModal from "./OpportunityTypeModal";
 import CustomizeFormModal from "../CustomizeFormModal";
+import ExportReportModal from "../common/ExportReportModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { confirmAction } from "../../utils/crmConfirm";
 
 export default function OpportunityTypeListScreen() {
   const navigate = useNavigate();
@@ -28,6 +29,7 @@ export default function OpportunityTypeListScreen() {
   const [viewMode, setViewMode] = useState("table");
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useGlobalPageSize();
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -93,7 +95,11 @@ export default function OpportunityTypeListScreen() {
 
   const handleDelete = async (id, e) => {
     e.stopPropagation();
-    if (!window.confirm("Are you sure you want to delete this opportunity type?")) return;
+    const confirmed = await confirmAction(
+      "Are you sure you want to delete this opportunity type?",
+      { title: "Confirm Deletion", doctype: "OpportunityType", isDestructive: true }
+    );
+    if (!confirmed) return;
 
     try {
       const token = localStorage.getItem('access_token');
@@ -103,14 +109,19 @@ export default function OpportunityTypeListScreen() {
       });
 
       if (response.ok) {
+        window.alert("Opportunity Type Deleted Successfully!", "OpportunityType");
         fetchOpportunityTypes();
       } else {
         const errorData = await response.json();
-        setError(errorData.detail || 'Failed to delete');
+        const errMsg = errorData.detail || 'Failed to delete opportunity type.';
+        setError(errMsg);
+        window.alert(errMsg, "OpportunityType");
       }
     } catch (err) {
       console.error(err);
-      setError('Error deleting opportunity type');
+      const errMsg = 'Error deleting opportunity type.';
+      setError(errMsg);
+      window.alert(errMsg, "OpportunityType");
     }
   };
 
@@ -164,20 +175,37 @@ export default function OpportunityTypeListScreen() {
       gap: 2px;
       min-width: 0;
     }
+    h1.ot-page-title,
     .ot-page-title {
-      font-family: 'Sora', var(--clp-font-family);
+      font-family: 'Sora', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      line-height: 1.45;
+      margin: 0 0 4px 0;
+    }
+    [data-theme="dark"] h1.ot-page-title,
+    html[data-theme="dark"] h1.ot-page-title,
+    [data-theme="dark"] .ot-page-title,
+    html[data-theme="dark"] .ot-page-title {
       font-size: 26px;
       font-weight: 800;
-      color: var(--clp-text-primary);
-      letter-spacing: -0.02em;
+      color: #ffffff;
       margin: 0;
-      line-height: 1.2;
     }
     .ot-page-subtitle {
-      font-size: 13px;
-      color: var(--clp-text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      color: #64748b;
       font-weight: 500;
+      line-height: 1.45;
       margin: 0;
+    }
+    [data-theme="dark"] .ot-page-subtitle,
+    html[data-theme="dark"] .ot-page-subtitle {
+      font-size: 13px;
+      color: #94a3b8;
     }
     .ot-action-group {
       display: flex;
@@ -621,17 +649,30 @@ export default function OpportunityTypeListScreen() {
       cursor: not-allowed;
     }
 
+    @media (max-width: 1024px) {
+      [data-theme="dark"] h1.ot-page-title,
+      html[data-theme="dark"] h1.ot-page-title,
+      [data-theme="dark"] .ot-page-title,
+      html[data-theme="dark"] .ot-page-title { font-size: 20px; }
+      [data-theme="dark"] .ot-page-subtitle,
+      html[data-theme="dark"] .ot-page-subtitle { font-size: 12px; }
+    }
     @media (max-width: 768px) {
       .ot-main { padding: 12px 10px; gap: 10px; }
       .ot-action-bar { flex-direction: row; align-items: center; }
-      .ot-page-title { font-size: 20px; }
-      .ot-page-subtitle { font-size: 12px; }
       .ot-search-wrap { width: 100%; flex: 1; }
     }
     @media (max-width: 599px) {
       .ot-main { padding: 10px 8px; gap: 10px; }
-      .ot-page-title { font-size: 17px; }
+      h1.ot-page-title,
+      .ot-page-title { font-size: 18px; }
       .ot-page-subtitle { font-size: 11px; }
+      [data-theme="dark"] h1.ot-page-title,
+      html[data-theme="dark"] h1.ot-page-title,
+      [data-theme="dark"] .ot-page-title,
+      html[data-theme="dark"] .ot-page-title { font-size: 17px; }
+      [data-theme="dark"] .ot-page-subtitle,
+      html[data-theme="dark"] .ot-page-subtitle { font-size: 11px; }
       .ot-filter-bar { padding: 10px; }
       .ot-table th { padding: 8px 10px; font-size: 10px; }
       .ot-table td { padding: 8px 10px; font-size: 12px; }
@@ -641,13 +682,13 @@ export default function OpportunityTypeListScreen() {
   return (
     <>
       <style>{css}</style>
-      <div className="clp-page ot-shell">
+      <div className="clp-page ot-shell" data-doctype="OpportunityType">
         <main className="ot-main">
           {/* Page Title & Action Bar */}
           <div className="page-action-bar ot-action-bar">
             <div className="ot-header-titles">
               <h1 className="ot-page-title">Opportunity Types</h1>
-              <p className="ot-page-subtitle">Manage opportunity classification and categorization</p>
+              <span className="ot-page-subtitle">Manage opportunity classification and categorization</span>
             </div>
             <div className="action-group ot-action-group">
               <select
@@ -657,6 +698,8 @@ export default function OpportunityTypeListScreen() {
               >
                 <option value="table">List View</option>
                 <option value="card">Card View</option>
+                <option value="kanban">Kanban View</option>
+                <option value="report">Report View</option>
               </select>
 
               <button
@@ -679,6 +722,18 @@ export default function OpportunityTypeListScreen() {
                 </button>
                 {showMoreMenu && (
                   <div className="ot-more-dropdown">
+                    {viewMode === "report" && (
+                      <button
+                        type="button"
+                        className="ot-more-item"
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          setShowExportModal(true);
+                        }}
+                      >
+                        <span>⤓ Export Report</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="ot-more-item"
@@ -735,7 +790,7 @@ export default function OpportunityTypeListScreen() {
               <button type="button" className="ot-icon-btn" title="Filter Options">
                 <SlidersHorizontal size={14} />
               </button>
-              <button type="button" className="ot-icon-btn" title="Export">
+              <button type="button" className="ot-icon-btn" title="Export" onClick={() => setShowExportModal(true)}>
                 <FileSpreadsheet size={14} />
               </button>
             </div>
@@ -756,7 +811,103 @@ export default function OpportunityTypeListScreen() {
 
           {/* Table Card or Card View */}
           <div className="ot-table-wrapper">
-            {viewMode === "card" ? (
+            {viewMode === "kanban" ? (
+              <div className="clp-kanban-board">
+                {(() => {
+                  const groups = filteredTypes.reduce((acc, item) => {
+                    const label = item.created_at
+                      ? new Date(item.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" })
+                      : "General";
+                    if (!acc[label]) acc[label] = [];
+                    acc[label].push(item);
+                    return acc;
+                  }, {});
+                  const entries = Object.entries(groups);
+                  if (entries.length === 0) {
+                    return <div className="clp-kanban-empty" style={{ width: "100%" }}>No opportunity types found.</div>;
+                  }
+                  return entries.map(([colName, list]) => (
+                    <div key={colName} className="clp-kanban-column">
+                      <div className="clp-kanban-column-header">
+                        <span>{colName}</span>
+                        <span className="clp-kanban-count">{list.length}</span>
+                      </div>
+                      <div className="clp-kanban-cards">
+                        {list.map((type) => (
+                          <div
+                            key={type.id}
+                            className="clp-kanban-card"
+                            onClick={() => navigate(`/opportunity-types/${type.id}`)}
+                          >
+                            <div className="clp-kanban-card-header">
+                              <div className="clp-kanban-card-content">
+                                <div className="clp-kanban-card-title">{type.name}</div>
+                                <div className="clp-kanban-card-meta">{type.description || "No description"}</div>
+                                <div className="clp-kanban-card-value">
+                                  {type.created_at ? new Date(type.created_at).toLocaleDateString() : "—"}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                className="ot-row-btn is-delete"
+                                title="Delete"
+                                onClick={(e) => handleDelete(type.id, e)}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ));
+                })()}
+              </div>
+            ) : viewMode === "report" ? (
+              <div className="clp-report-container">
+                <div className="clp-report-toolbar">
+                  <span style={{ fontSize: 13, fontWeight: 700 }}>
+                    Opportunity Types Report ({filteredTypes.length})
+                  </span>
+                  <button
+                    type="button"
+                    className="clp-btn clp-btn-ghost"
+                    style={{ height: 32, padding: "0 12px", fontSize: 12 }}
+                    onClick={() => setShowExportModal(true)}
+                  >
+                    ⤓ Export Report
+                  </button>
+                </div>
+                <div className="clp-report-scroll">
+                  <table className="clp-report-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Created At</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredTypes.length === 0 ? (
+                        <tr>
+                          <td colSpan="4" className="clp-kanban-empty">No opportunity types found.</td>
+                        </tr>
+                      ) : (
+                        filteredTypes.map((type) => (
+                          <tr key={type.id} onClick={() => navigate(`/opportunity-types/${type.id}`)}>
+                            <td>#{type.id}</td>
+                            <td style={{ fontWeight: 600 }}>{type.name}</td>
+                            <td>{type.description || "—"}</td>
+                            <td>{type.created_at ? new Date(type.created_at).toLocaleDateString() : "—"}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : viewMode === "card" ? (
               <div className="ot-card-grid">
                 {loading ? (
                   <div className="ot-table-card">
@@ -780,8 +931,8 @@ export default function OpportunityTypeListScreen() {
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
                         <div className="ot-type-identity" style={{ minWidth: 0 }}>
-                          <div className="ot-type-badge">OT</div>
-                          <div className="ot-type-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div className="ot-type-badge clp-jl-avatar">OT</div>
+                          <div className="ot-type-name clp-jl-name" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {type.name}
                           </div>
                         </div>
@@ -828,31 +979,20 @@ export default function OpportunityTypeListScreen() {
                             <tr key={type.id} onClick={() => navigate(`/opportunity-types/${type.id}`)}>
                               <td>
                                 <div className="ot-type-identity">
-                                  <div className="ot-type-badge">OT</div>
-                                  <div className="ot-type-name">{type.name}</div>
+                                  <div className="ot-type-badge clp-jl-avatar">OT</div>
+                                  <div className="ot-type-name clp-jl-name">{type.name}</div>
                                 </div>
                               </td>
                               <td>
-                                <div className="ot-desc-text">
+                                <div className="ot-desc-text clp-jl-text">
                                   {type.description || '—'}
                                 </div>
                               </td>
-                              <td style={{ color: 'var(--clp-text-secondary)' }}>
-                                {new Date(type.created_at).toLocaleDateString()}
+                              <td>
+                                <span className="clp-jl-text">{new Date(type.created_at).toLocaleDateString()}</span>
                               </td>
                               <td>
                                 <div className="ot-action-cell">
-                                  <button
-                                    type="button"
-                                    className="ot-row-btn"
-                                    title="View Details"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      navigate(`/opportunity-types/${type.id}`);
-                                    }}
-                                  >
-                                    <ChevronRight size={15} />
-                                  </button>
                                   <button
                                     type="button"
                                     className="ot-row-btn is-delete"
@@ -921,8 +1061,23 @@ export default function OpportunityTypeListScreen() {
           }}
         />
       )}
+
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Opportunity Type"
+        data={filteredTypes}
+        columns={[
+          { key: "id", label: "ID" },
+          { key: "name", label: "Name" },
+          { key: "description", label: "Description" },
+          { key: "created_at", label: "Created At" }
+        ]}
+        totalCount={types.length}
+      />
     </>
   );
 }
+
 
 

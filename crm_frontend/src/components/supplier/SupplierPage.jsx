@@ -7,7 +7,7 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import SearchableSelect from "../common/SearchableSelect";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { Settings, Plus, MoreVertical } from "lucide-react";
+import { MoreVertical, Settings, Plus } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import CustomFormField from "../common/CustomFormField";
@@ -155,16 +155,6 @@ export default function SupplierPage() {
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const moreOptionsRef = useRef(null);
 
-  useEffect(() => {
-    const handleMoreOutside = (e) => {
-      if (moreOptionsRef.current && !moreOptionsRef.current.contains(e.target)) {
-        setShowMoreOptions(false);
-      }
-    };
-    document.addEventListener("mousedown", handleMoreOutside);
-    return () => document.removeEventListener("mousedown", handleMoreOutside);
-  }, []);
-
   // Tab state navigation manager
   const [activeTab, setActiveTab] = useState('identity');
 
@@ -203,7 +193,7 @@ export default function SupplierPage() {
     primary_contact: '', designation: '', mobile_number: '', alt_number: '', email: '',
     whatsapp: '', website: '', pref_communication: 'Email',
     trn_vat_number: '', trade_license_no: '', trade_license_expiry: '', company_reg_no: '', tax_category: '', customs_code: '',
-    currency: '', payment_terms: '', payment_terms_template_id: null, credit_days: 0, credit_limit: "0.00", default_payable_account: '',
+    currency: '', payment_terms: '', payment_terms_template_id: null, credit_days: 0, credit_limit: 0.00, default_payable_account: '',
     tax_template: '', bank_details: '', iban: '', swift_code: '',
     purchase_category: '', lead_time_days: 0, pref_delivery_method: '', supplier_rating: 5.00, is_preferred: false, moq: 0.00, incoterms: '',
     is_frozen: false, is_disabled: false, block_supplier: false, allow_purchase_invoice_without_po: false, allow_purchase_invoice_without_pr: false, freeze_reason: '', internal_notes: '', approved_by: '', approval_date: '',
@@ -633,46 +623,39 @@ export default function SupplierPage() {
   };
 
   const handleSubmitPipeline = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
+    e.preventDefault();
     setErrorMessage('');
-
-    const scrollToError = () => {
-      document.querySelector('.supplier-content-area')?.scrollTo({ top: 0, behavior: 'smooth' });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
 
     const validation = supplierCustom.validateForm(formData);
     if (!validation.valid) {
       setErrorMessage(validation.error);
-      scrollToError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (formData.supplier_type === 'Company' && (!formData.trn_vat_number || formData.trn_vat_number.trim() === '')) {
-      setActiveTab('financial');
       setErrorMessage("Validation Error: TRN / VAT Registry Identification number is strictly mandatory for corporate Company profiles.");
-      scrollToError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (formData.is_frozen && (!formData.freeze_reason || formData.freeze_reason.trim() === '')) {
-      setActiveTab('settings');
       setErrorMessage("Validation Error: Suspension Justification Reason Narrative is strictly mandatory when supplier is frozen.");
-      scrollToError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (!formData.supplier_name || !formData.supplier_name.trim()) {
       setActiveTab('identity');
       setErrorMessage("Validation Error: Supplier Name is required.");
-      scrollToError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
     if (!formData.currency || !formData.currency.trim()) {
       setActiveTab('financial');
       setErrorMessage("Validation Error: Operating Base Currency is required (see Tax & Banking tab).");
-      scrollToError();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -712,9 +695,8 @@ export default function SupplierPage() {
           }
         }
 
-        const returnDest = location.state?.returnTo || location.state?.returnUrl;
-        if (returnDest && !targetId) {
-          navigate(returnDest, {
+        if (location.state && location.state.returnTo && !targetId) {
+          navigate(location.state.returnTo, {
             state: {
               ...location.state,
               newSupplierValue: createdSupName
@@ -872,9 +854,8 @@ export default function SupplierPage() {
               type="button"
               className="uiverse-back-btn"
               onClick={() => {
-                const returnDest = location.state?.returnTo || location.state?.returnUrl;
-                if (returnDest && !targetId) {
-                  navigate(returnDest, { state: location.state, replace: true });
+                if (location.state && location.state.returnTo && !targetId) {
+                  navigate(location.state.returnTo, { state: location.state, replace: true });
                   return;
                 }
                 const itemReturnUrl = sessionStorage.getItem('itemReturnUrl');
@@ -915,30 +896,18 @@ export default function SupplierPage() {
           </div>
         </div>
 
-        <div className="clp-header-actions">
-          <button
-            type="button"
-            onClick={handleSubmitPipeline}
-            className="primary-btn-3d clp-save-btn-compact"
-            disabled={submitting}
-          >
-            <div className="button-outer">
-              <div className="button-inner">
-                <span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {submitting ? "Saving..." : "Save"}
-                </span>
-              </div>
-            </div>
-          </button>
-
-          <div style={{ position: "relative" }} ref={moreOptionsRef} data-has-customize-form="true">
+        <div className="clp-header-actions" data-native-customize-form="true">
+          <div style={{ position: "relative" }} ref={moreOptionsRef}>
             <button
               type="button"
               className="pl-btn-secondary"
-              style={{ width: "32px", height: "32px", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+              style={{
+                padding: "0 8px",
+                height: "32px",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
               onClick={() => setShowMoreOptions((prev) => !prev)}
               title="More Options"
             >
@@ -948,15 +917,15 @@ export default function SupplierPage() {
               <div
                 style={{
                   position: "absolute",
-                  right: 0,
                   top: "calc(100% + 4px)",
-                  background: "var(--clp-card-bg, #ffffff)",
-                  border: "1px solid var(--clp-border, #e2e8f0)",
+                  right: 0,
+                  background: "var(--pl-card-bg, #ffffff)",
+                  border: "1px solid var(--pl-card-border, #e2e8f0)",
                   borderRadius: "8px",
-                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
-                  zIndex: 100,
-                  minWidth: "160px",
-                  padding: "4px 0"
+                  boxShadow: "0 10px 25px rgba(0,0,0,0.16)",
+                  zIndex: 1000,
+                  minWidth: "165px",
+                  padding: "4px 0",
                 }}
               >
                 <button
@@ -972,19 +941,38 @@ export default function SupplierPage() {
                     border: "none",
                     textAlign: "left",
                     fontSize: "13px",
-                    color: "var(--clp-text-primary, #1e293b)",
+                    fontWeight: 500,
+                    color: "var(--pl-text, #1e293b)",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "8px"
+                    gap: "8px",
                   }}
                 >
-                  <Settings size={14} color="#64748b" />
-                  Customize Form
+                  <Settings size={14} />
+                  <span>Customize Form</span>
                 </button>
               </div>
             )}
           </div>
+
+          <button
+            type="submit"
+            form="supplier-comprehensive-form"
+            className="primary-btn-3d clp-save-btn-compact"
+            disabled={submitting}
+          >
+            <div className="button-outer">
+              <div className="button-inner">
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  {submitting ? "Saving..." : "Save"}
+                </span>
+              </div>
+            </div>
+          </button>
         </div>
       </div>
 
@@ -1619,16 +1607,6 @@ export default function SupplierPage() {
                     type="number"
                     name="credit_days"
                     value={formData.credit_days}
-                    onFocus={() => {
-                      if (formData.credit_days !== '' && Number(formData.credit_days) === 0) {
-                        setFormData(prev => ({ ...prev, credit_days: '' }));
-                      }
-                    }}
-                    onBlur={() => {
-                      if (formData.credit_days === '' || formData.credit_days === null || formData.credit_days === undefined) {
-                        setFormData(prev => ({ ...prev, credit_days: 0 }));
-                      }
-                    }}
                     onChange={handleInputChange}
                     className="pl-input"
                   />
@@ -1646,20 +1624,7 @@ export default function SupplierPage() {
                     type="number"
                     name="credit_limit"
                     step="0.01"
-                    style={{ textAlign: "right" }}
                     value={formData.credit_limit}
-                    onFocus={() => {
-                      if (formData.credit_limit !== '' && Number(formData.credit_limit) === 0) {
-                        setFormData(prev => ({ ...prev, credit_limit: '' }));
-                      }
-                    }}
-                    onBlur={() => {
-                      if (formData.credit_limit === '' || formData.credit_limit === null || formData.credit_limit === undefined) {
-                        setFormData(prev => ({ ...prev, credit_limit: "0.00" }));
-                      } else if (!isNaN(Number(formData.credit_limit))) {
-                        setFormData(prev => ({ ...prev, credit_limit: Number(prev.credit_limit).toFixed(2) }));
-                      }
-                    }}
                     onChange={handleInputChange}
                     className="pl-input"
                   />
@@ -1823,16 +1788,6 @@ export default function SupplierPage() {
                     type="number"
                     name="lead_time_days"
                     value={formData.lead_time_days}
-                    onFocus={() => {
-                      if (formData.lead_time_days !== '' && Number(formData.lead_time_days) === 0) {
-                        setFormData(prev => ({ ...prev, lead_time_days: '' }));
-                      }
-                    }}
-                    onBlur={() => {
-                      if (formData.lead_time_days === '' || formData.lead_time_days === null || formData.lead_time_days === undefined) {
-                        setFormData(prev => ({ ...prev, lead_time_days: 0 }));
-                      }
-                    }}
                     onChange={handleInputChange}
                     className="pl-input"
                   />
@@ -1868,16 +1823,6 @@ export default function SupplierPage() {
                     name="supplier_rating"
                     step="0.01"
                     value={formData.supplier_rating}
-                    onFocus={() => {
-                      if (formData.supplier_rating !== '' && Number(formData.supplier_rating) === 0) {
-                        setFormData(prev => ({ ...prev, supplier_rating: '' }));
-                      }
-                    }}
-                    onBlur={() => {
-                      if (formData.supplier_rating === '' || formData.supplier_rating === null || formData.supplier_rating === undefined) {
-                        setFormData(prev => ({ ...prev, supplier_rating: 0 }));
-                      }
-                    }}
                     onChange={handleInputChange}
                     className="pl-input"
                   />
@@ -1896,16 +1841,6 @@ export default function SupplierPage() {
                     name="moq"
                     step="0.01"
                     value={formData.moq}
-                    onFocus={() => {
-                      if (formData.moq !== '' && Number(formData.moq) === 0) {
-                        setFormData(prev => ({ ...prev, moq: '' }));
-                      }
-                    }}
-                    onBlur={() => {
-                      if (formData.moq === '' || formData.moq === null || formData.moq === undefined) {
-                        setFormData(prev => ({ ...prev, moq: 0 }));
-                      }
-                    }}
                     onChange={handleInputChange}
                     min={0}
                     className="pl-input"

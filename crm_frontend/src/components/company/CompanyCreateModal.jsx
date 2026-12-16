@@ -14,7 +14,8 @@ import {
   Info,
   Plus,
   Search,
-  Settings
+  Settings,
+  MoreVertical
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -1291,8 +1292,21 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
 
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [discoveredSections, setDiscoveredSections] = useState([]);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const handleOpenCustomize = () => {
+    setShowMoreMenu(false);
     const formEl = document.getElementById('company-form');
     if (formEl) {
       const discovered = discoverFormLayoutFromDOM(formEl);
@@ -1740,26 +1754,30 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
         </div>
 
         <div className="clp-header-actions pl-header-actions">
-          <button
-            type="button"
-            onClick={handleOpenCustomize}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'var(--pl-input-bg)',
-              border: '1px solid var(--pl-input-border)',
-              borderRadius: '6px',
-              padding: '6px 12px',
-              fontSize: '12px',
-              fontWeight: 600,
-              color: 'var(--pl-text)',
-              cursor: 'pointer'
-            }}
-            title="Customize Form"
-          >
-            <Settings size={14} /> Customize
-          </button>
+          <div style={{ position: 'relative' }} ref={moreMenuRef}>
+            <button
+              type="button"
+              className="clp-more-menu-btn"
+              onClick={() => setShowMoreMenu((prev) => !prev)}
+              aria-label="More options"
+              title="More Options"
+            >
+              <MoreVertical size={14} />
+            </button>
+            {showMoreMenu && (
+              <div className="clp-more-dropdown-menu">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="clp-more-dropdown-item"
+                  onClick={handleOpenCustomize}
+                >
+                  <Settings size={14} />
+                  <span>Customize Form</span>
+                </div>
+              </div>
+            )}
+          </div>
           <button
             type="button"
             className="primary-btn-3d clp-save-btn-compact"

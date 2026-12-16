@@ -208,6 +208,9 @@ import FiscalYearList from '../components/fiscalyear/FiscalYearList'
 import DetailFiscalYear from '../components/fiscalyear/DetailFiscalYear'
 import SystemSettings from '../components/Settings/SystemSettings'
 import CreateSalesInvoice from '../components/salesInvoice/CreateSalesInvoice'
+// [BRAND_DOCTYPE_EDIT] Brand imports
+import BrandList from '../components/brand/BrandList'
+import BrandForm from '../components/brand/BrandForm'
 import ListSalesInvoice from '../components/salesInvoice/ListSalesInvoice'
 import DetailsSalesInvoice from '../components/salesInvoice/DetailsSalesInvoice'
 import CreateDeliveryNote from '../components/deliveryNote/CreateDeliveryNote'
@@ -1345,6 +1348,11 @@ function UserRouter() {
         <Route path="/boms/edit/:id" element={<CreateBOM />} />
         <Route path="/boms/:id" element={<BOMDetail />} />
         <Route path="/bill-of-materials" element={<BOMList />} />
+
+        {/* [BRAND_DOCTYPE_EDIT] Brand routes */}
+        <Route path="/brands" element={<BrandList />} />
+        <Route path="/brands/new" element={<BrandForm />} />
+        <Route path="/brands/:id" element={<BrandForm />} />
 
         {/* Client Script Routes */}
         <Route path="/client-scripts" element={<ClientScriptList />} />

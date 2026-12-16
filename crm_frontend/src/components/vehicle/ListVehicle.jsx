@@ -6,7 +6,9 @@ import { MoreHorizontal, Plus, RefreshCw, Search, Settings, Trash2 } from "lucid
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
 import CustomizeFormModal from "../CustomizeFormModal";
+import ExportReportModal from "../common/ExportReportModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { confirmAction } from "../../utils/crmConfirm";
 
 const ListVehicle = () => {
     const [__pgPage, __setPgPage] = useState(1);
@@ -19,6 +21,7 @@ const ListVehicle = () => {
     const [fuelFilter, setFuelFilter] = useState("all");
     const [sortField, setSortField] = useState("default");
     const [viewMode, setViewMode] = useState("table");
+    const [showExportModal, setShowExportModal] = useState(false);
     const [selectedIds, setSelectedIds] = useState([]);
     const [showMoreMenu, setShowMoreMenu] = useState(false);
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
@@ -60,7 +63,11 @@ const ListVehicle = () => {
 
     const handleDeleteOne = async (vehicleId, e) => {
         if (e) e.stopPropagation();
-        if (!window.confirm("Are you sure you want to delete this vehicle?")) return;
+        const confirmed = await confirmAction(
+            "Are you sure you want to delete this vehicle?",
+            { title: "Confirm Deletion", doctype: "Vehicle", isDestructive: true }
+        );
+        if (!confirmed) return;
         try {
             const token = localStorage.getItem("access_token");
             const res = await fetch(`${API_BASE_URL}/vehicles/${vehicleId}`, {
@@ -70,15 +77,23 @@ const ListVehicle = () => {
             if (res.ok) {
                 setVehicles((prev) => prev.filter((v) => v.id !== vehicleId));
                 setSelectedIds((prev) => prev.filter((sid) => sid !== vehicleId));
+                window.alert("Vehicle Deleted Successfully!", "Vehicle");
+            } else {
+                window.alert("Failed to delete vehicle.", "Vehicle");
             }
         } catch (err) {
             console.error(err);
+            window.alert("Error deleting vehicle.", "Vehicle");
         }
     };
 
     const handleDeleteSelected = async () => {
         if (selectedIds.length === 0) return;
-        if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected vehicle(s)?`)) return;
+        const confirmed = await confirmAction(
+            `Are you sure you want to delete ${selectedIds.length} selected vehicle(s)?`,
+            { title: "Confirm Deletion", doctype: "Vehicle", isDestructive: true }
+        );
+        if (!confirmed) return;
         try {
             const token = localStorage.getItem("access_token");
             await Promise.all(
@@ -91,8 +106,10 @@ const ListVehicle = () => {
             );
             setVehicles((prev) => prev.filter((v) => !selectedIds.includes(v.id)));
             setSelectedIds([]);
+            window.alert("Selected Vehicles Deleted Successfully!", "Vehicle");
         } catch (err) {
             console.error(err);
+            window.alert("Failed to delete selected vehicles.", "Vehicle");
         }
     };
 
@@ -186,19 +203,37 @@ const ListVehicle = () => {
       gap: 2px;
       min-width: 0;
     }
+    h1.lv-page-title,
     .lv-page-title {
-      font-family: 'Sora', var(--clp-font-family);
+      font-family: 'Sora', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      line-height: 1.45;
+      margin: 0 0 4px 0;
+    }
+    [data-theme="dark"] h1.lv-page-title,
+    html[data-theme="dark"] h1.lv-page-title,
+    [data-theme="dark"] .lv-page-title,
+    html[data-theme="dark"] .lv-page-title {
       font-size: 26px;
       font-weight: 800;
-      color: var(--clp-text-primary);
-      letter-spacing: -0.02em;
+      color: #ffffff;
       margin: 0;
-      line-height: 1.2;
     }
     .lv-page-subtitle {
-      font-size: 13px;
-      color: var(--clp-text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      color: #64748b;
       font-weight: 500;
+      line-height: 1.45;
+      margin: 0;
+    }
+    [data-theme="dark"] .lv-page-subtitle,
+    html[data-theme="dark"] .lv-page-subtitle {
+      font-size: 13px;
+      color: #94a3b8;
     }
     .lv-action-group {
       display: flex;
@@ -626,23 +661,192 @@ const ListVehicle = () => {
       border-bottom-color: #1e2638;
     }
 
+    /* ── KANBAN VIEW ── */
+    .lv-shell .clp-kanban-board {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 4px 2px 12px;
+      align-items: flex-start;
+      min-height: 260px;
+    }
+    .lv-shell .clp-kanban-column {
+      flex: 0 0 290px;
+      min-width: 290px;
+      background: var(--clp-card-subtle, #f8fafc);
+      border: 1px solid var(--clp-border, #e2e8f0);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      max-height: 62vh;
+    }
+    .lv-shell .clp-kanban-column-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--clp-border, #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--clp-text-primary, #0f172a);
+      flex-shrink: 0;
+    }
+    .lv-shell .clp-kanban-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: var(--clp-primary-tint, #eff6ff);
+      color: var(--clp-primary, #2563eb);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .lv-shell .clp-kanban-cards {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .lv-shell .clp-kanban-card {
+      background: var(--clp-card-bg, #ffffff);
+      border: 1px solid var(--clp-border, #e2e8f0);
+      border-radius: 8px;
+      padding: 11px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lv-shell .clp-kanban-card:hover {
+      border-color: var(--clp-primary, #2563eb);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    }
+    .lv-shell .clp-kanban-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .lv-shell .clp-kanban-card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .lv-shell .clp-kanban-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--clp-text-primary, #0f172a);
+    }
+    .lv-shell .clp-kanban-card-meta {
+      font-size: 11.5px;
+      color: var(--clp-text-muted, #94a3b8);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .lv-shell .clp-kanban-card-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--clp-primary, #2563eb);
+      padding-top: 2px;
+    }
+    .lv-shell .clp-kanban-empty {
+      padding: 32px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--clp-text-muted, #94a3b8);
+    }
+
+    /* ── REPORT VIEW ── */
+    .lv-shell .clp-report-container {
+      border: 1px solid var(--clp-border, #e2e8f0);
+      border-radius: 10px;
+      background: var(--clp-card-bg, #ffffff);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .lv-shell .clp-report-toolbar {
+      padding: 10px 14px;
+      background: var(--clp-card-subtle, #f8fafc);
+      border-bottom: 1px solid var(--clp-border, #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--clp-text-primary, #0f172a);
+    }
+    .lv-shell .clp-report-scroll {
+      overflow-x: auto;
+      width: 100%;
+    }
+    .lv-shell .clp-report-table {
+      width: 100%;
+      min-width: 600px;
+      border-collapse: collapse;
+    }
+    .lv-shell .clp-report-table th {
+      background: var(--clp-card-subtle, #f8fafc);
+      padding: 10px 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--clp-text-secondary, #64748b);
+      border-bottom: 1px solid var(--clp-border, #e2e8f0);
+      white-space: nowrap;
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .lv-shell .clp-report-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--clp-border-subtle, #f1f5f9);
+      vertical-align: middle;
+      font-size: 13px;
+      color: var(--clp-text-primary, #0f172a);
+    }
+    .lv-shell .clp-report-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .lv-shell .clp-report-table tbody tr {
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .lv-shell .clp-report-table tbody tr:hover {
+      background: var(--clp-card-subtle, #f8fafc);
+    }
+
     @media (max-width: 1024px) {
       .lv-filter-bar { flex-wrap: wrap; }
       .lv-filter-group-left,
       .lv-filter-group-right { width: 100%; flex-wrap: wrap; }
       .lv-search-wrap { flex: 1; min-width: 200px; }
+      [data-theme="dark"] h1.lv-page-title,
+      html[data-theme="dark"] h1.lv-page-title,
+      [data-theme="dark"] .lv-page-title,
+      html[data-theme="dark"] .lv-page-title { font-size: 20px; }
+      [data-theme="dark"] .lv-page-subtitle,
+      html[data-theme="dark"] .lv-page-subtitle { font-size: 12px; }
     }
     @media (max-width: 768px) {
       .lv-main { padding: 12px 10px; gap: 10px; }
       .lv-action-bar { flex-direction: row; align-items: center; }
-      .lv-page-title { font-size: 20px; }
-      .lv-page-subtitle { font-size: 12px; }
       .lv-search-wrap { width: 100%; }
     }
     @media (max-width: 599px) {
       .lv-main { padding: 10px 8px; gap: 10px; }
-      .lv-page-title { font-size: 17px; }
+      h1.lv-page-title,
+      .lv-page-title { font-size: 18px; }
       .lv-page-subtitle { font-size: 11px; }
+      [data-theme="dark"] h1.lv-page-title,
+      html[data-theme="dark"] h1.lv-page-title,
+      [data-theme="dark"] .lv-page-title,
+      html[data-theme="dark"] .lv-page-title { font-size: 17px; }
+      [data-theme="dark"] .lv-page-subtitle,
+      html[data-theme="dark"] .lv-page-subtitle { font-size: 11px; }
       .lv-filter-bar { padding: 10px; }
       .lv-table th { padding: 8px 10px; font-size: 10px; }
       .lv-table td { padding: 8px 10px; font-size: 12px; }
@@ -652,7 +856,7 @@ const ListVehicle = () => {
     return (
         <>
             <style>{css}</style>
-            <div className="clp-page lv-shell">
+            <div className="clp-page lv-shell" data-doctype="Vehicle">
                 <main className="lv-main">
                     {/* Page Title & Action Bar */}
                     <div className="lv-action-bar">
@@ -669,6 +873,8 @@ const ListVehicle = () => {
                             >
                                 <option value="table">List View</option>
                                 <option value="card">Card View</option>
+                                <option value="kanban">Kanban View</option>
+                                <option value="report">Report View</option>
                             </select>
 
                             <button
@@ -691,6 +897,18 @@ const ListVehicle = () => {
                                 </button>
                                 {showMoreMenu && (
                                     <div className="lv-more-dropdown">
+                                        {viewMode === "report" && (
+                                            <button
+                                                type="button"
+                                                className="lv-more-item"
+                                                onClick={() => {
+                                                    setShowMoreMenu(false);
+                                                    setShowExportModal(true);
+                                                }}
+                                            >
+                                                <span>⤓ Export Report</span>
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
                                             className="lv-more-item"
@@ -810,7 +1028,7 @@ const ListVehicle = () => {
                                                         <th>
                                                             <input
                                                                 type="checkbox"
-                                                                className="lv-checkbox"
+                                                                className="lv-checkbox clp-jl-checkbox"
                                                                 onChange={handleSelectAll}
                                                                 checked={
                                                                     paginatedVehicles.length > 0 &&
@@ -829,24 +1047,29 @@ const ListVehicle = () => {
                                                     {paginatedVehicles.map((vehicle) => (
                                                         <tr
                                                             key={vehicle.id}
-                                                            className={selectedIds.includes(vehicle.id) ? "selected-row" : ""}
+                                                            className={selectedIds.includes(vehicle.id) ? "selected-row clp-jl-row-selected" : ""}
                                                             onClick={() => navigate(`/vehicles/${vehicle.id}`)}
                                                         >
                                                             <td onClick={(e) => e.stopPropagation()}>
                                                                 <input
                                                                     type="checkbox"
-                                                                    className="lv-checkbox"
+                                                                    className="lv-checkbox clp-jl-checkbox"
                                                                     checked={selectedIds.includes(vehicle.id)}
                                                                     onChange={(e) => handleSelectRow(vehicle.id, e)}
                                                                 />
                                                             </td>
                                                             <td>
-                                                                <span className="lv-plate-text">{vehicle.license_plate}</span>
+                                                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                                                    <div className="clp-jl-avatar">
+                                                                        {String(vehicle.license_plate || "VH").trim().substring(0, 2).toUpperCase()}
+                                                                    </div>
+                                                                    <span className="lv-plate-text clp-jl-name">{vehicle.license_plate}</span>
+                                                                </div>
                                                             </td>
-                                                            <td style={{ color: "var(--clp-text-secondary)" }}>{vehicle.make}</td>
-                                                            <td style={{ color: "var(--clp-text-secondary)" }}>{vehicle.model}</td>
+                                                            <td><span className="clp-jl-text">{vehicle.make}</span></td>
+                                                            <td><span className="clp-jl-text">{vehicle.model}</span></td>
                                                             <td>
-                                                                <span className={`lv-status-badge ${getFuelBadgeClass(vehicle.fuel_type)}`}>
+                                                                <span className={`lv-status-badge clp-jl-status-badge ${getFuelBadgeClass(vehicle.fuel_type)}`}>
                                                                     {vehicle.fuel_type}
                                                                 </span>
                                                             </td>
@@ -886,6 +1109,117 @@ const ListVehicle = () => {
                                         </div>
                                     </>
                                 )}
+                            </div>
+                        ) : viewMode === "kanban" ? (
+                            <div className="clp-kanban-board">
+                                {(() => {
+                                    const baseFuelOrder = ["Petrol", "Diesel", "Electric", "Hybrid", "CNG"];
+                                    const groups = baseFuelOrder.reduce((acc, f) => {
+                                        acc[f] = filtered.filter((v) => (v.fuel_type || "").toLowerCase() === f.toLowerCase());
+                                        return acc;
+                                    }, {});
+                                    const otherVehicles = filtered.filter(
+                                        (v) => !baseFuelOrder.some((f) => f.toLowerCase() === (v.fuel_type || "").toLowerCase())
+                                    );
+                                    if (otherVehicles.length > 0) groups.Other = otherVehicles;
+                                    return Object.entries(groups).map(([fuel, list]) => (
+                                        <div key={fuel} className="clp-kanban-column">
+                                            <div className="clp-kanban-column-header">
+                                                <span>{fuel}</span>
+                                                <span className="clp-kanban-count">{list.length}</span>
+                                            </div>
+                                            <div className="clp-kanban-cards">
+                                                {list.length === 0 ? (
+                                                    <div className="clp-kanban-empty">No vehicles</div>
+                                                ) : (
+                                                    list.map((vehicle) => (
+                                                        <div
+                                                            key={vehicle.id}
+                                                            className="clp-kanban-card"
+                                                            onClick={() => navigate(`/vehicles/${vehicle.id}`)}
+                                                        >
+                                                            <div className="clp-kanban-card-header">
+                                                                <div className="clp-kanban-card-content">
+                                                                    <div className="clp-kanban-card-title">{vehicle.license_plate}</div>
+                                                                    <div className="clp-kanban-card-meta">
+                                                                        {[vehicle.make, vehicle.model].filter(Boolean).join(" ") || "—"}
+                                                                    </div>
+                                                                    <div className="clp-kanban-card-value">
+                                                                        Odometer: {vehicle.odometer_value ?? 0}
+                                                                    </div>
+                                                                </div>
+                                                                <button
+                                                                    type="button"
+                                                                    className="lv-trash-btn"
+                                                                    onClick={(e) => handleDeleteOne(vehicle.id, e)}
+                                                                    title="Delete Vehicle"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ))
+                                                )}
+                                            </div>
+                                        </div>
+                                    ));
+                                })()}
+                            </div>
+                        ) : viewMode === "report" ? (
+                            <div className="clp-report-container">
+                                <div className="clp-report-toolbar">
+                                    <span style={{ fontSize: 13, fontWeight: 700 }}>
+                                        Vehicle Report ({filtered.length})
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="clp-btn clp-btn-ghost"
+                                        style={{ height: 32, padding: "0 12px", fontSize: 12 }}
+                                        onClick={() => setShowExportModal(true)}
+                                    >
+                                        ⤓ Export Report
+                                    </button>
+                                </div>
+                                <div className="clp-report-scroll">
+                                    <table className="clp-report-table">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>License Plate</th>
+                                                <th>Make</th>
+                                                <th>Model</th>
+                                                <th>Fuel Type</th>
+                                                <th>Fuel UOM</th>
+                                                <th>Odometer</th>
+                                                <th>Owner Email</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {filtered.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan="8" className="clp-kanban-empty">No vehicles found.</td>
+                                                </tr>
+                                            ) : (
+                                                filtered.map((vehicle) => (
+                                                    <tr key={vehicle.id} onClick={() => navigate(`/vehicles/${vehicle.id}`)}>
+                                                        <td>#{vehicle.id}</td>
+                                                        <td style={{ fontWeight: 600 }}>{vehicle.license_plate}</td>
+                                                        <td>{vehicle.make || "—"}</td>
+                                                        <td>{vehicle.model || "—"}</td>
+                                                        <td>
+                                                            <span className={`lv-status-badge ${getFuelBadgeClass(vehicle.fuel_type)}`}>
+                                                                {vehicle.fuel_type || "—"}
+                                                            </span>
+                                                        </td>
+                                                        <td>{vehicle.fuel_uom || "—"}</td>
+                                                        <td>{vehicle.odometer_value ?? "—"}</td>
+                                                        <td>{vehicle.owner_email || "—"}</td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         ) : (
                             <div className="lv-card-grid">
@@ -929,8 +1263,27 @@ const ListVehicle = () => {
                 onSave={() => vehicleCustom?.refresh?.()}
                 onSaveCustomization={() => vehicleCustom?.refresh?.()}
             />
+
+            <ExportReportModal
+                isOpen={showExportModal}
+                onClose={() => setShowExportModal(false)}
+                doctype="Vehicle"
+                data={filtered}
+                columns={[
+                    { key: "id", label: "ID" },
+                    { key: "license_plate", label: "License Plate" },
+                    { key: "make", label: "Make" },
+                    { key: "model", label: "Model" },
+                    { key: "fuel_type", label: "Fuel Type" },
+                    { key: "fuel_uom", label: "Fuel UOM" },
+                    { key: "odometer_value", label: "Odometer" },
+                    { key: "owner_email", label: "Owner Email" }
+                ]}
+                totalCount={vehicles.length}
+            />
         </>
     );
 };
 
 export default ListVehicle;
+

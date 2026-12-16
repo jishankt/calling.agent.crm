@@ -1,5 +1,7 @@
 import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { confirmAction } from "../../utils/crmConfirm";
+import LeadToggleSwitch from "../common/LeadToggleSwitch";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -377,6 +379,7 @@ const detailPageCss = `
     white-space: nowrap !important;
     width: auto !important;
     min-width: 20px;
+    border-radius: 6px !important;
     flex-shrink: 0;
   }
 
@@ -567,7 +570,7 @@ const DetailsJournalEntry = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [draftWorkflowStage, setDraftWorkflowStage] = useState(() => {
     const saved = sessionStorage.getItem(`je_submit_stage_${id}`);
-    return saved === "submit" || saved === "save" ? saved : "amend";
+    return saved === "submit" ? "submit" : "save";
   });
   const [copiedId, setCopiedId] = useState(false);
 
@@ -588,10 +591,7 @@ const DetailsJournalEntry = () => {
   const toggleSummarySection = (key) =>
     setOpenSummarySections((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const isLocked =
-    formData.status === "Submitted" ||
-    formData.status === "Cancelled" ||
-    (formData.status === "Draft" && draftWorkflowStage === "amend");
+  const isLocked = formData.status === "Submitted" || formData.status === "Cancelled";
   const authToken = () => localStorage.getItem("access_token") || localStorage.getItem("token");
 
   const journalEntryCustom = useDocTypeCustomization("Journal Entry", {
@@ -830,10 +830,10 @@ const DetailsJournalEntry = () => {
         const loadedStatus = data.status || "Draft";
         if (loadedStatus === "Draft") {
           const saved = sessionStorage.getItem(`je_submit_stage_${id}`);
-          setDraftWorkflowStage(saved === "submit" || saved === "save" ? saved : "amend");
+          setDraftWorkflowStage(saved === "submit" ? "submit" : "save");
         } else {
           sessionStorage.removeItem(`je_submit_stage_${id}`);
-          setDraftWorkflowStage("amend");
+          setDraftWorkflowStage("save");
         }
       } catch (err) {
         console.error("Failed to fetch journal entry details:", err);
@@ -1024,19 +1024,29 @@ const DetailsJournalEntry = () => {
   const handleSave = async (
     newStatus = null,
     overrides = {},
-    { advanceToSaveStage = false, enterSubmitAfterAmend = false } = {}
+    { advanceToSubmitStage = false, enterSaveAfterAmend = false } = {}
   ) => {
+    const statusToSave = newStatus || formData.status;
+    if (statusToSave === "Cancelled") {
+      const confirmed = await confirmAction(
+        "Are you sure you want to cancel this Journal Entry?",
+        { title: "Confirm Cancellation", doctype: "JournalEntry", isDestructive: true }
+      );
+      if (!confirmed) return;
+    }
+
     setSaving(true);
     setError("");
     setSuccess(false);
 
-    const statusToSave = newStatus || formData.status;
     const validAccounts = accounts.filter(
       (a) => a.account || parseFloat(a.debit) > 0 || parseFloat(a.credit) > 0
     );
 
     if (validAccounts.length === 0) {
-      setError("Please add at least one valid accounting entry.");
+      const msg = "Please add at least one valid accounting entry.";
+      setError(msg);
+      window.alert(msg, "JournalEntry");
       setSaving(false);
       return;
     }
@@ -1046,29 +1056,38 @@ const DetailsJournalEntry = () => {
       ...(formData.custom_fields || {}),
     });
     if (Array.isArray(customValErr) && customValErr.length > 0) {
-      setError(`Please fill required custom fields: ${customValErr.join(", ")}`);
+      const msg = `Please fill required custom fields: ${customValErr.join(", ")}`;
+      setError(msg);
+      window.alert(msg, "JournalEntry");
       setSaving(false);
       return;
     }
     if (typeof customValErr === "string" && customValErr.trim()) {
       setError(customValErr);
+      window.alert(customValErr, "JournalEntry");
       setSaving(false);
       return;
     }
 
     if (formData.entry_type === "Payment Entry") {
       if (!formData.payment_type) {
-        setError("Payment Type is required for Payment Entries.");
+        const msg = "Payment Type is required for Payment Entries.";
+        setError(msg);
+        window.alert(msg, "JournalEntry");
         setSaving(false);
         return;
       }
       if (!formData.paid_from) {
-        setError("Account Paid From is required for Payment Entries.");
+        const msg = "Account Paid From is required for Payment Entries.";
+        setError(msg);
+        window.alert(msg, "JournalEntry");
         setSaving(false);
         return;
       }
       if (!formData.paid_to) {
-        setError("Account Paid To is required for Payment Entries.");
+        const msg = "Account Paid To is required for Payment Entries.";
+        setError(msg);
+        window.alert(msg, "JournalEntry");
         setSaving(false);
         return;
       }
@@ -1112,24 +1131,35 @@ const DetailsJournalEntry = () => {
       }));
       setIsDirty(false);
       const nextStatus = updatedData.status || statusToSave;
-      if (nextStatus === "Draft" && advanceToSaveStage) {
-        sessionStorage.setItem(`je_submit_stage_${id}`, "save");
-        setDraftWorkflowStage("save");
-        setSuccessMessage("Draft submitted! Click Save to finalize.");
-      } else if (nextStatus === "Draft" && enterSubmitAfterAmend) {
+      if (nextStatus === "Draft" && advanceToSubmitStage) {
         sessionStorage.setItem(`je_submit_stage_${id}`, "submit");
         setDraftWorkflowStage("submit");
-        setSuccessMessage("Amended! Click Submit to continue.");
+        setSuccessMessage("Saved! Click Submit to finalize.");
+        window.alert("Journal Entry Saved Successfully! Click Submit to finalize.", "JournalEntry");
+      } else if (nextStatus === "Draft" && enterSaveAfterAmend) {
+        sessionStorage.setItem(`je_submit_stage_${id}`, "save");
+        setDraftWorkflowStage("save");
+        setSuccessMessage("Amended! Click Save to continue.");
+        window.alert("Journal Entry Amended! Make your changes and click Save.", "JournalEntry");
       } else {
         if (nextStatus !== "Draft") {
           sessionStorage.removeItem(`je_submit_stage_${id}`);
-          setDraftWorkflowStage("amend");
+          setDraftWorkflowStage("save");
         }
-        setSuccessMessage(`Journal Entry successfully ${statusToSave.toLowerCase()}!`);
+        if (statusToSave !== "Cancelled") {
+          const msg =
+            statusToSave === "Submitted"
+              ? "Journal Entry Submitted Successfully!"
+              : `Journal Entry successfully ${statusToSave.toLowerCase()}!`;
+          setSuccessMessage(msg);
+          window.alert(msg, "JournalEntry");
+        }
       }
-      setSuccess(true);
+      if (statusToSave !== "Cancelled") {
+        setSuccess(true);
+        setTimeout(() => setSuccess(false), 3000);
+      }
       setActivityRefreshKey((prev) => prev + 1);
-      setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
       console.error(err);
       let errorMsg = "An error occurred while updating the Journal Entry.";
@@ -1140,21 +1170,13 @@ const DetailsJournalEntry = () => {
             : JSON.stringify(err.response.data.detail);
       }
       setError(errorMsg);
+      window.alert(errorMsg, "JournalEntry");
     } finally {
       setSaving(false);
     }
   };
 
   const handleAmend = () => {
-    if (formData.status === "Draft") {
-      setError("");
-      sessionStorage.setItem(`je_submit_stage_${id}`, "submit");
-      setDraftWorkflowStage("submit");
-      setSuccessMessage("Amended! Click Submit to continue.");
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
-      return;
-    }
     const baseSeries = formData.series || `ACC-JV-${id}`;
     let newSeries = `${baseSeries}-1`;
     const match = baseSeries.match(/^(.*)-(\d+)$/);
@@ -1163,23 +1185,28 @@ const DetailsJournalEntry = () => {
       const num = parseInt(match[2], 10);
       newSeries = `${prefix}-${num + 1}`;
     }
-    handleSave("Draft", { series: newSeries, amended_from: String(id) }, { enterSubmitAfterAmend: true });
+    handleSave("Draft", { series: newSeries, amended_from: String(id) }, { enterSaveAfterAmend: true });
   };
 
   const handleDelete = async () => {
     setShowMoreMenu(false);
-    if (!window.confirm("Are you sure you want to delete this Journal Entry?")) return;
+    const confirmed = await confirmAction(
+      "Are you sure you want to delete this Journal Entry?",
+      { title: "Confirm Deletion", doctype: "JournalEntry", isDestructive: true }
+    );
+    if (!confirmed) return;
     try {
       setSaving(true);
       await axios.delete(`${API_BASE_URL}/journal-entries/${id}`, {
         headers: { Authorization: `Bearer ${authToken()}` },
       });
+      window.alert("Journal Entry Deleted Successfully!", "JournalEntry");
       navigate("/journal-entries");
     } catch (err) {
       console.error("Failed to delete journal entry:", err);
-      setError(
-        err.response?.data?.detail || "Failed to delete Journal Entry. Only Draft entries may be deleted."
-      );
+      const errMsg = err.response?.data?.detail || "Failed to delete Journal Entry. Only Draft entries may be deleted.";
+      setError(errMsg);
+      window.alert(errMsg, "JournalEntry");
     } finally {
       setSaving(false);
     }
@@ -1220,7 +1247,7 @@ const DetailsJournalEntry = () => {
     return (
       <>
         <style>{detailPageCss}</style>
-        <div className="clp-page clp-page--detail lead-page clp-je-detail-page">
+        <div className="clp-page clp-page--detail lead-page clp-je-detail-page" data-doctype="JournalEntry">
           <div style={{ padding: "48px 20px", textAlign: "center", color: "var(--clp-text-secondary)" }}>
             Loading Journal Entry...
           </div>
@@ -1232,7 +1259,7 @@ const DetailsJournalEntry = () => {
   return (
     <>
       <style>{detailPageCss}</style>
-      <div className="clp-page clp-page--detail lead-page clp-je-detail-page">
+      <div className="clp-page clp-page--detail lead-page clp-je-detail-page" data-doctype="JournalEntry">
         {/* ── 1. TOP HEADER BAR (EXACT LEAD DETAIL SCREEN) ── */}
         <header className="clp-header">
           <div className="clp-header-left">
@@ -1309,8 +1336,29 @@ const DetailsJournalEntry = () => {
               )}
             </div>
 
-            {formData.status === "Draft" && (
-              <PermissionGuard doctype="Journal Entry" action="submit">
+            {formData.status === "Draft" && draftWorkflowStage === "save" && (
+              <PermissionGuard doctype="Journal Entry" action="write">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={() => handleSave("Draft", {}, { advanceToSubmitStage: true })}
+                  disabled={saving}
+                  title="Save Journal Entry"
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <Save size={13} strokeWidth={2.5} />
+                        {saving ? "Saving..." : "Save"}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              </PermissionGuard>
+            )}
+
+            {formData.status === "Draft" && draftWorkflowStage === "submit" && (
+              <PermissionGuard doctype="Journal Entry" action="write">
                 <button
                   type="button"
                   className="primary-btn-3d clp-save-btn-compact"
@@ -1592,7 +1640,7 @@ const DetailsJournalEntry = () => {
                           <div className="clp-section-number-badge">{sec.num}</div>
                           <div className="clp-section-title-wrap">
                             <h2 className="clp-section-title">
-                              [ {sec.num} ] {sec.label}
+                              {sec.label}
                             </h2>
                             <span className="clp-section-desc">
                               {sec.id === "details" && "Voucher type, naming series, company and posting date"}
@@ -2067,31 +2115,25 @@ const DetailsJournalEntry = () => {
                                 <div
                                   className="clp-form-group"
                                   data-fieldname="multi_currency"
-                                  style={{ justifyContent: "flex-end", paddingTop: "10px" }}
                                 >
-                                  <label
-                                    style={{
-                                      display: "inline-flex",
-                                      alignItems: "center",
-                                      gap: "8px",
-                                      cursor: isLocked ? "not-allowed" : "pointer",
-                                      fontSize: "13px",
-                                      fontWeight: 600,
-                                      color: "var(--clp-text-primary)",
-                                    }}
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      name="multi_currency"
-                                      checked={Boolean(formData.multi_currency)}
-                                      onChange={handleChange}
-                                      disabled={isLocked || journalEntryCustom?.isFieldReadOnly?.("multi_currency")}
-                                      style={{ width: "16px", height: "16px", accentColor: "var(--clp-primary)" }}
-                                    />
+                                  <label className="clp-label">
                                     <span>
                                       {journalEntryCustom?.getFieldLabel("multi_currency", "Multi Currency")}
                                     </span>
                                   </label>
+                                  <LeadToggleSwitch
+                                    id="multiCurDetailJE"
+                                    name="multi_currency"
+                                    checked={Boolean(formData.multi_currency)}
+                                    onChange={(checked) =>
+                                      handleChange({
+                                        target: { name: "multi_currency", type: "checkbox", checked },
+                                      })
+                                    }
+                                    disabled={
+                                      isLocked || journalEntryCustom?.isFieldReadOnly?.("multi_currency")
+                                    }
+                                  />
                                 </div>
                               )}
                             </div>
@@ -2164,7 +2206,7 @@ const DetailsJournalEntry = () => {
                       <div className="clp-section-header-left">
                         <div className="clp-section-number-badge">02</div>
                         <div className="clp-section-title-wrap">
-                          <h2 className="clp-section-title">[ 02 ] Review</h2>
+                          <h2 className="clp-section-title">Review</h2>
                           <span className="clp-section-desc">
                             Review all journal entry values before saving or submitting
                           </span>
@@ -2348,6 +2390,17 @@ const DetailsJournalEntry = () => {
                                 <RotateCcw size={15} strokeWidth={2.5} />
                                 Amend
                               </button>
+                            ) : draftWorkflowStage === "submit" ? (
+                              <button
+                                type="button"
+                                className="clp-btn clp-btn-primary"
+                                onClick={() => handleSave("Draft", {}, { advanceToSaveStage: true })}
+                                disabled={saving}
+                                style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                              >
+                                <CheckCircle2 size={16} strokeWidth={2.5} />
+                                {saving ? "Submitting..." : "Submit"}
+                              </button>
                             ) : (
                               <button
                                 type="button"
@@ -2356,8 +2409,8 @@ const DetailsJournalEntry = () => {
                                 disabled={saving}
                                 style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                               >
-                                <CheckCircle2 size={16} strokeWidth={2.5} />
-                                {saving ? "Submitting..." : "Submit"}
+                                <Check size={16} strokeWidth={2.5} />
+                                {saving ? "Saving..." : "Save"}
                               </button>
                             )}
                           </PermissionGuard>

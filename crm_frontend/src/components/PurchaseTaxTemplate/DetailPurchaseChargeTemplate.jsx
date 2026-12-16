@@ -1,28 +1,113 @@
-import React, { useState, useEffect } from 'react';
+import "../../styles/clp-theme.css";
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ChevronLeft, ChevronRight, ChevronDown, Menu, MoreVertical, Printer, Save, Plus, X, Trash2, Edit2, Check, AlertCircle } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronDown,
+  MoreVertical,
+  Plus,
+  AlertCircle,
+  Save,
+  Settings,
+  Trash2
+} from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import RecordSidebar from '../common/RecordSidebar';
+import ActivityLog from '../common/ActivityLog';
+import CustomizeFormModal from "../CustomizeFormModal";
+import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { confirmAction } from "../../utils/crmConfirm";
+
+const DOCTYPE_ID = "PurchaseTaxesandChargesTemplate";
+const DOCTYPE_LABEL = "Purchase Taxes and Charges Template";
+
+function PurchaseTaxSwitch({
+  checked = false,
+  onChange,
+  activeText = "Active",
+  inactiveText = "Inactive",
+  disabled = false,
+  name,
+  id
+}) {
+  const isChecked = Boolean(checked);
+  return (
+    <div className="lead-switch-control-wrap" style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? 'none' : 'auto' }}>
+      <span
+        className={`lead-switch-state-label ${isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && !isChecked && onChange?.(true)}
+      >
+        {activeText}
+      </span>
+      <label className="lead-switch-btn" title={isChecked ? activeText : inactiveText}>
+        <input
+          id={id}
+          type="checkbox"
+          className="lead-switch-input"
+          name={name}
+          checked={isChecked}
+          onChange={e => onChange?.(e.target.checked)}
+          disabled={disabled}
+        />
+        <span className="lead-switch-track">
+          <span className="lead-switch-icon lead-switch-icon-check" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <span className="lead-switch-icon lead-switch-icon-cross" aria-hidden="true">
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </span>
+          <span className="lead-switch-thumb">
+            <span className="lead-switch-grip">
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        </span>
+      </label>
+      <span
+        className={`lead-switch-state-label ${!isChecked ? 'is-active' : ''}`}
+        onClick={() => !disabled && isChecked && onChange?.(false)}
+      >
+        {inactiveText}
+      </span>
+    </div>
+  );
+}
 
 const DetailPurchaseChargeTemplate = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  
+  const moreMenuRef = useRef(null);
+
   const [template, setTemplate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
+  const isEditing = true;
+
   const [error, setError] = useState(null);
+  const [success, setSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('Details');
-  const [collapsed, setCollapsed] = useState({ main: false });
-  
+  const [collapsed, setCollapsed] = useState({ main: false, taxes: false });
+
   const [assignedTo, setAssignedTo] = useState("");
+  const [ownerOptions, setOwnerOptions] = useState([]);
   const [tags, setTags] = useState([]);
   const [pendingAttachments, setPendingAttachments] = useState([]);
-  const [sidebarRefresh, setSidebarRefresh] = useState(0);
+  const [sidebarRefresh] = useState(0);
+  const [activityRefreshKey, setActivityRefreshKey] = useState(0);
 
-  // Editable fields
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const [discoveredSections, setDiscoveredSections] = useState(null);
+
   const [form, setForm] = useState({
     title: '',
     company: '',
@@ -32,16 +117,45 @@ const DetailPurchaseChargeTemplate = () => {
     is_inter_state: false
   });
   const [taxes, setTaxes] = useState([]);
-  
-  // For inline adding/editing tax rows
-  const [editingTaxId, setEditingTaxId] = useState(null);
   const [newTaxRow, setNewTaxRow] = useState({ type: '', account_head: '', tax_rate: 0, amount: 0, total: 0 });
 
-  useEffect(() => {
-    fetchTemplate();
-  }, [id]);
+  const templateCustom = useDocTypeCustomization(DOCTYPE_LABEL);
 
-  const fetchTemplate = async () => {
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+    fetch(`${API_BASE_URL}/users`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data) => {
+        const rawUsers = data.users || data.data || (Array.isArray(data) ? data : []);
+        setOwnerOptions(
+          rawUsers.map((user) => ({
+            email: user.email || user.name || user.id || "No Email",
+            name:
+              user.full_name ||
+              [user.first_name, user.last_name].filter(Boolean).join(" ") ||
+              user.first_name ||
+              user.username ||
+              "",
+          }))
+        );
+      })
+      .catch(() => { });
+  }, []);
+
+  const fetchTemplate = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -60,70 +174,124 @@ const DetailPurchaseChargeTemplate = () => {
         is_inter_state: data.is_inter_state || false
       });
       setTaxes(data.taxes || []);
-      setIsDirty(false);
     } catch (err) {
       console.error("Error fetching template:", err);
       setError(err.response?.data?.detail || "Failed to load template");
     } finally {
       setLoading(false);
     }
+  }, [id]);
+
+  useEffect(() => {
+    fetchTemplate();
+  }, [fetchTemplate]);
+
+  const handleOpenCustomize = () => {
+    setShowMoreMenu(false);
+    try {
+      const formEl = document.querySelector(".ptc-detail-main") || document.body;
+      const discovered = discoverFormLayoutFromDOM(formEl, DOCTYPE_LABEL);
+      if (discovered?.sections?.length) {
+        setDiscoveredSections(discovered.sections);
+      }
+    } catch {
+      // ignore DOM discovery fallback errors
+    }
+    setShowCustomizeModal(true);
   };
 
   const handleFormChange = (field, value) => {
+    if (!isEditing) return;
     setForm(prev => ({ ...prev, [field]: value }));
-    setIsDirty(true);
   };
 
   const handleTaxChange = (index, field, value) => {
+    if (!isEditing) return;
     const updated = [...taxes];
-    updated[index][field] = value;
+    updated[index] = { ...updated[index], [field]: value };
     setTaxes(updated);
-    setIsDirty(true);
   };
 
   const addTaxRow = () => {
+    if (!isEditing) return;
     if (newTaxRow.type && newTaxRow.account_head) {
       setTaxes([...taxes, { ...newTaxRow }]);
       setNewTaxRow({ type: '', account_head: '', tax_rate: 0, amount: 0, total: 0 });
-      setIsDirty(true);
     } else {
-      alert("Please fill Type and Account Head before adding.");
+      window.alert("Please fill Type and Account Head before adding.", DOCTYPE_ID);
     }
   };
 
-  const removeTaxRow = (index) => {
-    if (window.confirm("Remove this tax row?")) {
+  const removeTaxRow = async (index) => {
+    if (!isEditing) return;
+    const confirmed = await confirmAction("Remove this tax row?", {
+      title: "Confirm Deletion",
+      doctype: DOCTYPE_ID,
+      isDestructive: true,
+    });
+    if (confirmed) {
       const updated = taxes.filter((_, i) => i !== index);
       setTaxes(updated);
-      setIsDirty(true);
     }
   };
 
   const handleSave = async () => {
-        const statusBeingSaved = form?.status || "";
-        if (statusBeingSaved === "Submitted") {
-            const confirmSubmit = window.confirm("Would you like to submit?");
-            if (!confirmSubmit) return;
-        }
-    setSaving(true);
     setError(null);
+    setSuccess('');
+
+    if (!form.title?.trim()) {
+      const msg = "Please fill in the required Title field.";
+      setError(msg);
+      window.alert(msg, DOCTYPE_ID);
+      return;
+    }
+
+    setSaving(true);
     try {
       const token = localStorage.getItem('access_token');
       const payload = {
         ...form,
-        taxes: taxes
+        taxes
       };
       const response = await axios.put(`${API_BASE_URL}/purchase-taxes-templates/${id}`, payload, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setTemplate(response.data);
-      setIsDirty(false);
-      alert("Template saved successfully!");
+      setActivityRefreshKey(k => k + 1);
+
+      window.alert('Purchase Taxes and Charges Template Saved Successfully!', DOCTYPE_ID);
     } catch (err) {
       console.error("Save error:", err);
-      setError(err.response?.data?.detail || "Failed to save template");
+      const errMsg = err.response?.data?.detail || "Failed to save template";
+      setError(errMsg);
+      window.alert(errMsg, DOCTYPE_ID);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setShowMoreMenu(false);
+    const confirmed = await confirmAction(
+      "Are you sure you want to delete this template?",
+      { title: "Confirm Deletion", doctype: DOCTYPE_ID, isDestructive: true }
+    );
+    if (!confirmed) {
+      return;
+    }
+    try {
+      const token = localStorage.getItem('access_token');
+      await axios.delete(`${API_BASE_URL}/purchase-taxes-templates/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      sessionStorage.removeItem(`ptc_workflow_stage_${id}`);
+      window.alert("Purchase Taxes and Charges Template Deleted Successfully!", DOCTYPE_ID);
+      navigate('/purchase-taxes-templates');
+    } catch (err) {
+      console.error("Error deleting template:", err);
+      const errMsg = err.response?.data?.detail || "Failed to delete template.";
+      setError(errMsg);
+      window.alert(errMsg, DOCTYPE_ID);
     }
   };
 
@@ -131,102 +299,417 @@ const DetailPurchaseChargeTemplate = () => {
     setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  // Time formatting helpers
-  const formatDate = (dateStr) => {
-    if (!dateStr) return 'N/A';
-    const d = new Date(dateStr);
-    return d.toLocaleDateString();
-  };
   const timeAgo = (dateStr) => {
     if (!dateStr) return '';
     const diff = new Date() - new Date(dateStr);
-    const days = Math.floor(diff / (1000*60*60*24));
-    if (days > 30) return `${Math.floor(days/30)} month${Math.floor(days/30)>1?'s':''} ago`;
-    if (days > 0) return `${days} day${days>1?'s':''} ago`;
-    const hours = Math.floor(diff/(1000*60*60));
-    if (hours > 0) return `${hours} hour${hours>1?'s':''} ago`;
-    const mins = Math.floor(diff/(1000*60));
-    if (mins > 0) return `${mins} minute${mins>1?'s':''} ago`;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    if (days > 30) return `${Math.floor(days / 30)} month${Math.floor(days / 30) > 1 ? 's' : ''} ago`;
+    if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+    const mins = Math.floor(diff / (1000 * 60));
+    if (mins > 0) return `${mins} minute${mins > 1 ? 's' : ''} ago`;
     return 'just now';
   };
 
-  // Styles (matching LeadScreen)
-  const styles = `
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    :root {
-      --primary-color: #099268;
-      --primary-hover: #087f5b;
-      --bg-main: #f8f9fc;
-      --card-bg: rgba(255,255,255,0.9);
-      --border-color: #e2e8f0;
-      --text-main: #1e293b;
-      --text-muted: #64748b;
-      --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
-      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
-      --radius-md: 12px;
-      --radius-lg: 16px;
+  const initials = form.title ? form.title.substring(0, 2).toUpperCase() : 'PT';
+
+  const css = `
+    .ptc-detail-shell {
+      height: 100%;
+      min-height: 0;
+      background: var(--clp-bg);
+      color: var(--clp-text-primary);
+      display: flex;
+      flex-direction: column;
+      font-family: var(--clp-font-family);
+      overflow: hidden;
     }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    Body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); }
-    .lead-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    .topbar { height: 72px; background: #fff; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; flex-shrink: 0; }
-    .topbar-left { display: flex; align-items: center; gap: 16px; }
-    .menu-icon { background: #f1f5f9; border: none; cursor: pointer; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-    .lead-title { font-size: 20px; font-weight: 700; color: var(--text-main); }
-    .not-saved-badge { font-size: 12px; color: #d97706; background: #fffbeb; border: 1px solid #fef3c7; border-radius: 20px; padding: 4px 12px; font-weight: 600; }
-    .topbar-right { display: flex; gap: 12px; align-items: center; }
-    .tb-btn-icon { width: 40px; height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: white; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted); }
-    .tb-btn-icon:hover { border-color: var(--primary-color); color: var(--primary-color); }
-    .save-btn { padding: 10px 28px; background: var(--primary-color); color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(67,97,238,0.2); }
-    .save-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
-    .body-wrap { display: flex; flex: 1; overflow: hidden; }
-    .left-panel { width: 280px; background: white; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; }
-    .avatar-box { padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; border-bottom: 1px solid var(--border-color); }
-    .avatar-circle { width: 100px; height: 100px; background: linear-gradient(135deg, #099268, #0a6b50); border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; color: white; box-shadow: 0 10px 25px rgba(9,146,104,0.2); }
-    .meta-items { padding: 24px 0; flex: 1; }
-    .meta-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; cursor: pointer; color: var(--text-main); font-size: 14px; font-weight: 500; }
-    .meta-row:hover { background: #f8fafc; color: var(--primary-color); }
-    .meta-row-left { display: flex; align-items: center; gap: 12px; }
-    .meta-add { background: #f1f5f9; border: none; cursor: pointer; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
-    .meta-add:hover { background: var(--primary-color); color: white; }
-    .meta-divider { height: 1px; background: #f1f3f5; margin: 10px 24px; }
-    .meta-footer { padding: 24px; background: #f8fafc; border-top: 1px solid var(--border-color); }
-    .follow-btn { width: 100%; padding: 10px; background: white; border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
-    .right-area { flex: 1; overflow-y: auto; background: var(--bg-main); }
-    .tabs-bar { background: rgba(255,255,255,0.8); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color); padding: 0 32px; display: flex; gap: 8px; position: sticky; top: 0; z-index: 10; }
-    .tab { padding: 16px 24px; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; background: none; border: none; border-bottom: 3px solid transparent; transition: all 0.2s; }
-    .tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
-    .form-content { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
-    .form-section-card { background: white; border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); }
-    .section-header-row { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: #fcfcfd; border-bottom: 1px solid var(--border-color); }
-    .section-title { font-size: 16px; font-weight: 700; color: var(--text-main); }
-    .section-body { padding: 24px; }
-    .two-column-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 32px; }
-    .form-group { display: flex; flex-direction: column; gap: 8px; }
-    .field-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.8px; }
-    .field-input, .field-select { height: 44px; padding: 0 16px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: 'Inter', sans-serif; background: white; transition: all 0.2s; outline: none; width: 100%; }
-    .field-input:focus, .field-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.15); }
-    .checkbox-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; font-size: 14px; }
-    .checkbox-row input { width: 16px; height: 16px; accent-color: #099268; cursor: pointer; }
-    .table-container { border: 1px solid var(--border-color); border-radius: 12px; overflow-x: auto; margin-top: 16px; }
-    .tax-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .tax-table th { background: #f8fafc; padding: 12px 12px; text-align: left; font-weight: 600; color: #475569; border-bottom: 1px solid var(--border-color); }
-    .tax-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .tax-table input, .tax-table select { width: 100%; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; }
-    .text-end { text-align: right; }
-    .remove-btn { background: none; border: none; cursor: pointer; color: #94a3b8; font-size: 18px; padding: 0 6px; }
-    .remove-btn:hover { color: #ef4444; }
-    .add-row-btn { margin-top: 16px; background: white; border: 1.5px dashed #cbd5e1; border-radius: 40px; padding: 8px 20px; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-    .add-row-btn:hover { border-color: #099268; background: #f0fdf4; color: #099268; }
-    .error-banner { margin: 16px 32px; padding: 12px 20px; background: #fef2f2; color: #991b1b; border-radius: 12px; border-left: 4px solid #ef4444; display: flex; justify-content: space-between; align-items: center; }
-    @media (max-width: 768px) { .left-panel { display: none; } .two-column-grid { grid-template-columns: 1fr; } .form-content { padding: 16px; } }
+    .ptc-detail-shell .clp-header {
+      height: 48px !important;
+      min-height: 48px !important;
+      padding: 0 24px !important;
+    }
+    .ptc-detail-shell .clp-save-btn-compact .button-inner {
+      height: 32px !important;
+      padding: 0 14px !important;
+    }
+    .ptc-detail-shell .clp-save-btn-compact .button-inner span {
+      font-size: 12px !important;
+    }
+    .ptc-body-wrap {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .ptc-detail-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--clp-bg);
+    }
+    .ptc-detail-main::-webkit-scrollbar { width: 6px; }
+    .ptc-detail-main::-webkit-scrollbar-thumb {
+      background: var(--clp-border);
+      border-radius: 10px;
+    }
+    .ptc-tabs-bar {
+      background: var(--clp-card-bg);
+      border-bottom: 1px solid var(--clp-border);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .ptc-tab {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--clp-text-muted);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-family: var(--clp-font-family);
+    }
+    .ptc-tab.active {
+      color: var(--clp-primary);
+      border-bottom-color: var(--clp-primary);
+    }
+    .ptc-form-content {
+      padding: 20px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ptc-card {
+      background: var(--clp-card-bg);
+      border: 1px solid var(--clp-border);
+      border-radius: 12px;
+      box-shadow: var(--clp-card-shadow);
+      overflow: hidden;
+    }
+    .ptc-card-header {
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      background: var(--clp-card-subtle);
+      border-bottom: 1px solid var(--clp-border-subtle);
+    }
+    .ptc-card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ptc-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--clp-text-primary);
+    }
+    .ptc-card-body {
+      padding: 20px;
+    }
+    .ptc-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 24px;
+    }
+    .ptc-fg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ptc-switch-group {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px 24px;
+      align-items: start;
+      padding-top: 6px;
+    }
+    .ptc-switch-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .lead-switch-control-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .lead-switch-state-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #94a3b8;
+      transition: color 0.2s ease, font-weight 0.2s ease;
+      cursor: pointer;
+      letter-spacing: -0.2px;
+    }
+    .lead-switch-state-label.is-active {
+      color: var(--clp-text-primary);
+      font-weight: 600;
+    }
+    .lead-switch-btn {
+      position: relative;
+      display: inline-block;
+      cursor: pointer;
+      margin: 0;
+      padding: 0;
+      line-height: 0;
+    }
+    .lead-switch-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .lead-switch-track {
+      display: block;
+      width: 38px;
+      height: 20px;
+      background: #e2e8f0;
+      border: 1.2px solid #cbd5e1;
+      border-radius: 6px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+      box-sizing: border-box;
+    }
+    .lead-switch-input:checked + .lead-switch-track {
+      background: #16a34a;
+      border-color: #15803d;
+      box-shadow: 0 1.5px 5px rgba(22, 163, 74, 0.28);
+    }
+    .lead-switch-icon {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .lead-switch-icon-check {
+      left: 4.5px;
+      opacity: 0;
+      transform: translateY(-50%) scale(0.65);
+    }
+    .lead-switch-icon-cross {
+      right: 4.5px;
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-check {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+    .lead-switch-input:checked + .lead-switch-track .lead-switch-icon-cross {
+      opacity: 0;
+      transform: translateY(-50%) scale(0.65);
+    }
+    .lead-switch-thumb {
+      position: absolute;
+      top: 1px;
+      left: 1.5px;
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border-radius: 4.5px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18), 0 0.5px 1px rgba(0,0,0,0.08);
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+    .lead-switch-input:checked + .lead-switch-track .lead-switch-thumb {
+      transform: translateX(17.5px);
+    }
+    .lead-switch-grip {
+      display: flex;
+      align-items: center;
+      gap: 1.5px;
+      pointer-events: none;
+    }
+    .lead-switch-grip span {
+      display: block;
+      width: 1.2px;
+      height: 7.5px;
+      background: #cbd5e1;
+      border-radius: 1px;
+      transition: background 0.2s ease;
+    }
+    .ptc-table-wrap {
+      border: 1px solid var(--clp-border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    .ptc-tax-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .ptc-tax-table th {
+      background: var(--clp-card-subtle);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--clp-text-muted);
+      border-bottom: 1px solid var(--clp-border);
+    }
+    .ptc-tax-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--clp-border-subtle);
+      vertical-align: middle;
+    }
+    .ptc-tax-table input, .ptc-tax-table select {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--clp-border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: var(--clp-card-bg);
+      color: var(--clp-text-primary);
+    }
+    .ptc-tax-table input:disabled, .ptc-tax-table select:disabled {
+      background: var(--clp-card-subtle);
+      color: var(--clp-text-muted);
+      cursor: not-allowed;
+    }
+    .ptc-remove-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--clp-text-muted);
+      font-size: 16px;
+      padding: 4px 6px;
+    }
+    .ptc-remove-btn:hover:not(:disabled) {
+      color: #ef4444;
+    }
+    .ptc-remove-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .ptc-add-row-bar {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .ptc-add-row-btn {
+      height: 36px;
+      padding: 0 16px;
+      background: var(--clp-card-bg);
+      border: 1.5px dashed var(--clp-border);
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--clp-text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ptc-add-row-btn:hover:not(:disabled) {
+      border-color: var(--clp-primary);
+      color: var(--clp-primary);
+    }
+    .ptc-add-row-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .ptc-sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--clp-card-bg);
+      border-left: 1px solid var(--clp-border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .ptc-sidebar::-webkit-scrollbar { width: 5px; }
+    .ptc-sidebar::-webkit-scrollbar-thumb {
+      background: var(--clp-border);
+      border-radius: 10px;
+    }
+    .ptc-avatar-block {
+      padding: 20px 18px;
+      border-bottom: 1px solid var(--clp-border-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .ptc-avatar-circle {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: var(--clp-primary);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ptc-avatar-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--clp-text-primary);
+      text-align: center;
+    }
+    .ptc-activity-wrap {
+      padding: 0 16px 20px;
+      border-top: 1px solid var(--clp-border-subtle);
+    }
+    .ptc-footer {
+      height: 40px;
+      padding: 0 24px;
+      border-top: 1px solid var(--clp-border);
+      background: var(--clp-card-bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--clp-text-muted);
+      flex-shrink: 0;
+    }
+    @media (max-width: 960px) {
+      .ptc-body-wrap { flex-direction: column; overflow-y: auto; }
+      .ptc-sidebar { width: 100%; border-left: none; border-top: 1px solid var(--clp-border); }
+      .ptc-two-col { grid-template-columns: 1fr; }
+      .ptc-switch-group { grid-template-columns: 1fr; }
+    }
   `;
 
   if (loading) {
     return (
       <>
-        <style>{styles}</style>
-        <div className="lead-page"><div className="center" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}><div className="spinner" style={{ width: 40, height: 40, border: '3px solid #f1f5f9', borderTopColor: '#099268', borderRadius: '50%', animation: 'spin 1s linear infinite' }} /></div></div>
+        <style>{css}</style>
+        <div className="clp-page clp-page--detail ptc-detail-shell" data-doctype={DOCTYPE_ID}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: 'var(--clp-text-muted)' }}>
+            Loading template...
+          </div>
+        </div>
       </>
     );
   }
@@ -234,146 +717,389 @@ const DetailPurchaseChargeTemplate = () => {
   if (error && !template) {
     return (
       <>
-        <style>{styles}</style>
-        <div className="lead-page">
-          <div className="error-container" style={{ padding: 40, textAlign: 'center' }}>
-            <p style={{ color: '#c5221f', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}><AlertCircle size={16} /> {error}</p>
-            <button className="retry-btn" onClick={fetchTemplate} style={{ marginTop: 16, padding: '8px 16px', background: '#099268', color: 'white', border: 'none', borderRadius: 8 }}>Retry</button>
+        <style>{css}</style>
+        <div className="clp-page clp-page--detail ptc-detail-shell" data-doctype={DOCTYPE_ID}>
+          <div style={{ padding: 40, textAlign: 'center' }}>
+            <p style={{ color: '#c5221f', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <AlertCircle size={16} /> {error}
+            </p>
+            <div>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={fetchTemplate}
+                style={{ marginTop: 16 }}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>Retry</span>
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
       </>
     );
   }
 
-  const initials = form.title ? form.title.substring(0, 2).toUpperCase() : 'TX';
-
   return (
     <>
-      <style>{styles}</style>
-      <div className="lead-page">
-        {/* Top Bar */}
-        <div className="topbar">
-          <div className="topbar-left">
-            <button className="menu-icon" onClick={() => navigate('/purchase-taxes-templates')}><Menu size={20} /></button>
-            <span className="lead-title">{form.title || "Sales Tax Template"}</span>
-            {isDirty && <span className="not-saved-badge">Not Saved</span>}
-          </div>
-          <div className="topbar-right">
-            <button className="tb-btn-icon" onClick={() => navigate(-1)}><ChevronLeft size={18} /></button>
-            <button className="tb-btn-icon" onClick={() => navigate(1)}><ChevronRight size={18} /></button>
-            <button className="tb-btn-icon" onClick={() => window.print()}><Printer size={18} /></button>
-            <button className="tb-btn-icon"><MoreVertical size={18} /></button>
-            <button className="save-btn" onClick={handleSave} disabled={saving}>
-              {saving ? "Saving..." : "Save"}
-            </button>
-          </div>
-        </div>
-
-        {/* body */}
-        <div className="body-wrap">
-          <div className="so-meta-list" style={{ width: '280px', flexShrink: 0, borderRight: '1px solid var(--border-color)', background: 'white' }}>
-            <div className="avatar-box" style={{ padding: '24px 0', borderBottom: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-              <div className="avatar-circle" style={{ width: '100px', height: '100px', background: 'linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)', borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '36px', fontWeight: '700', color: 'white', boxShadow: '0 10px 25px rgba(79, 70, 229, 0.2)' }}>
-                {initials || "PT"}
+      <style>{css}</style>
+      <div className="clp-page clp-page--detail ptc-detail-shell" data-native-customize-form="true" data-doctype={DOCTYPE_ID}>
+        {/* Header */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate('/purchase-taxes-templates')}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
               </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontWeight: 700, color: '#1e293b', fontSize: '15px' }}>{form.title || (id ? 'Purchase Tax Template' : 'New Purchase Tax Template')}</div>
+              <span className="btn-label">Go Back</span>
+            </button>
+
+            <div className="clp-header-avatar">{initials}</div>
+
+            <div className="clp-lead-identity">
+              <div className="clp-title-row">
+                <h1 className="clp-lead-name" title={form.title || "Purchase Tax Template"}>
+                  {form.title || "Purchase Tax Template"}
+                </h1>
               </div>
             </div>
-            <RecordSidebar
-              doctype="purchase-taxes-templates"
-              docId={id || "new"}
-              assignedTo={assignedTo}
-              onAssignedTo={setAssignedTo}
-              ownerOptions={[]}
-              tags={tags.join(", ")}
-              onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
-              pendingAttachments={pendingAttachments}
-              onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-              onRemovePendingAttachment={() => {}}
-              refreshTrigger={sidebarRefresh}
-            />
           </div>
 
-          {/* Right area */}
-          <div className="right-area">
-            <div className="tabs-bar">
+          <div className="clp-header-actions">
+            <div style={{ position: 'relative' }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setShowMoreMenu(prev => !prev)}
+                aria-label="More options"
+                title="More Options"
+              >
+                <MoreVertical size={14} />
+              </button>
+
+              {showMoreMenu && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    onClick={handleOpenCustomize}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </div>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    style={{ color: '#ef4444' }}
+                    onClick={handleDelete}
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete Template</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSave}
+              disabled={saving}
+              title="Save Template"
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <Save size={13} strokeWidth={2.5} />
+                    {saving ? "Saving..." : "Save"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </header>
+
+        {/* Body + Right Sidebar */}
+        <div className="ptc-body-wrap">
+          <div className="ptc-detail-main">
+            <div className="ptc-tabs-bar">
               {['Details', 'Connections', 'Comments', 'Activity'].map(tab => (
-                <button key={tab} className={`tab ${activeTab === tab ? 'active' : ''}`} onClick={() => setActiveTab(tab)}>{tab}</button>
+                <button
+                  type="button"
+                  key={tab}
+                  className={`ptc-tab ${activeTab === tab ? 'active' : ''}`}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tab}
+                </button>
               ))}
             </div>
 
-            {error && <div className="error-banner"><span>⚠️ {error}</span><button onClick={() => setError(null)} style={{ background: 'none', border: 'none', color: '#991b1b', cursor: 'pointer' }}>✕</button></div>}
+            {(error || success) && (
+              <div
+                className={error ? "clp-alert clp-alert-error" : "clp-alert clp-alert-success"}
+                style={{ margin: '16px 24px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <span>{error || success}</span>
+                <button
+                  type="button"
+                  onClick={() => { setError(null); setSuccess(''); }}
+                  style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 700 }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
             {activeTab === 'Details' && (
-              <div className="form-content">
-                {/* Main Information Section */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('main')}>
-                    <span className="section-title">Template Information</span>
-                    <span>{collapsed.main ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>
+              <div className="ptc-form-content">
+                {/* Section 1: Template Information */}
+                <div className="ptc-card" data-section="template_information">
+                  <div className="ptc-card-header" onClick={() => toggleSection('main')}>
+                    <div className="ptc-card-title-group">
+                      <div className="clp-section-number-badge">01</div>
+                      <span className="ptc-card-title">Template Information</span>
+                    </div>
+                    <span>{collapsed.main ? <ChevronRight size={16} /> : <ChevronDown size={16} />}</span>
                   </div>
                   {!collapsed.main && (
-                    <div className="section-body">
-                      <div className="two-column-grid">
-                        <div className="form-group">
-                          <label className="field-label">Title <span style={{ color: '#ef4444' }}>*</span></label>
-                          <input className="field-input" value={form.title} onChange={e => handleFormChange('title', e.target.value)} placeholder="e.g., Standard VAT" />
+                    <div className="ptc-card-body">
+                      <div className="ptc-two-col">
+                        <div className="ptc-fg">
+                          <label className="clp-label">Title <span className="clp-required-star">*</span></label>
+                          <input
+                            className="clp-input"
+                            value={form.title}
+                            onChange={e => handleFormChange('title', e.target.value)}
+                            disabled={!isEditing}
+                            placeholder="e.g., Standard VAT"
+                          />
                         </div>
-                        <div className="form-group">
-                          <label className="field-label">Company</label>
-                          <input className="field-input" value={form.company} onChange={e => handleFormChange('company', e.target.value)} />
+                        <div className="ptc-fg">
+                          <label className="clp-label">Company</label>
+                          <input
+                            className="clp-input"
+                            value={form.company}
+                            onChange={e => handleFormChange('company', e.target.value)}
+                            disabled={!isEditing}
+                          />
                         </div>
-                        <div className="form-group">
-                          <label className="field-label">Tax Category</label>
-                          <input className="field-input" value={form.tax_category} onChange={e => handleFormChange('tax_category', e.target.value)} placeholder="e.g., Goods" />
+                        <div className="ptc-fg">
+                          <label className="clp-label">Tax Category</label>
+                          <input
+                            className="clp-input"
+                            value={form.tax_category}
+                            onChange={e => handleFormChange('tax_category', e.target.value)}
+                            disabled={!isEditing}
+                            placeholder="e.g., Goods"
+                          />
                         </div>
-                        <div className="form-group" style={{ gap: 12 }}>
-                          <label className="checkbox-row"><input type="checkbox" checked={form.is_default} onChange={e => handleFormChange('is_default', e.target.checked)} /> Default Template</label>
-                          <label className="checkbox-row"><input type="checkbox" checked={form.disabled} onChange={e => handleFormChange('disabled', e.target.checked)} /> Disabled</label>
-                          <label className="checkbox-row"><input type="checkbox" checked={form.is_inter_state} onChange={e => handleFormChange('is_inter_state', e.target.checked)} /> Is Inter State</label>
+                        <div className="ptc-switch-group">
+                          <div className="ptc-switch-row">
+                            <label className="clp-label" htmlFor="detailDefaultCheck">Default Template</label>
+                            <PurchaseTaxSwitch
+                              id="detailDefaultCheck"
+                              name="is_default"
+                              checked={form.is_default}
+                              onChange={(val) => handleFormChange('is_default', val)}
+                              disabled={!isEditing}
+                            />
+                          </div>
+                          <div className="ptc-switch-row">
+                            <label className="clp-label" htmlFor="detailDisabledCheck">Disabled</label>
+                            <PurchaseTaxSwitch
+                              id="detailDisabledCheck"
+                              name="disabled"
+                              checked={form.disabled}
+                              onChange={(val) => handleFormChange('disabled', val)}
+                              disabled={!isEditing}
+                            />
+                          </div>
+                          <div className="ptc-switch-row">
+                            <label className="clp-label" htmlFor="detailInterStateCheck">Is Inter State</label>
+                            <PurchaseTaxSwitch
+                              id="detailInterStateCheck"
+                              name="is_inter_state"
+                              checked={form.is_inter_state}
+                              onChange={(val) => handleFormChange('is_inter_state', val)}
+                              disabled={!isEditing}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
                   )}
                 </div>
 
-                {/* Taxes Table Section */}
-                <div className="form-section-card">
-                  <div className="section-header-row" onClick={() => toggleSection('taxes')}>
-                    <span className="section-title">Sales Taxes and Charges</span>
-                    <span>{collapsed.taxes ? <ChevronRight size={18} /> : <ChevronDown size={18} />}</span>
+                {/* Section 2: Taxes Table */}
+                <div className="ptc-card" data-section="purchase_taxes_and_charges">
+                  <div className="ptc-card-header" onClick={() => toggleSection('taxes')}>
+                    <div className="ptc-card-title-group">
+                      <div className="clp-section-number-badge">02</div>
+                      <span className="ptc-card-title">Purchase Taxes and Charges</span>
+                    </div>
+                    <span>{collapsed.taxes ? <ChevronRight size={16} /> : <ChevronDown size={16} />}</span>
                   </div>
                   {!collapsed.taxes && (
-                    <div className="section-body">
-                      <div className="table-container">
-                        <table className="tax-table">
+                    <div className="ptc-card-body">
+                      <div className="ptc-table-wrap">
+                        <table className="ptc-tax-table">
                           <thead>
-                            <tr><th>#</th><th>Type *</th><th>Account Head *</th><th className="text-end">Tax Rate (%)</th><th className="text-end">Amount</th><th className="text-end">Total</th><th>✕</th></tr>
+                            <tr>
+                              <th>#</th>
+                              <th>Type *</th>
+                              <th>Account Head *</th>
+                              <th style={{ textAlign: 'right' }}>Tax Rate (%)</th>
+                              <th style={{ textAlign: 'right' }}>Amount</th>
+                              <th style={{ textAlign: 'right' }}>Total</th>
+                              <th style={{ textAlign: 'center' }}>✕</th>
+                            </tr>
                           </thead>
                           <tbody>
                             {taxes.map((tax, idx) => (
                               <tr key={idx}>
-                                <td>{idx+1}</td>
-                                <td><select value={tax.type} onChange={e => handleTaxChange(idx, 'type', e.target.value)}><option value="">Select...</option><option value="Actual">Actual</option><option value="On Net Total">On Net Total</option></select></td>
-                                <td><input type="text" value={tax.account_head} onChange={e => handleTaxChange(idx, 'account_head', e.target.value)} placeholder="e.g., CGST" /></td>
-                                <td className="text-end"><input type="number" value={tax.tax_rate} onChange={e => handleTaxChange(idx, 'tax_rate', parseFloat(e.target.value))} step="any" style={{ textAlign: 'right' }} /></td>
-                                <td className="text-end"><input type="number" value={tax.amount} onChange={e => handleTaxChange(idx, 'amount', parseFloat(e.target.value))} step="any" style={{ textAlign: 'right' }} /></td>
-                                <td className="text-end"><input type="number" value={tax.total} onChange={e => handleTaxChange(idx, 'total', parseFloat(e.target.value))} step="any" style={{ textAlign: 'right' }} /></td>
-                                <td className="text-center"><button className="remove-btn" onClick={() => removeTaxRow(idx)}>✕</button></td>
+                                <td>{idx + 1}</td>
+                                <td>
+                                  <select
+                                    value={tax.type}
+                                    onChange={e => handleTaxChange(idx, 'type', e.target.value)}
+                                    disabled={!isEditing}
+                                  >
+                                    <option value="">Select...</option>
+                                    <option value="Actual">Actual</option>
+                                    <option value="On Net Total">On Net Total</option>
+                                  </select>
+                                </td>
+                                <td>
+                                  <input
+                                    type="text"
+                                    value={tax.account_head}
+                                    onChange={e => handleTaxChange(idx, 'account_head', e.target.value)}
+                                    disabled={!isEditing}
+                                    placeholder="e.g., CGST"
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <input
+                                    type="number"
+                                    value={tax.tax_rate}
+                                    onChange={e => handleTaxChange(idx, 'tax_rate', parseFloat(e.target.value) || 0)}
+                                    disabled={!isEditing}
+                                    step="any"
+                                    style={{ textAlign: 'right' }}
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <input
+                                    type="number"
+                                    value={tax.amount}
+                                    onChange={e => handleTaxChange(idx, 'amount', parseFloat(e.target.value) || 0)}
+                                    disabled={!isEditing}
+                                    step="any"
+                                    style={{ textAlign: 'right' }}
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'right' }}>
+                                  <input
+                                    type="number"
+                                    value={tax.total}
+                                    onChange={e => handleTaxChange(idx, 'total', parseFloat(e.target.value) || 0)}
+                                    disabled={!isEditing}
+                                    step="any"
+                                    style={{ textAlign: 'right' }}
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="ptc-remove-btn"
+                                    onClick={() => removeTaxRow(idx)}
+                                    disabled={!isEditing}
+                                  >
+                                    ✕
+                                  </button>
+                                </td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
-                      {/* Inline add row */}
-                      <div style={{ marginTop: 20, display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                        <div style={{ minWidth: 120 }}><input placeholder="Type" value={newTaxRow.type} onChange={e => setNewTaxRow({...newTaxRow, type: e.target.value})} className="field-input" style={{ height: 40 }} /></div>
-                        <div style={{ minWidth: 150 }}><input placeholder="Account Head" value={newTaxRow.account_head} onChange={e => setNewTaxRow({...newTaxRow, account_head: e.target.value})} className="field-input" style={{ height: 40 }} /></div>
-                        <div><input type="number" placeholder="Tax Rate" value={newTaxRow.tax_rate} onChange={e => setNewTaxRow({...newTaxRow, tax_rate: parseFloat(e.target.value)})} className="field-input" style={{ width: 100, height: 40 }} /></div>
-                        <div><input type="number" placeholder="Amount" value={newTaxRow.amount} onChange={e => setNewTaxRow({...newTaxRow, amount: parseFloat(e.target.value)})} className="field-input" style={{ width: 100, height: 40 }} /></div>
-                        <div><input type="number" placeholder="Total" value={newTaxRow.total} onChange={e => setNewTaxRow({...newTaxRow, total: parseFloat(e.target.value)})} className="field-input" style={{ width: 100, height: 40 }} /></div>
-                        <button onClick={addTaxRow} className="add-row-btn" style={{ margin: 0 }}><Plus size={14} /> Add Row</button>
+
+                      <div className="ptc-add-row-bar">
+                        <div style={{ minWidth: 120 }}>
+                          <input
+                            placeholder="Type"
+                            value={newTaxRow.type}
+                            onChange={e => setNewTaxRow({ ...newTaxRow, type: e.target.value })}
+                            disabled={!isEditing}
+                            className="clp-input"
+                            style={{ height: 36 }}
+                          />
+                        </div>
+                        <div style={{ minWidth: 150 }}>
+                          <input
+                            placeholder="Account Head"
+                            value={newTaxRow.account_head}
+                            onChange={e => setNewTaxRow({ ...newTaxRow, account_head: e.target.value })}
+                            disabled={!isEditing}
+                            className="clp-input"
+                            style={{ height: 36 }}
+                          />
+                        </div>
+                        <div>
+                          <input
+                            type="number"
+                            placeholder="Tax Rate"
+                            value={newTaxRow.tax_rate}
+                            onChange={e => setNewTaxRow({ ...newTaxRow, tax_rate: parseFloat(e.target.value) || 0 })}
+                            disabled={!isEditing}
+                            className="clp-input"
+                            style={{ width: 96, height: 36 }}
+                          />
+                        </div>
+                        <div>
+                          <input
+                            type="number"
+                            placeholder="Amount"
+                            value={newTaxRow.amount}
+                            onChange={e => setNewTaxRow({ ...newTaxRow, amount: parseFloat(e.target.value) || 0 })}
+                            disabled={!isEditing}
+                            className="clp-input"
+                            style={{ width: 96, height: 36 }}
+                          />
+                        </div>
+                        <div>
+                          <input
+                            type="number"
+                            placeholder="Total"
+                            value={newTaxRow.total}
+                            onChange={e => setNewTaxRow({ ...newTaxRow, total: parseFloat(e.target.value) || 0 })}
+                            disabled={!isEditing}
+                            className="clp-input"
+                            style={{ width: 96, height: 36 }}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={addTaxRow}
+                          disabled={!isEditing}
+                          className="ptc-add-row-btn"
+                        >
+                          <Plus size={14} /> Add Row
+                        </button>
                       </div>
                     </div>
                   )}
@@ -382,14 +1108,25 @@ const DetailPurchaseChargeTemplate = () => {
             )}
 
             {activeTab === 'Connections' && (
-              <div className="form-content">
-                <div className="form-section-card">
-                  <div className="section-body">
+              <div className="ptc-form-content">
+                <div className="ptc-card">
+                  <div className="ptc-card-body">
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px,1fr))', gap: 12 }}>
                       {['Sales Invoice', 'Quotation', 'Delivery Note', 'POS Profile', 'Subscription', 'Tax Rule'].map(conn => (
-                        <div key={conn} style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc' }}>
-                          <span>{conn}</span>
-                          <Plus size={16} style={{ color: '#94a3b8', cursor: 'pointer' }} />
+                        <div
+                          key={conn}
+                          style={{
+                            border: '1px solid var(--clp-border)',
+                            borderRadius: 10,
+                            padding: '12px 16px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            background: 'var(--clp-card-subtle)'
+                          }}
+                        >
+                          <span style={{ fontSize: '13px', fontWeight: 500 }}>{conn}</span>
+                          <Plus size={16} style={{ color: 'var(--clp-text-muted)', cursor: 'pointer' }} />
                         </div>
                       ))}
                     </div>
@@ -399,29 +1136,46 @@ const DetailPurchaseChargeTemplate = () => {
             )}
 
             {activeTab === 'Comments' && (
-              <div className="form-content">
-                <div className="form-section-card">
-                  <div className="section-body">
-                    <textarea className="field-input" rows={3} placeholder="Write a comment..." style={{ marginBottom: 12 }}></textarea>
-                    <button className="save-btn" style={{ padding: '8px 20px' }}>Post Comment</button>
+              <div className="ptc-form-content">
+                <div className="ptc-card">
+                  <div className="ptc-card-body">
+                    <textarea
+                      className="clp-input"
+                      rows={3}
+                      placeholder="Write a comment..."
+                      style={{ height: 'auto', padding: '10px 12px', marginBottom: 12 }}
+                    />
+                    <button type="button" className="primary-btn-3d clp-save-btn-compact">
+                      <div className="button-outer">
+                        <div className="button-inner">
+                          <span>Post Comment</span>
+                        </div>
+                      </div>
+                    </button>
                   </div>
                 </div>
               </div>
             )}
 
             {activeTab === 'Activity' && (
-              <div className="form-content">
-                <div className="form-section-card">
-                  <div className="section-body">
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="ptc-form-content">
+                <div className="ptc-card">
+                  <div className="ptc-card-body">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e9ecef', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>A</div>
-                        <div><strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> created this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.created_at)}</span></div>
+                        <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12 }}>A</div>
+                        <div style={{ fontSize: 13 }}>
+                          <strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> created this template{' '}
+                          <span style={{ color: 'var(--clp-text-muted)', fontSize: 12 }}>{timeAgo(template?.created_at)}</span>
+                        </div>
                       </div>
                       {template?.updated_at && template?.updated_at !== template?.created_at && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#e9ecef', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>U</div>
-                          <div><strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> updated this template <span style={{ color: '#64748b', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span></div>
+                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12 }}>U</div>
+                          <div style={{ fontSize: 13 }}>
+                            <strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> updated this template{' '}
+                            <span style={{ color: 'var(--clp-text-muted)', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -430,13 +1184,51 @@ const DetailPurchaseChargeTemplate = () => {
               </div>
             )}
           </div>
+
+          {/* Right Sidebar */}
+          <aside className="ptc-sidebar">
+            <RecordSidebar
+              doctype={DOCTYPE_LABEL}
+              docId={id || "new"}
+              assignedTo={assignedTo}
+              onAssignedTo={setAssignedTo}
+              ownerOptions={ownerOptions}
+              tags={tags.join(", ")}
+              onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
+              pendingAttachments={pendingAttachments}
+              onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+              onRemovePendingAttachment={() => { }}
+              refreshTrigger={sidebarRefresh}
+            />
+
+            <div className="ptc-activity-wrap">
+              <ActivityLog
+                doctype={DOCTYPE_LABEL}
+                docId={String(id)}
+                refreshKey={activityRefreshKey}
+                createdAt={template?.created_at}
+              />
+            </div>
+          </aside>
         </div>
+
+        {/* Footer */}
+        <footer className="ptc-footer">
+          <span>Edit fields directly and click Save to update this template.</span>
+        </footer>
       </div>
+
+      <CustomizeFormModal
+        isOpen={showCustomizeModal}
+        onClose={() => setShowCustomizeModal(false)}
+        doctype={DOCTYPE_LABEL}
+        docType={DOCTYPE_LABEL}
+        discoveredSections={discoveredSections}
+        onSave={() => templateCustom?.refresh?.()}
+        onSaveCustomization={() => templateCustom?.refresh?.()}
+      />
     </>
   );
 };
 
 export default DetailPurchaseChargeTemplate;
-
-
-

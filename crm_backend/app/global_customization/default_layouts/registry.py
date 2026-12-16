@@ -20,6 +20,7 @@ from .sales_invoice import SALES_INVOICE_CANONICAL_LAYOUT
 from .purchase_order import PURCHASE_ORDER_CANONICAL_LAYOUT
 from .purchase_receipt import PURCHASE_RECEIPT_CANONICAL_LAYOUT
 from .purchase_invoice import PURCHASE_INVOICE_CANONICAL_LAYOUT
+from .brand import BRAND_CANONICAL_LAYOUT  # [BRAND_DOCTYPE_EDIT]
 
 _CANONICAL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "lead": LEAD_CANONICAL_LAYOUT,
@@ -34,6 +35,7 @@ _CANONICAL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "purchaseorder": PURCHASE_ORDER_CANONICAL_LAYOUT,
     "purchasereceipt": PURCHASE_RECEIPT_CANONICAL_LAYOUT,
     "purchaseinvoice": PURCHASE_INVOICE_CANONICAL_LAYOUT,
+    "brand": BRAND_CANONICAL_LAYOUT,
 }
 
 

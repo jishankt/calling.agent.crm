@@ -105,8 +105,8 @@ function showGlobalSaveAlert(message = "Changes saved successfully!") {
       "z-index:2100000",
       `background:${isLight ? "#ffffff" : "#151f2b"}`,
       `color:${isLight ? "#0f172a" : "#f1f5f9"}`,
-      `border:1px solid ${isLight ? "#bbf7d0" : "rgba(0, 168, 120, 0.45)"}`,
-      "border-left:4px solid #00A878",
+      `border:1px solid ${isLight ? "#bfdbfe" : "rgba(37, 99, 235, 0.45)"}`,
+      "border-left:4px solid #2563eb",
       "padding:12px 18px",
       "border-radius:10px",
       "font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif",
@@ -127,7 +127,7 @@ function showGlobalSaveAlert(message = "Changes saved successfully!") {
       "width:20px",
       "height:20px",
       "border-radius:999px",
-      "background:#00A878",
+      "background:#2563eb",
       "color:#ffffff",
       "font-size:12px",
       "font-weight:700",
@@ -223,10 +223,12 @@ const css = `
     --cfm-text-primary: #f1f5f9;
     --cfm-text-secondary: #94a3b8;
     --cfm-text-muted: #64748b;
-    --cfm-primary: #00A878;
-    --cfm-primary-hover: #05be88;
-    --cfm-primary-glow: rgba(0, 168, 120, 0.25);
-    --cfm-primary-tint: rgba(0, 168, 120, 0.12);
+    --cfm-primary: #2563eb;
+    --cfm-primary-hover: #3b82f6;
+    --cfm-primary-glow: rgba(37, 99, 235, 0.25);
+    --cfm-primary-tint: rgba(37, 99, 235, 0.12);
+    --cfm-primary-tint-strong: rgba(37, 99, 235, 0.18);
+    --cfm-primary-border: rgba(37, 99, 235, 0.35);
     --cfm-popover-bg: #151f2b;
     --cfm-popover-border: #263445;
     --cfm-popover-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
@@ -238,10 +240,10 @@ const css = `
     --cfm-btn-ghost-hover-border: #3b4e65;
     --cfm-tag-bg: #1e293b;
     --cfm-tag-text: #94a3b8;
-    --cfm-drag-hover-bg: rgba(0, 168, 120, 0.1);
-    --cfm-info-callout-bg: rgba(0, 168, 120, 0.12);
-    --cfm-info-callout-border: rgba(0, 168, 120, 0.25);
-    --cfm-info-callout-text: #34d399;
+    --cfm-drag-hover-bg: rgba(37, 99, 235, 0.1);
+    --cfm-info-callout-bg: rgba(37, 99, 235, 0.12);
+    --cfm-info-callout-border: rgba(37, 99, 235, 0.25);
+    --cfm-info-callout-text: #60a5fa;
 
     background: var(--cfm-bg);
     color: var(--cfm-text-primary);
@@ -302,10 +304,12 @@ const css = `
     --cfm-text-primary: #0f172a;
     --cfm-text-secondary: #475569;
     --cfm-text-muted: #94a3b8;
-    --cfm-primary: #00A878;
-    --cfm-primary-hover: #087f5b;
-    --cfm-primary-glow: rgba(0, 168, 120, 0.2);
-    --cfm-primary-tint: rgba(0, 168, 120, 0.08);
+    --cfm-primary: #2563eb;
+    --cfm-primary-hover: #1d4ed8;
+    --cfm-primary-glow: rgba(37, 99, 235, 0.2);
+    --cfm-primary-tint: #eff6ff;
+    --cfm-primary-tint-strong: #dbeafe;
+    --cfm-primary-border: #bfdbfe;
     --cfm-popover-bg: #ffffff;
     --cfm-popover-border: #e2e8f0;
     --cfm-popover-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
@@ -317,10 +321,10 @@ const css = `
     --cfm-btn-ghost-hover-border: #cbd5e1;
     --cfm-tag-bg: #f1f5f9;
     --cfm-tag-text: #64748b;
-    --cfm-drag-hover-bg: rgba(0, 168, 120, 0.04);
-    --cfm-info-callout-bg: #f0fdf4;
-    --cfm-info-callout-border: #bbf7d0;
-    --cfm-info-callout-text: #166534;
+    --cfm-drag-hover-bg: rgba(37, 99, 235, 0.04);
+    --cfm-info-callout-bg: #eff6ff;
+    --cfm-info-callout-border: #bfdbfe;
+    --cfm-info-callout-text: #1e40af;
   }
 
   html[data-theme="light"] .cfm-modal-container.cfm-default-modal,
@@ -409,9 +413,9 @@ const css = `
     font-weight: 700;
     background: var(--cfm-primary-tint);
     color: var(--cfm-primary);
-    border: 1px solid rgba(0, 168, 120, 0.3);
+    border: 1px solid var(--cfm-primary-border);
     padding: 2px 9px;
-    border-radius: 12px;
+    border-radius: 6px;
     letter-spacing: 0.2px;
   }
 
@@ -456,10 +460,20 @@ const css = `
   .cfm-btn-primary {
     background: var(--cfm-primary);
     color: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 168, 120, 0.3);
+    box-shadow: 0 1px 3px var(--cfm-primary-glow);
   }
   .cfm-btn-primary:hover:not(:disabled) {
     background: var(--cfm-primary-hover);
+  }
+  html[data-theme="light"] .cfm-btn-primary,
+  [data-theme="light"] .cfm-btn-primary {
+    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  }
+  html[data-theme="light"] .cfm-btn-primary:hover:not(:disabled),
+  [data-theme="light"] .cfm-btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
   }
   .cfm-btn-primary:disabled {
     opacity: 0.6;
@@ -705,7 +719,7 @@ const css = `
   .cfm-section-nav-card.active {
     background: var(--cfm-primary-tint);
     color: var(--cfm-primary);
-    border-color: rgba(0, 168, 120, 0.35);
+    border-color: var(--cfm-primary-border);
     border-left: 3px solid var(--cfm-primary);
     font-weight: 700;
   }
@@ -720,7 +734,7 @@ const css = `
     flex-shrink: 0;
   }
   .cfm-section-nav-card.active .nav-count-badge {
-    background: rgba(0, 168, 120, 0.2);
+    background: var(--cfm-primary-tint-strong);
     color: var(--cfm-primary);
   }
 
@@ -743,7 +757,7 @@ const css = `
   .cfm-section-nav-card.active .cfm-section-number-pill {
     background: var(--cfm-primary-tint);
     color: var(--cfm-primary);
-    border-color: rgba(0, 168, 120, 0.35);
+    border-color: var(--cfm-primary-border);
   }
   .cfm-canvas-section-num {
     width: 22px;
@@ -757,7 +771,7 @@ const css = `
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 1px solid rgba(0, 168, 120, 0.3);
+    border: 1px solid var(--cfm-primary-border);
   }
 
   .cfm-sidebar-menu-btn {
@@ -4400,6 +4414,7 @@ export default function CustomizeFormModal({
       >
         <div
           className={`cfm-modal-container ${isExpanded ? "cfm-fullscreen" : "cfm-default-modal"}`}
+          data-doctype={doctype} // [BRAND_DOCTYPE_EDIT]
           onClick={() => {
             setShowFieldMenu(null);
             setShowSectionMenu(null);
@@ -4407,6 +4422,38 @@ export default function CustomizeFormModal({
         >
           {/* ── 1. Top Header (~70px) ── */}
           <div className="cfm-top-header">
+            {doctype === "Brand" && (
+              <style>{`
+                .cfm-modal-container[data-doctype="Brand"] .cfm-module-pill,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-btn,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-header-icon-btn,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-tab-add-btn,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-sidebar-add-btn,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-add-section-inline,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-field-type-badge,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-badge,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-input,
+                .cfm-modal-container[data-doctype="Brand"] .cfm-select,
+                .cfm-modal-container[data-doctype="Brand"] button {
+                  border-radius: 6px !important;
+                }
+                .cfm-modal-container[data-doctype="Brand"] .cfm-btn-primary {
+                  background: var(--clp-primary, #2563eb) !important;
+                  border-color: var(--clp-primary, #2563eb) !important;
+                  color: #ffffff !important;
+                  box-shadow: 0 2px 6px var(--clp-primary-glow, rgba(37, 99, 235, 0.25)) !important;
+                }
+                .cfm-modal-container[data-doctype="Brand"] .cfm-btn-primary:hover:not(:disabled) {
+                  background: var(--clp-primary-hover, #1d4ed8) !important;
+                  border-color: var(--clp-primary-hover, #1d4ed8) !important;
+                }
+                .cfm-modal-container[data-doctype="Brand"] .cfm-module-pill {
+                  background: var(--clp-primary-tint, #eff6ff) !important;
+                  color: var(--clp-primary, #2563eb) !important;
+                  border-color: var(--clp-primary, #2563eb) !important;
+                }
+              `}</style>
+            )}
             <div className="cfm-header-brand-group">
               <button
                 type="button"
@@ -4421,7 +4468,7 @@ export default function CustomizeFormModal({
                   <span className="cfm-header-main-title">Customize Form</span>
                   <span className="cfm-module-pill">{doctype}</span>
                   {normKey(activeDocType) !== normKey(doctype) && (
-                    <span className="cfm-module-pill" style={{ background: "rgba(0, 168, 120, 0.2)", color: "var(--cfm-primary)", borderColor: "var(--cfm-primary)" }}>
+                    <span className="cfm-module-pill" style={{ background: "rgba(37, 99, 235, 0.14)", color: "var(--cfm-primary)", borderColor: "var(--cfm-primary)" }}>
                       {activeDocType}
                     </span>
                   )}

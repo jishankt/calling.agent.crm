@@ -52,3 +52,51 @@ def get_leave_block_list(list_id: int, db: Session = Depends(get_db)):
     if not db_list:
         raise HTTPException(status_code=404, detail="Leave Block List not found")
     return db_list
+
+@router.put("/{list_id}", response_model=schemas.LeaveBlockListResponse)
+def update_leave_block_list(list_id: int, payload: schemas.LeaveBlockListCreate, db: Session = Depends(get_db)):
+    db_list = db.query(models.LeaveBlockList).filter(models.LeaveBlockList.id == list_id).first()
+    if not db_list:
+        raise HTTPException(status_code=404, detail="Leave Block List not found")
+    try:
+        db_list.leave_block_list_name = payload.leave_block_list_name
+        db_list.leave_type = payload.leave_type
+        db_list.company = payload.company
+        db_list.applies_to_company = payload.applies_to_company
+
+        db.query(models.LeaveBlockListDate).filter(models.LeaveBlockListDate.leave_block_list_id == list_id).delete()
+        for date_obj in payload.leave_block_list_dates:
+            db.add(models.LeaveBlockListDate(
+                leave_block_list_id=list_id,
+                block_date=date_obj.block_date,
+                reason=date_obj.reason
+            ))
+
+        db.query(models.LeaveBlockListAllowed).filter(models.LeaveBlockListAllowed.leave_block_list_id == list_id).delete()
+        for user_obj in payload.leave_block_list_allowed:
+            db.add(models.LeaveBlockListAllowed(
+                leave_block_list_id=list_id,
+                allow_user=user_obj.allow_user
+            ))
+
+        db.commit()
+        db.refresh(db_list)
+        return db_list
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=f"Update Failed: {str(e)}")
+
+@router.delete("/{list_id}")
+def delete_leave_block_list(list_id: int, db: Session = Depends(get_db)):
+    db_list = db.query(models.LeaveBlockList).filter(models.LeaveBlockList.id == list_id).first()
+    if not db_list:
+        raise HTTPException(status_code=404, detail="Leave Block List not found")
+    try:
+        db.query(models.LeaveBlockListDate).filter(models.LeaveBlockListDate.leave_block_list_id == list_id).delete()
+        db.query(models.LeaveBlockListAllowed).filter(models.LeaveBlockListAllowed.leave_block_list_id == list_id).delete()
+        db.delete(db_list)
+        db.commit()
+        return {"detail": "Leave Block List deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Delete Failed: {str(e)}")

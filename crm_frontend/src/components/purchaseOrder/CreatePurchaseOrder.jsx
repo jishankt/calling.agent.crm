@@ -2822,6 +2822,10 @@ const CreatePurchase = () => {
         required_by: form.required_by || null,
         from_date: form.from_date || null,
         to_date: form.to_date || null,
+        exchange_rate: Number(form.exchange_rate) || 1,
+        base_amount: Number(form.base_amount) || 0,
+        reverse_charge_applicable: form.reverse_charge_applicable_vat1 || "N",
+        tc_details: tcDetails || "",
         items: validItems.map(i => ({ ...i, qty: Number(i.qty) || 0, rate: Number(i.rate) || 0, amount: Number(i.amount) || 0 })),
         taxes: taxes.map(t => ({ ...t, tax_rate: Number(t.tax_rate) || 0, amount: Number(t.amount) || 0, total: Number(t.total) || 0 })),
         payment_schedule: payment_schedule.map(ps => ({

@@ -133,6 +133,54 @@
       flex: 1 1 auto;
   }
 
+  .clp-header-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--clp-primary, #2563eb) 0%, var(--clp-primary-hover, #1d4ed8) 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.22);
+      flex-shrink: 0;
+      user-select: none;
+  }
+
+  [data-theme="dark"] .clp-header-avatar,
+  html[data-theme="dark"] .clp-header-avatar {
+      box-shadow: 0 2px 6px rgba(0, 168, 120, 0.25);
+  }
+
+  .clp-lead-name-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 auto;
+  }
+
+  .clp-lead-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+  }
+
+  .clp-lead-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 18px;
+      color: var(--clp-text-primary, #0f172a);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+  }
+
   /* ── STANDARD PROPORTIONAL GO BACK BUTTON ── */
   .uiverse-back-btn,
   .button-3d-back {
@@ -457,6 +505,76 @@
       gap: 8px;
       color: var(--clp-text-primary);
       transition: background 0.15s ease;
+  }
+
+  /* ── VIEW DROPDOWN & LIST TABLE BADGES ── */
+  .clp-view-dropdown {
+      height: 32px;
+      padding: 0 28px 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--clp-border, #e2e8f0);
+      background-color: var(--clp-card-bg, #ffffff);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 12px;
+      appearance: none;
+      -webkit-appearance: none;
+      color: var(--clp-text-primary, #0f172a);
+      font-family: var(--clp-font-family);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.15s ease;
+  }
+
+  .clp-view-dropdown:hover {
+      background-color: var(--clp-btn-ghost-bg, #f8fafc);
+      border-color: var(--clp-input-hover, #cbd5e1);
+  }
+
+  .clp-view-dropdown:focus {
+      border-color: var(--clp-primary, #2563eb);
+      box-shadow: 0 0 0 3px var(--clp-input-focus-ring, rgba(37, 99, 235, 0.18));
+  }
+
+  .clp-jl-id-code {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: var(--clp-btn-ghost-bg, #f1f5f9);
+      border: 1px solid var(--clp-border, #e2e8f0);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--clp-text-secondary, #475569);
+      white-space: nowrap;
+  }
+
+  .clp-jl-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      color: #db2777;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      user-select: none;
+  }
+
+  [data-theme="dark"] .clp-jl-avatar,
+  html[data-theme="dark"] .clp-jl-avatar {
+      background: rgba(219, 39, 119, 0.16);
+      border-color: rgba(244, 114, 182, 0.35);
+      color: #f472b6;
   }
 
   .clp-more-dropdown-item:hover {
@@ -3816,6 +3934,15 @@
   [data-theme="dark"] .clp-summary-header {
       background: var(--clp-header-bg, #0D141D) !important;
       border-bottom-color: var(--clp-border-subtle, #1E293B) !important;
+  }
+
+  .clp-summary-count-badge {
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--clp-btn-ghost-bg, #f1f5f9);
+      color: var(--clp-text-secondary, #64748b);
+      font-size: 10.5px;
+      font-weight: 700;
   }
 
   html[data-theme="dark"] .clp-summary-identity-header,

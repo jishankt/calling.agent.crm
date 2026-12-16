@@ -25,6 +25,9 @@ const navbarCss = `
     box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.4);
     padding: 0 24px;
     height: 64px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     font-family: 'Plus Jakarta Sans', sans-serif;
     transition: background 0.3s, border-color 0.3s;
   }
@@ -34,22 +37,27 @@ const navbarCss = `
     align-items: center;
     justify-content: space-between;
     height: 100%;
-    gap: 40px;
+    gap: 18px;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   /* Left: Logo + Path */
   .navbar-left {
     display: flex;
     align-items: center;
-    gap: 20px;
-    flex-shrink: 0;
+    gap: 12px;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .navbar-logo {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    flex-shrink: 0;
     cursor: pointer;
     text-decoration: none !important;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
@@ -92,7 +100,10 @@ const navbarCss = `
   .page-path {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
   }
 
   .path-arrow {
@@ -102,6 +113,7 @@ const navbarCss = `
     font-size: 13px;
     user-select: none;
     padding: 0 2px;
+    flex-shrink: 0;
   }
 
   .path-item {
@@ -109,13 +121,28 @@ const navbarCss = `
     font-weight: 500;
     color: #9ca3af;
     cursor: pointer;
-    padding: 6px 14px;
+    padding: 5px 8px;
     border-radius: 10px;
     text-decoration: none !important;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
+    white-space: nowrap;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+
+  .path-home-icon {
+    flex-shrink: 0;
+  }
+
+  .path-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
 
   .path-item:hover {
@@ -139,23 +166,27 @@ const navbarCss = `
     width: 1px;
     height: 24px;
     background-color: #1f2937;
-    margin: 0 12px;
+    margin: 0 4px;
+    flex-shrink: 0;
   }
 
   /* Right Section */
   .navbar-right {
     display: flex;
     align-items: center;
-    gap: 28px;
-    flex: 1;
+    gap: 14px;
+    flex: 1 1 auto;
+    min-width: 0;
     justify-content: flex-end;
   }
 
   /* Search Section */
   .nav-search-container {
     position: relative;
+    flex: 0 1 320px;
     width: 100%;
-    max-width: 380px;
+    min-width: 140px;
+    max-width: 360px;
   }
 
   .nav-search-wrapper {
@@ -167,7 +198,7 @@ const navbarCss = `
     padding: 0 12px;
     height: 36px;
     gap: 8px;
-    min-width: 180px;
+    min-width: 0;
     width: 100%;
     max-width: 320px;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -342,16 +373,18 @@ const navbarCss = `
 
   /* User Profile */
   .user-profile {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     cursor: pointer;
-    padding: 6px;
-    padding-left: 12px;
+    padding: 5px 8px;
     border-radius: 16px;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     background: transparent;
     border: 1.5px solid transparent;
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .user-profile:hover {
@@ -728,7 +761,7 @@ const navbarCss = `
       padding: 0 32px;
     }
     .navbar-container {
-      gap: 36px;
+      gap: 24px;
     }
     .navbar-brand-logo-img {
       height: 34px !important;
@@ -738,7 +771,7 @@ const navbarCss = `
     }
     .path-item {
       font-size: 15px;
-      padding: 6px 14px;
+      padding: 6px 10px;
     }
     .path-home-icon {
       width: 16px;
@@ -784,9 +817,9 @@ const navbarCss = `
       font-size: 18px;
     }
     .user-profile {
-      padding: 6px 14px 6px 8px;
+      padding: 6px 12px 6px 8px;
       height: 48px;
-      gap: 12px;
+      gap: 10px;
       border-radius: 16px;
     }
     .user-avatar {
@@ -808,10 +841,13 @@ const navbarCss = `
   @media (min-width: 1440px) and (max-width: 1599px) {
     .navbar {
       height: 66px;
-      padding: 0 28px;
+      padding: 0 24px;
     }
     .navbar-container {
-      gap: 28px;
+      gap: 18px;
+    }
+    .navbar-right {
+      gap: 14px;
     }
     .navbar-brand-logo-img {
       height: 32px !important;
@@ -820,18 +856,18 @@ const navbarCss = `
       font-size: 19px;
     }
     .path-item {
-      font-size: 14px;
-      padding: 5px 12px;
+      font-size: 13.5px;
+      padding: 5px 9px;
     }
     .navbar-trial-badge {
       font-size: 12px;
-      padding: 5px 12px;
+      padding: 5px 11px;
     }
     .nav-search-container {
-      max-width: 360px;
+      max-width: 340px;
     }
     .nav-search-wrapper {
-      height: 42px;
+      height: 40px;
     }
     .nav-search-input {
       font-size: 13.5px;
@@ -851,13 +887,16 @@ const navbarCss = `
   @media (min-width: 1280px) and (max-width: 1439px) {
     .navbar {
       height: 64px;
-      padding: 0 22px;
+      padding: 0 18px;
     }
     .navbar-container {
-      gap: 20px;
+      gap: 14px;
+    }
+    .navbar-left {
+      gap: 10px;
     }
     .navbar-right {
-      gap: 18px;
+      gap: 12px;
     }
     .navbar-brand-logo-img {
       height: 30px !important;
@@ -866,22 +905,22 @@ const navbarCss = `
       font-size: 18px;
     }
     .path-item {
-      font-size: 13.5px;
-      padding: 4px 10px;
+      font-size: 13px;
+      padding: 4px 8px;
     }
     .navbar-trial-badge {
       font-size: 11.5px;
       padding: 4px 10px;
     }
     .nav-search-container {
-      max-width: 280px;
+      max-width: 260px;
     }
     .nav-search-wrapper {
-      height: 40px;
+      height: 38px;
     }
     .user-profile {
-      padding: 4px 10px 4px 6px;
-      gap: 10px;
+      padding: 4px 8px 4px 6px;
+      gap: 8px;
       height: 42px;
     }
   }
@@ -892,16 +931,16 @@ const navbarCss = `
   @media (min-width: 1024px) and (max-width: 1279px) {
     .navbar {
       height: 62px;
-      padding: 0 18px;
+      padding: 0 14px;
     }
     .navbar-container {
-      gap: 14px;
+      gap: 10px;
     }
     .navbar-left {
-      gap: 12px;
+      gap: 8px;
     }
     .navbar-right {
-      gap: 12px;
+      gap: 8px;
     }
     .navbar-brand-logo-img {
       height: 28px !important;
@@ -910,17 +949,18 @@ const navbarCss = `
       font-size: 17.5px;
     }
     .page-path {
-      padding-left: 10px;
+      padding-left: 4px;
     }
     .path-item {
-      font-size: 13px;
-      padding: 4px 8px;
+      font-size: 12.5px;
+      padding: 4px 6px;
     }
     .navbar-trial-badge {
       font-size: 11px;
       padding: 3px 9px;
     }
     .nav-search-container {
+      min-width: 110px;
       max-width: 220px;
     }
     .nav-search-wrapper {
@@ -2180,6 +2220,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/campaigns/new") return "New Campaign";
   if (pathname.includes("/campaigns/") && pathname !== "/campaigns" && pathname !== "/campaigns/new") return "Campaign Details";
   if (pathname === "/opportunity-types") return getDoctypeAlias('Opportunity') + " Types";
+  if (pathname === "/opportunity-types/new") return "Create " + getDoctypeAlias('Opportunity Type');
   if (pathname === "/sales-stages") return "Sales Stages";
   if (pathname === "/customer-groups") return getDoctypeAlias('Customer') + " Groups";
   if (pathname === "/mode-of-payment") return "Mode of Payment";
@@ -2238,6 +2279,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/sales-taxes-templates") return "Sales Taxes and Charges Template";
   if (pathname === "/tax-templates/new") return "Create Tax Template";
   if (pathname === "/purchase-taxes-templates") return "Purchase Taxes and Charges Template";
+  if (pathname === "/purchase-taxes-templates/new") return "Create Purchase Taxes Template";
   if (pathname === "/print-format-list") return "Print Format";
   if (pathname === "/print-format") return "Print Format Gallery";
   if (pathname.startsWith("/print-format/edit/")) return "Edit Print Format";
@@ -2258,6 +2300,11 @@ const getPageTitle = (pathname) => {
   if (pathname === "/user-groups") return "User Groups";
   if (pathname === "/user-groups/new") return "Create User Group";
   if (pathname === "/project-templates") return "Project Templates";
+  if (pathname === "/project-templates/new") return "Create " + getDoctypeAlias('Project Template');
+  if (pathname === "/email-accounts") return pluralize(getDoctypeAlias('Email Account'));
+  if (pathname === "/email-accounts/new") return "Create " + getDoctypeAlias('Email Account');
+  if (pathname === "/email-domain") return pluralize(getDoctypeAlias('Email Domain'));
+  if (pathname === "/email-domain/new") return "Create " + getDoctypeAlias('Email Domain');
   if (pathname === "/customers") return "Customers";
   if (pathname === "/customers/new" || pathname === "/create-customer") return "Create Customer";
   if (pathname === "/items/new" || pathname === "/create-item") return "Create Item";
@@ -2346,6 +2393,8 @@ const getPageTitle = (pathname) => {
   if (pathname.includes("/projects/") && pathname !== "/projects" && pathname !== "/projects/new") return `${getDoctypeAlias('Project')} Details`;
   if (pathname.includes("/tasks/") && pathname !== "/tasks" && pathname !== "/tasks/new") return "Task Details";
   if (pathname.includes("/project-templates/") && pathname !== "/project-templates" && pathname !== "/project-templates/new") return `${getDoctypeAlias('Project Template')} Details`;
+  if (pathname.includes("/email-accounts/") && pathname !== "/email-accounts" && pathname !== "/email-accounts/new") return `${getDoctypeAlias('Email Account')} Details`;
+  if (pathname.includes("/email-domain/") && pathname !== "/email-domain" && pathname !== "/email-domain/new") return `${getDoctypeAlias('Email Domain')} Details`;
   if (pathname.includes("/employee-details/") && pathname !== "/employee-details" && pathname !== "/employee-details/new") return `${getDoctypeAlias('Employee')} Details`;
   if (pathname.includes("/banks/") && pathname !== "/banks" && pathname !== "/banks/new") return `${getDoctypeAlias('Bank')} Details`;
   if (pathname.includes("/bank-accounts/") && pathname !== "/bank-accounts" && pathname !== "/bank-accounts/new") return `${getDoctypeAlias('Bank Account')} Details`;
@@ -2426,6 +2475,7 @@ const getParentBreadcrumb = (pageTitle) => {
     "Source Details": { title: "Sources", path: "/sources" },
     "Currency Details": { title: "Currencies", path: "/currencies" },
     [`${a('Opportunity Type')} Details`]: { title: a('Opportunity') + " Types", path: "/opportunity-types" },
+    ["Create " + a('Opportunity Type')]: { title: a('Opportunity') + " Types", path: "/opportunity-types" },
     [`${a('Sales Stage')} Details`]: { title: "Sales Stages", path: "/sales-stages" },
     [`${a('Customer Group')} Details`]: { title: a('Customer') + " Groups", path: "/customer-groups" },
     "New Mode of Payment": { title: "Mode of Payment", path: "/mode-of-payment" },
@@ -2471,6 +2521,11 @@ const getParentBreadcrumb = (pageTitle) => {
     ["Create " + a('Payment Entry')]: { title: pluralize(a('Payment Entry')), path: "/payment-entries" },
     [`${a('Project')} Details`]: { title: "Projects", path: "/projects" },
     [`${a('Project Template')} Details`]: { title: "Project Templates", path: "/project-templates" },
+    ["Create " + a('Project Template')]: { title: "Project Templates", path: "/project-templates" },
+    [`${a('Email Account')} Details`]: { title: pluralize(a('Email Account')), path: "/email-accounts" },
+    ["Create " + a('Email Account')]: { title: pluralize(a('Email Account')), path: "/email-accounts" },
+    [`${a('Email Domain')} Details`]: { title: pluralize(a('Email Domain')), path: "/email-domain" },
+    ["Create " + a('Email Domain')]: { title: pluralize(a('Email Domain')), path: "/email-domain" },
     [`${a('Employee')} Details`]: { title: "Employees", path: "/employee-list" },
     [`${a('Bank')} Details`]: { title: "Banks", path: "/banks" },
     [`${a('Bank Account')} Details`]: { title: "Bank Accounts", path: "/bank-accounts" },
@@ -2479,6 +2534,7 @@ const getParentBreadcrumb = (pageTitle) => {
     "Fiscal Year Details": { title: "Fiscal Years", path: "/fiscal-year" },
     "Sales Taxes Template Details": { title: "Sales Taxes Templates", path: "/sales-taxes-templates" },
     "Purchase Taxes Template Details": { title: "Purchase Taxes Templates", path: "/purchase-taxes-templates" },
+    "Create Purchase Taxes Template": { title: "Purchase Taxes Templates", path: "/purchase-taxes-templates" },
     [`${a('Department')} Details`]: { title: "Departments", path: "/departments" },
     "Market Segment Details": { title: "Market Segments", path: "/market-segments" },
     "Terms Details": { title: "Terms", path: "/terms" },
@@ -2899,7 +2955,7 @@ export default function Navbar() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '6px 12px',
+                padding: '6px 11px',
                 background: 'rgba(99, 102, 241, 0.15)',
                 border: '1px solid rgba(99, 102, 241, 0.35)',
                 borderRadius: '8px',
@@ -2907,7 +2963,9 @@ export default function Navbar() {
                 fontSize: '12px',
                 fontWeight: '600',
                 textDecoration: 'none',
-                marginRight: '8px'
+                marginRight: '4px',
+                flexShrink: 0,
+                whiteSpace: 'nowrap'
               }}
               title="Return to Octopus Suites Hub"
             >
@@ -3109,7 +3167,7 @@ export default function Navbar() {
             </div>
 
             {/* Global Dark/Light Theme Switcher (3D Neumorphic Button) */}
-            <div className="neumorphic-toggle-wrapper">
+            <div className="neumorphic-toggle-wrapper" style={{ flexShrink: 0 }}>
               <div className="toggle">
                 <input
                   type="checkbox"
@@ -3125,7 +3183,7 @@ export default function Navbar() {
             <div className="nav-divider"></div>
 
             {/* Universal Notification & Reminder Center */}
-            <div style={{ marginRight: '16px', display: 'flex', alignItems: 'center' }}>
+            <div style={{ marginRight: '2px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
               <UniversalNotificationCenter theme={theme} />
               <UniversalNotificationToasts theme={theme} />
             </div>

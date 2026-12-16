@@ -2624,6 +2624,7 @@ class ProjectTemplate(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True, nullable=False)
     project_type = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # One-to-Many relationship mapping to the nested tasks array
     tasks = relationship("ProjectTemplateTask", back_populates="template", cascade="all, delete-orphan")
@@ -2696,6 +2697,7 @@ class SalesTaxesTemplate(Base):
     disabled = Column(Boolean, default=False)
     is_inter_state = Column(Boolean, default=False)
     tax_category = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     # Relationship to child table
     taxes = relationship("SalesTaxesTemplateDetail", back_populates="template", cascade="all, delete-orphan")
@@ -2723,6 +2725,7 @@ class PurchaseTaxesTemplate(Base):
     disabled = Column(Boolean, default=False)
     is_inter_state = Column(Boolean, default=False)
     tax_category = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     taxes = relationship("PurchaseTaxesTemplateDetail", back_populates="template", cascade="all, delete-orphan")
 
@@ -3585,9 +3588,12 @@ class PurchaseOrder(Base):
     advance_paid = Column(Float, default=0.0)
     payment_terms = Column(String, nullable=True)
     tc_name = Column(String, nullable=True)
+    tc_details = Column(Text, nullable=True)
     permit_number = Column(String, nullable=True)
     reverse_charge_applicable = Column(String, default="N")
+    reverse_charge_applicable_vat2 = Column(String, default="N")
     recoverable_standard_rated_expenses = Column(String, nullable=True)
+    net_total = Column(Float, default=0.0)
     print_heading = Column(String, nullable=True)
     print_language = Column(String, nullable=True)
     from_date = Column(Date, nullable=True)
@@ -3597,6 +3603,7 @@ class PurchaseOrder(Base):
     amended_from = Column(String, nullable=True)
     assigned_to = Column(String, nullable=True)
     tags = Column(String, nullable=True)
+    custom_fields = Column(JSON, default=dict)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     items = relationship("PurchaseOrderItem", back_populates="purchase_order", cascade="all, delete-orphan")
@@ -3975,6 +3982,8 @@ class PurchaseReceipt(Base):
     price_list = Column(String, default="")
     supplier = Column(String, nullable=True)
     purchase_order = Column(String, nullable=True)
+    supplier_delivery_note = Column(String, nullable=True)
+    edit_posting_date_and_time = Column(Boolean, default=False)
     required_by = Column(Date, nullable=True)
     apply_tax_withholding_amount = Column(Boolean, default=False)
     is_subcontracted = Column(Boolean, default=False)
@@ -3982,30 +3991,45 @@ class PurchaseReceipt(Base):
     project = Column(String, nullable=True)
     scan_barcode = Column(String, nullable=True)
     set_target_warehouse = Column(String, nullable=True)
+    rejected_warehouse = Column(String, nullable=True)
     total_quantity = Column(Float, default=0.0)
     total = Column(Float, default=0.0)
     tax_category = Column(String, nullable=True)
     shipping_rule = Column(String, nullable=True)
     incoterm = Column(String, nullable=True)
     purchase_taxes_and_charges_template = Column(String, nullable=True)
+    taxes_and_charges_added = Column(Float, default=0.0)
+    taxes_and_charges_deducted = Column(Float, default=0.0)
     total_taxes_and_charges = Column(Float, default=0.0)
+    apply_additional_discount_on = Column(String, default="Grand Total")
+    additional_discount_percentage = Column(Float, default=0.0)
+    additional_discount_amount = Column(Float, default=0.0)
     grand_total = Column(Float, default=0.0)
     disable_rounded_total = Column(Boolean, default=True)
     advance_paid = Column(Float, default=0.0)
     payment_terms = Column(String, nullable=True)
     tc_name = Column(String, nullable=True)
+    tc_details = Column(Text, nullable=True)
     permit_number = Column(String, nullable=True)
     reverse_charge_applicable = Column(String, default="N")
+    reverse_charge_applicable_vat2 = Column(String, default="N")
     recoverable_standard_rated_expenses = Column(String, nullable=True)
     print_heading = Column(String, nullable=True)
     print_language = Column(String, nullable=True)
     from_date = Column(Date, nullable=True)
     to_date = Column(Date, nullable=True)
+    transporter_name = Column(String, nullable=True)
+    vehicle_number = Column(String, nullable=True)
+    vehicle_date = Column(String, nullable=True)
+    instructions = Column(Text, nullable=True)
+    remarks = Column(Text, nullable=True)
+    consumed_items = Column(JSON, default=list)
     is_internal_supplier = Column(Boolean, default=False)
     status = Column(String, default="Draft")
     amended_from = Column(String, nullable=True)
     assigned_to = Column(String, nullable=True)
     tags = Column(String, nullable=True)
+    custom_fields = Column(JSON, default=dict)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     
     items = relationship("PurchaseReceiptItem", back_populates="purchase_receipt", cascade="all, delete-orphan")
@@ -5882,3 +5906,62 @@ class PDCEntry(Base):
     created_by = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+# ==============================================================================
+# [BRAND_DOCTYPE_EDIT] BRAND & BRAND DEFAULT MODELS
+# ==============================================================================
+
+class Brand(Base):
+    __tablename__ = "brands"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    brand_name = Column(String(255), unique=True, index=True, nullable=False)
+    description = Column(Text, nullable=True)
+    company_id = Column(String(100), nullable=True, index=True)
+    user_id = Column(String(255), nullable=True)
+    custom_fields = Column(JSON, default={})
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    brand_defaults = relationship(
+        "BrandDefault",
+        back_populates="brand",
+        cascade="all, delete-orphan",
+        order_by="BrandDefault.idx",
+    )
+
+
+class BrandDefault(Base):
+    __tablename__ = "brand_defaults"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    brand_id = Column(Integer, ForeignKey("brands.id", ondelete="CASCADE"), nullable=False, index=True)
+    idx = Column(Integer, nullable=False, default=1)
+
+    company = Column(String(255), nullable=False)
+    default_warehouse = Column(String(255), nullable=True)
+    default_price_list = Column(String(255), nullable=True)
+    default_discount_account = Column(String(255), nullable=True)
+    default_inventory_account = Column(String(255), nullable=True)
+    inventory_account_currency = Column(String(50), nullable=True)
+
+    # Purchase Defaults
+    buying_cost_center = Column(String(255), nullable=True)
+    expense_account = Column(String(255), nullable=True)
+    purchase_expense_account = Column(String(255), nullable=True)
+    default_supplier = Column(String(255), nullable=True)
+    default_provisional_account = Column(String(255), nullable=True)
+    purchase_expense_contra_account = Column(String(255), nullable=True)
+
+    # Sales Defaults
+    selling_cost_center = Column(String(255), nullable=True)
+    income_account = Column(String(255), nullable=True)
+
+    # Cost of Goods Sold
+    default_cogs_account = Column(String(255), nullable=True)
+
+    custom_fields = Column(JSON, default={})
+
+    brand = relationship("Brand", back_populates="brand_defaults")
+

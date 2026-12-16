@@ -127,6 +127,8 @@ import SystemSettings from '../components/Settings/SystemSettings';
 import RolePermissionsManager from '../components/rolePermissions/RolePermissionsManager';
 
 import BOMList from '../components/BOM/BOMList';
+import BrandList from '../components/brand/BrandList';  // [BRAND_DOCTYPE_EDIT]
+import BrandForm from '../components/brand/BrandForm';  // [BRAND_DOCTYPE_EDIT]
 import CreateBOM from '../components/BOM/CreateBOM';
 import BOMDetail from '../components/BOM/BOMDetail';
 import { UniversalNotificationsPage } from '../components/notifications/UniversalNotificationCenter';
@@ -316,6 +318,8 @@ export const ComponentRegistry = {
     "RolePermissionsManagerForm": RolePermissionsManager,
 
     "BOM": BOMList,
+    "Brand": BrandList,  // [BRAND_DOCTYPE_EDIT]
+    "BrandForm": BrandForm,  // [BRAND_DOCTYPE_EDIT]
     "BOMForm": CreateBOM,
     "BOMDetail": BOMDetail,
     "BillOfMaterials": BOMList,

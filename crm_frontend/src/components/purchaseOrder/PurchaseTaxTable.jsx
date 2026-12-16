@@ -480,6 +480,17 @@ const PurchaseTaxTable = ({
                                         className="so-ti num"
                                         type="number"
                                         value={row.tax_rate}
+                                        placeholder="0"
+                                        onFocus={() => {
+                                            if (row.tax_rate === 0 || row.tax_rate === "0") {
+                                                _onTableChange(row.id, 'tax_rate', '');
+                                            }
+                                        }}
+                                        onBlur={() => {
+                                            if (row.tax_rate === '' || row.tax_rate === null || row.tax_rate === undefined) {
+                                                _onTableChange(row.id, 'tax_rate', 0);
+                                            }
+                                        }}
                                         onChange={(e) => _onTableChange(row.id, 'tax_rate', e.target.value)}
                                         disabled={isReadOnly}
                                     />
@@ -489,6 +500,17 @@ const PurchaseTaxTable = ({
                                         className="so-ti num"
                                         type="number"
                                         value={row.amount}
+                                        placeholder="0"
+                                        onFocus={() => {
+                                            if (row.amount === 0 || row.amount === "0") {
+                                                _onTableChange(row.id, 'amount', '');
+                                            }
+                                        }}
+                                        onBlur={() => {
+                                            if (row.amount === '' || row.amount === null || row.amount === undefined) {
+                                                _onTableChange(row.id, 'amount', 0);
+                                            }
+                                        }}
                                         onChange={(e) => _onTableChange(row.id, 'amount', e.target.value)}
                                         disabled={isReadOnly}
                                     />
@@ -498,6 +520,17 @@ const PurchaseTaxTable = ({
                                         className="so-ti num"
                                         type="number"
                                         value={row.total}
+                                        placeholder="0"
+                                        onFocus={() => {
+                                            if (row.total === 0 || row.total === "0") {
+                                                _onTableChange(row.id, 'total', '');
+                                            }
+                                        }}
+                                        onBlur={() => {
+                                            if (row.total === '' || row.total === null || row.total === undefined) {
+                                                _onTableChange(row.id, 'total', 0);
+                                            }
+                                        }}
                                         onChange={(e) => _onTableChange(row.id, 'total', e.target.value)}
                                         disabled={isReadOnly}
                                     />
