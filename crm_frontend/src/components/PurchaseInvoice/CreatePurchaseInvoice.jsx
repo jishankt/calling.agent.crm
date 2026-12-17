@@ -1,7 +1,7 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, Barcode, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, Barcode, Settings, MoreVertical } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
@@ -31,13 +31,12 @@ const CreatePurchaseInvoice = () => {
     const [searchParams] = useSearchParams();
     const purchaseOrderId = searchParams.get("purchase_order_id") || "";
 
-    const [activeTab, setActiveTab] = useState("Details");
     const navLinks = ["Details", "Payments", "Address & Contact", "Terms", "More Info"];
 
     // Collapsible states
     const [isSupplierInvoiceOpen, setIsSupplierInvoiceOpen] = useState(true);
     const [isAccountingOpen, setIsAccountingOpen] = useState(true);
-    const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
+    const [isCurrencyOpen, setIsCurrencyOpen] = useState(true);
     const [isItemsOpen, setIsItemsOpen] = useState(true);
     const [isTaxesOpen, setIsTaxesOpen] = useState(true);
     const [isTotalsOpen, setIsTotalsOpen] = useState(true);
@@ -54,8 +53,21 @@ const CreatePurchaseInvoice = () => {
 
     const [showCustomizeModal, setShowCustomizeModal] = useState(false);
     const [discoveredSections, setDiscoveredSections] = useState([]);
+    const [actionMenuOpen, setActionMenuOpen] = useState(false);
+    const actionMenuRef = useRef(null);
+
+    useEffect(() => {
+        const handleMenuClickOutside = (e) => {
+            if (actionMenuRef.current && !actionMenuRef.current.contains(e.target)) {
+                setActionMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleMenuClickOutside);
+        return () => document.removeEventListener("mousedown", handleMenuClickOutside);
+    }, []);
 
     const handleOpenCustomize = () => {
+        setActionMenuOpen(false);
         const formEl = document.getElementById('purchase-invoice-form');
         if (formEl) {
             const discovered = discoverFormLayoutFromDOM(formEl);
@@ -64,80 +76,139 @@ const CreatePurchaseInvoice = () => {
         setShowCustomizeModal(true);
     };
 
-    const [form, setForm] = useState({
-        series: "",
-        date: new Date().toISOString().split("T")[0],
-        supplier: "",
-        purchase_order: purchaseOrderId,
-        posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }),
-        edit_posting_date_and_time: false,
-        due_date: "",
-        is_paid: false,
-        is_return: false,
-        apply_tax_withholding_amount: false,
+    const isReturningFromSubpage = useMemo(() => {
+        const navEntries = window.performance?.getEntriesByType?.("navigation");
+        const isReload = navEntries && navEntries.length > 0 && navEntries[0].type === "reload";
+        const returning = Boolean(
+            sessionStorage.getItem('piReturningFromSubpage') === 'true' ||
+            sessionStorage.getItem('piCreateFormState') ||
+            sessionStorage.getItem('itemTableCreatedItem') ||
+            sessionStorage.getItem('newlyCreatedCostCenter') ||
+            sessionStorage.getItem('newlyCreatedPriceList') ||
+            sessionStorage.getItem('newlyCreatedTaxCategory') ||
+            sessionStorage.getItem('newlyCreatedPurchaseTaxesTemplate') ||
+            sessionStorage.getItem('newlyCreatedShippingRule') ||
+            sessionStorage.getItem('newlyCreatedIncoterm') ||
+            sessionStorage.getItem('newlyCreatedPaymentTermsTemplate') ||
+            sessionStorage.getItem('newlyCreatedPaymentTerm') ||
+            sessionStorage.getItem('newlyCreatedTerms') ||
+            sessionStorage.getItem('newlyCreatedAccount') ||
+            (location.state && (
+                location.state.preservedForm ||
+                location.state.newSupplierValue ||
+                location.state.newProject ||
+                location.state.newCostCenterValue ||
+                location.state.newCostCenter ||
+                location.state.newlyCreatedShippingRule ||
+                location.state.newlyCreatedIncoterm ||
+                location.state.returnTo ||
+                location.state.returnUrl
+            ))
+        );
+        if (isReload && !returning) {
+            sessionStorage.removeItem('piFormData');
+            sessionStorage.removeItem('piItemsData');
+            sessionStorage.removeItem('piTaxesData');
+            sessionStorage.removeItem('piPaymentScheduleData');
+            sessionStorage.removeItem('piAddressesData');
+            sessionStorage.removeItem('piAdvancesData');
+            sessionStorage.removeItem('piTcDetails');
+            sessionStorage.removeItem('piActiveTab');
+        }
+        return !isReload || returning;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-        supplier_invoice_no: "",
-        supplier_invoice_date: "",
+    const [activeTab, setActiveTab] = useState(() => {
+        if (isReturningFromSubpage && !location.state?.sourceData) {
+            const savedTab = sessionStorage.getItem('piActiveTab');
+            if (savedTab && navLinks.includes(savedTab)) return savedTab;
+        }
+        return "Details";
+    });
 
-        cost_center: "",
-        project: "",
+    const [form, setForm] = useState(() => {
+        if (isReturningFromSubpage) {
+            const saved = sessionStorage.getItem('piCreateFormState') || sessionStorage.getItem('piFormData');
+            if (saved && !location.state?.sourceData) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return {
+            series: "",
+            date: new Date().toISOString().split("T")[0],
+            supplier: "",
+            purchase_order: purchaseOrderId,
+            posting_time: new Date().toLocaleTimeString('en-US', { hour12: false }),
+            edit_posting_date_and_time: false,
+            due_date: "",
+            is_paid: false,
+            is_return: false,
+            apply_tax_withholding_amount: false,
 
-        currency: "",
-        exchange_rate: 1,
-        base_currency: "",
-        base_amount: "0.00",
-        price_list: "",
-        use_transaction_date_exchange_rate: false,
-        ignore_pricing_rule: false,
+            supplier_invoice_no: "",
+            supplier_invoice_date: "",
 
-        scan_barcode: "",
-        update_stock: false,
-        is_subcontracted: false,
+            cost_center: "",
+            project: "",
 
-        tax_category: "",
-        shipping_rule: "",
-        incoterm: "",
-        purchase_taxes_and_charges_template: "",
-        taxes_and_charges_added: "0.00",
-        taxes_and_charges_deducted: "0.00",
-        total_taxes_and_charges: "0.00",
+            currency: "",
+            exchange_rate: 1,
+            base_currency: "",
+            base_amount: "0.00",
+            price_list: "",
+            use_transaction_date_exchange_rate: false,
+            ignore_pricing_rule: false,
 
-        grand_total: "0.00",
-        use_company_default_round_off_cost_center: false,
-        total_advance: "0.00",
+            scan_barcode: "",
+            update_stock: false,
+            is_subcontracted: false,
 
-        apply_additional_discount_on: "Grand Total",
-        additional_discount_percentage: "",
-        additional_discount_amount: "",
-        set_advances_and_allocate_fifo: false,
-        write_off_amount: "",
-        payment_terms: "",
-        tc_name: "",
+            tax_category: "",
+            shipping_rule: "",
+            incoterm: "",
+            purchase_taxes_and_charges_template: "",
+            taxes_and_charges_added: "0.00",
+            taxes_and_charges_deducted: "0.00",
+            total_taxes_and_charges: "0.00",
 
-        // More Info fields
-        status: "Draft",
-        credit_to: "",
-        is_opening_entry: "No",
-        permit_number: "",
-        reverse_charge_applicable_vat1: "N",
-        recoverable_standard_rated_expenses: "",
-        reverse_charge_applicable_vat2: "N",
-        print_heading: "",
-        print_language: "",
-        gst_category: "",
-        eligibility_for_itc: "All Other ITC",
-        invoice_copy: "Original for Recipient",
-        availed_itc_integrated_tax: "",
-        availed_itc_central_tax: "",
-        availed_itc_state_tax: "",
-        availed_itc_cess: "",
-        invoice_type: "Regular",
-        ecommerce_gstin: "",
-        hold_invoice: false,
-        instructions: "",
-        remarks: "",
-        is_internal_supplier: false,
-        supplier_group: ""
+            grand_total: "0.00",
+            use_company_default_round_off_cost_center: false,
+            total_advance: "0.00",
+
+            apply_additional_discount_on: "Grand Total",
+            additional_discount_percentage: "",
+            additional_discount_amount: "",
+            set_advances_and_allocate_fifo: false,
+            write_off_amount: "",
+            payment_terms: "",
+            tc_name: "",
+
+            // More Info fields
+            status: "Draft",
+            credit_to: "",
+            is_opening_entry: "No",
+            permit_number: "",
+            reverse_charge_applicable_vat1: "N",
+            recoverable_standard_rated_expenses: "",
+            reverse_charge_applicable_vat2: "N",
+            print_heading: "",
+            print_language: "",
+            gst_category: "",
+            eligibility_for_itc: "All Other ITC",
+            invoice_copy: "Original for Recipient",
+            availed_itc_integrated_tax: "",
+            availed_itc_central_tax: "",
+            availed_itc_state_tax: "",
+            availed_itc_cess: "",
+            invoice_type: "Regular",
+            ecommerce_gstin: "",
+            hold_invoice: false,
+            instructions: "",
+            remarks: "",
+            is_internal_supplier: false,
+            supplier_group: ""
+        };
     });
 
     const purchaseInvoiceCustom = useDocTypeCustomization("Purchase Invoice", { form, setForm });
@@ -275,23 +346,86 @@ const CreatePurchaseInvoice = () => {
         });
     };
 
-    const [items, setItems] = useState([{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }]);
-    const [advances, setAdvances] = useState([]);
+    const [items, setItems] = useState(() => {
+        if (isReturningFromSubpage && !location.state?.sourceData) {
+            const saved = sessionStorage.getItem('piCreateItemsState') || sessionStorage.getItem('piItemsData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [{ id: Date.now(), item_code: "", qty: 0, uom: "Nos", rate: 0, amount: 0 }];
+    });
+    const [advances, setAdvances] = useState(() => {
+        if (isReturningFromSubpage && !location.state?.sourceData) {
+            const saved = sessionStorage.getItem('piAdvancesData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [];
+    });
 
     // Address mapped states
-    const [addresses, setAddresses] = useState([]);
+    const [addresses, setAddresses] = useState(() => {
+        if (isReturningFromSubpage && !location.state?.sourceData) {
+            const saved = sessionStorage.getItem('piAddressesData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [];
+    });
     const [addressSearchQuery, setAddressSearchQuery] = useState("");
     const [addressOptions, setAddressOptions] = useState([]);
     const [addressLoading, setAddressLoading] = useState(false);
     const [showAddressDropdown, setShowAddressDropdown] = useState(false);
-    const [taxes, setTaxes] = useState([{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }]);
+    const [taxes, setTaxes] = useState(() => {
+        if (isReturningFromSubpage && !location.state?.sourceData) {
+            const saved = sessionStorage.getItem('piCreateTaxesState') || sessionStorage.getItem('piTaxesData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
+    });
 
     // Terms mapped states
     const [paymentTermsList, setPaymentTermsList] = useState([]);
     const [paymentTermTemplates, setPaymentTermTemplates] = useState([]);
     const [termsList, setTermsList] = useState([]);
-    const [payment_schedule, setPaymentSchedule] = useState([]);
-    const [tcDetails, setTcDetails] = useState("");
+    const [payment_schedule, setPaymentSchedule] = useState(() => {
+        if (isReturningFromSubpage && !location.state?.sourceData) {
+            const saved = sessionStorage.getItem('piPaymentScheduleData');
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) { }
+            }
+        }
+        return [];
+    });
+    const [tcDetails, setTcDetails] = useState(() => (isReturningFromSubpage ? (sessionStorage.getItem('piTcDetails') || "") : ""));
+
+    useEffect(() => {
+        sessionStorage.setItem('piFormData', JSON.stringify(form));
+        sessionStorage.setItem('piItemsData', JSON.stringify(items));
+        sessionStorage.setItem('piTaxesData', JSON.stringify(taxes));
+        sessionStorage.setItem('piPaymentScheduleData', JSON.stringify(payment_schedule));
+        sessionStorage.setItem('piAddressesData', JSON.stringify(addresses));
+        sessionStorage.setItem('piAdvancesData', JSON.stringify(advances));
+        sessionStorage.setItem('piTcDetails', tcDetails || "");
+        sessionStorage.setItem('piActiveTab', activeTab);
+    }, [form, items, taxes, payment_schedule, addresses, advances, tcDetails, activeTab]);
+
+    const savePiDraftForSubpage = () => {
+        sessionStorage.setItem('piReturningFromSubpage', 'true');
+        sessionStorage.setItem('piFormData', JSON.stringify(form));
+        sessionStorage.setItem('piItemsData', JSON.stringify(items));
+        sessionStorage.setItem('piTaxesData', JSON.stringify(taxes));
+        sessionStorage.setItem('piPaymentScheduleData', JSON.stringify(payment_schedule));
+        sessionStorage.setItem('piAddressesData', JSON.stringify(addresses));
+        sessionStorage.setItem('piAdvancesData', JSON.stringify(advances));
+        sessionStorage.setItem('piTcDetails', tcDetails || "");
+        sessionStorage.setItem('piActiveTab', activeTab);
+    };
 
     const [assignedTo, setAssignedTo] = useState("");
     const [tags, setTags] = useState([]);
@@ -412,7 +546,7 @@ const CreatePurchaseInvoice = () => {
             processed = true;
         }
 
-        const newPriceList = sessionStorage.getItem('newlyCreatedPriceList');
+        const newPriceList = location.state?.newPriceList || sessionStorage.getItem('newlyCreatedPriceList');
         if (newPriceList) {
             updatedForm.price_list = newPriceList;
             setPriceLists(prev => {
@@ -466,58 +600,65 @@ const CreatePurchaseInvoice = () => {
             } catch (e) { /* ignore */ }
             sessionStorage.removeItem('piCreateFormState');
         }
+        sessionStorage.removeItem('piCreateItemsState');
+        sessionStorage.removeItem('piCreateTaxesState');
+        sessionStorage.removeItem('piReturningFromSubpage');
+
+        const newShippingRule = location.state?.newlyCreatedShippingRule || sessionStorage.getItem('newlyCreatedShippingRule');
+        if (newShippingRule) {
+            updatedForm.shipping_rule = newShippingRule;
+            setShippingRules(prev => {
+                const exists = prev.some(r => (r.shipping_rule_label || r.label || r.title || r.name) === newShippingRule);
+                return exists ? prev : [...prev, { shipping_rule_label: newShippingRule, label: newShippingRule, name: newShippingRule }];
+            });
+            processed = true;
+            setTimeout(() => sessionStorage.removeItem('newlyCreatedShippingRule'), 400);
+        }
+
+        const newIncoterm = location.state?.newlyCreatedIncoterm || sessionStorage.getItem('newlyCreatedIncoterm');
+        if (newIncoterm) {
+            updatedForm.incoterm = newIncoterm;
+            setIncoterms(prev => {
+                const exists = prev.some(inc => (inc.code || inc.title || inc.name) === newIncoterm);
+                return exists ? prev : [...prev, { code: newIncoterm, title: newIncoterm, name: newIncoterm }];
+            });
+            processed = true;
+            setTimeout(() => sessionStorage.removeItem('newlyCreatedIncoterm'), 400);
+        }
 
         if (processed) {
             setForm(prev => ({ ...prev, ...updatedForm }));
             hasRestoredState.current = true;
         }
-
-        const savedPIItems = sessionStorage.getItem('piCreateItemsState');
-        if (savedPIItems) {
-            try {
-                setItems(JSON.parse(savedPIItems));
-            } catch (e) { /* ignore */ }
-            sessionStorage.removeItem('piCreateItemsState');
-        }
-
-        const savedPITaxes = sessionStorage.getItem('piCreateTaxesState');
-        if (savedPITaxes) {
-            try {
-                if (!skipSavedTaxes) setTaxes(JSON.parse(savedPITaxes));
-            } catch (e) { /* ignore */ }
-            sessionStorage.removeItem('piCreateTaxesState');
-        }
-
-        const createdItem = sessionStorage.getItem('itemTableCreatedItem');
-        if (createdItem) {
-            try {
-                const newItem = JSON.parse(createdItem);
-                const rowIndex = parseInt(sessionStorage.getItem('itemTableRowIndex') || '0', 10);
-                setItems(prev => {
-                    const updated = [...prev];
-                    if (rowIndex < updated.length) {
-                        const rate = newItem.selling_price || newItem.standard_rate || newItem.rate || 0;
-                        const qty = updated[rowIndex].qty || 1;
-                        const amount = qty * rate;
-                        updated[rowIndex] = {
-                            ...updated[rowIndex],
-                            item_code: newItem.item_code || newItem.name || newItem.id || '',
-                            item_name: newItem.item_name || newItem.name || '',
-                            description: newItem.item_name || newItem.name || newItem.description || '',
-                            uom: newItem.stock_uom_name || newItem.stock_uom || newItem.uom || '',
-                            rate: rate,
-                            qty: qty,
-                            amount: amount.toFixed(2),
-                        };
-                    }
-                    return updated;
-                });
-            } catch (e) { /* ignore */ }
-            sessionStorage.removeItem('itemTableCreatedItem');
-            sessionStorage.removeItem('itemTableRowIndex');
-        }
     }, [location.state]);
 
+
+    const buildPaymentScheduleRows = (foundTemplate, netTotal, termsSource = paymentTermsList) => {
+        if (!foundTemplate || !Array.isArray(foundTemplate.rows)) return [];
+        return foundTemplate.rows.map(row => {
+            const portion = parseFloat(row.invoice_portion) || 0;
+            const termName = row.payment_term?.term_name || row.payment_term?.name || "";
+            const matchedTerm = (termsSource || []).find(t =>
+                (row.payment_term_id && String(t.id) === String(row.payment_term_id)) ||
+                (row.payment_term?.id && String(t.id) === String(row.payment_term.id)) ||
+                (termName && (t.term_name === termName || t.name === termName))
+            );
+            return {
+                id: Date.now() + Math.random(),
+                payment_term:
+                    termName ||
+                    matchedTerm?.term_name ||
+                    matchedTerm?.name ||
+                    row.payment_term_id ||
+                    row.payment_term?.id ||
+                    "",
+                description: row.description || row.payment_term?.description || matchedTerm?.description || foundTemplate.description || "",
+                due_date: "",
+                invoice_portion: portion,
+                payment_amount: ((netTotal * portion) / 100).toFixed(2)
+            };
+        });
+    };
 
     useEffect(() => {
         const fetchTermsData = async () => {
@@ -599,32 +740,87 @@ const CreatePurchaseInvoice = () => {
                 getShippingRules({ limit: 200 })
                     .then(data => {
                         const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
-                        setShippingRules(list);
+                        const newRule = location.state?.newlyCreatedShippingRule || sessionStorage.getItem('newlyCreatedShippingRule');
+                        if (newRule) {
+                            const exists = list.some(r => (r.shipping_rule_label || r.label || r.title || r.name || String(r.id)) === newRule);
+                            setShippingRules(exists ? list : [...list, { shipping_rule_label: newRule, label: newRule, name: newRule }]);
+                            setForm(prev => ({ ...prev, shipping_rule: newRule }));
+                        } else {
+                            setShippingRules(list);
+                        }
                     })
                     .catch(err => console.error("Error fetching shipping rules:", err));
 
                 getIncoterms({ limit: 200 })
                     .then(data => {
                         const list = Array.isArray(data) ? data : (data?.data || data?.items || []);
-                        setIncoterms(list);
+                        const newInc = location.state?.newlyCreatedIncoterm || sessionStorage.getItem('newlyCreatedIncoterm');
+                        if (newInc) {
+                            const exists = list.some(inc => (inc.code || inc.title || inc.name || String(inc.id)) === newInc);
+                            setIncoterms(exists ? list : [...list, { code: newInc, title: newInc, name: newInc }]);
+                            setForm(prev => ({ ...prev, incoterm: newInc }));
+                        } else {
+                            setIncoterms(list);
+                        }
                     })
                     .catch(err => console.error("Error fetching incoterms:", err));
 
-                fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        const fetched = Array.isArray(data) ? data : (data.data || []);
-                        setPaymentTermsList(prev => mergeData(fetched, prev, p => p.name || p.payment_term_name || p.id));
-                    })
-                    .catch(console.error);
+                Promise.all([
+                    fetch(`${API_BASE_URL}/payment-terms`, { method: "GET", headers })
+                        .then(res => res.ok ? res.json() : [])
+                        .then(data => Array.isArray(data) ? data : (data.data || []))
+                        .catch(err => { console.error(err); return []; }),
+                    fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
+                        .then(res => res.ok ? res.json() : [])
+                        .then(data => Array.isArray(data) ? data : (data.data || []))
+                        .catch(err => { console.error(err); return []; })
+                ]).then(([termsFetched, templatesFetched]) => {
+                    const newTerm = sessionStorage.getItem('newlyCreatedPaymentTerm');
+                    const rowIdxStr = sessionStorage.getItem('newlyCreatedPaymentTermRowIndex');
+                    let finalTermsList = termsFetched;
+                    if (newTerm) {
+                        const matched = termsFetched.find(t => (t.term_name || t.name || String(t.id)) === newTerm);
+                        finalTermsList = matched ? termsFetched : [...termsFetched, { name: newTerm, term_name: newTerm }];
+                        const rowIdx = rowIdxStr !== null ? parseInt(rowIdxStr, 10) : 0;
+                        setPaymentSchedule(prev => prev.map((row, idx) => idx === rowIdx ? {
+                            ...row,
+                            payment_term: newTerm,
+                            ...(matched?.description ? { description: matched.description } : {})
+                        } : row));
+                        sessionStorage.removeItem('newlyCreatedPaymentTerm');
+                        sessionStorage.removeItem('newlyCreatedPaymentTermRowIndex');
+                    } else {
+                        setPaymentSchedule(prev => prev.map(row => {
+                            if (!row.description && row.payment_term) {
+                                const m = termsFetched.find(t => (t.term_name || t.name || String(t.id)) === String(row.payment_term));
+                                if (m?.description) return { ...row, description: m.description };
+                            }
+                            return row;
+                        }));
+                    }
+                    setPaymentTermsList(prev => mergeData(finalTermsList, prev, p => p.name || p.payment_term_name || p.id));
 
-                fetch(`${API_BASE_URL}/payment-terms-templates`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => {
-                        const fetched = Array.isArray(data) ? data : (data.data || []);
-                        setPaymentTermTemplates(prev => mergeData(fetched, prev, p => p.name || p.template_name || p.id));
-                    })
-                    .catch(console.error);
+                    const newTemplate = sessionStorage.getItem('newlyCreatedPaymentTermsTemplate') || location.state?.newPaymentTermsTemplate;
+                    let finalTemplatesList = templatesFetched;
+                    if (newTemplate) {
+                        const foundTemplate = templatesFetched.find(t =>
+                            t.template_name === newTemplate || t.name === newTemplate || (t.id && t.id.toString() === newTemplate)
+                        );
+                        if (!foundTemplate) {
+                            finalTemplatesList = [...templatesFetched, { name: newTemplate, template_name: newTemplate }];
+                        }
+                        setForm(prev => {
+                            const updated = { ...prev, payment_terms: newTemplate };
+                            if (foundTemplate && foundTemplate.rows) {
+                                const netTotal = Number(updated.grand_total || updated.total || 0);
+                                setPaymentSchedule(buildPaymentScheduleRows(foundTemplate, netTotal, finalTermsList));
+                            }
+                            return updated;
+                        });
+                        sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
+                    }
+                    setPaymentTermTemplates(prev => mergeData(finalTemplatesList, prev, p => p.name || p.template_name || p.id));
+                });
 
                 fetch(`${API_BASE_URL}/terms`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
@@ -820,19 +1016,8 @@ const CreatePurchaseInvoice = () => {
                 );
 
                 if (foundTemplate && foundTemplate.rows) {
-                    const netTotal = newData.grand_total || newData.total || 0;
-                    const newSchedule = foundTemplate.rows.map(row => {
-                        const portion = parseFloat(row.invoice_portion) || 0;
-                        return {
-                            id: Date.now() + Math.random(),
-                            payment_term: row.payment_term?.term_name || row.payment_term?.name || "",
-                            description: row.description || row.payment_term?.description || "",
-                            due_date: "",
-                            invoice_portion: portion,
-                            payment_amount: (netTotal * portion) / 100
-                        };
-                    });
-                    setPaymentSchedule(newSchedule);
+                    const netTotal = Number(newData.grand_total || newData.total || 0);
+                    setPaymentSchedule(buildPaymentScheduleRows(foundTemplate, netTotal, paymentTermsList));
                 }
             }
             return newData;
@@ -903,6 +1088,12 @@ const CreatePurchaseInvoice = () => {
                 due_date: formatDate(form.due_date),
                 supplier_invoice_date: formatDate(form.supplier_invoice_date),
                 addresses: addresses,
+                advances: advances,
+                tc_details: tcDetails || "",
+                total_advance: parseFloat(form.total_advance) || 0,
+                additional_discount_percentage: parseFloat(form.additional_discount_percentage) || 0,
+                additional_discount_amount: parseFloat(form.additional_discount_amount) || 0,
+                write_off_amount: parseFloat(form.write_off_amount) || 0,
                 taxes_and_charges_added: parseFloat(form.taxes_and_charges_added) || 0,
                 taxes_and_charges_deducted: parseFloat(form.taxes_and_charges_deducted) || 0,
                 total_taxes_and_charges: parseFloat(form.total_taxes_and_charges) || 0,
@@ -992,6 +1183,14 @@ const CreatePurchaseInvoice = () => {
                         sessionStorage.removeItem("pr_pending_invoice_link");
                     } catch (e) { }
                 }
+                sessionStorage.removeItem('piFormData');
+                sessionStorage.removeItem('piItemsData');
+                sessionStorage.removeItem('piTaxesData');
+                sessionStorage.removeItem('piPaymentScheduleData');
+                sessionStorage.removeItem('piAddressesData');
+                sessionStorage.removeItem('piAdvancesData');
+                sessionStorage.removeItem('piTcDetails');
+                sessionStorage.removeItem('piActiveTab');
                 alert(data.message || "Purchase Invoice saved successfully!");
                 navigate(`/purchase-invoices/${existingDocId || data.id || data.series || ''}`);
             } else {
@@ -1294,20 +1493,19 @@ const CreatePurchaseInvoice = () => {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 2px 7px;
-    border-radius: 9999px;
-    font-size: 9.5px;
-    font-weight: 700;
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-family: var(--clp-font-family, inherit);
+    font-size: 10.5px;
+    font-weight: 600;
+    background: var(--clp-btn-ghost-bg, #f1f5f9);
+    color: var(--clp-text-secondary, #475569);
+    border: 1px solid var(--clp-border, #e2e8f0);
     flex-shrink: 0;
   }
   .clp-status-dot, .pl-status-dot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: #f59e0b;
     flex-shrink: 0;
@@ -1641,7 +1839,7 @@ const CreatePurchaseInvoice = () => {
     box-sizing: border-box;
   }
 
-  .clp-section-card {
+  .pl-form-shell .clp-section-card {
     background: var(--pl-card-bg);
     border: 1px solid var(--pl-card-border);
     border-radius: 10px;
@@ -1651,11 +1849,11 @@ const CreatePurchaseInvoice = () => {
     width: 100%;
     box-sizing: border-box;
   }
-  .clp-section-card:hover {
+  .pl-form-shell .clp-section-card:hover {
     border-color: var(--clp-input-hover);
   }
 
-  .clp-section-header {
+  .pl-form-shell .clp-section-header {
     padding: 10px 18px;
     display: flex;
     align-items: center;
@@ -1797,7 +1995,7 @@ const CreatePurchaseInvoice = () => {
   /* ================================================================
      INPUT FIELDS & SELECTS (MATCHING BOM EXACTLY)
      ================================================================ */
-  .pl-input, .pl-select, .so-input, .so-select, .clp-input, .clp-select {
+  .pl-input, .pl-select, .so-input, .so-select, .pl-form-shell .clp-input, .pl-form-shell .clp-select {
     height: 32px !important;
     background: var(--pl-input-bg) !important;
     border: 1px solid var(--pl-input-border) !important;
@@ -1811,7 +2009,7 @@ const CreatePurchaseInvoice = () => {
     box-sizing: border-box !important;
     font-family: inherit !important;
   }
-  .pl-input:focus, .pl-input.dropdown-open, .pl-select:focus, .so-input:focus, .so-select:focus, .clp-input:focus, .clp-select:focus {
+  .pl-input:focus, .pl-input.dropdown-open, .pl-select:focus, .so-input:focus, .so-select:focus, .pl-form-shell .clp-input:focus, .pl-form-shell .clp-select:focus {
     border-color: #3b82f6 !important;
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
   }
@@ -1832,7 +2030,7 @@ const CreatePurchaseInvoice = () => {
     border-color: #00A878 !important;
     box-shadow: 0 0 0 3px rgba(0, 168, 120, 0.25) !important;
   }
-  .pl-input:disabled, .pl-input[readonly], .so-input:disabled, .so-input[readonly], .clp-input:disabled, .clp-input[readonly] {
+  .pl-input:disabled, .pl-input[readonly], .so-input:disabled, .so-input[readonly], .pl-form-shell .clp-input:disabled, .pl-form-shell .clp-input[readonly] {
     background: #f8fafc !important;
     color: #475569 !important;
     cursor: not-allowed !important;
@@ -3044,7 +3242,7 @@ const CreatePurchaseInvoice = () => {
                                     className="clp-status-dot pl-status-dot"
                                     style={{ background: "#f59e0b" }}
                                 />
-                                {form.supplier || "Draft"}
+                                Draft
                             </div>
                         </div>
                     </div>
@@ -3052,10 +3250,21 @@ const CreatePurchaseInvoice = () => {
                         <button
                             type="button"
                             className="pl-btn-secondary"
-                            onClick={handleOpenCustomize}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px", height: "32px" }}
+                            style={{ borderRadius: "8px", height: "32px" }}
+                            onClick={() => {
+                                sessionStorage.removeItem('piFormData');
+                                sessionStorage.removeItem('piItemsData');
+                                sessionStorage.removeItem('piTaxesData');
+                                sessionStorage.removeItem('piPaymentScheduleData');
+                                sessionStorage.removeItem('piAddressesData');
+                                sessionStorage.removeItem('piAdvancesData');
+                                sessionStorage.removeItem('piTcDetails');
+                                sessionStorage.removeItem('piActiveTab');
+                                sessionStorage.removeItem('piReturningFromSubpage');
+                                navigate("/purchase-invoices");
+                            }}
                         >
-                            <Settings size={15} /> Customize Form
+                            Cancel
                         </button>
                         <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSave}>
                             <div className="button-outer">
@@ -3064,11 +3273,59 @@ const CreatePurchaseInvoice = () => {
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
                                             <polyline points="20 6 9 17 4 12" />
                                         </svg>
-                                        Save
+                                        {form.is_return ? "Save Debit Note" : "Save Purchase Invoice"}
                                     </span>
                                 </div>
                             </div>
                         </button>
+                        <div style={{ position: "relative" }} ref={actionMenuRef} data-has-customize-form="true">
+                            <button
+                                type="button"
+                                className="pl-btn-secondary"
+                                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                                onClick={() => setActionMenuOpen((prev) => !prev)}
+                                title="More Actions"
+                            >
+                                <MoreVertical size={16} />
+                            </button>
+                            {actionMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: "calc(100% + 4px)",
+                                        right: 0,
+                                        background: "var(--pl-card-bg, #ffffff)",
+                                        border: "1px solid var(--pl-card-border, #e2e8f0)",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
+                                        zIndex: 1000,
+                                        minWidth: "160px",
+                                        padding: "4px 0",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenCustomize}
+                                        style={{
+                                            width: "100%",
+                                            padding: "8px 14px",
+                                            background: "none",
+                                            border: "none",
+                                            textAlign: "left",
+                                            fontSize: "13px",
+                                            color: "var(--pl-text, #1e293b)",
+                                            cursor: "pointer",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                        }}
+                                    >
+                                        <Settings size={14} color="#64748b" />
+                                        Customize Form
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -3140,7 +3397,7 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.supplier}
                                                                     onChange={(val) => handleChange("supplier", val)}
                                                                     placeholder="Select a supplier..."
-                                                                    onCreateNew={() => navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } })}
+                                                                    onCreateNew={() => { savePiDraftForSubpage(); navigate('/create-supplier', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items } }); }}
                                                                     isReadOnly={isFieldReadOnly('supplier')}
                                                                 />
                                                             </div>
@@ -3337,7 +3594,7 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.cost_center}
                                                                     onChange={(val) => handleChange("cost_center", val)}
                                                                     placeholder="Select Cost Center..."
-                                                                    onCreateNew={() => navigate('/cost-centers/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    onCreateNew={() => { savePiDraftForSubpage(); navigate('/cost-centers/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } }); }}
                                                                     createNewText="+ Create a new Cost Center"
                                                                     isReadOnly={isFieldReadOnly('cost_center')}
                                                                 />
@@ -3356,7 +3613,7 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.project}
                                                                     onChange={(val) => handleChange("project", val)}
                                                                     placeholder="Select Project..."
-                                                                    onCreateNew={() => navigate('/create-project', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    onCreateNew={() => { savePiDraftForSubpage(); navigate('/create-project', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } }); }}
                                                                     createNewText="+ Create a new Project"
                                                                     isReadOnly={isFieldReadOnly('project')}
                                                                 />
@@ -3420,7 +3677,7 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.price_list}
                                                                     onChange={(val) => handleChange("price_list", val)}
                                                                     placeholder="Select Price List..."
-                                                                    onCreateNew={() => navigate('/price-lists/new', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    onCreateNew={() => { savePiDraftForSubpage(); navigate('/price-lists/new', { state: { returnTo: location.pathname, returnUrl: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } }); }}
                                                                     createNewText="+ Create a new Price List"
                                                                     isReadOnly={isFieldReadOnly('price_list')}
                                                                 />
@@ -3441,7 +3698,10 @@ const CreatePurchaseInvoice = () => {
                                                                             type="number"
                                                                             className="pl-input clp-input"
                                                                             name="exchange_rate"
+                                                                            style={{ textAlign: "right" }}
                                                                             value={form.exchange_rate ?? ''}
+                                                                            onFocus={() => { if (form.exchange_rate === 0 || form.exchange_rate === "0" || form.exchange_rate === "0.00") handleChange("exchange_rate", ""); }}
+                                                                            onBlur={() => { if (form.exchange_rate === "" || form.exchange_rate === null || form.exchange_rate === undefined) handleChange("exchange_rate", 0); }}
                                                                             onChange={(e) => handleChange("exchange_rate", e.target.value)}
                                                                             readOnly={isFieldReadOnly('exchange_rate')}
                                                                         />
@@ -3464,10 +3724,11 @@ const CreatePurchaseInvoice = () => {
                                                             <div className="pl-field-group clp-form-group">
                                                                 <label className="pl-field-label clp-label">Base Amount</label>
                                                                 <input
-                                                                    type="number"
+                                                                    type="text"
                                                                     className="so-input bg-gray-50"
                                                                     name="base_amount"
-                                                                    value={form.base_amount ?? ''}
+                                                                    style={{ textAlign: "right" }}
+                                                                    value={Number(form.base_amount || 0).toFixed(2)}
                                                                     readOnly
                                                                 />
                                                             </div>
@@ -3563,6 +3824,7 @@ const CreatePurchaseInvoice = () => {
                                                                 {(isFieldRequired('items') || true) && <span className="req clp-required-star">*</span>}
                                                             </label>
                                                             <ItemTable items={items} setItems={setItems} currency={form.currency || ""} onCreateNewItem={(index) => {
+                                                                savePiDraftForSubpage();
                                                                 sessionStorage.setItem('piCreateFormState', JSON.stringify(form));
                                                                 sessionStorage.setItem('piCreateItemsState', JSON.stringify(items));
                                                                 sessionStorage.setItem('piCreateTaxesState', JSON.stringify(taxes));
@@ -3611,7 +3873,7 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.tax_category}
                                                                     onChange={(val) => handleChange("tax_category", val)}
                                                                     placeholder="Select Tax Category..."
-                                                                    onCreateNew={() => navigate('/create-tax-category', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    onCreateNew={() => { savePiDraftForSubpage(); navigate('/create-tax-category', { state: { returnTo: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } }); }}
                                                                     createNewText="+ Create a new Tax Category"
                                                                     isReadOnly={isFieldReadOnly('tax_category')}
                                                                 />
@@ -3633,14 +3895,17 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.shipping_rule}
                                                                     onChange={(val) => handleChange("shipping_rule", val)}
                                                                     placeholder="Select Shipping Rule..."
-                                                                    onCreateNew={() => navigate("/shipping-rules/new", {
-                                                                        state: {
-                                                                            returnUrl: location.pathname,
-                                                                            preservedForm: form,
-                                                                            preservedItems: items,
-                                                                            preservedTaxes: taxes
-                                                                        }
-                                                                    })}
+                                                                    onCreateNew={() => {
+                                                                        savePiDraftForSubpage();
+                                                                        navigate("/shipping-rules/new", {
+                                                                            state: {
+                                                                                returnUrl: location.pathname,
+                                                                                preservedForm: form,
+                                                                                preservedItems: items,
+                                                                                preservedTaxes: taxes
+                                                                            }
+                                                                        });
+                                                                    }}
                                                                     createNewText="+ Create a new Shipping Rule"
                                                                     isReadOnly={isFieldReadOnly('shipping_rule')}
                                                                 />
@@ -3662,14 +3927,17 @@ const CreatePurchaseInvoice = () => {
                                                                     value={form.incoterm}
                                                                     onChange={(val) => handleChange("incoterm", val)}
                                                                     placeholder="Select Incoterm..."
-                                                                    onCreateNew={() => navigate("/incoterms/new", {
-                                                                        state: {
-                                                                            returnUrl: location.pathname,
-                                                                            preservedForm: form,
-                                                                            preservedItems: items,
-                                                                            preservedTaxes: taxes
-                                                                        }
-                                                                    })}
+                                                                    onCreateNew={() => {
+                                                                        savePiDraftForSubpage();
+                                                                        navigate("/incoterms/new", {
+                                                                            state: {
+                                                                                returnUrl: location.pathname,
+                                                                                preservedForm: form,
+                                                                                preservedItems: items,
+                                                                                preservedTaxes: taxes
+                                                                            }
+                                                                        });
+                                                                    }}
                                                                     createNewText="+ Create a new Incoterm"
                                                                     isReadOnly={isFieldReadOnly('incoterm')}
                                                                 />
@@ -3691,7 +3959,7 @@ const CreatePurchaseInvoice = () => {
                                                                         fetchAndApplyTaxTemplate(val, purchaseTaxesTemplates, setTaxes);
                                                                     }}
                                                                     placeholder="Select Template..."
-                                                                    onCreateNew={() => navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, returnUrl: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } })}
+                                                                    onCreateNew={() => { savePiDraftForSubpage(); navigate('/purchase-taxes-templates/new', { state: { returnTo: location.pathname, returnUrl: location.pathname, preservedForm: form, preservedItems: items, preservedTaxes: taxes } }); }}
                                                                     createNewText="+ Create a new Template"
                                                                     isReadOnly={isFieldReadOnly('purchase_taxes_and_charges_template')}
                                                                 />
@@ -3833,7 +4101,7 @@ const CreatePurchaseInvoice = () => {
                                                                         {getFieldProperty('additional_discount_percentage', { label: 'Additional Discount Percentage' }).label}
                                                                         {isFieldRequired('additional_discount_percentage') && <span className="req clp-required-star">*</span>}
                                                                     </label>
-                                                                    <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} value={form.additional_discount_percentage} onChange={e => handleChange("additional_discount_percentage", e.target.value)} readOnly={isFieldReadOnly('additional_discount_percentage')} />
+                                                                    <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0" value={form.additional_discount_percentage ?? ""} onFocus={() => { if (form.additional_discount_percentage === 0 || form.additional_discount_percentage === "0" || form.additional_discount_percentage === "0.00") handleChange("additional_discount_percentage", ""); }} onBlur={() => { if (form.additional_discount_percentage === "" || form.additional_discount_percentage === null || form.additional_discount_percentage === undefined) handleChange("additional_discount_percentage", "0"); }} onChange={e => handleChange("additional_discount_percentage", e.target.value)} readOnly={isFieldReadOnly('additional_discount_percentage')} />
                                                                 </div>
                                                             )}
                                                         </CustomFormField>
@@ -3844,7 +4112,7 @@ const CreatePurchaseInvoice = () => {
                                                                         {getFieldProperty('additional_discount_amount', { label: `Additional Discount Amount (${form?.currency || companyCurrency || ''})` }).label}
                                                                         {isFieldRequired('additional_discount_amount') && <span className="req clp-required-star">*</span>}
                                                                     </label>
-                                                                    <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} value={form.additional_discount_amount} onChange={e => handleChange("additional_discount_amount", e.target.value)} readOnly={isFieldReadOnly('additional_discount_amount')} />
+                                                                    <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0.00" value={form.additional_discount_amount ?? ""} onFocus={() => { if (form.additional_discount_amount === 0 || form.additional_discount_amount === "0" || form.additional_discount_amount === "0.00") handleChange("additional_discount_amount", ""); }} onBlur={() => handleChange("additional_discount_amount", Number(form.additional_discount_amount || 0).toFixed(2))} onChange={e => handleChange("additional_discount_amount", e.target.value)} readOnly={isFieldReadOnly('additional_discount_amount')} />
                                                                 </div>
                                                             )}
                                                         </CustomFormField>
@@ -3922,7 +4190,11 @@ const CreatePurchaseInvoice = () => {
                                                 <input
                                                     type="text"
                                                     className="pl-input clp-input"
-                                                    value={form.write_off_amount}
+                                                    style={{ textAlign: "right" }}
+                                                    placeholder="0.00"
+                                                    value={form.write_off_amount ?? ""}
+                                                    onFocus={() => { if (form.write_off_amount === 0 || form.write_off_amount === "0" || form.write_off_amount === "0.00") handleChange("write_off_amount", ""); }}
+                                                    onBlur={() => handleChange("write_off_amount", Number(form.write_off_amount || 0).toFixed(2))}
                                                     onChange={e => handleChange("write_off_amount", e.target.value)}
                                                 />
                                             </div>
@@ -3978,14 +4250,17 @@ const CreatePurchaseInvoice = () => {
                                                 options={paymentTermTemplates.map(p => ({ value: p.template_name || p.name || p.id, label: p.template_name || p.name }))}
                                                 placeholder="Select Template..."
                                                 isReadOnly={false}
-                                                onCreateNew={() => navigate("/create-payment-terms-template", {
-                                                    state: {
-                                                        returnUrl: location.pathname,
-                                                        preservedForm: form,
-                                                        preservedItems: items,
-                                                        preservedTaxes: taxes
-                                                    }
-                                                })}
+                                                onCreateNew={() => {
+                                                    savePiDraftForSubpage();
+                                                    navigate("/create-payment-terms-template", {
+                                                        state: {
+                                                            returnUrl: location.pathname,
+                                                            preservedForm: form,
+                                                            preservedItems: items,
+                                                            preservedTaxes: taxes
+                                                        }
+                                                    });
+                                                }}
                                                 createNewText="+ Create a new Template"
                                             />
                                         </div>
@@ -4007,6 +4282,16 @@ const CreatePurchaseInvoice = () => {
                                         onTcDetailsChange={setTcDetails}
                                         termsList={termsList}
                                         isReadOnly={false}
+                                        onCreateNew={() => {
+                                            savePiDraftForSubpage();
+                                            navigate("/terms/new", {
+                                                state: {
+                                                    returnUrl: location.pathname,
+                                                    returnTo: location.pathname,
+                                                    preservedForm: form
+                                                }
+                                            });
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -4107,7 +4392,7 @@ const CreatePurchaseInvoice = () => {
                                                         </div>
                                                         <div className="pl-field-group clp-form-group" style={{ marginBottom: '16px' }}>
                                                             <label className="pl-field-label clp-label">Recoverable Standard Rated Expenses (AED)</label>
-                                                            <input type="text" className="pl-input clp-input" value={form.recoverable_standard_rated_expenses} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
+                                                            <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0.00" value={form.recoverable_standard_rated_expenses ?? ""} onFocus={() => { if (form.recoverable_standard_rated_expenses === 0 || form.recoverable_standard_rated_expenses === "0" || form.recoverable_standard_rated_expenses === "0.00") handleChange("recoverable_standard_rated_expenses", ""); }} onBlur={() => handleChange("recoverable_standard_rated_expenses", Number(form.recoverable_standard_rated_expenses || 0).toFixed(2))} onChange={(e) => handleChange("recoverable_standard_rated_expenses", e.target.value)} />
                                                         </div>
                                                         <div className="pl-field-group clp-form-group">
                                                             <label className="pl-field-label clp-label">Reverse Charge Applicable</label>
@@ -4198,19 +4483,19 @@ const CreatePurchaseInvoice = () => {
                                                         </div>
                                                         <div className="pl-field-group clp-form-group" style={{ marginBottom: "16px" }}>
                                                             <label className="pl-field-label clp-label">Availed ITC Integrated Tax</label>
-                                                            <input type="text" className="pl-input clp-input" value={form.availed_itc_integrated_tax} onChange={(e) => handleChange("availed_itc_integrated_tax", e.target.value)} />
+                                                            <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0.00" value={form.availed_itc_integrated_tax ?? ""} onFocus={() => { if (form.availed_itc_integrated_tax === 0 || form.availed_itc_integrated_tax === "0" || form.availed_itc_integrated_tax === "0.00") handleChange("availed_itc_integrated_tax", ""); }} onBlur={() => handleChange("availed_itc_integrated_tax", Number(form.availed_itc_integrated_tax || 0).toFixed(2))} onChange={(e) => handleChange("availed_itc_integrated_tax", e.target.value)} />
                                                         </div>
                                                         <div className="pl-field-group clp-form-group" style={{ marginBottom: "16px" }}>
                                                             <label className="pl-field-label clp-label">Availed ITC Central Tax</label>
-                                                            <input type="text" className="pl-input clp-input" value={form.availed_itc_central_tax} onChange={(e) => handleChange("availed_itc_central_tax", e.target.value)} />
+                                                            <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0.00" value={form.availed_itc_central_tax ?? ""} onFocus={() => { if (form.availed_itc_central_tax === 0 || form.availed_itc_central_tax === "0" || form.availed_itc_central_tax === "0.00") handleChange("availed_itc_central_tax", ""); }} onBlur={() => handleChange("availed_itc_central_tax", Number(form.availed_itc_central_tax || 0).toFixed(2))} onChange={(e) => handleChange("availed_itc_central_tax", e.target.value)} />
                                                         </div>
                                                         <div className="pl-field-group clp-form-group" style={{ marginBottom: "16px" }}>
                                                             <label className="pl-field-label clp-label">Availed ITC State/UT Tax</label>
-                                                            <input type="text" className="pl-input clp-input" value={form.availed_itc_state_tax} onChange={(e) => handleChange("availed_itc_state_tax", e.target.value)} />
+                                                            <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0.00" value={form.availed_itc_state_tax ?? ""} onFocus={() => { if (form.availed_itc_state_tax === 0 || form.availed_itc_state_tax === "0" || form.availed_itc_state_tax === "0.00") handleChange("availed_itc_state_tax", ""); }} onBlur={() => handleChange("availed_itc_state_tax", Number(form.availed_itc_state_tax || 0).toFixed(2))} onChange={(e) => handleChange("availed_itc_state_tax", e.target.value)} />
                                                         </div>
                                                         <div className="pl-field-group clp-form-group">
                                                             <label className="pl-field-label clp-label">Availed ITC Cess</label>
-                                                            <input type="text" className="pl-input clp-input" value={form.availed_itc_cess} onChange={(e) => handleChange("availed_itc_cess", e.target.value)} />
+                                                            <input type="text" className="pl-input clp-input" style={{ textAlign: "right" }} placeholder="0.00" value={form.availed_itc_cess ?? ""} onFocus={() => { if (form.availed_itc_cess === 0 || form.availed_itc_cess === "0" || form.availed_itc_cess === "0.00") handleChange("availed_itc_cess", ""); }} onBlur={() => handleChange("availed_itc_cess", Number(form.availed_itc_cess || 0).toFixed(2))} onChange={(e) => handleChange("availed_itc_cess", e.target.value)} />
                                                         </div>
                                                     </div>
                                                 </div>

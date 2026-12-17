@@ -840,14 +840,84 @@ const css = `
       color: #475569;
     }
 
+    .series-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: #38bdf8;
+      background: #0b0e17;
+      height: 26px;
+      min-width: 155px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid #1e2638;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    html[data-theme="light"] .series-badge,
+    [data-theme="light"] .series-badge {
+      background: #f1f5f9 !important;
+      color: #0369a1 !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+
+    .qtn-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .qtn-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(217, 70, 239, 0.2), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(217, 70, 239, 0.4);
+      color: #f472b6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    html[data-theme="light"] .qtn-avatar,
+    [data-theme="light"] .qtn-avatar {
+      background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%) !important;
+      color: #c026d3 !important;
+      border: 1px solid #fbcfe8 !important;
+    }
+    .qtn-info-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .qtn-customer {
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 260px;
+    }
+    html[data-theme="dark"] .qtn-customer,
+    [data-theme="dark"] .qtn-customer {
+      color: #ffffff;
+    }
+
     /* Status Badges */
     .status-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 90px;
-      min-width: 90px;
-      max-width: 90px;
+      width: 130px;
+      min-width: 130px;
+      max-width: 130px;
       height: 26px;
       padding: 0 8px;
       border-radius: 6px;
@@ -1687,10 +1757,23 @@ const PurchaseInvoiceList = () => {
   const [viewMode, setViewMode] = useState("table"); // "table", "card", "kanban", "report"
   const [selectedOrders, setSelectedOrders] = useState([]);
 
-  // Filters: ID, Supplier, Status
-  const [idFilter, setIdFilter] = useState("");
-  const [supplierFilter, setSupplierFilter] = useState("");
+  // Filters: Search, Status, Sort
+  const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("All Status");
+  const [sortField, setSortField] = useState("date");
+
+  const formatListDate = (dateStr) => {
+    if (!dateStr) return "—";
+    const parsed = new Date(dateStr);
+    if (isNaN(parsed.getTime())) return dateStr;
+    return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  };
+
+  const getInitials = (name) => {
+    const clean = String(name || "S").trim();
+    if (!clean) return "S";
+    return clean[0].toUpperCase();
+  };
 
   // Pagination
   const [page, setPage] = useState(0);
@@ -1882,13 +1965,8 @@ const PurchaseInvoiceList = () => {
   ];
 
   // Filter handlers
-  const handleIdChange = (e) => {
-    setIdFilter(e.target.value);
-    setPage(0);
-  };
-
-  const handleSupplierChange = (e) => {
-    setSupplierFilter(e.target.value);
+  const handleSearchChange = (e) => {
+    setSearchTerm(e.target.value);
     setPage(0);
   };
 
@@ -1896,6 +1974,14 @@ const PurchaseInvoiceList = () => {
     setStatusFilter(val);
     setPage(0);
   };
+
+  const sortOptions = [
+    { label: "Posting Date", value: "date" },
+    { label: "Supplier", value: "supplier" },
+    { label: "Grand Total", value: "grandTotal" },
+    { label: "Series ID", value: "series" },
+    { label: "Status", value: "status" },
+  ];
 
   // Filtered result set
   const filteredOrders = useMemo(() => {
@@ -1993,27 +2079,19 @@ const PurchaseInvoiceList = () => {
         }
       }
 
-      // 1. ID / Series Filter
-      if (idFilter.trim()) {
-        const term = idFilter.trim().toLowerCase();
+      // 1. Unified Search Filter (matches ID, series, or supplier)
+      if (searchTerm.trim()) {
+        const term = searchTerm.trim().toLowerCase();
         const idStr = String(order.id || "").toLowerCase();
         const seriesStr = String(order.series || "").toLowerCase();
-        if (!idStr.includes(term) && !seriesStr.includes(term)) {
-          return false;
-        }
-      }
-
-      // 2. Supplier Filter (matches supplier or supplier_name)
-      if (supplierFilter.trim()) {
-        const term = supplierFilter.trim().toLowerCase();
         const supplierStr = String(order.supplier || "").toLowerCase();
         const supplierNameStr = String(order.supplier_name || "").toLowerCase();
-        if (!supplierStr.includes(term) && !supplierNameStr.includes(term)) {
+        if (!idStr.includes(term) && !seriesStr.includes(term) && !supplierStr.includes(term) && !supplierNameStr.includes(term)) {
           return false;
         }
       }
 
-      // 3. Status Filter
+      // 2. Status Filter
       if (statusFilter && statusFilter !== "All Status") {
         const currentStatus = String(order.status || "Draft").trim().toLowerCase();
         if (currentStatus !== statusFilter.trim().toLowerCase()) {
@@ -2022,8 +2100,22 @@ const PurchaseInvoiceList = () => {
       }
 
       return true;
+    }).sort((a, b) => {
+      if (sortField === "supplier") {
+        return String(a.supplier || a.supplier_name || "").localeCompare(String(b.supplier || b.supplier_name || ""));
+      }
+      if (sortField === "grandTotal") {
+        return (parseFloat(b.grand_total) || 0) - (parseFloat(a.grand_total) || 0);
+      }
+      if (sortField === "series") {
+        return String(b.series || "").localeCompare(String(a.series || ""));
+      }
+      if (sortField === "status") {
+        return String(a.status || "").localeCompare(String(b.status || ""));
+      }
+      return new Date(b.date || b.created_at || 0) - new Date(a.date || a.created_at || 0);
     });
-  }, [orders, idFilter, supplierFilter, statusFilter, projectParam, purchaseReceiptParam, purchaseOrderParam, debitNoteAgainstParam, isReturnParam, location.state]);
+  }, [orders, searchTerm, statusFilter, sortField, projectParam, purchaseReceiptParam, purchaseOrderParam, debitNoteAgainstParam, isReturnParam, location.state]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(
@@ -2049,18 +2141,11 @@ const PurchaseInvoiceList = () => {
         {/* Header */}
         <div className="page-action-bar">
           <div className="header-titles">
-            <h1 className="page-title">Purchase Invoice</h1>
-            <span className="page-subtitle">Track vendor purchase invoices, billing, payments &amp; status</span>
+            <h1 className="page-title">Purchase Invoices</h1>
+            <span className="page-subtitle">Manage, create and track vendor purchase invoices</span>
           </div>
 
           <div className="action-group">
-            <button className="icon-btn" onClick={fetchOrders} title="Refresh">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-                <path d="M21 3v5h-5" />
-              </svg>
-            </button>
-
             {/* View selector with 4 options matching CRM module standards */}
             <select
               className="view-dropdown desktop-only"
@@ -2073,7 +2158,12 @@ const PurchaseInvoiceList = () => {
               <option value="report">Report View</option>
             </select>
 
-
+            <button className="icon-btn" onClick={fetchOrders} title="Refresh">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+            </button>
 
             {selectedOrders.length > 0 && (
               <PermissionGuard doctype="Purchase Invoice" action="delete">
@@ -2081,6 +2171,7 @@ const PurchaseInvoiceList = () => {
                   title="Delete Selected"
                   onClick={handleDeleteSelected}
                   className="bulk-delete-btn"
+                  style={{ borderRadius: "8px" }}
                 >
                   Delete ({selectedOrders.length})
                 </button>
@@ -2088,9 +2179,9 @@ const PurchaseInvoiceList = () => {
             )}
 
             <PermissionGuard doctype="Purchase Invoice" action="create">
-              <button className="primary-btn-3d" onClick={handleCreateNew}>
-                <div className="button-outer">
-                  <div className="button-inner">
+              <button className="primary-btn-3d" style={{ borderRadius: "8px" }} onClick={handleCreateNew}>
+                <div className="button-outer" style={{ borderRadius: "8px" }}>
+                  <div className="button-inner" style={{ borderRadius: "7px" }}>
                     <span>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19" />
@@ -2105,35 +2196,34 @@ const PurchaseInvoiceList = () => {
           </div>
         </div>
 
-        {/* Filter Bar: ID, Supplier on Left; Status on Far Right */}
+        {/* Filter Bar: Search & Status on Left; Sort on Far Right */}
         <div className="filter-bar">
           <div className="filter-group-left">
-            {/* 1. ID Filter */}
             <input
               type="text"
-              placeholder="ID..."
-              className="filter-input id"
-              value={idFilter}
-              onChange={handleIdChange}
+              placeholder="Search purchase invoice"
+              className="filter-input"
+              style={{ minWidth: "220px" }}
+              value={searchTerm}
+              onChange={handleSearchChange}
             />
 
-            {/* 2. Supplier Filter */}
-            <input
-              type="text"
-              placeholder="Supplier..."
-              className="filter-input supplier"
-              value={supplierFilter}
-              onChange={handleSupplierChange}
-            />
-          </div>
-
-          {/* 3. Status Filter — custom dropdown aligned to far right */}
-          <div className="filter-group-right">
             <FilterDropdown
               value={statusFilter}
               options={statusOptions}
               onChange={handleStatusChange}
               minWidth="130px"
+              align="left"
+              className="status-dropdown"
+            />
+          </div>
+
+          <div className="filter-group-right">
+            <FilterDropdown
+              value={sortField}
+              options={sortOptions}
+              onChange={(val) => setSortField(val)}
+              minWidth="140px"
               align="right"
               className="status-dropdown"
             />
@@ -2171,12 +2261,12 @@ const PurchaseInvoiceList = () => {
                               checked={paginatedOrders.length > 0 && paginatedOrders.every((o) => selectedOrders.includes(o.id))}
                             />
                           </th>
-                          <th style={{ width: "22%" }}>ID</th>
-                          <th style={{ width: "26%" }}>Supplier</th>
-                          <th style={{ width: "16%" }}>Status</th>
+                          <th style={{ width: "20%" }}>ID</th>
+                          <th style={{ width: "28%" }}>Supplier</th>
                           <th style={{ width: "16%" }}>Date</th>
-                          <th style={{ width: "16%" }}>Grand Total</th>
-                          <th className="col-actions">Actions</th>
+                          <th style={{ width: "16%" }}>Status</th>
+                          <th style={{ width: "14%", textAlign: "right" }}>Grand Total</th>
+                          <th className="col-actions" style={{ textAlign: "center" }}>Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2191,7 +2281,7 @@ const PurchaseInvoiceList = () => {
                                 </svg>
                                 <span className="empty-title">No Purchase Invoices found</span>
                                 <span className="empty-subtitle">
-                                  {idFilter || supplierFilter || (statusFilter && statusFilter !== "All Status")
+                                  {searchTerm || (statusFilter && statusFilter !== "All Status")
                                     ? "No matching Purchase Invoice records found for the current filters."
                                     : 'Click "Add Purchase Invoice" to create your first Purchase Invoice.'}
                                 </span>
@@ -2200,6 +2290,7 @@ const PurchaseInvoiceList = () => {
                           </tr>
                         ) : (
                           paginatedOrders.map((order) => {
+                            const supName = order.supplier || order.supplier_name || "Unknown Supplier";
                             return (
                               <tr
                                 key={order.id}
@@ -2216,39 +2307,42 @@ const PurchaseInvoiceList = () => {
 
                                 {/* 1. ID / Series */}
                                 <td>
-                                  <span className="lead-id-code" title={order.series || `PI-${order.id}`}>
+                                  <span className="series-badge" title={order.series || `PI-${order.id}`}>
                                     {order.series || `PI-${order.id}`}
                                   </span>
-                                </td>
-
-                                {/* 2. Supplier */}
-                                <td>
-                                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}>
-                                    <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                      {order.supplier || order.supplier_name || "Unknown Supplier"}
-                                    </span>
-                                  </div>
-                                </td>
-
-                                {/* 3. Status */}
-                                <td>
-                                  <span className={`status-badge ${getStatusClass(order.status)}`}>
-                                    {order.status || "Draft"}
-                                  </span>
                                   {order.is_return && (
-                                    <span className="status-badge" style={{ marginLeft: "8px", background: "#fef3c7", color: "#d97706", border: "1px solid #fde68a" }}>
+                                    <span className="status-badge" style={{ marginLeft: "8px", width: "auto", minWidth: "auto", padding: "0 8px", background: "#fef3c7", color: "#d97706", border: "1px solid #fde68a" }}>
                                       Debit Note
                                     </span>
                                   )}
                                 </td>
 
-                                {/* 4. Date */}
-                                <td style={{ color: "#94a3b8" }}>
-                                  {order.date || order.current_date || "—"}
+                                {/* 2. Supplier */}
+                                <td>
+                                  <div className="qtn-name-cell">
+                                    <div className="qtn-avatar">{getInitials(supName)}</div>
+                                    <div className="qtn-info-text">
+                                      <span className="qtn-customer" title={supName}>
+                                        {supName}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
+
+                                {/* 3. Date */}
+                                <td style={{ color: "#64748b" }}>
+                                  {formatListDate(order.date || order.current_date)}
+                                </td>
+
+                                {/* 4. Status */}
+                                <td>
+                                  <span className={`status-badge ${getStatusClass(order.status)}`}>
+                                    {order.status || "Draft"}
+                                  </span>
                                 </td>
 
                                 {/* 5. Grand Total */}
-                                <td className="crm-currency-cell" style={{ textAlign: "right" }}>
+                                <td className="crm-currency-cell" style={{ textAlign: "right", fontWeight: 700 }}>
                                   <span className="grand-total-val">
                                     {formatListCurrency(order.grand_total || 0, order.currency)}
                                   </span>

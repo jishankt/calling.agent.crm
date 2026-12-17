@@ -843,6 +843,10 @@ export default function AccountModal({
                 );
                 if (onSubmit) onSubmit(newAccount);
                 if (onSuccess) onSuccess(newAccount);
+                if (!asPage && (onSubmit || onSuccess || onClose)) {
+                    if (onClose) handleModalClose();
+                    return;
+                }
                 const targetReturn = location.state?.returnUrl ||
                     location.state?.returnTo ||
                     location.state?.itemReturnUrl ||

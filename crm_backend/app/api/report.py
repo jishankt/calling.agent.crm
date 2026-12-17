@@ -227,6 +227,20 @@ def list_reports(request: Request, db: Session = Depends(get_db), current_user: 
             joinedload(models.Report.columns),
         ).order_by(models.Report.id.desc()).all()
 
+        # Ensure standard seeded reports exist in the active tenant schema
+        from app.seed_reports import REPORTS_DATA, seed_reports
+        existing_names = {r.report_name for r in reports}
+        if any(item["report_name"] not in existing_names for item in REPORTS_DATA):
+            try:
+                seed_reports(db)
+                reports = db.query(models.Report).options(
+                    joinedload(models.Report.roles),
+                    joinedload(models.Report.filters),
+                    joinedload(models.Report.columns),
+                ).order_by(models.Report.id.desc()).all()
+            except Exception:
+                db.rollback()
+
         # If reports are empty and user is admin/super_admin, scan schemas to find report definitions
         if not reports and user_role in ADMIN_ROLES:
             db_scan = SessionLocal()

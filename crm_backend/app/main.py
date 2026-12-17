@@ -1084,6 +1084,40 @@ try:
                         conn.execute(text(f"ALTER TABLE {schema}.purchase_receipts ADD COLUMN {col} {col_type}"))
                         print(f"[OK] Added {col} to {schema}.purchase_receipts")
 
+            # Check for purchase_invoices missing columns
+            pi_exists = conn.execute(text("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables 
+                    WHERE table_schema = :schema AND table_name = 'purchase_invoices'
+                )
+            """), {"schema": schema}).scalar()
+            if pi_exists:
+                for col, col_type in [
+                    ('scan_barcode', 'VARCHAR'),
+                    ('total_advance', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('apply_additional_discount_on', 'VARCHAR DEFAULT \'Grand Total\''),
+                    ('additional_discount_percentage', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('additional_discount_amount', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('set_advances_and_allocate_fifo', 'BOOLEAN DEFAULT FALSE'),
+                    ('write_off_amount', 'DOUBLE PRECISION DEFAULT 0.0'),
+                    ('tc_details', 'TEXT'),
+                    ('advances', 'JSON DEFAULT \'[]\'::json'),
+                    ('print_language', 'VARCHAR'),
+                    ('instructions', 'TEXT'),
+                    ('reverse_charge_applicable_vat1', 'VARCHAR DEFAULT \'N\''),
+                    ('reverse_charge_applicable_vat2', 'VARCHAR DEFAULT \'N\''),
+                    ('custom_fields', 'JSON DEFAULT \'{}\'::json'),
+                ]:
+                    col_exists = conn.execute(text("""
+                        SELECT EXISTS (
+                            SELECT FROM information_schema.columns 
+                            WHERE table_schema = :schema AND table_name = 'purchase_invoices' AND column_name = :col
+                        )
+                    """), {"schema": schema, "col": col}).scalar()
+                    if not col_exists:
+                        conn.execute(text(f"ALTER TABLE {schema}.purchase_invoices ADD COLUMN {col} {col_type}"))
+                        print(f"[OK] Added {col} to {schema}.purchase_invoices")
+
             # Check for project_templates missing created_at column
             pt_exists = conn.execute(text("""
                 SELECT EXISTS (
@@ -1324,7 +1358,7 @@ def seed_reports_all_schemas():
         for schema in schema_names:
             db = SessionLocal()
             try:
-                db.execute(text(f"SET search_path TO {schema}, public"))
+                db.execute(text(f'SET search_path TO "{schema}", public'))
                 table_exists = db.execute(text("""
                     SELECT EXISTS (
                         SELECT FROM information_schema.tables 
@@ -1333,10 +1367,7 @@ def seed_reports_all_schemas():
                 """), {"schema": schema}).scalar()
 
                 if table_exists:
-                    # Only seed if empty
-                    count = db.execute(text(f"SELECT count(*) FROM {schema}.reports")).scalar() or 0
-                    if count == 0:
-                        seed_reports(db)
+                    seed_reports(db)
             except Exception as e:
                 db.rollback()
             finally:

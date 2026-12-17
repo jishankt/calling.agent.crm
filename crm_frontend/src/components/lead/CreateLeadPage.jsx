@@ -2807,7 +2807,12 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const activeSubModal = searchParams.get("modal");
 
   const companyCurrency = useCompanyCurrency();
-  const [activeStep, setActiveStep] = useState("main_info");
+  const [activeStep, setActiveStep] = useState(() => {
+    if (sessionStorage.getItem("navigatingFromLeadModal") === "true") {
+      return sessionStorage.getItem("leadModalActiveStep") || "main_info";
+    }
+    return "main_info";
+  });
   const [collapsedSections, setCollapsedSections] = useState({});
 
   const restoredFromNavRef = useRef(false);
@@ -2851,6 +2856,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
     if (sessionStorage.getItem("navigatingFromLeadModal") === "true") {
       sessionStorage.removeItem("navigatingFromLeadModal");
       sessionStorage.removeItem("leadModalFormData");
+      sessionStorage.removeItem("leadModalActiveStep");
     }
   }, []);
 
@@ -3039,12 +3045,22 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   };
 
   const openSubModal = (modalName) => {
+    try {
+      sessionStorage.setItem("leadModalFormData", JSON.stringify(formData));
+      sessionStorage.setItem("leadModalActiveStep", activeStep);
+      sessionStorage.setItem("navigatingFromLeadModal", "true");
+    } catch { }
     const newParams = new URLSearchParams(searchParams);
     newParams.set("modal", modalName);
     setSearchParams(newParams);
   };
 
   const closeSubModal = () => {
+    try {
+      sessionStorage.removeItem("navigatingFromLeadModal");
+      sessionStorage.removeItem("leadModalFormData");
+      sessionStorage.removeItem("leadModalActiveStep");
+    } catch { }
     const newParams = new URLSearchParams(searchParams);
     newParams.delete("modal");
     setSearchParams(newParams, { replace: true });

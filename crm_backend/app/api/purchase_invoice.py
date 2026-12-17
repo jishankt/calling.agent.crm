@@ -26,50 +26,13 @@ def create_purchase_invoice(
     try:
         generated_series = make_autoname(invoice.series, db) if invoice.series and '#' in invoice.series else invoice.series
                     
+        invoice_data = {
+            k: v for k, v in invoice.dict(exclude={"items", "taxes", "payment_schedule", "addresses", "series"}).items()
+            if hasattr(models.PurchaseInvoice, k)
+        }
         db_invoice = models.PurchaseInvoice(
             series=generated_series,
-            date=invoice.date,
-            supplier=invoice.supplier,
-            purchase_order=invoice.purchase_order,
-            posting_time=invoice.posting_time,
-            edit_posting_date_and_time=invoice.edit_posting_date_and_time,
-            due_date=invoice.due_date,
-            is_paid=invoice.is_paid,
-            is_return=invoice.is_return,
-            apply_tax_withholding_amount=invoice.apply_tax_withholding_amount,
-            supplier_invoice_no=invoice.supplier_invoice_no,
-            supplier_invoice_date=invoice.supplier_invoice_date,
-            cost_center=invoice.cost_center,
-            project=invoice.project,
-            currency=invoice.currency,
-            price_list=invoice.price_list,
-            use_transaction_date_exchange_rate=invoice.use_transaction_date_exchange_rate,
-            ignore_pricing_rule=invoice.ignore_pricing_rule,
-            update_stock=invoice.update_stock,
-            is_subcontracted=invoice.is_subcontracted,
-            tax_category=invoice.tax_category,
-            shipping_rule=invoice.shipping_rule,
-            incoterm=invoice.incoterm,
-            purchase_taxes_and_charges_template=invoice.purchase_taxes_and_charges_template,
-            taxes_and_charges_added=invoice.taxes_and_charges_added,
-            taxes_and_charges_deducted=invoice.taxes_and_charges_deducted,
-            total_taxes_and_charges=invoice.total_taxes_and_charges,
-            grand_total=invoice.grand_total,
-            use_company_default_round_off_cost_center=invoice.use_company_default_round_off_cost_center,
-            supplier_address=invoice.supplier_address,
-            contact_person=invoice.contact_person,
-            territory=invoice.territory,
-            shipping_address_name=invoice.shipping_address_name,
-            dispatch_address_name=invoice.dispatch_address_name,
-            supplier_gstin=invoice.supplier_gstin,
-            company_address_name=invoice.company_address_name,
-            company_contact_person=invoice.company_contact_person,
-            company_trn=invoice.company_trn,
-            company_address_display=invoice.company_address_display,
-            tags=invoice.tags,
-            assigned_to=invoice.assigned_to,
-            payment_terms=invoice.payment_terms,
-            tc_name=invoice.tc_name
+            **invoice_data
         )
         
         db.add(db_invoice)
@@ -369,7 +332,7 @@ def delete_purchase_invoice(
 @router.get("/api/purchase-invoices/count-by-purchase-order/{purchase_order_id}")
 def count_invoices_by_purchase_order(
     purchase_order_id: str, 
-    request: Request = None, 
+    request: Request, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -388,7 +351,7 @@ def count_invoices_by_purchase_order(
 @router.get("/api/purchase-invoices/count-returns/{invoice_id}")
 def count_returns_by_purchase_invoice(
     invoice_id: str, 
-    request: Request = None, 
+    request: Request, 
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):

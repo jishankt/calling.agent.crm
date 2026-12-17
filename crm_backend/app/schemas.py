@@ -5474,6 +5474,21 @@ class PurchaseInvoiceBase(BaseModel):
     
     payment_terms: Optional[str] = None
     tc_name: Optional[str] = None
+    tc_details: Optional[str] = None
+    scan_barcode: Optional[str] = None
+    total_advance: Optional[float] = 0.0
+    apply_additional_discount_on: Optional[str] = "Grand Total"
+    additional_discount_percentage: Optional[float] = 0.0
+    additional_discount_amount: Optional[float] = 0.0
+    set_advances_and_allocate_fifo: Optional[bool] = False
+    write_off_amount: Optional[float] = 0.0
+    advances: Optional[List[Dict[str, Any]]] = []
+    print_language: Optional[str] = None
+    instructions: Optional[str] = None
+    reverse_charge_applicable_vat1: Optional[str] = "N"
+    reverse_charge_applicable_vat2: Optional[str] = "N"
+    custom_fields: Optional[Dict[str, Any]] = {}
+    amended_from: Optional[str] = None
 
 class PurchaseInvoiceCreate(PurchaseInvoiceBase):
     items: List[PurchaseInvoiceItemCreate] = []

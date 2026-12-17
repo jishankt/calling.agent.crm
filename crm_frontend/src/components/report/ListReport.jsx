@@ -1,24 +1,456 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+    Plus,
+    RefreshCw,
+    MoreHorizontal,
+    Filter,
+    ArrowDownUp,
+    Trash2,
+    PanelRight,
+    Settings,
+    Loader2,
+} from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
+import CustomizeFormModal from "../CustomizeFormModal";
+
+const listCss = `
+  .rpt-list-container {
+    display: flex;
+    height: calc(100vh - 64px);
+    background: var(--clp-bg, #f8fafc);
+    color: var(--clp-text-primary, #0f172a);
+    font-family: var(--clp-font-family, 'Inter', sans-serif);
+    overflow: hidden;
+  }
+  .rpt-list-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 20px 24px;
+    overflow: hidden;
+  }
+  .rpt-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .rpt-header-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .rpt-page-title {
+    font-family: 'Sora', sans-serif !important;
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    color: var(--clp-text-primary, #0f172a);
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.2;
+  }
+  .rpt-page-subtitle {
+    font-size: 13px;
+    color: var(--clp-text-secondary, #64748b);
+    font-weight: 500;
+  }
+  .rpt-action-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .rpt-rect-control {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-card-bg, #ffffff);
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .rpt-rect-control:hover {
+    border-color: #cbd5e1;
+    background: var(--clp-card-subtle, #f8fafc);
+  }
+  .rpt-icon-btn {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .rpt-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .rpt-filter-inputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .rpt-filter-input {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    background: var(--clp-input-bg, #ffffff);
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 13px;
+    min-width: 170px;
+    outline: none;
+  }
+  .rpt-filter-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+  .rpt-table-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .rpt-table-scroll {
+    flex: 1;
+    overflow: auto;
+  }
+  .rpt-list-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .rpt-list-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--clp-card-subtle, #f8fafc);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    padding: 12px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--clp-text-secondary, #64748b);
+  }
+  .rpt-list-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--clp-border, #f1f5f9);
+    font-size: 14px;
+    color: var(--clp-text-primary, #0f172a);
+    vertical-align: middle;
+  }
+  .rpt-list-table tbody tr {
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .rpt-list-table tbody tr:hover {
+    background: var(--clp-card-subtle, #f8fafc);
+  }
+  .rpt-avatar-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .rpt-type-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-card-subtle, #f8fafc);
+    color: var(--clp-text-secondary, #475569);
+    white-space: nowrap;
+  }
+  .rpt-delete-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--clp-text-muted, #94a3b8);
+    cursor: pointer;
+    padding: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .rpt-delete-btn:hover {
+    color: #dc2626;
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+  .rpt-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    padding: 16px;
+  }
+  .rpt-card-item {
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 16px;
+    background: var(--clp-card-bg, #ffffff);
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .rpt-card-item:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+  }
+  .rpt-kanban-board {
+    display: flex;
+    gap: 14px;
+    padding: 16px;
+    overflow-x: auto;
+    height: 100%;
+    align-items: flex-start;
+  }
+  .rpt-kanban-column {
+    flex: 0 0 290px;
+    background: var(--clp-card-subtle, #f8fafc);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+  }
+  .rpt-kanban-col-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .rpt-kanban-col-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .rpt-kanban-card {
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 6px;
+    padding: 10px 12px;
+    cursor: pointer;
+  }
+  .rpt-report-table-wrap {
+    overflow-x: auto;
+    width: 100%;
+  }
+  .rpt-report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .rpt-report-table th {
+    background: var(--clp-card-subtle, #f8fafc);
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--clp-text-secondary, #64748b);
+  }
+  .rpt-report-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--clp-border, #f1f5f9);
+  }
+  .rpt-advanced-filter-panel {
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  }
+  .rpt-af-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .rpt-af-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .rpt-af-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--clp-text-secondary, #64748b);
+  }
+  .rpt-af-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .rpt-af-select,
+  .rpt-af-input {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    background: var(--clp-input-bg, #ffffff);
+    color: var(--clp-text-primary, #0f172a);
+    font-size: 12.5px;
+  }
+  .rpt-af-input {
+    flex: 1;
+    min-width: 150px;
+  }
+  .rpt-af-remove {
+    background: none;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    border-radius: 6px;
+    height: 32px;
+    padding: 0 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .rpt-af-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .rpt-af-add-btn {
+    background: var(--clp-card-subtle, #f8fafc);
+    border: 1px solid var(--clp-border, #cbd5e1);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .rpt-af-clear-btn {
+    background: transparent;
+    border: none;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .rpt-af-apply-btn {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+`;
+
+const BUILT_IN_REPORT_NAMES = [
+    "Stock Ledger",
+    "Stock Balance",
+    "Purchase Register",
+    "Sales Register",
+    "Accounts Payable",
+    "Accounts Receivable",
+    "Balance Sheet",
+    "General Ledger",
+    "Profit and Loss Statement",
+    "Cash Flow",
+    "Trial Balance",
+];
+
+const getInitials = (name) => {
+    const parts = String(name || "RP").trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return String(name || "RP").slice(0, 2).toUpperCase();
+};
+
+const FILTER_FIELDS = [
+    { value: "report_name", label: "Report Name" },
+    { value: "report_type", label: "Report Type" },
+    { value: "ref_doctype", label: "Ref DocType" },
+    { value: "module", label: "Module" },
+];
 
 const ListReport = () => {
     const [__pgPage, __setPgPage] = useState(1);
     const [__pgSize, __setPgSize] = useGlobalPageSize();
 
     const navigate = useNavigate();
+    const moreMenuRef = useRef(null);
+
     const [reports, setReports] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+
+    const [viewMode, setViewMode] = useState("table");
+    const [showFilters, setShowFilters] = useState(true);
+    const [idFilter, setIdFilter] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
+    const [sortBy, setSortBy] = useState("id_desc");
     const [selectedReports, setSelectedReports] = useState([]);
     const [deleteLoading, setDeleteLoading] = useState(false);
 
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+    const [advancedFilters, setAdvancedFilters] = useState([]);
+
     useEffect(() => {
         fetchReports();
+    }, []);
+
+    useEffect(() => {
+        const handleOutsideClick = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setShowMoreMenu(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutsideClick);
+        return () => document.removeEventListener("mousedown", handleOutsideClick);
     }, []);
 
     const fetchReports = async () => {
@@ -103,9 +535,45 @@ const ListReport = () => {
         }
     };
 
+    const filteredReports = useMemo(() => {
+        const list = reports.filter((r) => {
+            const matchesId = !idFilter.trim() || String(r.id).toLowerCase().includes(idFilter.trim().toLowerCase());
+            const matchesSearch =
+                !searchTerm.trim() ||
+                (r.report_name || "").toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+                (r.ref_doctype || "").toLowerCase().includes(searchTerm.trim().toLowerCase()) ||
+                (r.module && r.module.toLowerCase().includes(searchTerm.trim().toLowerCase()));
+
+            if (!matchesId || !matchesSearch) return false;
+
+            for (const rule of advancedFilters) {
+                if (!rule.value) continue;
+                const target = String(r[rule.field] || "").toLowerCase();
+                const query = rule.value.toLowerCase();
+                if (rule.operator === "contains" && !target.includes(query)) return false;
+                if (rule.operator === "equals" && target !== query) return false;
+                if (rule.operator === "not_equals" && target === query) return false;
+                if (rule.operator === "starts_with" && !target.startsWith(query)) return false;
+            }
+            return true;
+        });
+
+        return [...list].sort((a, b) => {
+            if (sortBy === "name_asc") {
+                return (a.report_name || "").localeCompare(b.report_name || "");
+            }
+            const numA = Number(a.id);
+            const numB = Number(b.id);
+            if (!Number.isNaN(numA) && !Number.isNaN(numB)) return numB - numA;
+            return String(b.id).localeCompare(String(a.id));
+        });
+    }, [reports, idFilter, searchTerm, advancedFilters, sortBy]);
+
+    const paginated = paginateItems(filteredReports, __pgPage, __pgSize);
+
     const handleSelectAll = (e) => {
         if (e.target.checked) {
-            setSelectedReports(reports.map((r) => r.id));
+            setSelectedReports(paginated.map((r) => r.id));
         } else {
             setSelectedReports([]);
         }
@@ -162,209 +630,558 @@ const ListReport = () => {
         }
     };
 
-    const filteredReports = reports.filter(
-        (r) =>
-            r.report_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            r.ref_doctype.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (r.module && r.module.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-
-    const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-
-    .list-container {
-      background: #f4f5fa;
-      min-height: 100vh;
-      font-family: 'DM Sans', sans-serif;
-      padding: 32px 40px;
-    }
-    .page-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;
-    }
-    .page-title {
-      font-family: 'Sora', sans-serif; font-size: 20px; font-weight: 700; color: #0f172a;
-    }
-    .btn-primary {
-      background: #099268; color: #ffffff; height: 40px; padding: 0 20px; border-radius: 7px;
-      font-size: 14px; font-weight: 600; cursor: pointer; border: none; display: flex;
-      align-items: center; gap: 8px; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
-    }
-    .btn-primary:hover { background: #087f5b; }
-    .btn-danger {
-      background: #ef4444; color: #ffffff; height: 40px; padding: 0 16px; border-radius: 7px;
-      font-size: 13.5px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s;
-    }
-    .btn-danger:hover { background: #dc2626; }
-
-    .action-bar {
-      background: #ffffff; border-radius: 12px 12px 0 0; padding: 16px 24px;
-      display: flex; justify-content: space-between; align-items: center; border: 1px solid #e9ecf2; border-bottom: none;
-    }
-    .search-input {
-      height: 38px; width: 300px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 7px;
-      font-size: 13.5px; outline: none; font-family: 'DM Sans', sans-serif; transition: border-color 0.15s;
-    }
-    .search-input:focus { border-color: #099268; }
-
-    .table-card {
-      background: #ffffff; border: 1px solid #e9ecf2; border-radius: 0 0 12px 12px;
-      box-shadow: 0 2px 8px rgba(15,14,30,0.03); overflow: hidden;
-    }
-    .data-table { width: 100%; border-collapse: collapse; text-align: left; }
-    .data-table th {
-      background: #f8fafc; padding: 12px 16px; font-size: 12px; font-weight: 600;
-      color: #475569; border-bottom: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .data-table td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; color: #1e293b; vertical-align: middle; }
-    .data-table tr:hover { background: #f8fafc; }
-    
-    .status-badge {
-      display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
-    }
-    .status-active { background: #e6fcf5; color: #099268; }
-    .status-disabled { background: #f1f5f9; color: #64748b; }
-
-    .del-row-btn {
-      background: none; border: none; color: #ef4444; font-size: 15px; cursor: pointer;
-      padding: 4px 8px; border-radius: 4px; transition: all 0.15s;
-    }
-    .del-row-btn:hover { background: #fef2f2; transform: scale(1.1); }
-
-    .empty-state { padding: 48px; text-align: center; color: #64748b; font-size: 14px; }
-  `;
-
     return (
         <>
-            <style>{css}</style>
-            <div className="list-container">
-                <div className="page-header">
-                    <h1 className="page-title">{pluralize(getDoctypeAlias('Report'))}</h1>
-                    <div style={{ display: "flex", gap: "10px" }}>
-                        {selectedReports.length > 0 && (
-                            <button className="btn-danger" onClick={handleDeleteSelected} disabled={deleteLoading}>
-                                {deleteLoading ? "Deleting..." : `Delete Selected (${selectedReports.length})`}
+            <style>{listCss}</style>
+            <div className="rpt-list-container">
+                <div className="rpt-list-main">
+                    {/* Top Action Bar */}
+                    <div className="rpt-action-bar">
+                        <div className="rpt-header-titles">
+                            <h1 className="rpt-page-title">{pluralize(getDoctypeAlias("Report"))}</h1>
+                            <span className="rpt-page-subtitle">
+                                Manage and view all reports
+                            </span>
+                        </div>
+
+                        <div className="rpt-action-group">
+                            <select
+                                className="rpt-rect-control"
+                                value={viewMode}
+                                onChange={(e) => setViewMode(e.target.value)}
+                            >
+                                <option value="table">List View</option>
+                                <option value="card">Card View</option>
+                                <option value="kanban">Kanban View</option>
+                                <option value="report">Report View</option>
+                            </select>
+
+                            <button
+                                type="button"
+                                className="rpt-rect-control rpt-icon-btn"
+                                onClick={fetchReports}
+                                title="Refresh"
+                            >
+                                <RefreshCw size={15} />
                             </button>
-                        )}
-                        <button className="btn-primary" onClick={() => navigate("/reports/new")}>
-                            + New Report
-                        </button>
+
+                            <div style={{ position: "relative" }} ref={moreMenuRef}>
+                                <button
+                                    type="button"
+                                    className="rpt-rect-control rpt-icon-btn"
+                                    onClick={() => setShowMoreMenu((prev) => !prev)}
+                                    title="More Options"
+                                >
+                                    <MoreHorizontal size={15} />
+                                </button>
+                                {showMoreMenu && (
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            top: "100%",
+                                            right: 0,
+                                            marginTop: "6px",
+                                            background: "var(--clp-card-bg, #ffffff)",
+                                            border: "1px solid var(--clp-border, #e2e8f0)",
+                                            borderRadius: "8px",
+                                            boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
+                                            minWidth: "160px",
+                                            zIndex: 40,
+                                            padding: "4px",
+                                        }}
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setShowMoreMenu(false);
+                                                setShowCustomizeModal(true);
+                                            }}
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "8px",
+                                                width: "100%",
+                                                padding: "8px 12px",
+                                                background: "none",
+                                                border: "none",
+                                                borderRadius: "6px",
+                                                fontSize: "13px",
+                                                fontWeight: 500,
+                                                color: "var(--clp-text-primary, #0f172a)",
+                                                cursor: "pointer",
+                                                textAlign: "left",
+                                            }}
+                                        >
+                                            <Settings size={14} />
+                                            Customize Form
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {selectedReports.length > 0 && (
+                                <button
+                                    type="button"
+                                    className="rpt-rect-control"
+                                    style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
+                                    onClick={handleDeleteSelected}
+                                    disabled={deleteLoading}
+                                >
+                                    <Trash2 size={14} />
+                                    {deleteLoading ? "Deleting..." : `Delete (${selectedReports.length})`}
+                                </button>
+                            )}
+
+                            <button
+                                type="button"
+                                className="primary-btn-3d"
+                                onClick={() => navigate("/reports/new")}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                            <Plus size={14} strokeWidth={2.5} />
+                                            Add Report
+                                        </span>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <button
+                                type="button"
+                                className="rpt-rect-control rpt-icon-btn"
+                                onClick={() => setShowFilters((prev) => !prev)}
+                                title="Toggle Filters"
+                            >
+                                <PanelRight size={15} />
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                <div className="action-bar">
-                    <input
-                        type="text"
-                        className="search-input"
-                        placeholder="Search report name, doctype..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                    <span style={{ fontSize: 13, color: "#64748b" }}>
-                        Total: {filteredReports.length} reports
-                    </span>
-                </div>
-
-                <div className="table-card">
-                    {loading ? (
-                        <div className="empty-state">Loading reports...</div>
-                    ) : error ? (
-                        <div className="empty-state" style={{ color: "#ef4444" }}>
+                    {error && (
+                        <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", padding: "10px 14px", borderRadius: "6px", marginBottom: "14px", fontSize: "13px" }}>
                             {error}
                         </div>
-                    ) : (
-                        <>
-                        <div style={{ overflowX: "auto" }}>
-                            <table className="data-table">
-                                <thead>
-                                    <tr>
-                                        <th style={{ width: "40px", textAlign: "center" }}>
-                                            <input
-                                                type="checkbox"
-                                                onChange={handleSelectAll}
-                                                checked={reports.length > 0 && selectedReports.length === reports.length}
-                                                style={{ cursor: "pointer" }}
-                                            />
-                                        </th>
-                                        <th>Report Name</th>
-                                        <th>Report Type</th>
-                                        <th>Ref DocType</th>
+                    )}
 
-                                        <th>Status</th>
-                                        <th style={{ width: "80px", textAlign: "center" }}>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredReports.length === 0 ? (
+                    {/* Filter Bar */}
+                    {showFilters && (
+                        <div className="rpt-filter-bar">
+                            <div className="rpt-filter-inputs">
+                                <input
+                                    type="text"
+                                    className="rpt-filter-input"
+                                    style={{ maxWidth: "120px", minWidth: "100px" }}
+                                    value={idFilter}
+                                    onChange={(e) => {
+                                        setIdFilter(e.target.value);
+                                        __setPgPage(1);
+                                    }}
+                                    placeholder="ID"
+                                />
+                                <input
+                                    type="text"
+                                    className="rpt-filter-input"
+                                    value={searchTerm}
+                                    onChange={(e) => {
+                                        setSearchTerm(e.target.value);
+                                        __setPgPage(1);
+                                    }}
+                                    placeholder="Search report name, doctype..."
+                                />
+                            </div>
+
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                <button
+                                    type="button"
+                                    className="rpt-rect-control"
+                                    onClick={() => setSortBy((prev) => (prev === "id_desc" ? "name_asc" : "id_desc"))}
+                                    title="Toggle Sort Order"
+                                >
+                                    <ArrowDownUp size={14} />
+                                    {sortBy === "id_desc" ? "Last Updated On" : "Report Name (A-Z)"}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="rpt-rect-control"
+                                    onClick={() => setShowAdvancedFilters((prev) => !prev)}
+                                    style={
+                                        showAdvancedFilters || advancedFilters.length > 0
+                                            ? { borderColor: "#2563eb", color: "#2563eb" }
+                                            : undefined
+                                    }
+                                    title="Advanced Filters"
+                                >
+                                    <Filter size={14} />
+                                    Filter{advancedFilters.length > 0 ? ` (${advancedFilters.length})` : ""}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {showAdvancedFilters && (
+                        <div className="rpt-advanced-filter-panel">
+                            <div className="rpt-af-header">
+                                <h3 className="rpt-af-title">Advanced Filters</h3>
+                                <button
+                                    type="button"
+                                    className="rpt-af-close"
+                                    onClick={() => setShowAdvancedFilters(false)}
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                            {advancedFilters.map((rule, idx) => (
+                                <div key={idx} className="rpt-af-row">
+                                    <select
+                                        className="rpt-af-select"
+                                        value={rule.field}
+                                        onChange={(e) =>
+                                            setAdvancedFilters((prev) =>
+                                                prev.map((r, i) => (i === idx ? { ...r, field: e.target.value } : r))
+                                            )
+                                        }
+                                    >
+                                        {FILTER_FIELDS.map((f) => (
+                                            <option key={f.value} value={f.value}>
+                                                {f.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        className="rpt-af-select"
+                                        value={rule.operator}
+                                        onChange={(e) =>
+                                            setAdvancedFilters((prev) =>
+                                                prev.map((r, i) => (i === idx ? { ...r, operator: e.target.value } : r))
+                                            )
+                                        }
+                                    >
+                                        <option value="contains">Contains</option>
+                                        <option value="equals">Equals</option>
+                                        <option value="not_equals">Not Equals</option>
+                                        <option value="starts_with">Starts With</option>
+                                    </select>
+                                    <input
+                                        type="text"
+                                        className="rpt-af-input"
+                                        value={rule.value}
+                                        placeholder="Value..."
+                                        onChange={(e) =>
+                                            setAdvancedFilters((prev) =>
+                                                prev.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r))
+                                            )
+                                        }
+                                    />
+                                    <button
+                                        type="button"
+                                        className="rpt-af-remove"
+                                        onClick={() => setAdvancedFilters((prev) => prev.filter((_, i) => i !== idx))}
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+                            <div className="rpt-af-actions">
+                                <button
+                                    type="button"
+                                    className="rpt-af-add-btn"
+                                    onClick={() =>
+                                        setAdvancedFilters((prev) => [
+                                            ...prev,
+                                            { field: "report_name", operator: "contains", value: "" },
+                                        ])
+                                    }
+                                >
+                                    + Add Filter
+                                </button>
+                                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                                    <button
+                                        type="button"
+                                        className="rpt-af-clear-btn"
+                                        onClick={() => setAdvancedFilters([])}
+                                    >
+                                        Clear All
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="rpt-af-apply-btn"
+                                        onClick={() => setShowAdvancedFilters(false)}
+                                    >
+                                        Done
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Main Content Card */}
+                    <div className="rpt-table-card">
+                        <div className="rpt-table-scroll">
+                            {loading ? (
+                                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "48px", gap: "10px", color: "#64748b" }}>
+                                    <Loader2 className="animate-spin" size={20} color="#2563eb" />
+                                    <span>Loading reports...</span>
+                                </div>
+                            ) : filteredReports.length === 0 ? (
+                                <div style={{ padding: "48px", textAlign: "center", color: "var(--clp-text-secondary, #64748b)" }}>
+                                    No reports found. Click <strong>Add Report</strong> to create one.
+                                </div>
+                            ) : viewMode === "card" ? (
+                                <div className="rpt-cards-grid">
+                                    {paginated.map((report) => (
+                                        <div
+                                            key={report.id}
+                                            className="rpt-card-item"
+                                            onClick={() => navigate(report.customRoute || `/reports/${report.id}`)}
+                                        >
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                                                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                                                    <span className="rpt-avatar-badge">{getInitials(report.report_name)}</span>
+                                                    <strong style={{ fontSize: "14px" }}>{report.report_name}</strong>
+                                                </div>
+                                            </div>
+                                            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
+                                                <span className="rpt-type-pill">{report.report_type}</span>
+                                                <span className="rpt-type-pill">
+                                                    {report.report_name === "Stock Balance" ? "Stock Ledger Entry" : report.ref_doctype}
+                                                </span>
+                                            </div>
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                <span
+                                                    className="rpt-type-pill"
+                                                    style={
+                                                        report.disabled
+                                                            ? { color: "#64748b", background: "#f1f5f9" }
+                                                            : { color: "#16a34a", borderColor: "#bbf7d0", background: "#f0fdf4" }
+                                                    }
+                                                >
+                                                    {report.disabled ? "Disabled" : "Active"}
+                                                </span>
+                                                {!BUILT_IN_REPORT_NAMES.includes(report.report_name) && (
+                                                    <button
+                                                        type="button"
+                                                        className="rpt-delete-btn"
+                                                        onClick={(e) => handleDeleteSingle(e, report.id)}
+                                                        title="Delete Report"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : viewMode === "kanban" ? (
+                                <div className="rpt-kanban-board">
+                                    {[
+                                        { label: "Active", items: filteredReports.filter((r) => !r.disabled), color: "#16a34a" },
+                                        { label: "Disabled", items: filteredReports.filter((r) => r.disabled), color: "#64748b" },
+                                    ].map((col) => (
+                                        <div key={col.label} className="rpt-kanban-column">
+                                            <div className="rpt-kanban-col-header">
+                                                <span style={{ color: col.color }}>{col.label}</span>
+                                                <span className="rpt-type-pill">{col.items.length}</span>
+                                            </div>
+                                            <div className="rpt-kanban-col-body">
+                                                {col.items.map((report) => (
+                                                    <div
+                                                        key={report.id}
+                                                        className="rpt-kanban-card"
+                                                        onClick={() => navigate(report.customRoute || `/reports/${report.id}`)}
+                                                    >
+                                                        <div style={{ fontWeight: 600, fontSize: "13px", marginBottom: "6px" }}>
+                                                            {report.report_name}
+                                                        </div>
+                                                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                                                            <span className="rpt-type-pill">{report.report_type}</span>
+                                                            <span className="rpt-type-pill">
+                                                                {report.report_name === "Stock Balance" ? "Stock Ledger Entry" : report.ref_doctype}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : viewMode === "report" ? (
+                                <div className="rpt-report-table-wrap">
+                                    <table className="rpt-report-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Report Name</th>
+                                                <th>Report Type</th>
+                                                <th>Ref DocType</th>
+                                                <th>Status</th>
+                                                <th style={{ width: "80px", textAlign: "center" }}>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {paginated.map((report) => (
+                                                <tr
+                                                    key={report.id}
+                                                    style={{ cursor: "pointer" }}
+                                                    onClick={() => navigate(report.customRoute || `/reports/${report.id}`)}
+                                                >
+                                                    <td style={{ fontWeight: 600 }}>{report.report_name}</td>
+                                                    <td><span className="rpt-type-pill">{report.report_type}</span></td>
+                                                    <td>{report.report_name === "Stock Balance" ? "Stock Ledger Entry" : report.ref_doctype}</td>
+                                                    <td>
+                                                        <span
+                                                            className="rpt-type-pill"
+                                                            style={
+                                                                report.disabled
+                                                                    ? { color: "#64748b", background: "#f1f5f9" }
+                                                                    : { color: "#16a34a", borderColor: "#bbf7d0", background: "#f0fdf4" }
+                                                            }
+                                                        >
+                                                            {report.disabled ? "Disabled" : "Active"}
+                                                        </span>
+                                                    </td>
+                                                    <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+                                                        {!BUILT_IN_REPORT_NAMES.includes(report.report_name) && (
+                                                            <button
+                                                                type="button"
+                                                                className="rpt-delete-btn"
+                                                                onClick={(e) => handleDeleteSingle(e, report.id)}
+                                                                title="Delete Report"
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <table className="rpt-list-table">
+                                    <thead>
                                         <tr>
-                                            <td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
-                                                No reports found. Click "+ New Report" to create one!
-                                            </td>
+                                            <th style={{ width: "44px" }}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={paginated.length > 0 && paginated.every((r) => selectedReports.includes(r.id))}
+                                                    onChange={handleSelectAll}
+                                                    style={{ width: "15px", height: "15px", cursor: "pointer" }}
+                                                />
+                                            </th>
+                                            <th>Report Name</th>
+                                            <th>Report Type</th>
+                                            <th>Ref DocType</th>
+                                            <th>Status</th>
+                                            <th style={{ width: "80px", textAlign: "center" }}>Actions</th>
                                         </tr>
-                                    ) : (
-                                        paginateItems(filteredReports, __pgPage, __pgSize).map((report) => (
+                                    </thead>
+                                    <tbody>
+                                        {paginated.map((report) => (
                                             <tr
                                                 key={report.id}
                                                 onClick={() => navigate(report.customRoute || `/reports/${report.id}`)}
-                                                style={{ cursor: "pointer" }}
                                             >
-                                                <td onClick={(e) => e.stopPropagation()} style={{ textAlign: "center" }}>
+                                                <td onClick={(e) => e.stopPropagation()}>
                                                     <input
                                                         type="checkbox"
                                                         checked={selectedReports.includes(report.id)}
                                                         onChange={(e) => handleSelectReport(e, report.id)}
-                                                        style={{ cursor: "pointer" }}
+                                                        style={{ width: "15px", height: "15px", cursor: "pointer" }}
                                                     />
                                                 </td>
-                                                <td style={{ fontWeight: 600, color: "#0f172a" }}>
-                                                    {report.report_name}
-                                                </td>
-                                                <td>{report.report_type}</td>
-                                                <td>{report.report_name === "Stock Balance" ? "Stock Ledger Entry" : report.ref_doctype}</td>
-
                                                 <td>
-                                                    <span className={`status-badge ${report.disabled ? "status-disabled" : "status-active"}`}>
+                                                    <div style={{ display: "flex", alignItems: "center", gap: "12px", fontWeight: 700 }}>
+                                                        <span className="rpt-avatar-badge">{getInitials(report.report_name)}</span>
+                                                        <span>{report.report_name}</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span className="rpt-type-pill">{report.report_type}</span>
+                                                </td>
+                                                <td>
+                                                    {report.report_name === "Stock Balance" ? "Stock Ledger Entry" : report.ref_doctype}
+                                                </td>
+                                                <td>
+                                                    <span
+                                                        className="rpt-type-pill"
+                                                        style={
+                                                            report.disabled
+                                                                ? { color: "#64748b", background: "#f1f5f9" }
+                                                                : { color: "#16a34a", borderColor: "#bbf7d0", background: "#f0fdf4" }
+                                                        }
+                                                    >
                                                         {report.disabled ? "Disabled" : "Active"}
                                                     </span>
                                                 </td>
-                                                <td style={{ textAlign: "center" }}>
-                                                    {![
-                                                        "Stock Ledger",
-                                                        "Stock Balance",
-                                                        "Purchase Register",
-                                                        "Sales Register",
-                                                        "Accounts Payable",
-                                                        "Accounts Receivable",
-                                                        "Balance Sheet",
-                                                        "General Ledger",
-                                                        "Profit and Loss Statement",
-                                                        "Cash Flow",
-                                                        "Trial Balance",
-                                                    ].includes(report.report_name) && (
+                                                <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+                                                    {!BUILT_IN_REPORT_NAMES.includes(report.report_name) && (
                                                         <button
-                                                            className="del-row-btn"
+                                                            type="button"
+                                                            className="rpt-delete-btn"
                                                             onClick={(e) => handleDeleteSingle(e, report.id)}
                                                             title="Delete Report"
                                                         >
-                                                            🗑️
+                                                            <Trash2 size={16} />
                                                         </button>
                                                     )}
                                                 </td>
                                             </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
                         </div>
-                        <PaginationBar
-                            totalItems={(filteredReports || []).length}
-                            currentPage={__pgPage}
-                            pageSize={__pgSize}
-                            onPageChange={__setPgPage}
-                            onPageSizeChange={__setPgSize}
-                        />
-                        </>
-                    )}
+
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "flex-end",
+                                padding: "8px 16px",
+                                borderTop: "1px solid var(--clp-border, #e2e8f0)",
+                                background: "var(--clp-card-bg, #ffffff)",
+                            }}
+                        >
+                            <PaginationBar
+                                totalItems={filteredReports.length}
+                                currentPage={__pgPage}
+                                pageSize={__pgSize}
+                                onPageChange={__setPgPage}
+                                onPageSizeChange={__setPgSize}
+                            />
+                        </div>
+                    </div>
                 </div>
+
+                {showCustomizeModal && (
+                    <CustomizeFormModal
+                        isOpen={showCustomizeModal}
+                        onClose={() => setShowCustomizeModal(false)}
+                        doctypeName="Report"
+                        baseSections={[
+                            {
+                                key: "details",
+                                label: "Report Details",
+                                order: 1,
+                                columns: 2,
+                                fields: [
+                                    { fieldname: "report_name", label: "Report Name", fieldtype: "Data", reqd: 1, order: 1 },
+                                    { fieldname: "ref_doctype", label: "Ref DocType", fieldtype: "Link", options: "DocType", reqd: 1, order: 2 },
+                                    { fieldname: "report_type", label: "Report Type", fieldtype: "Select", reqd: 1, order: 3 },
+                                    { fieldname: "module", label: "Module", fieldtype: "Select", order: 4 },
+                                ],
+                            },
+                            {
+                                key: "roles",
+                                label: "Roles",
+                                order: 2,
+                                columns: 2,
+                                fields: [{ fieldname: "roles", label: "Roles", fieldtype: "Table", order: 1 }],
+                            },
+                        ]}
+                    />
+                )}
             </div>
         </>
     );

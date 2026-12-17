@@ -8848,7 +8848,11 @@ export default function LeadScreen() {
   const [salesOrderCount, setSalesOrderCount] = useState(0);
   const [recentOpportunities, setRecentOpportunities] = useState([]);
   const [showCreateCountryModal, setShowCreateCountryModal] = useState(false);
-  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(() => {
+    const reopen = sessionStorage.getItem('reopenNewMarketSegmentModal') === 'true';
+    if (reopen) sessionStorage.removeItem('reopenNewMarketSegmentModal');
+    return reopen;
+  });
   const [showIndustryModal, setShowIndustryModal] = useState(false);
   const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
 
@@ -12716,6 +12720,7 @@ export default function LeadScreen() {
               entityName="Market Segment"
               onCreateNew={() => {
                 if (finalReadOnly) return;
+                try { sessionStorage.setItem(`leadDetailDraft_${id}`, JSON.stringify(form)); } catch { }
                 window.history.pushState({ modal: 'marketSegment' }, '');
                 setShowCreateMarketSegmentModal(true);
               }}

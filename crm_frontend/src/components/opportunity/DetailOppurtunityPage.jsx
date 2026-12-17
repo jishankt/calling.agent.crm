@@ -3417,7 +3417,7 @@ export default function DetailOpportunityPage() {
       <div className="opp-detail-page">
         {/* ── 1. COMPACT 48px TOP HEADER ── */}
         <header className="clp-header">
-          <div className="clp-header-left">
+          <div className="clp-header-left" style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: "1 1 auto" }}>
             {/* Proportional Uiverse Go Back Button */}
             <button
               type="button"
@@ -3434,22 +3434,19 @@ export default function DetailOpportunityPage() {
               <span className="btn-label">Go Back</span>
             </button>
 
-            {/* Title & Series */}
-            <div className="clp-lead-name-col" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
-              <div style={{
-                width: "30px", height: "30px", borderRadius: "8px",
-                background: "linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)",
-                color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
-                fontWeight: 700, fontSize: "12px", flexShrink: 0
-              }}>
-                {initials}
-              </div>
-              <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+            {/* Title */}
+            <div style={{
+              width: "30px", height: "30px", borderRadius: "8px",
+              background: "linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)",
+              color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
+              fontWeight: 700, fontSize: "12px", flexShrink: 0
+            }}>
+              {initials}
+            </div>
+            <div className="clp-lead-name-col" style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+              <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
                 <span className="clp-lead-name" title={companyDisplayName} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {companyDisplayName}
-                </span>
-                <span className="clp-lead-subtitle" style={{ fontSize: "12px", color: "var(--lp-text-muted)", paddingLeft: "8px", borderLeft: "1px solid var(--lp-border)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {formData.title || formData.series}
                 </span>
                 {isDirty && (
                   <span className="clp-unsaved-badge" style={{ height: '18px', padding: '0 6px', background: '#fef3c7', color: '#92400e', borderRadius: '6px', fontSize: '10px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>

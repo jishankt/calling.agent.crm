@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -390,6 +391,20 @@ const ReportViewer = () => {
             <div className="rv-shell">
                 <div className="rv-topbar">
                     <div className="rv-topbar-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate(-1)}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
                         <div className="rv-topbar-icon">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                         </div>
@@ -450,9 +465,6 @@ const ReportViewer = () => {
                         </div>
                         <button type="button" className="rv-btn rv-btn-secondary" onClick={handleEditColumnsClick}>
                             Edit Columns
-                        </button>
-                        <button type="button" className="rv-btn rv-btn-secondary" onClick={() => navigate(-1)}>
-                            Back
                         </button>
                     </div>
                 </div>

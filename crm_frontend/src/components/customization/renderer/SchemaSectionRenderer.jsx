@@ -139,7 +139,7 @@ export default function SchemaSectionRenderer({
             {isComplete ? <Check size={14} /> : displayNum}
           </div>
           <div className="clp-section-title-wrap">
-            <h2 className="clp-section-title">[ {displayNum} ] {section.label}</h2>
+            <h2 className="clp-section-title">{section.label}</h2>
             <p className="clp-section-desc">
               {section.desc || section.description || `Enter details for ${section.label}`}
             </p>

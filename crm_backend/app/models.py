@@ -4184,6 +4184,20 @@ class PurchaseInvoice(Base):
     
     payment_terms = Column(String, nullable=True)
     tc_name = Column(String, nullable=True)
+    tc_details = Column(Text, nullable=True)
+    scan_barcode = Column(String, nullable=True)
+    total_advance = Column(Float, default=0.0)
+    apply_additional_discount_on = Column(String, default="Grand Total")
+    additional_discount_percentage = Column(Float, default=0.0)
+    additional_discount_amount = Column(Float, default=0.0)
+    set_advances_and_allocate_fifo = Column(Boolean, default=False)
+    write_off_amount = Column(Float, default=0.0)
+    advances = Column(JSON, default=list)
+    print_language = Column(String, nullable=True)
+    instructions = Column(Text, nullable=True)
+    reverse_charge_applicable_vat1 = Column(String, default="N")
+    reverse_charge_applicable_vat2 = Column(String, default="N")
+    custom_fields = Column(JSON, default=dict)
 
     # Address and Contact fields
     supplier_address = Column(String, nullable=True)

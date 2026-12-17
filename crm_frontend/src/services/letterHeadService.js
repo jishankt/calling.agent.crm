@@ -89,10 +89,18 @@ export async function uploadLetterHeadImage(file) {
 }
 
 export async function fetchCompanies() {
-  const res = await fetch(`${API_BASE_URL}/company/list`, {
+  const res = await fetch(`${API_BASE_URL}/companies?limit=200`, {
     headers: getAuthHeaders(),
-  });
-  if (!res.ok) return [];
-  const data = await res.json().catch(() => []);
-  return Array.isArray(data) ? data : data.companies || [];
+  }).catch(() => null);
+  if (res && res.ok) {
+    const data = await res.json().catch(() => []);
+    const list = Array.isArray(data) ? data : data.data || data.companies || [];
+    if (Array.isArray(list) && list.length > 0) return list;
+  }
+  const fallback = await fetch(`${API_BASE_URL}/company/list`, {
+    headers: getAuthHeaders(),
+  }).catch(() => null);
+  if (!fallback || !fallback.ok) return [];
+  const data = await fallback.json().catch(() => []);
+  return Array.isArray(data) ? data : data.data || data.companies || [];
 }

@@ -1,5 +1,10 @@
-import React, { useState } from "react";
+import "../../styles/clp-theme.css";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { MoreVertical, Settings, Check, Plus, Trash2, Eye } from "lucide-react";
+import ToggleSwitch from "../common/ToggleSwitch";
+import CustomizeFormModal from "../CustomizeFormModal";
+import TableColumnSettingsModal, { useTableColumnSettings } from "../common/TableColumnSettingsModal";
 
 const ROLE_OPTIONS = [
     "All",
@@ -9,253 +14,459 @@ const ROLE_OPTIONS = [
     "user",
 ];
 
+const ROLE_TABLE_COLUMNS = [
+    { key: "role", label: "Role", required: true },
+];
+
+const pageCss = `
+  .clp-rpt-page .clp-status-pill {
+    border-radius: 6px !important;
+  }
+  .clp-rpt-page .clp-save-btn-compact,
+  .clp-rpt-page .clp-save-btn-compact .button-outer,
+  .clp-rpt-page .clp-save-btn-compact .button-inner,
+  .clp-rpt-page .clp-btn,
+  .clp-rpt-page .clp-more-menu-btn {
+    border-radius: 6px !important;
+  }
+  .rpt-child-table-wrap {
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    overflow: visible;
+    background: var(--clp-card-bg, #ffffff);
+  }
+  .rpt-child-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .rpt-child-table th {
+    background: var(--clp-card-subtle, #f8fafc);
+    color: var(--clp-text-secondary, #64748b);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    text-align: left;
+  }
+  .rpt-child-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border, #f1f5f9);
+    vertical-align: middle;
+  }
+  .rpt-row-action-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--clp-text-muted, #94a3b8);
+    cursor: pointer;
+    padding: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .rpt-row-action-btn:hover {
+    color: #2563eb;
+    background: #eff6ff;
+  }
+  .rpt-row-action-btn.danger:hover {
+    color: #dc2626;
+    background: #fef2f2;
+  }
+  .rpt-add-row-btn {
+    margin-top: 12px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-border, #cbd5e1);
+    background: var(--clp-card-subtle, #f8fafc);
+    color: var(--clp-text-primary, #334155);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rpt-add-row-btn:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+`;
+
 export default function AccountingReportDetails({ reportType = "AP" }) {
     const navigate = useNavigate();
+    const moreMenuRef = useRef(null);
+
     const [roles, setRoles] = useState([]);
     const [disabled, setDisabled] = useState(false);
     const [preparedReport, setPreparedReport] = useState(true);
     const [addTranslateData, setAddTranslateData] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+    const [showRoleColumnSettings, setShowRoleColumnSettings] = useState(false);
 
-    const renderToggle = (label, checked, onChange) => (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: "#334155" }}>{label}</span>
-            <div
-                onClick={() => onChange(!checked)}
-                style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer", userSelect: "none" }}
-            >
-                <span style={{ fontSize: 12, fontWeight: checked ? 600 : 400, color: checked ? "#0f172a" : "#94a3b8" }}>Active</span>
-                <div style={{
-                    width: 44,
-                    height: 22,
-                    borderRadius: 6,
-                    background: checked ? "#059669" : "#e2e8f0",
-                    border: `1px solid ${checked ? "#059669" : "#cbd5e1"}`,
-                    position: "relative",
-                    transition: "background 0.2s",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: checked ? "flex-start" : "flex-end",
-                    padding: "0 5px",
-                    boxSizing: "border-box",
-                }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: checked ? "#fff" : "#64748b", lineHeight: 1 }}>
-                        {checked ? "✓" : "×"}
-                    </span>
-                    <div style={{
-                        width: 18,
-                        height: 16,
-                        borderRadius: 4,
-                        background: "#fff",
-                        position: "absolute",
-                        top: 2,
-                        left: checked ? 22 : 2,
-                        transition: "left 0.2s",
-                        boxShadow: "0 1px 2px rgba(0,0,0,0.18)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 1.5,
-                    }}>
-                        <span style={{ width: 1, height: 8, background: "#cbd5e1" }} />
-                        <span style={{ width: 1, height: 8, background: "#cbd5e1" }} />
-                        <span style={{ width: 1, height: 8, background: "#cbd5e1" }} />
-                    </div>
-                </div>
-                <span style={{ fontSize: 12, fontWeight: !checked ? 600 : 400, color: !checked ? "#0f172a" : "#94a3b8" }}>Inactive</span>
-            </div>
-        </div>
-    );
+    const roleCols = useTableColumnSettings("reportRolesVisibleColumns", ROLE_TABLE_COLUMNS, ["role"]);
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
+    }, []);
+
     const isAP = reportType === "AP";
     const isBS = reportType === "BS";
     const isGL = reportType === "GL";
     const isPL = reportType === "PL";
     const isCF = reportType === "CF";
     const isTB = reportType === "TB";
-    const title = isTB ? "Trial Balance" : isCF ? "Cash Flow" : isPL ? "Profit and Loss Statement" : isGL ? "General Ledger" : isBS ? "Balance Sheet" : isAP ? "Accounts Payable" : "Accounts Receivable";
-    const refDoctype = (isTB || isCF || isPL || isBS) ? "GL Entry" : isGL ? "Journal Entry" : isAP ? "Purchase Invoice" : "Sales Invoice";
+
+    const title = isTB
+        ? "Trial Balance"
+        : isCF
+            ? "Cash Flow"
+            : isPL
+                ? "Profit and Loss Statement"
+                : isGL
+                    ? "General Ledger"
+                    : isBS
+                        ? "Balance Sheet"
+                        : isAP
+                            ? "Accounts Payable"
+                            : "Accounts Receivable";
+
+    const refDoctype =
+        isTB || isCF || isPL || isBS
+            ? "GL Entry"
+            : isGL
+                ? "Journal Entry"
+                : isAP
+                    ? "Purchase Invoice"
+                    : "Sales Invoice";
+
     const moduleName = "Accounts";
     const viewRoute = isTB
         ? "/reports/view/Trial Balance"
         : isCF
-        ? "/reports/view/Cash Flow"
-        : isPL
-        ? "/reports/view/Profit and Loss Statement"
-        : isGL
-        ? "/reports/view/General Ledger"
-        : isBS
-        ? "/reports/view/Balance Sheet"
-        : isAP
-        ? "/reports/view/Accounts Payable"
-        : "/reports/view/Accounts Receivable";
+            ? "/reports/view/Cash Flow"
+            : isPL
+                ? "/reports/view/Profit and Loss Statement"
+                : isGL
+                    ? "/reports/view/General Ledger"
+                    : isBS
+                        ? "/reports/view/Balance Sheet"
+                        : isAP
+                            ? "/reports/view/Accounts Payable"
+                            : "/reports/view/Accounts Receivable";
 
     return (
-        <div style={{ padding: "20px 24px", maxWidth: "100%", fontFamily: "inherit", color: "#1e293b" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "12px 18px", marginBottom: 18 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div style={{ width: 34, height: 34, borderRadius: 8, background: "#059669", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                    </div>
-                    <span style={{ fontSize: 18, fontWeight: 700, color: "#0f172a" }}>{title}</span>
-                    <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 999, background: "#ecfdf5", color: "#059669" }}>
-                        Saved
-                    </span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <button
-                        type="button"
-                        onClick={() => navigate(viewRoute)}
-                        style={{ padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 6, border: "none", background: "#2563eb", color: "#fff", cursor: "pointer" }}
-                    >
-                        Show Report
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => navigate("/reports")}
-                        style={{ padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff", color: "#334155", cursor: "pointer" }}
-                    >
-                        Back
-                    </button>
-                    <button
-                        type="button"
-                        disabled
-                        title="Built-in report cannot be deleted"
-                        style={{ padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 6, border: "none", background: "#ef4444", color: "#fff", opacity: 0.55, cursor: "not-allowed" }}
-                    >
-                        Delete
-                    </button>
-                    <button
-                        type="button"
-                        disabled
-                        title="Built-in report"
-                        style={{ padding: "7px 14px", fontSize: 13, fontWeight: 600, borderRadius: 6, border: "none", background: "#059669", color: "#fff", opacity: 0.55, cursor: "not-allowed" }}
-                    >
-                        Update
-                    </button>
-                </div>
-            </div>
+        <>
+            <style>{pageCss}</style>
+            <div className="clp-page clp-rpt-page">
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate("/reports")}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
 
-            <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 18, alignItems: "start" }}>
-                <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
-                    {["Assigned To", "Attachments", "Tags", "Shared With"].map((item) => (
-                        <div key={item} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 6px", borderBottom: "1px solid #f1f5f9", fontSize: 13, color: "#475569" }}>
-                            <span>{item}</span>
-                            <span style={{ width: 22, height: 22, borderRadius: 6, border: "1px solid #e2e8f0", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: "#64748b" }}>+</span>
-                        </div>
-                    ))}
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "18px 20px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-                            <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 7px", borderRadius: 6, background: "#eff6ff", color: "#2563eb" }}>01</span>
-                            <span style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>Report Details</span>
-                        </div>
-
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                            <div>
-                                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>REF DOCTYPE *</label>
-                                <input type="text" readOnly value={refDoctype} style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid #cbd5e1", borderRadius: 6, background: "#f8fafc", color: "#0f172a", boxSizing: "border-box" }} />
-                            </div>
-                            <div>
-                                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>REPORT TYPE *</label>
-                                <input type="text" readOnly value="Script Report" style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid #cbd5e1", borderRadius: 6, background: "#f8fafc", color: "#0f172a", boxSizing: "border-box" }} />
-                            </div>
-                            <div>
-                                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>REFERENCE REPORT</label>
-                                <input type="text" readOnly value="" style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid #cbd5e1", borderRadius: 6, background: "#f8fafc", color: "#0f172a", boxSizing: "border-box" }} />
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 6 }}>
-                                {renderToggle("Disabled", disabled, setDisabled)}
-                                {renderToggle("Prepared Report", preparedReport, setPreparedReport)}
-                                {renderToggle("Add Translate Data", addTranslateData, setAddTranslateData)}
-                            </div>
-                            <div>
-                                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>MODULE</label>
-                                <input type="text" readOnly value={moduleName} style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid #cbd5e1", borderRadius: 6, background: "#f8fafc", color: "#0f172a", boxSizing: "border-box" }} />
-                            </div>
-                            <div>
-                                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>TIMEOUT (IN SECONDS)</label>
-                                <input type="text" readOnly value="1500" style={{ width: "100%", padding: "8px 10px", fontSize: 13, border: "1px solid #cbd5e1", borderRadius: 6, background: "#f8fafc", color: "#0f172a", boxSizing: "border-box" }} />
-                            </div>
+                        <div className="clp-title-row">
+                            <h1 className="clp-title">{title}</h1>
+                            <span className="clp-status-pill saved">
+                                <span className="clp-status-dot" />
+                                Saved
+                            </span>
                         </div>
                     </div>
 
-                    <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 10, padding: "18px 20px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                            <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 7px", borderRadius: 6, background: "#eff6ff", color: "#2563eb" }}>02</span>
-                            <span style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>Roles</span>
-                        </div>
-                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                            <thead>
-                                <tr style={{ background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                                    <th style={{ padding: "8px 12px", width: 36, textAlign: "center" }}>
-                                        <input type="checkbox" readOnly />
-                                    </th>
-                                    <th style={{ padding: "8px 12px", width: 60, textAlign: "left", color: "#64748b", fontSize: 12 }}>No.</th>
-                                    <th style={{ padding: "8px 12px", textAlign: "left", color: "#64748b", fontSize: 12 }}>Role</th>
-                                    <th style={{ padding: "8px 12px", width: 80, textAlign: "center", color: "#64748b", fontSize: 12 }}>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {roles.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={4} style={{ padding: "28px 12px", textAlign: "center", color: "#94a3b8" }}>
-                                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                                                <span>No Data</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    roles.map((r, idx) => (
-                                    <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                                        <td style={{ padding: "8px 12px", textAlign: "center" }}>
-                                            <input type="checkbox" readOnly />
-                                        </td>
-                                        <td style={{ padding: "8px 12px" }}>{idx + 1}</td>
-                                        <td style={{ padding: "8px 12px" }}>
-                                            <select
-                                                value={r.role}
-                                                onChange={(e) => {
-                                                    const next = [...roles];
-                                                    next[idx] = { role: e.target.value };
-                                                    setRoles(next);
-                                                }}
-                                                style={{ width: "100%", padding: "7px 10px", fontSize: 13, border: "1px solid #cbd5e1", borderRadius: 6, background: "#fff", color: "#0f172a" }}
-                                            >
-                                                <option value="">Select Role...</option>
-                                                {ROLE_OPTIONS.map((opt) => (
-                                                    <option key={opt} value={opt}>{opt}</option>
-                                                ))}
-                                            </select>
-                                        </td>
-                                        <td style={{ padding: "8px 12px", textAlign: "center" }}>
-                                            <button
-                                                type="button"
-                                                onClick={() => setRoles(roles.filter((_, i) => i !== idx))}
-                                                title="Remove row"
-                                                style={{ background: "none", border: "none", color: "#ef4444", cursor: "pointer", fontSize: 15 }}
-                                            >
-                                                🗑
-                                            </button>
-                                        </td>
-                                    </tr>
-                                )))}
-                            </tbody>
-                        </table>
-                        <div style={{ marginTop: 12 }}>
+                    <div className="clp-header-actions">
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-secondary"
+                            onClick={() => navigate(viewRoute)}
+                        >
+                            <Eye size={14} /> Show Report
+                        </button>
+
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
                             <button
                                 type="button"
-                                onClick={() => setRoles([...roles, { role: "" }])}
-                                style={{ padding: "6px 12px", fontSize: 12, fontWeight: 600, borderRadius: 6, border: "1px solid #cbd5e1", background: "#fff", color: "#334155", cursor: "pointer" }}
+                                className="clp-more-menu-btn"
+                                onClick={() => setMenuOpen((prev) => !prev)}
+                                title="More Options"
                             >
-                                Add Row
+                                <MoreVertical size={14} />
                             </button>
+                            {menuOpen && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        onClick={() => {
+                                            setMenuOpen(false);
+                                            setShowCustomizeModal(true);
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={() => navigate("/reports")}
+                        >
+                            Discard
+                        </button>
+
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            disabled
+                            title="Built-in report"
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                        <Check size={14} strokeWidth={2.5} />
+                                        Save
+                                    </span>
+                                </div>
+                            </div>
+                        </button>
+                    </div>
+                </header>
+
+                <main className="clp-workspace">
+                    <div className="clp-container">
+                        <div className="clp-form-column">
+                            {/* Section 01: Report Details */}
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">01</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">Report Details</h2>
+                                            <p className="clp-section-desc">Built-in accounting report configuration</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="clp-section-body">
+                                    <div className="clp-grid-2">
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    Ref DocType <span style={{ color: "#ef4444" }}>*</span>
+                                                </label>
+                                                <input type="text" readOnly value={refDoctype} className="clp-input" />
+                                            </div>
+
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">Reference Report</label>
+                                                <input type="text" readOnly value="" className="clp-input" />
+                                            </div>
+
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">Module</label>
+                                                <input type="text" readOnly value={moduleName} className="clp-input" />
+                                            </div>
+                                        </div>
+
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    Report Type <span style={{ color: "#ef4444" }}>*</span>
+                                                </label>
+                                                <input type="text" readOnly value="Script Report" className="clp-input" />
+                                            </div>
+
+                                            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                                                <ToggleSwitch
+                                                    checked={disabled}
+                                                    onChange={(e) => setDisabled(e.target.checked)}
+                                                    label="Disabled"
+                                                />
+                                                <ToggleSwitch
+                                                    checked={preparedReport}
+                                                    onChange={(e) => setPreparedReport(e.target.checked)}
+                                                    label="Prepared Report"
+                                                />
+                                                <ToggleSwitch
+                                                    checked={addTranslateData}
+                                                    onChange={(e) => setAddTranslateData(e.target.checked)}
+                                                    label="Add Translate Data"
+                                                />
+                                            </div>
+
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">Timeout (In Seconds)</label>
+                                                <input type="text" readOnly value="1500" className="clp-input" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* Section 02: Roles */}
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">02</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">Roles</h2>
+                                            <p className="clp-section-desc">Restrict report access to specific roles</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="clp-section-body">
+                                    <div className="rpt-child-table-wrap">
+                                        <table className="rpt-child-table">
+                                            <thead>
+                                                <tr>
+                                                    <th style={{ width: "40px", textAlign: "center" }}>
+                                                        <input type="checkbox" readOnly style={{ width: "15px", height: "15px" }} />
+                                                    </th>
+                                                    <th style={{ width: "60px", textAlign: "center" }}>No.</th>
+                                                    {roleCols.visibleColumns.includes("role") && (
+                                                        <th>
+                                                            Role <span style={{ color: "#ef4444" }}>*</span>
+                                                        </th>
+                                                    )}
+                                                    <th style={{ width: "80px", textAlign: "center" }}>
+                                                        <button
+                                                            type="button"
+                                                            className="rpt-row-action-btn"
+                                                            title="Configure Table Columns"
+                                                            onClick={() => setShowRoleColumnSettings(true)}
+                                                        >
+                                                            <Settings size={14} />
+                                                        </button>
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {roles.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={3 + roleCols.visibleColumns.length} style={{ padding: "28px 12px", textAlign: "center", color: "var(--clp-text-secondary, #94a3b8)" }}>
+                                                            No Data
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    roles.map((r, idx) => (
+                                                        <tr key={idx}>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <input type="checkbox" readOnly style={{ width: "15px", height: "15px" }} />
+                                                            </td>
+                                                            <td style={{ textAlign: "center", color: "var(--clp-text-secondary, #64748b)" }}>{idx + 1}</td>
+                                                            {roleCols.visibleColumns.includes("role") && (
+                                                                <td>
+                                                                    <select
+                                                                        value={r.role}
+                                                                        onChange={(e) => {
+                                                                            const next = [...roles];
+                                                                            next[idx] = { role: e.target.value };
+                                                                            setRoles(next);
+                                                                        }}
+                                                                        className="clp-input"
+                                                                    >
+                                                                        <option value="">Select Role...</option>
+                                                                        {ROLE_OPTIONS.map((opt) => (
+                                                                            <option key={opt} value={opt}>{opt}</option>
+                                                                        ))}
+                                                                    </select>
+                                                                </td>
+                                                            )}
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <button
+                                                                    type="button"
+                                                                    className="rpt-row-action-btn danger"
+                                                                    onClick={() => setRoles(roles.filter((_, i) => i !== idx))}
+                                                                    title="Remove row"
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="rpt-add-row-btn"
+                                        onClick={() => setRoles([...roles, { role: "" }])}
+                                    >
+                                        <Plus size={14} /> Add Row
+                                    </button>
+                                </div>
+                            </section>
                         </div>
                     </div>
-                </div>
+                </main>
+
+                {showCustomizeModal && (
+                    <CustomizeFormModal
+                        isOpen={showCustomizeModal}
+                        onClose={() => setShowCustomizeModal(false)}
+                        doctypeName="Report"
+                        baseSections={[
+                            {
+                                key: "details",
+                                label: "Report Details",
+                                order: 1,
+                                columns: 2,
+                                fields: [
+                                    { fieldname: "ref_doctype", label: "Ref DocType", fieldtype: "Link", options: "DocType", reqd: 1, order: 1 },
+                                    { fieldname: "report_type", label: "Report Type", fieldtype: "Select", reqd: 1, order: 2 },
+                                    { fieldname: "module", label: "Module", fieldtype: "Select", order: 3 },
+                                ],
+                            },
+                            {
+                                key: "roles",
+                                label: "Roles",
+                                order: 2,
+                                columns: 2,
+                                fields: [{ fieldname: "roles", label: "Roles", fieldtype: "Table", order: 1 }],
+                            },
+                        ]}
+                    />
+                )}
+
+                <TableColumnSettingsModal
+                    isOpen={showRoleColumnSettings}
+                    onClose={() => setShowRoleColumnSettings(false)}
+                    title="Configure Roles Table Columns"
+                    columns={ROLE_TABLE_COLUMNS}
+                    visibleColumns={roleCols.visibleColumns}
+                    onToggleColumn={roleCols.toggleColumn}
+                    onResetToDefault={roleCols.resetToDefault}
+                />
             </div>
-        </div>
+        </>
     );
 }
-

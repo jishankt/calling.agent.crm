@@ -2578,16 +2578,16 @@ const DetailsDeliveryNote = () => {
                             <span className="btn-label">Go Back</span>
                         </button>
 
-                        <div className="clp-lead-name-col" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
-                            <div style={{
-                                width: "30px", height: "30px", borderRadius: "8px",
-                                background: "linear-gradient(135deg, var(--lp-accent-primary, #2563eb) 0%, var(--lp-accent-hover, #1d4ed8) 100%)",
-                                color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
-                                fontWeight: 700, fontSize: "13px", flexShrink: 0
-                            }}>
-                                {((partyDisplay || displayDeliveryNoteId || 'DN').trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'D').toUpperCase()}
-                            </div>
-                            <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+                        <div style={{
+                            width: "30px", height: "30px", borderRadius: "8px",
+                            background: "linear-gradient(135deg, var(--lp-accent-primary, #2563eb) 0%, var(--lp-accent-hover, #1d4ed8) 100%)",
+                            color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
+                            fontWeight: 700, fontSize: "13px", flexShrink: 0
+                        }}>
+                            {((partyDisplay || displayDeliveryNoteId || 'DN').trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'D').toUpperCase()}
+                        </div>
+                        <div className="clp-lead-name-col" style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+                            <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
                                 <span className="clp-lead-name" title={partyDisplay || displayDeliveryNoteId} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {partyDisplay || displayDeliveryNoteId}
                                 </span>

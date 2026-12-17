@@ -7,24 +7,32 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   CheckCircle2,
   AlertCircle,
-  ChevronDown
+  ChevronDown,
+  MoreVertical,
+  Settings,
+  ExternalLink,
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import SalesTaxTable from "../salestaxtable/SalesTaxTable";
+import CustomizeFormModal from "../CustomizeFormModal";
 
 const CreateSalesTaxesTemplate = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const preserved = location.state?.preservedState;
 
   // Header State
-  const [template, setTemplate] = useState({
-    title: "",
-    company: "",
-    is_default: false,
-    disabled: false,
-    is_inter_state: false,
-    tax_category: "",
-  });
+  const [template, setTemplate] = useState(() => ({
+    title: preserved?.title || "",
+    company: preserved?.company || "",
+    is_default: Boolean(preserved?.is_default),
+    disabled: Boolean(preserved?.disabled),
+    is_inter_state: Boolean(preserved?.is_inter_state),
+    tax_category: preserved?.tax_category || "",
+  }));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
+  const moreMenuRef = useRef(null);
 
   // --- Company Fetch States ---
   const [companyList, setCompanyList] = useState([]);
@@ -101,6 +109,9 @@ const CreateSalesTaxesTemplate = () => {
       if (taxRef.current && !taxRef.current.contains(e.target)) {
         setShowTaxMenu(false);
       }
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
@@ -109,10 +120,11 @@ const CreateSalesTaxesTemplate = () => {
   const fetchCompanies = async () => {
     try {
       const token = localStorage.getItem("access_token");
-      const response = await axios.get(`${API_BASE_URL}/companies`, {
+      const response = await axios.get(`${API_BASE_URL}/companies?limit=200`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const companies = Array.isArray(response.data) ? response.data : [];
+      const raw = response.data;
+      const companies = Array.isArray(raw) ? raw : raw?.data || raw?.companies || [];
       setCompanyList(companies);
       if (companies.length === 1) {
         const defaultCompanyName = companies[0].company_name || companies[0].name || companies[0].title || "";
@@ -514,9 +526,17 @@ const CreateSalesTaxesTemplate = () => {
           border-bottom-color: #1E293B !important;
           color: #F1F5F9 !important;
         }
+        .clp-st-page .clp-status-pill,
+        .clp-st-page .clp-save-btn-compact,
+        .clp-st-page .clp-save-btn-compact .button-outer,
+        .clp-st-page .clp-save-btn-compact .button-inner,
+        .clp-st-page .clp-btn,
+        .clp-st-page .clp-more-menu-btn {
+          border-radius: 6px !important;
+        }
       `}</style>
 
-      <div className="clp-page">
+      <div className="clp-page clp-st-page">
         {/* ── 1. COMPACT 48px TOP HEADER ── */}
         <header className="clp-header">
           <div className="clp-header-left">
@@ -557,13 +577,40 @@ const CreateSalesTaxesTemplate = () => {
           </div>
 
           <div className="clp-header-actions" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                title="More Options"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {menuOpen && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setShowCustomizeModal(true);
+                    }}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               className="clp-btn clp-btn-ghost"
               onClick={handleClose}
               disabled={loading}
             >
-              Cancel
+              Discard
             </button>
 
             <button
@@ -683,8 +730,37 @@ const CreateSalesTaxesTemplate = () => {
                           style={{ position: "relative" }}
                           ref={companyRef}
                         >
-                          <label className="clp-label">
-                            Company <span className="clp-required-star">*</span>
+                          <label className="clp-label" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                            <span>Company <span className="clp-required-star">*</span></span>
+                            {template.company && (() => {
+                              const matched = companyList.find(
+                                (c) => (c.company_name || c.name || c.title) === template.company
+                              );
+                              return matched?.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(`/company/${matched.id}`, {
+                                      state: { returnUrl: location.pathname, preservedState: template },
+                                    })
+                                  }
+                                  style={{
+                                    background: "none",
+                                    border: "none",
+                                    color: "#2563eb",
+                                    fontSize: "11.5px",
+                                    fontWeight: 600,
+                                    cursor: "pointer",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                    padding: 0,
+                                  }}
+                                >
+                                  View Company <ExternalLink size={12} />
+                                </button>
+                              ) : null;
+                            })()}
                           </label>
                           <div style={{ position: "relative", width: "100%", display: "flex", alignItems: "center" }}>
                             <input
@@ -754,6 +830,20 @@ const CreateSalesTaxesTemplate = () => {
                                     No companies found
                                   </div>
                                 )}
+                              </div>
+                              <div
+                                className="st-dropdown-action-btn"
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  navigate("/companies/new", {
+                                    state: {
+                                      returnUrl: location.pathname + (location.search || ""),
+                                      preservedState: template,
+                                    },
+                                  });
+                                }}
+                              >
+                                + Create a new Company
                               </div>
                             </div>
                           )}
@@ -927,6 +1017,34 @@ const CreateSalesTaxesTemplate = () => {
           </div>
         </div>
       </div>
+
+      {showCustomizeModal && (
+        <CustomizeFormModal
+          isOpen={showCustomizeModal}
+          onClose={() => setShowCustomizeModal(false)}
+          doctypeName="Sales Taxes and Charges Template"
+          baseSections={[
+            {
+              key: "details",
+              label: "Template Details",
+              order: 1,
+              columns: 2,
+              fields: [
+                { fieldname: "title", label: "Title", fieldtype: "Data", reqd: 1, order: 1 },
+                { fieldname: "company", label: "Company", fieldtype: "Link", options: "Company", reqd: 1, order: 2 },
+                { fieldname: "tax_category", label: "Tax Category", fieldtype: "Link", options: "Tax Category", order: 3 },
+              ],
+            },
+            {
+              key: "taxes",
+              label: "Sales Taxes and Charges",
+              order: 2,
+              columns: 2,
+              fields: [{ fieldname: "taxes", label: "Sales Taxes and Charges", fieldtype: "Table", order: 1 }],
+            },
+          ]}
+        />
+      )}
     </>
   );
 };

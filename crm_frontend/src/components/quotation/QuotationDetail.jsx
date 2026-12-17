@@ -385,7 +385,11 @@ const QuotationDetail = () => {
   const [incotermList, setIncotermList] = useState([]);
   const [territoryList, setTerritoryList] = useState([]);
   const [marketSegmentList, setMarketSegmentList] = useState([]);
-  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(() => {
+    const reopen = sessionStorage.getItem('reopenNewMarketSegmentModal') === 'true';
+    if (reopen) sessionStorage.removeItem('reopenNewMarketSegmentModal');
+    return reopen;
+  });
   const [supplierQuotationList, setSupplierQuotationList] = useState([]);
   const [showTaxMenu, setShowTaxMenu] = useState(false);
   const [taxSearch, setTaxSearch] = useState('');
@@ -5536,7 +5540,7 @@ const QuotationDetail = () => {
       <div className="opp-detail-page" style={{ background: 'var(--lp-bg-main)', color: 'var(--lp-text-primary)', height: '100%', flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {/* 1. COMPACT 48px TOP HEADER */}
         <header className="clp-header">
-          <div className="clp-header-left">
+          <div className="clp-header-left" style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: "1 1 auto" }}>
             <button
               type="button"
               className="uiverse-back-btn"
@@ -5552,16 +5556,16 @@ const QuotationDetail = () => {
               <span className="btn-label">Go Back</span>
             </button>
 
-            <div className="clp-lead-name-col" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
-              <div style={{
-                width: "30px", height: "30px", borderRadius: "8px",
-                background: "linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)",
-                color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
-                fontWeight: 700, fontSize: "13px", flexShrink: 0
-              }}>
-                {((partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series || 'Q').trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'Q').toUpperCase()}
-              </div>
-              <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+            <div style={{
+              width: "30px", height: "30px", borderRadius: "8px",
+              background: "linear-gradient(135deg, var(--lp-accent-primary) 0%, var(--lp-accent-hover) 100%)",
+              color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center",
+              fontWeight: 700, fontSize: "13px", flexShrink: 0
+            }}>
+              {((partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series || 'Q').trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'Q').toUpperCase()}
+            </div>
+            <div className="clp-lead-name-col" style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
+              <div className="clp-lead-name-row" style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: "8px", minWidth: 0, flex: "1 1 auto", overflow: "hidden" }}>
                 <span className="clp-lead-name" title={partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series} style={{ fontSize: "14px", fontWeight: 700, color: "var(--lp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {partyDisplay && partyDisplay !== 'Not Specified' ? partyDisplay : header.series}
                 </span>
@@ -6862,7 +6866,22 @@ const QuotationDetail = () => {
                                         onChange={(val) => setMoreInfoData(prev => ({ ...prev, market_segment: val }))}
                                         options={marketSegmentList.map((m) => ({ value: m, label: m }))}
                                         placeholder="Search Market Segment..."
-                                        onCreateNew={() => setShowCreateMarketSegmentModal(true)}
+                                        onCreateNew={() => {
+                                          try {
+                                            sessionStorage.setItem(`quotationDetailDraft_${id}`, JSON.stringify({
+                                              header,
+                                              items,
+                                              taxes,
+                                              paymentSchedules,
+                                              termsData,
+                                              moreInfoData,
+                                              selectedParty,
+                                              quotationTo,
+                                              activeTab,
+                                            }));
+                                          } catch (_) { }
+                                          setShowCreateMarketSegmentModal(true);
+                                        }}
                                         createNewText="+ Create a new Market Segment"
                                         isReadOnly={header.docstatus > 0}
                                       />

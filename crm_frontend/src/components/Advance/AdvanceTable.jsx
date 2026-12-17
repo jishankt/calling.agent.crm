@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Settings, FileText } from 'lucide-react';
 
 const styles = `
@@ -128,6 +128,43 @@ const AdvanceTable = ({
     onTableChange,
     readOnly = false
 }) => {
+    const [focusedCell, setFocusedCell] = useState(null);
+
+    const getAmountValue = (row, field) => {
+        const val = row[field];
+        if (focusedCell?.id === row.id && focusedCell?.field === field) {
+            return val === 0 || val === "0" || val === "0.00" ? "" : (val ?? "");
+        }
+        if (val === "" || val === null || val === undefined) return "";
+        const num = Number(val);
+        return Number.isFinite(num) ? num.toFixed(2) : val;
+    };
+
+    const renderAmountInput = (row, field) => (
+        <input
+            type="text"
+            inputMode="decimal"
+            className="so-ti num"
+            placeholder="0.00"
+            value={getAmountValue(row, field)}
+            onFocus={() => {
+                if (readOnly) return;
+                setFocusedCell({ id: row.id, field });
+                if (row[field] === 0 || row[field] === "0" || row[field] === "0.00") {
+                    handleChange(row.id, field, "");
+                }
+            }}
+            onChange={(e) => handleChange(row.id, field, e.target.value)}
+            onBlur={() => {
+                setFocusedCell(null);
+                if (readOnly) return;
+                const num = Number(row[field]);
+                handleChange(row.id, field, row[field] !== "" && Number.isFinite(num) ? num.toFixed(2) : "0.00");
+            }}
+            readOnly={readOnly}
+        />
+    );
+
     const handleAddRow = () => {
         if (readOnly) return;
         if (onAddRow) {
@@ -176,10 +213,10 @@ const AdvanceTable = ({
                     <thead>
                         <tr>
                             <th style={{ width: '40px', textAlign: 'center' }}>
-                                <input 
-                                    type="checkbox" 
-                                    checked={allSelected} 
-                                    onChange={handleSelectAll} 
+                                <input
+                                    type="checkbox"
+                                    checked={allSelected}
+                                    onChange={handleSelectAll}
                                     disabled={readOnly}
                                 />
                             </th>
@@ -235,22 +272,10 @@ const AdvanceTable = ({
                                         />
                                     </td>
                                     <td>
-                                        <input
-                                            type="number"
-                                            className="so-ti num"
-                                            value={row.advance_amount === 0 ? "" : row.advance_amount}
-                                            onChange={(e) => handleChange(row.id, 'advance_amount', Number(e.target.value))}
-                                            readOnly={readOnly}
-                                        />
+                                        {renderAmountInput(row, 'advance_amount')}
                                     </td>
                                     <td>
-                                        <input
-                                            type="number"
-                                            className="so-ti num"
-                                            value={row.allocated_amount === 0 ? "" : row.allocated_amount}
-                                            onChange={(e) => handleChange(row.id, 'allocated_amount', Number(e.target.value))}
-                                            readOnly={readOnly}
-                                        />
+                                        {renderAmountInput(row, 'allocated_amount')}
                                     </td>
                                     <td>
                                         <input

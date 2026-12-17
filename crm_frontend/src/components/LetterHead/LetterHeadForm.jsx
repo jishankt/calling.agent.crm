@@ -1,6 +1,16 @@
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Save, Upload, Trash2, Loader2, Code } from "lucide-react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import {
+  Upload,
+  Trash2,
+  Loader2,
+  Code,
+  MoreVertical,
+  Settings,
+  Check,
+  ExternalLink,
+} from "lucide-react";
 import {
   fetchLetterHeadById,
   createLetterHead,
@@ -9,8 +19,57 @@ import {
   fetchCompanies,
 } from "../../services/letterHeadService";
 import LetterHeadPreview from "./LetterHeadPreview";
-import "../../styles/clp-theme.css";
 import ToggleSwitch from "../common/ToggleSwitch";
+import SearchableSelect from "../common/SearchableSelect";
+import CustomizeFormModal from "../CustomizeFormModal";
+
+const pageCss = `
+  .clp-lh-page .clp-status-pill {
+    border-radius: 6px !important;
+  }
+  .clp-lh-page .clp-save-btn-compact,
+  .clp-lh-page .clp-save-btn-compact .button-outer,
+  .clp-lh-page .clp-save-btn-compact .button-inner,
+  .clp-lh-page .clp-btn,
+  .clp-lh-page .clp-more-menu-btn {
+    border-radius: 6px !important;
+  }
+  .lh-form-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .lh-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .lh-radio-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .lh-radio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-card-subtle, #f8fafc);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--clp-text-primary, #0f172a);
+  }
+  .lh-radio-pill.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+`;
 
 function RichHtmlEditor({ value, onChange, placeholder }) {
   const [sourceMode, setSourceMode] = useState(false);
@@ -36,8 +95,8 @@ function RichHtmlEditor({ value, onChange, placeholder }) {
   };
 
   return (
-    <div style={{ border: "1px solid #cbd5e1", borderRadius: "8px", overflow: "hidden", background: "#fff" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", padding: "6px 8px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0", alignItems: "center" }}>
+    <div style={{ border: "1px solid var(--clp-input-border, #cbd5e1)", borderRadius: "6px", overflow: "hidden", background: "var(--clp-card-bg, #ffffff)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", padding: "6px 8px", background: "var(--clp-card-subtle, #f8fafc)", borderBottom: "1px solid var(--clp-border, #e2e8f0)", alignItems: "center" }}>
         {!sourceMode && (
           <>
             <button type="button" onClick={() => exec("bold")} style={{ padding: "3px 7px", border: "1px solid #cbd5e1", borderRadius: "4px", background: "#fff", fontWeight: 700, fontSize: "12px", cursor: "pointer" }}>B</button>
@@ -85,7 +144,10 @@ function RichHtmlEditor({ value, onChange, placeholder }) {
 export default function LetterHeadForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const isEdit = Boolean(id);
+  const returnUrl = location.state?.returnUrl || "/letter-head";
+  const moreMenuRef = useRef(null);
 
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(isEdit);
@@ -96,34 +158,50 @@ export default function LetterHeadForm() {
   const [headerRatio, setHeaderRatio] = useState(null);
   const [keepFooterRatio, setKeepFooterRatio] = useState(true);
   const [footerRatio, setFooterRatio] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
-  const [form, setForm] = useState({
-    letter_head_name: "",
-    company_id: "",
-    is_default: false,
-    is_disabled: false,
-    header_type: "image",
-    header_image: "",
-    header_html: "",
-    image_height: "",
-    image_width: "",
-    image_alignment: "left",
-    footer_type: "none",
-    footer_image: "",
-    footer_html: "",
-    footer_height: "",
-    footer_width: "",
-    footer_alignment: "left",
-  });
+  const preserved = location.state?.preservedState;
+
+  const [form, setForm] = useState(() => ({
+    letter_head_name: preserved?.letter_head_name || "",
+    company_id: preserved?.company_id || "",
+    is_default: Boolean(preserved?.is_default),
+    is_disabled: Boolean(preserved?.is_disabled),
+    header_type: preserved?.header_type || "image",
+    header_image: preserved?.header_image || "",
+    header_html: preserved?.header_html || "",
+    image_height: preserved?.image_height ?? "",
+    image_width: preserved?.image_width ?? "",
+    image_alignment: preserved?.image_alignment || "left",
+    footer_type: preserved?.footer_type || "none",
+    footer_image: preserved?.footer_image || "",
+    footer_html: preserved?.footer_html || "",
+    footer_height: preserved?.footer_height ?? "",
+    footer_width: preserved?.footer_width ?? "",
+    footer_alignment: preserved?.footer_alignment || "left",
+  }));
 
   useEffect(() => {
-    fetchCompanies().then(setCompanies).catch(() => {});
-    if (isEdit) {
+    fetchCompanies()
+      .then((list) => {
+        const compList = Array.isArray(list) ? list : [];
+        setCompanies(compList);
+        if (!isEdit && compList.length === 1) {
+          setForm((prev) => ({
+            ...prev,
+            company_id: prev.company_id || String(compList[0].id),
+          }));
+        }
+      })
+      .catch(() => { });
+
+    if (isEdit && !preserved) {
       fetchLetterHeadById(id)
         .then((data) => {
           setForm({
             letter_head_name: data.letter_head_name || "",
-            company_id: data.company_id || "",
+            company_id: data.company_id ? String(data.company_id) : "",
             is_default: Boolean(data.is_default),
             is_disabled: Boolean(data.is_disabled),
             header_type: data.header_type || "image",
@@ -142,8 +220,20 @@ export default function LetterHeadForm() {
         })
         .catch((err) => setError(err.message || "Failed to load Letter Head"))
         .finally(() => setLoading(false));
+    } else if (isEdit && preserved) {
+      setLoading(false);
     }
-  }, [id, isEdit]);
+  }, [id, isEdit, preserved]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const handleImageUpload = async (e, targetField) => {
     const file = e.target.files?.[0];
@@ -193,7 +283,7 @@ export default function LetterHeadForm() {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (!form.letter_head_name.trim()) {
       setError("Letter Head Name is required");
       return;
@@ -226,13 +316,21 @@ export default function LetterHeadForm() {
       } else {
         await createLetterHead(payload);
       }
-      navigate("/letter-head");
+      navigate(returnUrl);
     } catch (err) {
       setError(err.message || "Failed to save Letter Head");
     } finally {
       setSaving(false);
     }
   };
+
+  const companyOptions = [
+    { value: "", label: "All Companies (Tenant-wide)" },
+    ...companies.map((c) => ({
+      value: String(c.id),
+      label: c.company_name || c.name || String(c.id),
+    })),
+  ];
 
   if (loading) {
     return (
@@ -243,190 +341,415 @@ export default function LetterHeadForm() {
   }
 
   return (
-    <div style={{ padding: "24px 28px", width: "100%", boxSizing: "border-box", background: "#f8fafc", minHeight: "100vh", fontFamily: "Inter, sans-serif" }}>
-      <form onSubmit={handleSubmit}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <button type="button" onClick={() => navigate("/letter-head")} style={{ padding: "7px 12px", borderRadius: "8px", border: "1px solid #e2e8f0", background: "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600 }}>
-              <ArrowLeft size={15} /> Back
+    <>
+      <style>{pageCss}</style>
+      <div className="clp-page clp-lh-page">
+        {/* Sticky Top Header */}
+        <header className="clp-header">
+          <div className="clp-header-left">
+            <button
+              type="button"
+              className="uiverse-back-btn"
+              onClick={() => navigate(returnUrl)}
+              title="Go Back"
+            >
+              <div className="green-box">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                  <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                  <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                </svg>
+              </div>
+              <span className="btn-label">Go Back</span>
             </button>
-            <h1 style={{ fontFamily: "Sora, sans-serif", fontSize: "22px", fontWeight: 800, color: "#0f172a", margin: 0 }}>
-              {isEdit ? "Edit Letter Head" : "New Letter Head"}
-            </h1>
-          </div>
-          <button type="submit" disabled={saving} style={{ height: "34px", padding: "0 16px", borderRadius: "8px", border: "none", background: "#2563eb", color: "#fff", fontSize: "13px", fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "6px" }}>
-            <Save size={15} /> {saving ? "Saving..." : "Save Letter Head"}
-          </button>
-        </div>
 
-        {error && (
-          <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", padding: "10px 14px", borderRadius: "8px", marginBottom: "16px", fontSize: "13px" }}>
-            {error}
-          </div>
-        )}
-
-        <div style={{ display: "grid", gridTemplateColumns: "1.1fr 0.9fr", gap: "20px", alignItems: "start" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            {/* A. General Settings */}
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "18px" }}>
-              <h3 style={{ margin: "0 0 14px 0", fontSize: "14px", fontWeight: 700, color: "#0f172a" }}>General Settings</h3>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#475569", marginBottom: "4px" }}>Letter Head Name *</label>
-                  <input required type="text" value={form.letter_head_name} onChange={(e) => setForm({ ...form, letter_head_name: e.target.value })} style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px", boxSizing: "border-box" }} />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: 600, color: "#475569", marginBottom: "4px" }}>Company</label>
-                  <select value={form.company_id} onChange={(e) => setForm({ ...form, company_id: e.target.value })} style={{ width: "100%", padding: "8px 10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "13px" }}>
-                    <option value="">All Companies (Tenant-wide)</option>
-                    {companies.map((c) => <option key={c.id} value={c.id}>{c.company_name || c.name}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: "20px", marginTop: "12px" }}>
-                <ToggleSwitch
-                  checked={form.is_default}
-                  onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
-                  label="Default Letter Head"
-                />
-                <ToggleSwitch
-                  checked={form.is_disabled}
-                  onChange={(e) => setForm({ ...form, is_disabled: e.target.checked, is_default: e.target.checked ? false : form.is_default })}
-                  label="Disabled"
-                />
-              </div>
+            <div className="clp-title-row">
+              <h1 className="clp-title">
+                {isEdit ? form.letter_head_name || "Edit Letter Head" : "New Letter Head"}
+              </h1>
+              <span className={`clp-status-pill ${isEdit ? "saved" : "not-saved"}`}>
+                <span className="clp-status-dot" />
+                {isEdit ? "Saved" : "Not Saved"}
+              </span>
             </div>
+          </div>
 
-            {/* B. Header Configuration */}
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "18px" }}>
-              <h3 style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: 700, color: "#0f172a" }}>Header Configuration</h3>
-              <div style={{ display: "flex", gap: "12px", marginBottom: "14px" }}>
-                {["image", "html"].map((t) => (
-                  <label key={t} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
-                    <input type="radio" name="header_type" checked={form.header_type === t} onChange={() => setForm({ ...form, header_type: t })} /> {t.toUpperCase()}
-                  </label>
-                ))}
-              </div>
-              {form.header_type === "image" ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <label style={{ padding: "7px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer", fontSize: "12.5px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <Upload size={14} /> {uploading === "header_image" ? "Uploading..." : form.header_image ? "Replace Image" : "Upload Image"}
-                      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => handleImageUpload(e, "header_image")} style={{ display: "none" }} />
-                    </label>
-                    {form.header_image && (
-                      <button type="button" onClick={() => setForm({ ...form, header_image: "" })} style={{ padding: "7px 10px", borderRadius: "6px", border: "1px solid #fecaca", background: "#fff", color: "#dc2626", cursor: "pointer", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                        <Trash2 size={13} /> Remove
-                      </button>
-                    )}
-                    <div style={{ marginLeft: "auto" }}>
-                      <ToggleSwitch
-                        checked={keepHeaderRatio}
-                        onChange={(e) => setKeepHeaderRatio(e.target.checked)}
-                        label="Maintain aspect ratio"
-                        labelStyle={{ fontSize: "12px", color: "#475569" }}
-                      />
-                    </div>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }}>Height (px)</label>
-                      <input type="number" min="1" max="2000" value={form.image_height} onChange={(e) => handleHeaderDimChange("height", e.target.value)} style={{ width: "100%", padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px", boxSizing: "border-box" }} />
-                    </div>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }}>Width (px)</label>
-                      <input type="number" min="1" max="2000" value={form.image_width} onChange={(e) => handleHeaderDimChange("width", e.target.value)} style={{ width: "100%", padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px", boxSizing: "border-box" }} />
-                    </div>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }}>Alignment</label>
-                      <select value={form.image_alignment} onChange={(e) => setForm({ ...form, image_alignment: e.target.value })} style={{ width: "100%", padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px" }}>
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <RichHtmlEditor value={form.header_html} onChange={(v) => setForm({ ...form, header_html: v })} placeholder="<div>Company Header</div>" />
-              )}
-            </div>
-
-            {/* C. Footer Configuration */}
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "18px" }}>
-              <h3 style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: 700, color: "#0f172a" }}>Footer Configuration</h3>
-              <div style={{ display: "flex", gap: "12px", marginBottom: "14px" }}>
-                {["none", "html", "image"].map((t) => (
-                  <label key={t} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", cursor: "pointer" }}>
-                    <input type="radio" name="footer_type" checked={form.footer_type === t} onChange={() => setForm({ ...form, footer_type: t })} /> {t.toUpperCase()}
-                  </label>
-                ))}
-              </div>
-              {form.footer_type === "html" && (
-                <RichHtmlEditor value={form.footer_html} onChange={(v) => setForm({ ...form, footer_html: v })} placeholder="<div>Thank you for your business</div>" />
-              )}
-              {form.footer_type === "image" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <label style={{ padding: "7px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer", fontSize: "12.5px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <Upload size={14} /> {uploading === "footer_image" ? "Uploading..." : form.footer_image ? "Replace Image" : "Upload Image"}
-                      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => handleImageUpload(e, "footer_image")} style={{ display: "none" }} />
-                    </label>
-                    {form.footer_image && (
-                      <button type="button" onClick={() => setForm({ ...form, footer_image: "" })} style={{ padding: "7px 10px", borderRadius: "6px", border: "1px solid #fecaca", background: "#fff", color: "#dc2626", cursor: "pointer", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                        <Trash2 size={13} /> Remove
-                      </button>
-                    )}
-                    <div style={{ marginLeft: "auto" }}>
-                      <ToggleSwitch
-                        checked={keepFooterRatio}
-                        onChange={(e) => setKeepFooterRatio(e.target.checked)}
-                        label="Maintain aspect ratio"
-                        labelStyle={{ fontSize: "12px", color: "#475569" }}
-                      />
-                    </div>
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }}>Height (px)</label>
-                      <input type="number" min="1" max="2000" value={form.footer_height} onChange={(e) => handleFooterDimChange("height", e.target.value)} style={{ width: "100%", padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px", boxSizing: "border-box" }} />
-                    </div>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }}>Width (px)</label>
-                      <input type="number" min="1" max="2000" value={form.footer_width} onChange={(e) => handleFooterDimChange("width", e.target.value)} style={{ width: "100%", padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px", boxSizing: "border-box" }} />
-                    </div>
-                    <div>
-                      <label style={{ display: "block", fontSize: "12px", color: "#475569", marginBottom: "4px" }}>Alignment</label>
-                      <select value={form.footer_alignment} onChange={(e) => setForm({ ...form, footer_alignment: e.target.value })} style={{ width: "100%", padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12.5px" }}>
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
-                      </select>
-                    </div>
+          <div className="clp-header-actions">
+            <div style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="clp-more-menu-btn"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                title="More Options"
+              >
+                <MoreVertical size={14} />
+              </button>
+              {menuOpen && (
+                <div className="clp-more-dropdown-menu">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="clp-more-dropdown-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setShowCustomizeModal(true);
+                    }}
+                  >
+                    <Settings size={14} />
+                    <span>Customize Form</span>
                   </div>
                 </div>
               )}
             </div>
-          </div>
 
-          {/* D. Live A4 Preview */}
-          <LetterHeadPreview
-            letterHeadName={form.letter_head_name}
-            headerType={form.header_type}
-            headerImage={form.header_image}
-            headerHtml={form.header_html}
-            imageHeight={form.image_height}
-            imageWidth={form.image_width}
-            imageAlignment={form.image_alignment}
-            footerType={form.footer_type}
-            footerImage={form.footer_image}
-            footerHtml={form.footer_html}
-            footerHeight={form.footer_height}
-            footerWidth={form.footer_width}
-            footerAlignment={form.footer_alignment}
+            <button
+              type="button"
+              className="clp-btn clp-btn-ghost"
+              onClick={() => navigate(returnUrl)}
+            >
+              Discard
+            </button>
+
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={saving}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                    <Check size={14} strokeWidth={2.5} />
+                    {saving ? "Saving..." : "Save Letter Head"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Body */}
+        <main className="clp-workspace">
+          <div className="clp-container">
+            {error && (
+              <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", padding: "10px 14px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              <div className="lh-form-grid">
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  {/* Section 01: General Settings */}
+                  <section className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">01</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">General Settings</h2>
+                          <p className="clp-section-desc">Configure letter head name, company scope, and status</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="clp-grid-2">
+                        <div className="clp-form-group">
+                          <label className="clp-label">
+                            Letter Head Name <span style={{ color: "#ef4444" }}>*</span>
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            className="clp-input"
+                            value={form.letter_head_name}
+                            onChange={(e) => setForm({ ...form, letter_head_name: e.target.value })}
+                            placeholder="e.g. Standard Company Header"
+                          />
+                        </div>
+
+                        <div className="clp-form-group">
+                          <label className="clp-label" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                            <span>Company</span>
+                            {form.company_id && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(`/company/${form.company_id}`, {
+                                    state: { returnUrl: location.pathname, preservedState: form },
+                                  })
+                                }
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  color: "#2563eb",
+                                  fontSize: "11.5px",
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                  padding: 0,
+                                }}
+                                title="Open Company"
+                              >
+                                View Company <ExternalLink size={12} />
+                              </button>
+                            )}
+                          </label>
+                          <SearchableSelect
+                            value={form.company_id}
+                            onChange={(val) => setForm({ ...form, company_id: val })}
+                            options={companyOptions}
+                            placeholder="All Companies (Tenant-wide)"
+                            onCreateNew={() =>
+                              navigate("/companies/new", {
+                                state: { returnUrl: location.pathname, preservedState: form },
+                              })
+                            }
+                            createNewText="+ Create a new Company"
+                          />
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "24px", marginTop: "14px", flexWrap: "wrap" }}>
+                        <ToggleSwitch
+                          checked={form.is_default}
+                          onChange={(e) => setForm({ ...form, is_default: e.target.checked })}
+                          label="Default Letter Head"
+                        />
+                        <ToggleSwitch
+                          checked={form.is_disabled}
+                          onChange={(e) => setForm({ ...form, is_disabled: e.target.checked, is_default: e.target.checked ? false : form.is_default })}
+                          label="Disabled"
+                        />
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Section 02: Header Configuration */}
+                  <section className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">02</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Header Configuration</h2>
+                          <p className="clp-section-desc">Upload an image or compose custom HTML for the document header</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="lh-radio-row">
+                        {["image", "html"].map((t) => (
+                          <label key={t} className={`lh-radio-pill ${form.header_type === t ? "active" : ""}`}>
+                            <input
+                              type="radio"
+                              name="header_type"
+                              checked={form.header_type === t}
+                              onChange={() => setForm({ ...form, header_type: t })}
+                            />
+                            {t.toUpperCase()}
+                          </label>
+                        ))}
+                      </div>
+
+                      {form.header_type === "image" ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                            <label style={{ padding: "7px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer", fontSize: "12.5px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <Upload size={14} /> {uploading === "header_image" ? "Uploading..." : form.header_image ? "Replace Image" : "Upload Image"}
+                              <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => handleImageUpload(e, "header_image")} style={{ display: "none" }} />
+                            </label>
+                            {form.header_image && (
+                              <button type="button" onClick={() => setForm({ ...form, header_image: "" })} style={{ padding: "7px 10px", borderRadius: "6px", border: "1px solid #fecaca", background: "#fff", color: "#dc2626", cursor: "pointer", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                                <Trash2 size={13} /> Remove
+                              </button>
+                            )}
+                            <div style={{ marginLeft: "auto" }}>
+                              <ToggleSwitch
+                                checked={keepHeaderRatio}
+                                onChange={(e) => setKeepHeaderRatio(e.target.checked)}
+                                label="Maintain aspect ratio"
+                                labelStyle={{ fontSize: "12px", color: "#475569" }}
+                              />
+                            </div>
+                          </div>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Height (px)</label>
+                              <input type="number" min="1" max="2000" className="clp-input" value={form.image_height} onChange={(e) => handleHeaderDimChange("height", e.target.value)} />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Width (px)</label>
+                              <input type="number" min="1" max="2000" className="clp-input" value={form.image_width} onChange={(e) => handleHeaderDimChange("width", e.target.value)} />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Alignment</label>
+                              <select className="clp-input" value={form.image_alignment} onChange={(e) => setForm({ ...form, image_alignment: e.target.value })}>
+                                <option value="left">Left</option>
+                                <option value="center">Center</option>
+                                <option value="right">Right</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <RichHtmlEditor value={form.header_html} onChange={(v) => setForm({ ...form, header_html: v })} placeholder="<div>Company Header</div>" />
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Section 03: Footer Configuration */}
+                  <section className="clp-section-card">
+                    <div className="clp-section-header">
+                      <div className="clp-section-header-left">
+                        <div className="clp-section-number-badge">03</div>
+                        <div className="clp-section-title-wrap">
+                          <h2 className="clp-section-title">Footer Configuration</h2>
+                          <p className="clp-section-desc">Optionally add an HTML or image footer to printed documents</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clp-section-body">
+                      <div className="lh-radio-row">
+                        {["none", "html", "image"].map((t) => (
+                          <label key={t} className={`lh-radio-pill ${form.footer_type === t ? "active" : ""}`}>
+                            <input
+                              type="radio"
+                              name="footer_type"
+                              checked={form.footer_type === t}
+                              onChange={() => setForm({ ...form, footer_type: t })}
+                            />
+                            {t.toUpperCase()}
+                          </label>
+                        ))}
+                      </div>
+
+                      {form.footer_type === "html" && (
+                        <RichHtmlEditor value={form.footer_html} onChange={(v) => setForm({ ...form, footer_html: v })} placeholder="<div>Thank you for your business</div>" />
+                      )}
+
+                      {form.footer_type === "image" && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                            <label style={{ padding: "7px 12px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", cursor: "pointer", fontSize: "12.5px", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <Upload size={14} /> {uploading === "footer_image" ? "Uploading..." : form.footer_image ? "Replace Image" : "Upload Image"}
+                              <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => handleImageUpload(e, "footer_image")} style={{ display: "none" }} />
+                            </label>
+                            {form.footer_image && (
+                              <button type="button" onClick={() => setForm({ ...form, footer_image: "" })} style={{ padding: "7px 10px", borderRadius: "6px", border: "1px solid #fecaca", background: "#fff", color: "#dc2626", cursor: "pointer", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                                <Trash2 size={13} /> Remove
+                              </button>
+                            )}
+                            <div style={{ marginLeft: "auto" }}>
+                              <ToggleSwitch
+                                checked={keepFooterRatio}
+                                onChange={(e) => setKeepFooterRatio(e.target.checked)}
+                                label="Maintain aspect ratio"
+                                labelStyle={{ fontSize: "12px", color: "#475569" }}
+                              />
+                            </div>
+                          </div>
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Height (px)</label>
+                              <input type="number" min="1" max="2000" className="clp-input" value={form.footer_height} onChange={(e) => handleFooterDimChange("height", e.target.value)} />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Width (px)</label>
+                              <input type="number" min="1" max="2000" className="clp-input" value={form.footer_width} onChange={(e) => handleFooterDimChange("width", e.target.value)} />
+                            </div>
+                            <div className="clp-form-group">
+                              <label className="clp-label">Alignment</label>
+                              <select className="clp-input" value={form.footer_alignment} onChange={(e) => setForm({ ...form, footer_alignment: e.target.value })}>
+                                <option value="left">Left</option>
+                                <option value="center">Center</option>
+                                <option value="right">Right</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
+
+                {/* Section 04: Live A4 Preview */}
+                <section className="clp-section-card">
+                  <div className="clp-section-header">
+                    <div className="clp-section-header-left">
+                      <div className="clp-section-number-badge">04</div>
+                      <div className="clp-section-title-wrap">
+                        <h2 className="clp-section-title">Live A4 Preview</h2>
+                        <p className="clp-section-desc">Real-time preview of header and footer placement</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="clp-section-body">
+                    <LetterHeadPreview
+                      letterHeadName={form.letter_head_name}
+                      headerType={form.header_type}
+                      headerImage={form.header_image}
+                      headerHtml={form.header_html}
+                      imageHeight={form.image_height}
+                      imageWidth={form.image_width}
+                      imageAlignment={form.image_alignment}
+                      footerType={form.footer_type}
+                      footerImage={form.footer_image}
+                      footerHtml={form.footer_html}
+                      footerHeight={form.footer_height}
+                      footerWidth={form.footer_width}
+                      footerAlignment={form.footer_alignment}
+                    />
+                  </div>
+                </section>
+              </div>
+            </form>
+          </div>
+        </main>
+
+        {showCustomizeModal && (
+          <CustomizeFormModal
+            isOpen={showCustomizeModal}
+            onClose={() => setShowCustomizeModal(false)}
+            doctypeName="Letter Head"
+            baseSections={[
+              {
+                key: "general",
+                label: "General Settings",
+                order: 1,
+                columns: 2,
+                fields: [
+                  { fieldname: "letter_head_name", label: "Letter Head Name", fieldtype: "Data", reqd: 1, order: 1 },
+                  { fieldname: "company_id", label: "Company", fieldtype: "Link", options: "Company", order: 2 },
+                  { fieldname: "is_default", label: "Default Letter Head", fieldtype: "Check", order: 3 },
+                  { fieldname: "is_disabled", label: "Disabled", fieldtype: "Check", order: 4 },
+                ],
+              },
+              {
+                key: "header",
+                label: "Header Configuration",
+                order: 2,
+                columns: 2,
+                fields: [
+                  { fieldname: "header_type", label: "Header Type", fieldtype: "Select", order: 1 },
+                  { fieldname: "header_image", label: "Header Image", fieldtype: "Attach Image", order: 2 },
+                  { fieldname: "header_html", label: "Header HTML", fieldtype: "HTML", order: 3 },
+                ],
+              },
+              {
+                key: "footer",
+                label: "Footer Configuration",
+                order: 3,
+                columns: 2,
+                fields: [
+                  { fieldname: "footer_type", label: "Footer Type", fieldtype: "Select", order: 1 },
+                  { fieldname: "footer_image", label: "Footer Image", fieldtype: "Attach Image", order: 2 },
+                  { fieldname: "footer_html", label: "Footer HTML", fieldtype: "HTML", order: 3 },
+                ],
+              },
+            ]}
           />
-        </div>
-      </form>
-    </div>
+        )}
+      </div>
+    </>
   );
 }

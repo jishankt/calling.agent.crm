@@ -1,13 +1,108 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import "../../styles/clp-theme.css";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { MoreVertical, Settings, Check, Plus, Trash2 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { useDoctypes } from "../doctypes/Doctypes";
 import ReportBuilderModal from "./ReportBuilderModal";
+import ToggleSwitch from "../common/ToggleSwitch";
+import SearchableSelect from "../common/SearchableSelect";
+import CustomizeFormModal from "../CustomizeFormModal";
+import TableColumnSettingsModal, { useTableColumnSettings } from "../common/TableColumnSettingsModal";
+
+const pageCss = `
+  .clp-rpt-page .clp-status-pill {
+    border-radius: 6px !important;
+  }
+  .clp-rpt-page .clp-save-btn-compact,
+  .clp-rpt-page .clp-save-btn-compact .button-outer,
+  .clp-rpt-page .clp-save-btn-compact .button-inner,
+  .clp-rpt-page .clp-btn,
+  .clp-rpt-page .clp-more-menu-btn {
+    border-radius: 6px !important;
+  }
+  .rpt-child-table-wrap {
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 8px;
+    overflow: visible;
+    background: var(--clp-card-bg, #ffffff);
+  }
+  .rpt-child-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .rpt-child-table th {
+    background: var(--clp-card-subtle, #f8fafc);
+    color: var(--clp-text-secondary, #64748b);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    text-align: left;
+  }
+  .rpt-child-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--clp-border, #f1f5f9);
+    vertical-align: middle;
+  }
+  .rpt-row-action-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--clp-text-muted, #94a3b8);
+    cursor: pointer;
+    padding: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .rpt-row-action-btn:hover {
+    color: #2563eb;
+    background: #eff6ff;
+  }
+  .rpt-row-action-btn.danger:hover {
+    color: #dc2626;
+    background: #fef2f2;
+  }
+  .rpt-add-row-btn {
+    margin-top: 12px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--clp-border, #cbd5e1);
+    background: var(--clp-card-subtle, #f8fafc);
+    color: var(--clp-text-primary, #334155);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rpt-add-row-btn:hover {
+    border-color: #2563eb;
+    color: #2563eb;
+    background: #eff6ff;
+  }
+`;
+
+const ROLE_TABLE_COLUMNS = [
+    { key: "role", label: "Role", required: true },
+];
 
 const CreateReport = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnUrl = location.state?.returnUrl || "/reports";
+    const moreMenuRef = useRef(null);
 
-    // Form State
+    const [showRoleColumnSettings, setShowRoleColumnSettings] = useState(false);
+    const roleCols = useTableColumnSettings("reportRolesVisibleColumns", ROLE_TABLE_COLUMNS, ["role"]);
+
     const [formData, setFormData] = useState({
         report_name: "",
         report_type: "Report Builder",
@@ -23,17 +118,16 @@ const CreateReport = () => {
     });
 
     const [roles, setRoles] = useState([]);
-    const [assignedTo, setAssignedTo] = useState("");
+    const [assignedTo] = useState("");
     const [isBuilderOpen, setIsBuilderOpen] = useState(false);
-    const [tags, setTags] = useState([]);
-    const [pendingAttachments, setPendingAttachments] = useState([]);
+    const [tags] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [showCustomizeModal, setShowCustomizeModal] = useState(false);
 
-    // Fetch Available DocTypes Dynamically
     const { doctypes: docTypeOptions } = useDoctypes();
 
-    // Available Modules
     const moduleOptions = [
         "Selling",
         "Buying",
@@ -46,7 +140,6 @@ const CreateReport = () => {
         "Settings",
     ];
 
-    // Available Roles
     const [availableRoles, setAvailableRoles] = useState(["All"]);
 
     useEffect(() => {
@@ -54,12 +147,11 @@ const CreateReport = () => {
             try {
                 const token = localStorage.getItem("token");
                 const res = await fetch(`${API_BASE_URL}/roles/`, {
-                    headers: { Authorization: `Bearer ${token}` }
+                    headers: { Authorization: `Bearer ${token}` },
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    // Filter out "All" if it already exists, then prepend it
-                    const uniqueRoles = Array.from(new Set(data)).filter(r => r !== "All");
+                    const uniqueRoles = Array.from(new Set(data)).filter((r) => r !== "All");
                     setAvailableRoles(["All", ...uniqueRoles]);
                 }
             } catch (err) {
@@ -67,6 +159,16 @@ const CreateReport = () => {
             }
         };
         fetchRoles();
+    }, []);
+
+    useEffect(() => {
+        const handleOutside = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutside);
+        return () => document.removeEventListener("mousedown", handleOutside);
     }, []);
 
     const handleInputChange = (e) => {
@@ -94,11 +196,11 @@ const CreateReport = () => {
     const handleSubmit = (e) => {
         if (e) e.preventDefault();
         if (!formData.report_name.trim()) {
-            alert("Report Name is required.");
+            setError("Report Name is required.");
             return;
         }
         if (!formData.ref_doctype.trim()) {
-            alert("Ref DocType is required.");
+            setError("Ref DocType is required.");
             return;
         }
 
@@ -120,7 +222,7 @@ const CreateReport = () => {
             tags: tags.join(", "),
             roles: roles.map((r) => ({ role: r.role })),
             filters: filters || [],
-            columns: columns || []
+            columns: columns || [],
         };
 
         try {
@@ -140,435 +242,383 @@ const CreateReport = () => {
             }
 
             const created = await res.json();
-            alert("Report created successfully!");
-            navigate(`/reports/${created.id}`);
+            if (location.state?.returnUrl) {
+                navigate(location.state.returnUrl, {
+                    state: {
+                        ...(location.state || {}),
+                        newReport: created.report_name || formData.report_name,
+                    },
+                });
+            } else {
+                navigate(`/reports/${created.id}`);
+            }
         } catch (err) {
             console.error("Error creating report:", err);
             setError(err.message);
-            alert(`Error: ${err.message}`);
         } finally {
             setLoading(false);
             setIsBuilderOpen(false);
         }
     };
 
-    // Inline CSS using Sales Order Design System
-    const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
-    
-    .so-shell {
-      background: #f4f5fa;
-      min-height: 100vh;
-      font-family: 'DM Sans', sans-serif;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .so-topbar {
-      height: 60px;
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 0 32px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-    }
-    .so-topbar-left { display: flex; align-items: center; gap: 12px; }
-    .so-topbar-icon {
-      width: 32px; height: 32px; background: #099268; border-radius: 8px;
-      display: flex; align-items: center; justify-content: center; color: #fff;
-    }
-    .so-topbar-title { font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #0f172a; }
-    .so-badge-draft {
-      background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5;
-      padding: 3px 9px; border-radius: 20px; font-size: 11.5px; font-weight: 600;
-    }
-    
-    .so-topbar-right { display: flex; align-items: center; gap: 10px; }
-    
-    .so-btn {
-      height: 36px; padding: 0 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
-      cursor: pointer; border: none; display: flex; align-items: center; gap: 6px;
-      transition: all 0.15s; font-family: 'DM Sans', sans-serif;
-    }
-    .so-btn-primary { background: #099268; color: #ffffff; }
-    .so-btn-primary:hover { background: #087f5b; }
-    .so-btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
-    .so-btn-secondary:hover { background: #e2e8f0; }
-
-    .so-body { display: flex; flex: 1; overflow: hidden; }
-    .so-sidebar {
-      width: 250px; background: #ffffff; border-right: 1px solid #e2e8f0;
-      display: flex; flex-direction: column; flex-shrink: 0; padding-top: 16px;
-    }
-
-    .so-main { flex: 1; padding: 24px 32px; overflow-y: auto; }
-    
-    .so-card {
-      background: #ffffff; border: 1px solid #e9ecf2; border-radius: 12px;
-      padding: 20px 24px; box-shadow: 0 2px 8px rgba(15,14,30,0.03); margin-bottom: 16px;
-      overflow: visible;
-    }
-    .so-section-header {
-      display: flex; align-items: center; gap: 10px;
-      padding-bottom: 14px; margin-bottom: 18px;
-      border-bottom: 1px solid #f1f5f9;
-    }
-    .so-section-badge {
-      width: 24px; height: 24px; border-radius: 6px;
-      background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;
-      font-size: 11px; font-weight: 700; display: inline-flex;
-      align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .so-section-title {
-      font-size: 14px; font-weight: 700; color: #0f172a; margin: 0;
-    }
-    
-    .so-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 32px; }
-    .so-fg { display: flex; flex-direction: column; gap: 6px; }
-    .so-label { font-size: 11.5px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
-    .so-star { color: #ef4444; }
-    
-    .so-input, .so-select {
-      height: 38px; padding: 0 11px; border: 1px solid #cbd5e1; border-radius: 7px;
-      font-size: 13.5px; font-family: 'DM Sans', sans-serif; color: #1e293b;
-      background: #ffffff; outline: none; width: 100%; transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    .so-input:focus, .so-select:focus { border-color: #099268; box-shadow: 0 0 0 3px rgba(9,146,104,0.08); }
-    
-    .so-checkbox-fg {
-      display: flex; align-items: center; gap: 10px; margin-top: 4px; cursor: pointer;
-    }
-    .so-checkbox { width: 17px; height: 17px; accent-color: #099268; cursor: pointer; }
-    .so-checkbox-label { font-size: 13px; font-weight: 600; color: #1e293b; cursor: pointer; }
-    .so-help-text { font-size: 11.5px; color: #64748b; margin-top: 4px; }
-
-    .so-table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-top: 8px; }
-    .so-table { width: 100%; border-collapse: collapse; }
-    .so-table th {
-      background: #f8fafc; padding: 10px 14px; font-size: 11.5px; font-weight: 600;
-      color: #475569; border-bottom: 1px solid #e2e8f0; text-align: left;
-    }
-    .so-table td { padding: 8px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    .so-table tr:last-child td { border-bottom: none; }
-    
-    .so-btn-ghost {
-      background: #ffffff; border: 1px solid #cbd5e1; color: #334155; padding: 6px 16px;
-      border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-      transition: all 0.15s; font-family: 'DM Sans', sans-serif; margin-top: 12px;
-      display: inline-block;
-    }
-    .so-btn-ghost:hover { background: #f8fafc; border-color: #099268; color: #099268; }
-    .del-btn {
-      background: none; border: none; color: #ef4444; font-size: 16px; cursor: pointer;
-      padding: 4px 8px; border-radius: 4px; transition: background 0.15s;
-    }
-    .del-btn:hover { background: #fef2f2; }
-  `;
-
     return (
         <>
-            <style>{css}</style>
-            <div className="so-shell">
-                {/* TOP BAR */}
-                <div className="so-topbar">
-                    <div className="so-topbar-left">
-                        <div className="so-topbar-icon">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                <polyline points="14 2 14 8 20 8"></polyline>
-                            </svg>
+            <style>{pageCss}</style>
+            <div className="clp-page clp-rpt-page">
+                <header className="clp-header">
+                    <div className="clp-header-left">
+                        <button
+                            type="button"
+                            className="uiverse-back-btn"
+                            onClick={() => navigate(returnUrl)}
+                            title="Go Back"
+                        >
+                            <div className="green-box">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" className="back-arrow-icon">
+                                    <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#ffffff" />
+                                    <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#ffffff" />
+                                </svg>
+                            </div>
+                            <span className="btn-label">Go Back</span>
+                        </button>
+
+                        <div className="clp-title-row">
+                            <h1 className="clp-title">New Report</h1>
+                            <span className="clp-status-pill not-saved">
+                                <span className="clp-status-dot" />
+                                Not Saved
+                            </span>
                         </div>
-                        <span className="so-topbar-title">
-                            New Report
-                            <span className="so-badge-draft" style={{ marginLeft: 8 }}>Not Saved</span>
-                        </span>
                     </div>
 
-                    <div className="so-topbar-right">
-                        <button type="button" className="so-btn so-btn-secondary" onClick={() => navigate("/reports")}>
-                            Cancel
+                    <div className="clp-header-actions">
+                        <div style={{ position: "relative" }} ref={moreMenuRef}>
+                            <button
+                                type="button"
+                                className="clp-more-menu-btn"
+                                onClick={() => setMenuOpen((prev) => !prev)}
+                                title="More Options"
+                            >
+                                <MoreVertical size={14} />
+                            </button>
+                            {menuOpen && (
+                                <div className="clp-more-dropdown-menu">
+                                    <div
+                                        role="button"
+                                        tabIndex={0}
+                                        className="clp-more-dropdown-item"
+                                        onClick={() => {
+                                            setMenuOpen(false);
+                                            setShowCustomizeModal(true);
+                                        }}
+                                    >
+                                        <Settings size={14} />
+                                        <span>Customize Form</span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            type="button"
+                            className="clp-btn clp-btn-ghost"
+                            onClick={() => navigate(returnUrl)}
+                        >
+                            Discard
                         </button>
-                        <button type="button" className="so-btn so-btn-primary" onClick={handleSubmit} disabled={loading}>
-                            {loading ? "Saving..." : "Save"}
+
+                        <button
+                            type="button"
+                            className="primary-btn-3d clp-save-btn-compact"
+                            onClick={handleSubmit}
+                            disabled={loading}
+                        >
+                            <div className="button-outer">
+                                <div className="button-inner">
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                        <Check size={14} strokeWidth={2.5} />
+                                        {loading ? "Saving..." : "Save"}
+                                    </span>
+                                </div>
+                            </div>
                         </button>
                     </div>
-                </div>
+                </header>
 
-                {/* body */}
-                <div className="so-body">
-
-
-                    {/* MAIN FORM */}
-                    <main className="so-main">
+                <main className="clp-workspace">
+                    <div className="clp-container">
                         {error && (
-                            <div style={{ background: "#fef2f2", color: "#b91c1c", padding: "12px 16px", borderRadius: 8, marginBottom: 16 }}>
+                            <div style={{ background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", padding: "10px 14px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>
                                 {error}
                             </div>
                         )}
 
-                        {/* SECTION 01: REPORT DETAILS */}
-                        <div className="so-card">
-                            <div className="so-section-header">
-                                <span className="so-section-badge">01</span>
-                                <h3 className="so-section-title">Report Details</h3>
-                            </div>
-                            {/* TOP TWO COLUMNS */}
-                            <div className="so-two-col">
-                                {/* LEFT COLUMN */}
-                                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                                    <div className="so-fg">
-                                        <label className="so-label">
-                                            Report Name <span className="so-star">*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="so-input"
-                                            name="report_name"
-                                            value={formData.report_name}
-                                            onChange={handleInputChange}
-                                            placeholder=""
-                                            required
-                                        />
-                                    </div>
-
-                                    <div className="so-fg">
-                                        <label className="so-label">
-                                            Ref DocType <span className="so-star">*</span>
-                                        </label>
-                                        <select
-                                            className="so-select"
-                                            name="ref_doctype"
-                                            value={formData.ref_doctype}
-                                            onChange={handleInputChange}
-                                            required
-                                        >
-                                            <option value="" disabled>Select Ref DocType...</option>
-                                            {docTypeOptions.map((dt) => (
-                                                <option key={dt} value={dt}>{dt}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    <div className="so-fg">
-                                        <label className="so-label">Reference Report</label>
-                                        <input
-                                            type="text"
-                                            className="so-input"
-                                            name="reference_report"
-                                            value={formData.reference_report}
-                                            onChange={handleInputChange}
-                                            placeholder=""
-                                        />
-                                    </div>
-
-
-                                    <div className="so-fg">
-                                        <label className="so-label">Module</label>
-                                        <select
-                                            className="so-select"
-                                            name="module"
-                                            value={formData.module}
-                                            onChange={handleInputChange}
-                                        >
-                                            <option value="">Select Module...</option>
-                                            {moduleOptions.map((m) => (
-                                                <option key={m} value={m}>{m}</option>
-                                            ))}
-                                        </select>
+                        <form onSubmit={handleSubmit} className="clp-form-column">
+                            {/* Section 01: Report Details */}
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">01</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">Report Details</h2>
+                                            <p className="clp-section-desc">Configure report name, source doctype, type, and options</p>
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* RIGHT COLUMN */}
-                                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                                    <div className="so-fg">
-                                        <label className="so-label">
-                                            Report Type <span className="so-star">*</span>
-                                        </label>
-                                        <select
-                                            className="so-select"
-                                            name="report_type"
-                                            value={formData.report_type}
-                                            onChange={handleInputChange}
-                                        >
-                                            <option value="Report Builder">Report Builder</option>
-                                            <option value="Query Report">Query Report</option>
-                                            <option value="Script Report">Script Report</option>
-                                            <option value="Custom Report">Custom Report</option>
-                                        </select>
-                                    </div>
-
-                                    <div className="so-fg" style={{ gap: "10px", marginTop: "2px" }}>
-                                        {formData.report_type !== "Report Builder" && (
-                                            <div className="so-checkbox-fg">
+                                <div className="clp-section-body">
+                                    <div className="clp-grid-2">
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    Report Name <span style={{ color: "#ef4444" }}>*</span>
+                                                </label>
                                                 <input
-                                                    type="checkbox"
-                                                    id="add_total_row"
-                                                    className="so-checkbox"
-                                                    name="add_total_row"
-                                                    checked={formData.add_total_row}
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="report_name"
+                                                    value={formData.report_name}
+                                                    onChange={handleInputChange}
+                                                    required
+                                                />
+                                            </div>
+
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    Ref DocType <span style={{ color: "#ef4444" }}>*</span>
+                                                </label>
+                                                <SearchableSelect
+                                                    value={formData.ref_doctype}
+                                                    onChange={(val) => setFormData((prev) => ({ ...prev, ref_doctype: val }))}
+                                                    options={docTypeOptions}
+                                                    placeholder="Select Ref DocType..."
+                                                />
+                                            </div>
+
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">Reference Report</label>
+                                                <input
+                                                    type="text"
+                                                    className="clp-input"
+                                                    name="reference_report"
+                                                    value={formData.reference_report}
                                                     onChange={handleInputChange}
                                                 />
-                                                <label htmlFor="add_total_row" className="so-checkbox-label">Add Total Row</label>
                                             </div>
-                                        )}
 
-                                        <div className="so-checkbox-fg">
-                                            <input
-                                                type="checkbox"
-                                                id="disabled"
-                                                className="so-checkbox"
-                                                name="disabled"
-                                                checked={formData.disabled}
-                                                onChange={handleInputChange}
-                                            />
-                                            <label htmlFor="disabled" className="so-checkbox-label">Disabled</label>
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">Module</label>
+                                                <SearchableSelect
+                                                    value={formData.module}
+                                                    onChange={(val) => setFormData((prev) => ({ ...prev, module: val }))}
+                                                    options={moduleOptions}
+                                                    placeholder="Select Module..."
+                                                />
+                                            </div>
                                         </div>
 
-                                        <div className="so-checkbox-fg">
-                                            <input
-                                                type="checkbox"
-                                                id="prepared_report"
-                                                className="so-checkbox"
-                                                name="prepared_report"
-                                                checked={formData.prepared_report}
-                                                onChange={handleInputChange}
-                                            />
-                                            <label htmlFor="prepared_report" className="so-checkbox-label">Prepared Report</label>
-                                        </div>
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                                            <div className="clp-form-group">
+                                                <label className="clp-label">
+                                                    Report Type <span style={{ color: "#ef4444" }}>*</span>
+                                                </label>
+                                                <select
+                                                    className="clp-input"
+                                                    name="report_type"
+                                                    value={formData.report_type}
+                                                    onChange={handleInputChange}
+                                                >
+                                                    <option value="Report Builder">Report Builder</option>
+                                                    <option value="Query Report">Query Report</option>
+                                                    <option value="Script Report">Script Report</option>
+                                                    <option value="Custom Report">Custom Report</option>
+                                                </select>
+                                            </div>
 
-                                        <div className="so-checkbox-fg">
-                                            <input
-                                                type="checkbox"
-                                                id="add_translate_data"
-                                                className="so-checkbox"
-                                                name="add_translate_data"
-                                                checked={formData.add_translate_data}
-                                                onChange={handleInputChange}
-                                            />
-                                            <label htmlFor="add_translate_data" className="so-checkbox-label">Add Translate Data</label>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                                                {formData.report_type !== "Report Builder" && (
+                                                    <ToggleSwitch
+                                                        checked={formData.add_total_row}
+                                                        onChange={(e) => setFormData((prev) => ({ ...prev, add_total_row: e.target.checked }))}
+                                                        label="Add Total Row"
+                                                    />
+                                                )}
+                                                <ToggleSwitch
+                                                    checked={formData.disabled}
+                                                    onChange={(e) => setFormData((prev) => ({ ...prev, disabled: e.target.checked }))}
+                                                    label="Disabled"
+                                                />
+                                                <ToggleSwitch
+                                                    checked={formData.prepared_report}
+                                                    onChange={(e) => setFormData((prev) => ({ ...prev, prepared_report: e.target.checked }))}
+                                                    label="Prepared Report"
+                                                />
+                                                <ToggleSwitch
+                                                    checked={formData.add_translate_data}
+                                                    onChange={(e) => setFormData((prev) => ({ ...prev, add_translate_data: e.target.checked }))}
+                                                    label="Add Translate Data"
+                                                />
+                                            </div>
+
+                                            {formData.prepared_report && (
+                                                <div className="clp-form-group">
+                                                    <label className="clp-label">Timeout (In Seconds)</label>
+                                                    <input
+                                                        type="number"
+                                                        className="clp-input"
+                                                        name="timeout"
+                                                        value={formData.timeout}
+                                                        onChange={handleInputChange}
+                                                    />
+                                                    <span style={{ fontSize: "11.5px", color: "var(--clp-text-secondary, #64748b)", marginTop: "4px" }}>
+                                                        Specify a custom timeout, default timeout is 1500 seconds
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
-
-                                    {formData.prepared_report && (
-                                        <div className="so-fg">
-                                            <label className="so-label">Timeout (In Seconds)</label>
-                                            <input
-                                                type="number"
-                                                className="so-input"
-                                                name="timeout"
-                                                value={formData.timeout}
-                                                onChange={handleInputChange}
-                                                placeholder=""
-                                            />
-                                            <div className="so-help-text">
-                                                Specify a custom timeout, default timeout is 1500 seconds
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
-                            </div>
-                        </div>
+                            </section>
 
-                        {/* SECTION 02: ROLES */}
-                        <div className="so-card">
-                            <div className="so-section-header">
-                                <span className="so-section-badge">02</span>
-                                <h3 className="so-section-title">Roles</h3>
-                            </div>
+                            {/* Section 02: Roles */}
+                            <section className="clp-section-card">
+                                <div className="clp-section-header">
+                                    <div className="clp-section-header-left">
+                                        <div className="clp-section-number-badge">02</div>
+                                        <div className="clp-section-title-wrap">
+                                            <h2 className="clp-section-title">Roles</h2>
+                                            <p className="clp-section-desc">Restrict report access to specific roles</p>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            {/* ROLES TABLE SECTION */}
-                            <div className="so-fg">
-
-                                <div className="so-table-wrap">
-                                    <table className="so-table">
-                                        <thead>
-                                            <tr>
-                                                <th style={{ width: "40px", textAlign: "center" }}>
-                                                    <input type="checkbox" style={{ cursor: "pointer" }} />
-                                                </th>
-                                                <th style={{ width: "60px", textAlign: "center" }}>No.</th>
-                                                <th>Role</th>
-                                                <th style={{ width: "80px", textAlign: "center" }}>Action</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {roles.length === 0 ? (
+                                <div className="clp-section-body">
+                                    <div className="rpt-child-table-wrap">
+                                        <table className="rpt-child-table">
+                                            <thead>
                                                 <tr>
-                                                    <td colSpan="4" style={{ textAlign: "center", padding: "32px", color: "#94a3b8" }}>
-                                                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
-                                                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" strokeWidth="1.5">
-                                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                                            </svg>
-                                                            <span>No Data</span>
-                                                        </div>
-                                                    </td>
+                                                    <th style={{ width: "40px", textAlign: "center" }}>
+                                                        <input type="checkbox" style={{ width: "15px", height: "15px", cursor: "pointer" }} />
+                                                    </th>
+                                                    <th style={{ width: "60px", textAlign: "center" }}>No.</th>
+                                                    {roleCols.visibleColumns.includes("role") && (
+                                                        <th>
+                                                            Role <span style={{ color: "#ef4444" }}>*</span>
+                                                        </th>
+                                                    )}
+                                                    <th style={{ width: "80px", textAlign: "center" }}>
+                                                        <button
+                                                            type="button"
+                                                            className="rpt-row-action-btn"
+                                                            title="Configure Table Columns"
+                                                            onClick={() => setShowRoleColumnSettings(true)}
+                                                        >
+                                                            <Settings size={14} />
+                                                        </button>
+                                                    </th>
                                                 </tr>
-                                            ) : (
-                                                roles.map((r, idx) => (
-                                                    <tr key={r.id}>
-                                                        <td style={{ textAlign: "center" }}>
-                                                            <input type="checkbox" style={{ cursor: "pointer" }} />
-                                                        </td>
-                                                        <td style={{ textAlign: "center", color: "#64748b" }}>{idx + 1}</td>
-                                                        <td>
-                                                            <select
-                                                                className="so-select"
-                                                                value={r.role}
-                                                                onChange={(e) => handleRoleChange(r.id, e.target.value)}
-                                                            >
-                                                                <option value="">Select Role...</option>
-                                                                {availableRoles.map((roleOpt) => (
-                                                                    <option key={roleOpt} value={roleOpt}>{roleOpt}</option>
-                                                                ))}
-                                                            </select>
-                                                        </td>
-                                                        <td style={{ textAlign: "center" }}>
-                                                            <button
-                                                                type="button"
-                                                                className="del-btn"
-                                                                onClick={() => handleRemoveRoleRow(r.id)}
-                                                                title="Delete Row"
-                                                            >
-                                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                    <polyline points="3 6 5 6 21 6"></polyline>
-                                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                                                                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                                                                </svg>
-                                                            </button>
+                                            </thead>
+                                            <tbody>
+                                                {roles.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={3 + roleCols.visibleColumns.length} style={{ textAlign: "center", padding: "28px", color: "var(--clp-text-secondary, #94a3b8)" }}>
+                                                            No Data
                                                         </td>
                                                     </tr>
-                                                ))
-                                            )}
-                                        </tbody>
-                                    </table>
-                                    <div style={{ padding: "8px 16px" }}>
-                                        <button type="button" className="so-btn-ghost" onClick={handleAddRoleRow}>
-                                            Add Row
-                                        </button>
+                                                ) : (
+                                                    roles.map((r, idx) => (
+                                                        <tr key={r.id}>
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <input type="checkbox" style={{ width: "15px", height: "15px", cursor: "pointer" }} />
+                                                            </td>
+                                                            <td style={{ textAlign: "center", color: "var(--clp-text-secondary, #64748b)" }}>{idx + 1}</td>
+                                                            {roleCols.visibleColumns.includes("role") && (
+                                                                <td>
+                                                                    <select
+                                                                        className="clp-input"
+                                                                        value={r.role}
+                                                                        onChange={(e) => handleRoleChange(r.id, e.target.value)}
+                                                                    >
+                                                                        <option value="">Select Role...</option>
+                                                                        {availableRoles.map((roleOpt) => (
+                                                                            <option key={roleOpt} value={roleOpt}>{roleOpt}</option>
+                                                                        ))}
+                                                                    </select>
+                                                                </td>
+                                                            )}
+                                                            <td style={{ textAlign: "center" }}>
+                                                                <button
+                                                                    type="button"
+                                                                    className="rpt-row-action-btn danger"
+                                                                    onClick={() => handleRemoveRoleRow(r.id)}
+                                                                    title="Delete Row"
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
                                     </div>
+                                    <button type="button" className="rpt-add-row-btn" onClick={handleAddRoleRow}>
+                                        <Plus size={14} /> Add Row
+                                    </button>
                                 </div>
-                            </div>
-                        </div>
-                    </main>
-                </div>
+                            </section>
+                        </form>
+                    </div>
+                </main>
+
+                <ReportBuilderModal
+                    isOpen={isBuilderOpen}
+                    onClose={() => setIsBuilderOpen(false)}
+                    refDocType={formData.ref_doctype}
+                    onSave={submitReportToBackend}
+                />
+
+                {showCustomizeModal && (
+                    <CustomizeFormModal
+                        isOpen={showCustomizeModal}
+                        onClose={() => setShowCustomizeModal(false)}
+                        doctypeName="Report"
+                        baseSections={[
+                            {
+                                key: "details",
+                                label: "Report Details",
+                                order: 1,
+                                columns: 2,
+                                fields: [
+                                    { fieldname: "report_name", label: "Report Name", fieldtype: "Data", reqd: 1, order: 1 },
+                                    { fieldname: "ref_doctype", label: "Ref DocType", fieldtype: "Link", options: "DocType", reqd: 1, order: 2 },
+                                    { fieldname: "report_type", label: "Report Type", fieldtype: "Select", reqd: 1, order: 3 },
+                                    { fieldname: "module", label: "Module", fieldtype: "Select", order: 4 },
+                                ],
+                            },
+                            {
+                                key: "roles",
+                                label: "Roles",
+                                order: 2,
+                                columns: 2,
+                                fields: [{ fieldname: "roles", label: "Roles", fieldtype: "Table", order: 1 }],
+                            },
+                        ]}
+                    />
+                )}
+
+                <TableColumnSettingsModal
+                    isOpen={showRoleColumnSettings}
+                    onClose={() => setShowRoleColumnSettings(false)}
+                    title="Configure Roles Table Columns"
+                    columns={ROLE_TABLE_COLUMNS}
+                    visibleColumns={roleCols.visibleColumns}
+                    onToggleColumn={roleCols.toggleColumn}
+                    onResetToDefault={roleCols.resetToDefault}
+                />
             </div>
-            {/* Drag and Drop Builder Modal */}
-            <ReportBuilderModal
-                isOpen={isBuilderOpen}
-                onClose={() => setIsBuilderOpen(false)}
-                refDocType={formData.ref_doctype}
-                onSave={submitReportToBackend}
-            />x
         </>
     );
 };
 
 export default CreateReport;
-
-

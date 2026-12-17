@@ -438,7 +438,11 @@ const CreateQuotation = () => {
   const [incotermList, setIncotermList] = useState([]);
   const [territoryList, setTerritoryList] = useState([]);
   const [marketSegmentList, setMarketSegmentList] = useState([]);
-  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(false);
+  const [showCreateMarketSegmentModal, setShowCreateMarketSegmentModal] = useState(() => {
+    const reopen = sessionStorage.getItem('reopenNewMarketSegmentModal') === 'true';
+    if (reopen) sessionStorage.removeItem('reopenNewMarketSegmentModal');
+    return reopen;
+  });
   const [supplierQuotationList, setSupplierQuotationList] = useState([]);
 
   // --- Sales Taxes Template States ---
@@ -1161,6 +1165,7 @@ const CreateQuotation = () => {
           sessionStorage.getItem('newlyCreatedSalesTaxesTemplate') ||
           sessionStorage.getItem('newlyCreatedPriceList') ||
           sessionStorage.getItem('newlyCreatedCustomer') ||
+          sessionStorage.getItem('newlyCreatedMarketSegment') ||
           sessionStorage.getItem('itemTableCreatedItem')
         );
 
@@ -1512,8 +1517,8 @@ const CreateQuotation = () => {
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        if (opportunityId && parsed.selectedParty === opportunityId && parsed.partySearch) hasLoadedOpp = true;
-        if (leadId && parsed.selectedParty === leadId && parsed.partySearch) hasLoadedLead = true;
+        if (opportunityId && String(parsed.moreInfoData?.opportunity) === String(opportunityId)) hasLoadedOpp = true;
+        if (leadId && String(parsed.selectedParty) === String(leadId) && parsed.partySearch) hasLoadedLead = true;
       } catch (e) { }
     }
 
