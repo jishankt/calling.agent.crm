@@ -402,7 +402,9 @@ def update_sales_order(
 
         check_doc_permission(db, current_user, "SalesOrder", "write", record=db_order)
 
-        if not order.sales_taxes_template or not str(order.sales_taxes_template).strip():
+        is_submitting = order.doc_status == "Submitted" and db_order.doc_status != "Submitted"
+        is_cancelling = order.doc_status == "Cancelled" and db_order.doc_status == "Submitted"
+        if is_submitting and (not order.sales_taxes_template or not str(order.sales_taxes_template).strip()):
             raise HTTPException(status_code=400, detail="Sales Taxes Template is required.")
 
         from app.utils import validate_transaction_territory
@@ -412,9 +414,6 @@ def update_sales_order(
             existing_name=db_order.territory,
             is_update=True,
         )
-
-        is_submitting = order.doc_status == "Submitted" and db_order.doc_status != "Submitted"
-        is_cancelling = order.doc_status == "Cancelled" and db_order.doc_status == "Submitted"
         if is_submitting:
             check_doc_permission(db, current_user, "SalesOrder", "submit", record=db_order)
         if is_cancelling:
