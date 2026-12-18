@@ -1,13 +1,13 @@
 from app.utils import log_activity
 from app.permissions import has_permission, check_doc_permission, filter_query_by_owner
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks, Query
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
-from sqlalchemy import func, text, create_engine
-from typing import Optional, List, Annotated
+from sqlalchemy import func, text, create_engine, or_
+from typing import Optional, List, Annotated, Set
 from uuid import UUID
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 import os
 import shutil
@@ -643,30 +643,354 @@ def delete_currency_symbol_logo(
 
 
 
+def _serialize_territory(db: Session, t: Territory, child_parent_ids: Optional[Set[int]] = None) -> dict:
+    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == t.id).all()
+    tc_rows = (
+        db.query(TerritoryCountry, CountryMaster)
+        .join(CountryMaster, TerritoryCountry.country_id == CountryMaster.id)
+        .filter(TerritoryCountry.territory_id == t.id)
+        .order_by(CountryMaster.country_name)
+        .all()
+    )
+    countries = [
+        {
+            "id": tc.id,
+            "territory_id": tc.territory_id,
+            "country_id": tc.country_id,
+            "country_name": cm.country_name,
+            "country_code": cm.code,
+            "remarks": tc.remarks,
+            "created_at": tc.created_at,
+        }
+        for tc, cm in tc_rows
+    ]
+
+    parent_name = t.parent_territory
+    if t.parent_territory_id:
+        p = db.query(Territory).filter(Territory.id == t.parent_territory_id).first()
+        if p:
+            parent_name = p.territory_name
+
+    region_name = None
+    if t.region_id:
+        reg = db.query(Region).filter(Region.id == t.region_id).first()
+        region_name = reg.region_name if reg else None
+
+    country_name = None
+    country_code = None
+    if t.country_id:
+        cm = db.query(CountryMaster).filter(CountryMaster.id == t.country_id).first()
+        if cm:
+            country_name = cm.country_name
+            country_code = cm.code
+
+    div_name = None
+    div_level = None
+    if t.administrative_division_id:
+        div = (
+            db.query(CountryAdministrativeDivision)
+            .filter(CountryAdministrativeDivision.id == t.administrative_division_id)
+            .first()
+        )
+        if div:
+            div_name = div.official_name
+            div_level = div.administrative_level
+
+    if child_parent_ids is not None:
+        is_leaf = t.id not in child_parent_ids
+    else:
+        is_leaf = db.query(Territory.id).filter(Territory.parent_territory_id == t.id).first() is None
+
+    return {
+        "id": t.id,
+        "territory_name": t.territory_name,
+        "territory_code": t.territory_code,
+        "description": t.description,
+        "territory_type": t.territory_type,
+        "parent_territory": t.parent_territory,
+        "parent_territory_id": t.parent_territory_id,
+        "parent_territory_name": parent_name,
+        "region_id": t.region_id,
+        "region_name": region_name,
+        "country_id": t.country_id,
+        "country_name": country_name,
+        "country_code": country_code,
+        "administrative_division_id": t.administrative_division_id,
+        "administrative_division_name": div_name,
+        "administrative_level": div_level,
+        "is_group": bool(t.is_group),
+        "is_active": bool(t.is_active),
+        "is_leaf": is_leaf,
+        "effective_from": t.effective_from,
+        "effective_to": t.effective_to,
+        "territory_manager": t.territory_manager,
+        "country": t.country,
+        "country_ids": [c["country_id"] for c in countries],
+        "countries": countries,
+        "targets": targets,
+        "custom_fields": t.custom_fields or {},
+        "created_at": t.created_at,
+        "updated_at": t.updated_at,
+    }
+
+
+def _validate_and_resolve_territory(
+    db: Session,
+    *,
+    territory_id: Optional[int],
+    territory_type: str,
+    parent_territory_id: Optional[int],
+    parent_territory_str: Optional[str],
+    region_id: Optional[int],
+    country_id: Optional[int],
+    administrative_division_id: Optional[int],
+    country_entries: Optional[List[schemas.TerritoryCountryInput]],
+    country_str: Optional[str],
+    effective_from: Optional[date],
+    effective_to: Optional[date],
+    validate_active_links: bool = True,
+):
+    from app.api.geography import _assert_no_cycle
+
+    if effective_from is not None and effective_to is not None and effective_to < effective_from:
+        raise HTTPException(status_code=400, detail="effective_to must be on or after effective_from.")
+
+    # Resolve parent_territory_id from parent_territory string if only string provided
+    resolved_parent_id = parent_territory_id
+    resolved_parent_str = parent_territory_str.strip() if parent_territory_str and parent_territory_str.strip() else None
+    if resolved_parent_id is None and resolved_parent_str:
+        p_match = db.query(Territory).filter(Territory.territory_name == resolved_parent_str).first()
+        if p_match:
+            resolved_parent_id = p_match.id
+
+    if resolved_parent_id is not None:
+        _assert_no_cycle(db, Territory, "parent_territory_id", territory_id, resolved_parent_id, "Territory")
+        parent_obj = db.query(Territory).filter(Territory.id == resolved_parent_id).first()
+        if not parent_obj:
+            raise HTTPException(status_code=404, detail=f"Parent Territory (id={resolved_parent_id}) not found.")
+        if validate_active_links and not parent_obj.is_active:
+            raise HTTPException(status_code=400, detail="Selected Parent Territory is inactive.")
+        resolved_parent_str = parent_obj.territory_name
+
+    # Validate country_entries uniqueness & existence
+    entries = country_entries or []
+    seen_cids: Set[int] = set()
+    for item in entries:
+        if item.country_id in seen_cids:
+            raise HTTPException(status_code=400, detail=f"Duplicate country_id {item.country_id} in territory countries.")
+        seen_cids.add(item.country_id)
+
+    if seen_cids:
+        valid_cids = {
+            r[0]
+            for r in db.query(CountryMaster.id).filter(CountryMaster.id.in_(seen_cids)).all()
+        }
+        missing_cids = sorted(seen_cids - valid_cids)
+        if missing_cids:
+            raise HTTPException(status_code=404, detail=f"CountryMaster IDs not found: {missing_cids}")
+
+    resolved_country_str = country_str.strip() if country_str and country_str.strip() else None
+
+    if territory_type == "Geographical Region":
+        if region_id is None:
+            raise HTTPException(status_code=400, detail="region_id is required for 'Geographical Region' Territory.")
+        if country_id is not None or administrative_division_id is not None or len(entries) > 0:
+            raise HTTPException(
+                status_code=400,
+                detail="country_id, administrative_division_id, and country_ids are not allowed for 'Geographical Region'.",
+            )
+        reg = db.query(Region).filter(Region.id == region_id).first()
+        if not reg:
+            raise HTTPException(status_code=404, detail=f"Region (id={region_id}) not found.")
+        if validate_active_links and not reg.is_active:
+            raise HTTPException(status_code=400, detail="Selected Region is inactive.")
+        resolved_country_str = reg.region_name
+
+    elif territory_type == "Country":
+        if country_id is None:
+            raise HTTPException(status_code=400, detail="country_id is required for 'Country' Territory.")
+        if region_id is not None or administrative_division_id is not None or len(entries) > 0:
+            raise HTTPException(
+                status_code=400,
+                detail="region_id, administrative_division_id, and country_ids are not allowed for 'Country'.",
+            )
+        cm = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+        if not cm:
+            raise HTTPException(status_code=404, detail=f"CountryMaster (id={country_id}) not found.")
+        resolved_country_str = cm.country_name
+
+    elif territory_type == "Administrative Area":
+        if country_id is None or administrative_division_id is None:
+            raise HTTPException(
+                status_code=400,
+                detail="country_id and administrative_division_id are required for 'Administrative Area' Territory.",
+            )
+        if region_id is not None or len(entries) > 0:
+            raise HTTPException(
+                status_code=400,
+                detail="region_id and country_ids are not allowed for 'Administrative Area'.",
+            )
+        cm = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+        if not cm:
+            raise HTTPException(status_code=404, detail=f"CountryMaster (id={country_id}) not found.")
+        div = (
+            db.query(CountryAdministrativeDivision)
+            .filter(CountryAdministrativeDivision.id == administrative_division_id)
+            .first()
+        )
+        if not div:
+            raise HTTPException(status_code=404, detail=f"Administrative Division (id={administrative_division_id}) not found.")
+        if div.country_id != country_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Selected Administrative Division does not belong to the selected Country.",
+            )
+        if validate_active_links and not div.is_active:
+            raise HTTPException(status_code=400, detail="Selected Administrative Division is inactive.")
+        resolved_country_str = cm.country_name
+
+    elif territory_type == "Multiple Countries":
+        if len(entries) < 2:
+            raise HTTPException(
+                status_code=400,
+                detail="'Multiple Countries' Territory requires at least two unique countries.",
+            )
+        if region_id is not None or country_id is not None or administrative_division_id is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="region_id, country_id, and administrative_division_id are not allowed for 'Multiple Countries'.",
+            )
+        resolved_country_str = "Multiple Countries"
+
+    elif territory_type == "Custom Territory":
+        if region_id is not None:
+            reg = db.query(Region).filter(Region.id == region_id).first()
+            if not reg:
+                raise HTTPException(status_code=404, detail=f"Region (id={region_id}) not found.")
+            if validate_active_links and not reg.is_active:
+                raise HTTPException(status_code=400, detail="Selected Region is inactive.")
+        if country_id is not None:
+            cm = db.query(CountryMaster).filter(CountryMaster.id == country_id).first()
+            if not cm:
+                raise HTTPException(status_code=404, detail=f"CountryMaster (id={country_id}) not found.")
+            if not resolved_country_str:
+                resolved_country_str = cm.country_name
+        if administrative_division_id is not None:
+            if country_id is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="country_id is required when administrative_division_id is provided.",
+                )
+            div = (
+                db.query(CountryAdministrativeDivision)
+                .filter(CountryAdministrativeDivision.id == administrative_division_id)
+                .first()
+            )
+            if not div:
+                raise HTTPException(status_code=404, detail=f"Administrative Division (id={administrative_division_id}) not found.")
+            if div.country_id != country_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Selected Administrative Division does not belong to the selected Country.",
+                )
+            if validate_active_links and not div.is_active:
+                raise HTTPException(status_code=400, detail="Selected Administrative Division is inactive.")
+        if not resolved_country_str:
+            resolved_country_str = "Global"
+
+    return {
+        "parent_territory_id": resolved_parent_id,
+        "parent_territory": resolved_parent_str,
+        "country": resolved_country_str or "Global",
+        "entries": entries,
+    }
+
+
 @router.get("/api/territories", response_model=list[schemas.TerritoryResponse])
-def get_territories(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def get_territories(
+    is_active: Optional[bool] = Query(None),
+    territory_type: Optional[str] = Query(None),
+    country_id: Optional[int] = Query(None),
+    region_id: Optional[int] = Query(None),
+    parent_territory_id: Optional[int] = Query(None),
+    search: Optional[str] = Query(None),
+    exclude_id: Optional[int] = Query(None),
+    for_transaction: bool = Query(False),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     check_doc_permission(db, current_user, "Territory", "read")
     query = db.query(Territory)
     query = filter_query_by_owner(db, current_user, "Territory", query, Territory)
-    territories = query.order_by(Territory.territory_name).all()
-    result = []
-    for t in territories:
-        targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == t.id).all()
-        t_dict = {
-            "id": t.id,
-            "territory_name": t.territory_name,
-            "parent_territory": t.parent_territory,
-            "is_group": t.is_group,
-            "territory_manager": t.territory_manager,
-            "country": t.country,
-            "created_at": t.created_at,
-            "updated_at": t.updated_at,
-            "targets": targets,
-            "custom_fields": t.custom_fields or {}
-        }
-        result.append(t_dict)
-    return result
 
+    if for_transaction:
+        today = date.today()
+        query = query.filter(
+            Territory.is_active == True,
+            or_(Territory.effective_from == None, Territory.effective_from <= today),
+            or_(Territory.effective_to == None, Territory.effective_to >= today),
+        )
+    elif is_active is not None:
+        query = query.filter(Territory.is_active == is_active)
+
+    if territory_type:
+        query = query.filter(Territory.territory_type == territory_type)
+    if country_id is not None:
+        query = query.filter(Territory.country_id == country_id)
+    if region_id is not None:
+        query = query.filter(Territory.region_id == region_id)
+    if parent_territory_id is not None:
+        query = query.filter(Territory.parent_territory_id == parent_territory_id)
+    if exclude_id is not None:
+        query = query.filter(Territory.id != exclude_id)
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Territory.territory_name.ilike(term),
+                Territory.territory_code.ilike(term),
+                Territory.country.ilike(term),
+            )
+        )
+
+    territories = query.order_by(Territory.territory_name).all()
+    child_parent_ids = {
+        r[0]
+        for r in db.query(Territory.parent_territory_id)
+        .filter(Territory.parent_territory_id.isnot(None))
+        .distinct()
+        .all()
+    }
+    return [_serialize_territory(db, t, child_parent_ids=child_parent_ids) for t in territories]
+
+
+@router.get("/api/territories/parents")
+def get_territory_parents(
+    exclude_id: Optional[int] = Query(None),
+    is_active: Optional[bool] = Query(True),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Territory", "read")
+    query = db.query(Territory)
+    query = filter_query_by_owner(db, current_user, "Territory", query, Territory)
+    if is_active is not None:
+        query = query.filter(Territory.is_active == is_active)
+    if exclude_id is not None:
+        query = query.filter(Territory.id != exclude_id)
+    rows = query.order_by(Territory.territory_name).all()
+    return [
+        {
+            "id": r.id,
+            "territory_name": r.territory_name,
+            "territory_code": r.territory_code,
+            "territory_type": r.territory_type,
+            "parent_territory_id": r.parent_territory_id,
+            "is_group": bool(r.is_group),
+            "is_active": bool(r.is_active),
+        }
+        for r in rows
+    ]
 
 
 @router.get("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
@@ -675,12 +999,7 @@ def get_territory(territory_id: int, db: Session = Depends(get_db), current_user
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
     check_doc_permission(db, current_user, "Territory", "read", record=t)
-    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
-    return {**t.__dict__, "custom_fields": t.custom_fields or {}, "targets": targets}
-
-
-
-
+    return _serialize_territory(db, t)
 
 
 @router.post("/api/territories", response_model=schemas.TerritoryResponse)
@@ -691,67 +1010,82 @@ def create_territory(
 ):
     try:
         check_doc_permission(db, current_user, "Territory", "create")
-        # Check for duplicate territory name
-        existing = db.query(Territory).filter(Territory.territory_name == data.territory_name).first()
-        if existing:
+        t_name = (data.territory_name or "").strip()
+        if not t_name:
+            raise HTTPException(status_code=400, detail="territory_name is required")
+
+        if db.query(Territory).filter(Territory.territory_name == t_name).first():
             raise HTTPException(status_code=400, detail="Territory already exists")
-        
-        # Create new territory
+
+        t_code = data.territory_code.strip() if data.territory_code and data.territory_code.strip() else None
+        if t_code and db.query(Territory).filter(Territory.territory_code == t_code).first():
+            raise HTTPException(status_code=400, detail=f"Territory code '{t_code}' already exists")
+
+        country_entries = data.countries
+        if country_entries is None and data.country_ids is not None:
+            country_entries = [schemas.TerritoryCountryInput(country_id=cid) for cid in data.country_ids]
+
+        resolved = _validate_and_resolve_territory(
+            db,
+            territory_id=None,
+            territory_type=data.territory_type,
+            parent_territory_id=data.parent_territory_id,
+            parent_territory_str=data.parent_territory,
+            region_id=data.region_id,
+            country_id=data.country_id,
+            administrative_division_id=data.administrative_division_id,
+            country_entries=country_entries,
+            country_str=data.country,
+            effective_from=data.effective_from,
+            effective_to=data.effective_to,
+            validate_active_links=True,
+        )
+
         new_territory = Territory(
-            territory_name=data.territory_name,
-            parent_territory=data.parent_territory,
-            is_group=data.is_group,
+            territory_name=t_name,
+            territory_code=t_code,
+            description=data.description,
+            territory_type=data.territory_type,
+            parent_territory=resolved["parent_territory"],
+            parent_territory_id=resolved["parent_territory_id"],
+            region_id=data.region_id,
+            country_id=data.country_id,
+            administrative_division_id=data.administrative_division_id,
+            is_group=bool(data.is_group),
+            is_active=True if data.is_active is None else data.is_active,
+            effective_from=data.effective_from,
+            effective_to=data.effective_to,
             territory_manager=data.territory_manager,
-            country=data.country,
-            custom_fields=data.custom_fields or {}
+            country=resolved["country"],
+            custom_fields=data.custom_fields or {},
         )
         db.add(new_territory)
-        db.flush()  # Get the ID without committing
-        
-        # Add targets if provided
-        targets = []
-        for target in (data.targets or []):
-            new_target = TerritoryTarget(
-                territory_id=new_territory.id,
-                item_group=target.item_group,
-                fiscal_year=target.fiscal_year,
-                target_qty=target.target_qty,
-                target_amount=target.target_amount,
-                target_distribution=target.target_distribution
+        db.flush()
+
+        for entry in resolved["entries"]:
+            db.add(
+                TerritoryCountry(
+                    territory_id=new_territory.id,
+                    country_id=entry.country_id,
+                    remarks=entry.remarks,
+                )
             )
-            db.add(new_target)
-            targets.append(new_target)
-        
+
+        for target in (data.targets or []):
+            db.add(
+                TerritoryTarget(
+                    territory_id=new_territory.id,
+                    item_group=target.item_group,
+                    fiscal_year=target.fiscal_year,
+                    target_qty=target.target_qty,
+                    target_amount=target.target_amount,
+                    target_distribution=target.target_distribution,
+                )
+            )
+
         db.commit()
         db.refresh(new_territory)
-        
-        # Build the response dictionary manually
-        targets_response = []
-        saved_targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == new_territory.id).all()
-        for t in saved_targets:
-            targets_response.append({
-                "id": t.id,
-                "territory_id": t.territory_id,
-                "item_group": t.item_group,
-                "fiscal_year": t.fiscal_year,
-                "target_qty": float(t.target_qty) if t.target_qty else 0,
-                "target_amount": float(t.target_amount) if t.target_amount else 0,
-                "target_distribution": t.target_distribution
-            })
-        
-        # Return a dictionary that matches schemas.TerritoryResponse schema
-        return {
-            "id": new_territory.id,
-            "territory_name": new_territory.territory_name,
-            "parent_territory": new_territory.parent_territory,
-            "is_group": new_territory.is_group,
-            "territory_manager": new_territory.territory_manager,
-            "country": new_territory.country,
-            "created_at": new_territory.created_at,
-            "updated_at": new_territory.updated_at,
-            "targets": targets_response,
-            "custom_fields": new_territory.custom_fields or {}
-        }
+        return _serialize_territory(db, new_territory)
     except HTTPException as he:
         db.rollback()
         raise he
@@ -759,8 +1093,7 @@ def create_territory(
         import traceback
         traceback.print_exc()
         db.rollback()
-        raise HTTPException(status_code=500, detail=str(e) + "\n" + traceback.format_exc())
-
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.put("/api/territories/{territory_id}", response_model=schemas.TerritoryResponse)
@@ -774,27 +1107,109 @@ def update_territory(
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
     check_doc_permission(db, current_user, "Territory", "write", record=t)
-    
-    if data.territory_name is not None: t.territory_name = data.territory_name
-    if data.parent_territory is not None: t.parent_territory = data.parent_territory
-    if data.is_group is not None: t.is_group = data.is_group
-    if data.territory_manager is not None: t.territory_manager = data.territory_manager
-    if data.country is not None: t.country = data.country
-    if data.custom_fields is not None:
+
+    fields_set = data.model_fields_set
+
+    if "territory_name" in fields_set:
+        if not data.territory_name or not data.territory_name.strip():
+            raise HTTPException(status_code=400, detail="territory_name cannot be empty")
+        t_name = data.territory_name.strip()
+        if db.query(Territory).filter(Territory.territory_name == t_name, Territory.id != territory_id).first():
+            raise HTTPException(status_code=400, detail="Territory name already exists")
+        t.territory_name = t_name
+
+    if "territory_code" in fields_set:
+        t_code = data.territory_code.strip() if data.territory_code and data.territory_code.strip() else None
+        if t_code and db.query(Territory).filter(Territory.territory_code == t_code, Territory.id != territory_id).first():
+            raise HTTPException(status_code=400, detail=f"Territory code '{t_code}' already exists")
+        t.territory_code = t_code
+
+    new_type = data.territory_type if "territory_type" in fields_set and data.territory_type is not None else t.territory_type
+    type_changed = new_type != t.territory_type
+
+    # Determine next values, clearing incompatible fields automatically on type change unless explicitly provided
+    new_region_id = data.region_id if "region_id" in fields_set else (None if type_changed and new_type not in ("Geographical Region", "Custom Territory") else t.region_id)
+    new_country_id = data.country_id if "country_id" in fields_set else (None if type_changed and new_type not in ("Country", "Administrative Area", "Custom Territory") else t.country_id)
+    new_div_id = data.administrative_division_id if "administrative_division_id" in fields_set else (None if type_changed and new_type not in ("Administrative Area", "Custom Territory") else t.administrative_division_id)
+
+    if "countries" in fields_set:
+        next_entries = data.countries or []
+    elif "country_ids" in fields_set:
+        next_entries = [schemas.TerritoryCountryInput(country_id=cid) for cid in (data.country_ids or [])]
+    elif type_changed and new_type not in ("Multiple Countries", "Custom Territory"):
+        next_entries = []
+    else:
+        existing_tc = db.query(TerritoryCountry).filter(TerritoryCountry.territory_id == territory_id).all()
+        next_entries = [schemas.TerritoryCountryInput(country_id=tc.country_id, remarks=tc.remarks) for tc in existing_tc]
+
+    new_parent_id = data.parent_territory_id if "parent_territory_id" in fields_set else t.parent_territory_id
+    new_parent_str = data.parent_territory if "parent_territory" in fields_set else (None if "parent_territory_id" in fields_set else t.parent_territory)
+    new_eff_from = data.effective_from if "effective_from" in fields_set else t.effective_from
+    new_eff_to = data.effective_to if "effective_to" in fields_set else t.effective_to
+    new_country_str = data.country if "country" in fields_set else (None if type_changed or "country_id" in fields_set or "region_id" in fields_set else t.country)
+
+    resolved = _validate_and_resolve_territory(
+        db,
+        territory_id=territory_id,
+        territory_type=new_type,
+        parent_territory_id=new_parent_id,
+        parent_territory_str=new_parent_str,
+        region_id=new_region_id,
+        country_id=new_country_id,
+        administrative_division_id=new_div_id,
+        country_entries=next_entries,
+        country_str=new_country_str,
+        effective_from=new_eff_from,
+        effective_to=new_eff_to,
+        validate_active_links=(
+            type_changed
+            or "region_id" in fields_set
+            or "administrative_division_id" in fields_set
+            or "parent_territory_id" in fields_set
+        ),
+    )
+
+    t.territory_type = new_type
+    t.region_id = new_region_id
+    t.country_id = new_country_id
+    t.administrative_division_id = new_div_id
+    t.parent_territory_id = resolved["parent_territory_id"]
+    t.parent_territory = resolved["parent_territory"]
+    t.country = resolved["country"]
+    t.effective_from = new_eff_from
+    t.effective_to = new_eff_to
+
+    if "description" in fields_set:
+        t.description = data.description
+    if "is_group" in fields_set and data.is_group is not None:
+        t.is_group = data.is_group
+    if "is_active" in fields_set and data.is_active is not None:
+        t.is_active = data.is_active
+    if "territory_manager" in fields_set:
+        t.territory_manager = data.territory_manager
+    if "custom_fields" in fields_set and data.custom_fields is not None:
         t.custom_fields = data.custom_fields
         flag_modified(t, "custom_fields")
-    
-    # Replace targets if provided
-    if data.targets is not None:
+
+    if "countries" in fields_set or "country_ids" in fields_set or type_changed:
+        db.query(TerritoryCountry).filter(TerritoryCountry.territory_id == territory_id).delete()
+        for entry in resolved["entries"]:
+            db.add(
+                TerritoryCountry(
+                    territory_id=territory_id,
+                    country_id=entry.country_id,
+                    remarks=entry.remarks,
+                )
+            )
+
+    if "targets" in fields_set and data.targets is not None:
         db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
         for target in data.targets:
-            db.add(TerritoryTarget(territory_id=territory_id, **target.dict()))
-    
+            db.add(TerritoryTarget(territory_id=territory_id, **target.model_dump()))
+
     db.commit()
     db.refresh(t)
-    targets = db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).all()
-    return {**t.__dict__, "custom_fields": t.custom_fields or {}, "targets": targets}
-
+    return _serialize_territory(db, t)
 
 
 @router.delete("/api/territories/{territory_id}")
@@ -807,8 +1222,45 @@ def delete_territory(
     if not t:
         raise HTTPException(status_code=404, detail="Territory not found")
     check_doc_permission(db, current_user, "Territory", "delete", record=t)
-    
-    db.query(TerritoryTarget).filter(TerritoryTarget.territory_id == territory_id).delete()
+
+    blockers = []
+    if db.query(Territory.id).filter(
+        or_(
+            Territory.parent_territory_id == territory_id,
+            Territory.parent_territory == t.territory_name,
+        ),
+        Territory.id != territory_id,
+    ).first():
+        blockers.append("child territories")
+
+    if db.query(Supplier.id).filter(Supplier.territory_id == territory_id).first():
+        blockers.append("suppliers")
+
+    if db.query(TerritoryTarget.id).filter(TerritoryTarget.territory_id == territory_id).first():
+        blockers.append("territory targets")
+
+    for label, model_cls in (
+        ("leads", Lead),
+        ("customers", Customer),
+        ("opportunities", Opportunity),
+        ("quotations", Quotation),
+        ("sales orders", SalesOrder),
+        ("sales invoices", SalesInvoice),
+        ("delivery notes", DeliveryNote),
+    ):
+        if hasattr(model_cls, "territory"):
+            if db.query(model_cls.id).filter(getattr(model_cls, "territory") == t.territory_name).first():
+                blockers.append(label)
+
+    if blockers:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Cannot delete Territory '{t.territory_name}' because it is referenced by: "
+                f"{', '.join(blockers)}. Deactivate it by setting is_active=false instead."
+            ),
+        )
+
     db.delete(t)
     db.commit()
     return {"message": f"Territory '{t.territory_name}' deleted successfully"}

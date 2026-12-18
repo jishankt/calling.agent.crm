@@ -33,6 +33,12 @@ import CurrencyList from '../components/currency/CurrencyList'
 import CurrencyCreateForm from '../components/currency/CurrencyCreateForm'
 import CurrencyDetailsPage from '../components/currency/CurrencyDetailsPage'
 import TerritoryListPage from '../components/territory/TerritoryListPage'
+import RegionListPage from '../components/territory/RegionListPage'
+import NewRegionPage from '../components/territory/NewRegionPage'
+import RegionDetailPage from '../components/territory/RegionDetailPage'
+import AdministrativeDivisionListPage from '../components/territory/AdministrativeDivisionListPage'
+import NewAdministrativeDivisionPage from '../components/territory/NewAdministrativeDivisionPage'
+import AdministrativeDivisionDetailPage from '../components/territory/AdministrativeDivisionDetailPage'
 import NewTerritoryPage from '../components/territory/NewTerritoryPage'
 import TerritoryDetailPage from '../components/territory/TerritoryDetailPage'
 import CountryCreateForm from '../components/country/CountryCreateForm'
@@ -956,6 +962,12 @@ function UserRouter() {
         <Route path="/currencies/:id" element={<CurrencyDetailsPage />} />
         <Route path="/territories" element={<TerritoryListPage />} />
         <Route path="/territories/:id" element={<TerritoryDetailPage />} />
+        <Route path="/regions" element={<RegionListPage />} />
+        <Route path="/regions/new" element={<NewRegionPage />} />
+        <Route path="/regions/:id" element={<RegionDetailPage />} />
+        <Route path="/administrative-divisions" element={<AdministrativeDivisionListPage />} />
+        <Route path="/administrative-divisions/new" element={<NewAdministrativeDivisionPage />} />
+        <Route path="/administrative-divisions/:id" element={<AdministrativeDivisionDetailPage />} />
         <Route path="/market-segments" element={<MarketSegmentListPage />} />
         <Route path="/market-segments/:id" element={<MarketSegmentDetailPage />} />
         <Route path="/industries" element={<IndustryList />} />

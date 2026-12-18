@@ -1952,6 +1952,8 @@ export const PAGES = [
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master", "salutation list", "all salutations"] },
   { title: "Sources", path: "/sources/new", icon: "S", keywords: ["lead source", "master"] },
   { title: "Countries", path: "/countries", icon: "C", keywords: ["country", "nation", "master"] },
+  { title: "Region Master", path: "/regions", icon: "R", keywords: ["region", "geography", "area", "zone", "master"] },
+  { title: "Administrative Divisions", path: "/administrative-divisions", icon: "AD", keywords: ["administrative division", "state", "province", "emirate", "district", "geography"] },
   { title: "Sources", path: "/sources", icon: "S", keywords: ["source", "sources", "lead source", "list"] },
   { title: "Currencies", path: "/currencies", icon: "C", keywords: ["currency", "money", "master"] },
   { title: "Territories", path: "/territories", icon: "T", keywords: ["territory", "area", "region", "sales territory"] },
@@ -2069,6 +2071,8 @@ const getPages = () => [
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master"] },
   { title: "Sources", path: "/sources", icon: "S", keywords: ["lead source", "master"] },
   { title: "Countries", path: "/countries", icon: "C", keywords: ["country", "nation"] },
+  { title: "Region Master", path: "/regions", icon: "R", keywords: ["region", "geography", "zone"] },
+  { title: "Administrative Divisions", path: "/administrative-divisions", icon: "AD", keywords: ["administrative division", "state", "province", "emirate"] },
   { title: "Currencies", path: "/currencies", icon: "C", keywords: ["currency", "money"] },
   { title: "Territories", path: "/territories", icon: "T", keywords: ["territory", "area"] },
   { title: "Market Segments", path: "/market-segments", icon: "M", keywords: ["market", "segment"] },
@@ -2209,6 +2213,12 @@ const getPageTitle = (pathname) => {
   if (pathname === "/lead/new") return "Create " + getDoctypeAlias('Lead');
   if (pathname === "/opportunity/new") return "Create " + getDoctypeAlias('Opportunity');
   if (pathname === "/countries") return "Countries";
+  if (pathname === "/regions") return "Region Master";
+  if (pathname === "/regions/new") return "New Region";
+  if (pathname.startsWith("/regions/")) return "Region Details";
+  if (pathname === "/administrative-divisions") return "Administrative Divisions";
+  if (pathname === "/administrative-divisions/new") return "New Administrative Division";
+  if (pathname.startsWith("/administrative-divisions/")) return "Administrative Division Details";
   if (pathname === "/genders") return "Genders";
   if (pathname === "/currencies") return "Currencies";
   if (pathname === "/currencies/new") return "New Currency";

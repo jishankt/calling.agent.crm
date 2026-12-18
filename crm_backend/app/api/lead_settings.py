@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import schemas, models
@@ -16,24 +17,57 @@ def create_user_area_mapping(
     # Only superadmins/admins should manage this, depending on your RBAC.
     if not has_permission(db, current_user["role"], "Territory", "create"):
         raise HTTPException(403, "No permission to create area mappings")
-        
+
+    active_schema = getattr(db, "active_schema", "public")
+    if active_schema == "public":
+        raise HTTPException(400, "Tenant company context is required to create area mappings")
+
+    unique_user_ids = list(dict.fromkeys(data.user_ids or []))
+    if not unique_user_ids:
+        raise HTTPException(400, "At least one user_id is required")
+
+    tenant_users = db.query(models.User.id).filter(models.User.id.in_(unique_user_ids)).all()
+    valid_user_ids = {row[0] for row in tenant_users}
+    if len(valid_user_ids) != len(unique_user_ids):
+        raise HTTPException(400, "One or more selected users are invalid for this company")
+
+    norm_region = (data.region or "").strip().lower()
+    norm_countries = sorted({str(c).strip().lower() for c in (data.countries or []) if str(c).strip()})
+    norm_territories = sorted({str(t).strip().lower() for t in (data.territories or []) if str(t).strip()})
+
+    existing_rows = db.query(models.UserAreaMapping).filter(
+        models.UserAreaMapping.user_id.in_(unique_user_ids)
+    ).all()
+    existing_keys = {
+        (
+            row.user_id,
+            (row.region or "").strip().lower(),
+            tuple(sorted({str(c).strip().lower() for c in (row.countries or []) if str(c).strip()})),
+            tuple(sorted({str(t).strip().lower() for t in (row.territories or []) if str(t).strip()})),
+        )
+        for row in existing_rows
+    }
+
     created_count = 0
-    for uid in data.user_ids:
-        # Note: Since territories is now a list, checking for exact duplicates is complex.
-        # We will just save the new mapping.
-        existing = None
-        
-        if not existing:
-            mapping = models.UserAreaMapping(
-                user_id=uid,
-                region=data.region,
-                countries=data.countries,
-                territories=data.territories
-            )
-            db.add(mapping)
-            created_count += 1
-            
-    db.commit()
+    for uid in unique_user_ids:
+        key = (uid, norm_region, tuple(norm_countries), tuple(norm_territories))
+        if key in existing_keys:
+            continue
+        mapping = models.UserAreaMapping(
+            user_id=uid,
+            region=data.region,
+            countries=data.countries,
+            territories=data.territories
+        )
+        db.add(mapping)
+        existing_keys.add(key)
+        created_count += 1
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(400, "Invalid user or mapping data for this company")
     return {"success": True, "message": f"Added {created_count} new mappings.", "created": created_count}
 
 @router.get("/api/user-area-mapping", response_model=list[schemas.UserAreaMappingResponse])
@@ -43,7 +77,10 @@ def get_user_area_mappings(
 ):
     if not has_permission(db, current_user["role"], "Territory", "read"):
         raise HTTPException(403, "No permission to view area mappings")
-        
+
+    if getattr(db, "active_schema", "public") == "public":
+        return []
+
     mappings = db.query(models.UserAreaMapping).all()
     return mappings
 
@@ -55,7 +92,10 @@ def delete_user_area_mapping(
 ):
     if not has_permission(db, current_user["role"], "Territory", "delete"):
         raise HTTPException(403, "No permission to delete area mappings")
-        
+
+    if getattr(db, "active_schema", "public") == "public":
+        raise HTTPException(404, "Mapping not found")
+
     mapping = db.query(models.UserAreaMapping).filter(models.UserAreaMapping.id == mapping_id).first()
     if not mapping:
         raise HTTPException(404, "Mapping not found")

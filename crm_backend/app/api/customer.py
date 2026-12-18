@@ -264,6 +264,9 @@ def create_customer(
             raise HTTPException(400, f"Customer with name '{customer_data.customer_name}' already exists")
     
     # Create customer
+    from app.utils import validate_transaction_territory
+    validate_transaction_territory(db, territory_name=customer_data.territory)
+
     customer_dict = customer_data.model_dump(exclude={'addresses', 'contacts', 'documents', 'bank_accounts'})
     customer_country = customer_dict.pop('country', None)
     
@@ -427,6 +430,14 @@ def update_customer(
     update_data = customer_data.model_dump(exclude_unset=True, exclude={
         'addresses', 'contacts', 'documents', 'bank_accounts'
     })
+    if "territory" in update_data:
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(
+            db,
+            territory_name=update_data.get("territory"),
+            existing_name=customer.territory,
+            is_update=True,
+        )
     update_data['updated_by'] = current_user.get("email")
     
     for key, value in update_data.items():

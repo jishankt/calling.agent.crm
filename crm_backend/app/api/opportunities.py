@@ -41,6 +41,8 @@ def create_opportunity(
         
         # 👇 'addresses', 'items', 'attachments' എന്നിവ മെയിൻ ടേബിളിൽ നിന്ന് ഒഴിവാക്കുന്നു 👇
         opp_data = opportunity.model_dump(exclude={"addresses", "items", "attachments"})
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(db, territory_name=opp_data.get("territory"))
         user_email = current_user.get("email") or current_user.get("sub")
         if not opp_data.get("opportunity_owner"):
             opp_data["opportunity_owner"] = user_email
@@ -189,6 +191,14 @@ async def update_opportunity(
     check_doc_permission(db, current_user, "Opportunity", "write", record=db_opp)
 
     update_data = opp_update.model_dump(exclude_unset=True, exclude={"addresses", "items"})
+    if "territory" in update_data:
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(
+            db,
+            territory_name=update_data.get("territory"),
+            existing_name=db_opp.territory,
+            is_update=True,
+        )
     for key, value in update_data.items():
         setattr(db_opp, key, value)
 

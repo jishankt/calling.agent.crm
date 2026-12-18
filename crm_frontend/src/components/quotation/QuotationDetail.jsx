@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL, MEDIA_URL } from "../../config";
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import AccountModal from '../accounts/AccountModal';
@@ -919,7 +920,8 @@ const QuotationDetail = () => {
           sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
         }
         const newTerms = backendDocstatus === 0 ? (location.state?.newlyCreatedTerms || sessionStorage.getItem('newlyCreatedTerms')) : null;
-        const newTerritory = backendDocstatus === 0 ? (location.state?.newlyCreatedTerritory || sessionStorage.getItem('newlyCreatedTerritory')) : null;
+        const isTerritoryEligible = sessionStorage.getItem('newlyCreatedTerritoryEligible') !== '0';
+        const newTerritory = (backendDocstatus === 0 && isTerritoryEligible) ? (location.state?.newlyCreatedTerritory || sessionStorage.getItem('newlyCreatedTerritory')) : null;
         const newSupplierQuotation = backendDocstatus === 0 ? (location.state?.newlyCreatedSupplierQuotation || sessionStorage.getItem('newlyCreatedSupplierQuotation')) : null;
 
         const baseHeader = draftData?.header || {
@@ -1081,6 +1083,9 @@ const QuotationDetail = () => {
             sessionStorage.removeItem('newlyCreatedPaymentTermsTemplate');
             sessionStorage.removeItem('newlyCreatedTerms');
             sessionStorage.removeItem('newlyCreatedTerritory');
+            sessionStorage.removeItem('newlyCreatedTerritoryName');
+            sessionStorage.removeItem('newlyCreatedTerritoryId');
+            sessionStorage.removeItem('newlyCreatedTerritoryEligible');
             sessionStorage.removeItem('newlyCreatedSupplierQuotation');
             if (location.state?.newPaymentTermsTemplate || location.state?.newlyCreatedPaymentTermsTemplate) {
               const cleanedState = { ...location.state };
@@ -1414,18 +1419,18 @@ const QuotationDetail = () => {
 
   const fetchTerritories = async () => {
     try {
-      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      const list = Array.isArray(data) ? data : (data?.data || []);
-      setTerritoryList(list);
+      const list = await listTransactionTerritories();
+      setTerritoryList(mergeSavedTerritory(list, moreInfoData?.territory));
     } catch (error) {
       console.error('Error fetching territories:', error);
     }
   };
+
+  useEffect(() => {
+    if (moreInfoData?.territory) {
+      setTerritoryList(prev => mergeSavedTerritory(prev, moreInfoData.territory));
+    }
+  }, [moreInfoData?.territory]);
 
   const fetchMarketSegments = async () => {
     try {

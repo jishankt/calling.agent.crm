@@ -24,6 +24,9 @@ def create_quotation(data: schemas.QuotationCreate, db: Session = Depends(get_db
         if not data.valid_till or (isinstance(data.valid_till, str) and not data.valid_till.strip()):
             raise HTTPException(status_code=400, detail="Valid Till is mandatory")
 
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(db, territory_name=data.moreInfoData.territory)
+
         # Validate customer/lead active status
         if data.customer:
             if data.quotation_to == "Customer":
@@ -296,6 +299,9 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         if not data.valid_till or (isinstance(data.valid_till, str) and not data.valid_till.strip()):
             raise HTTPException(status_code=400, detail="Valid Till is mandatory")
 
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(db, territory_name=data.moreInfoData.territory)
+
         # Validate customer/lead active status
         if data.customer:
             if data.quotation_to == "Customer":
@@ -369,6 +375,13 @@ def update_quotation(quotation_id: int, data: schemas.QuotationCreate, db: Sessi
         db_quotation.medium = data.moreInfoData.medium
         db_quotation.content = data.moreInfoData.content
         db_quotation.opportunity = data.moreInfoData.opportunity
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(
+            db,
+            territory_name=data.moreInfoData.territory,
+            existing_name=db_quotation.territory,
+            is_update=True,
+        )
         db_quotation.territory = data.moreInfoData.territory
         db_quotation.market_segment = data.moreInfoData.market_segment
         db_quotation.supplier_quotation = data.moreInfoData.supplier_quotation

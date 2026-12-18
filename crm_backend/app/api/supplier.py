@@ -44,6 +44,8 @@ def create_supplier(
             )
 
         # Generate Naming Series values safely dynamically using the naming series logic
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(db, territory_id=payload.territory_id)
         generated_code = make_autoname(payload.naming_series, db)
 
         # Bind parent table entity elements fields (🌿 REMOVED 'territory' string -> INSTALLED 'territory_id' integer)
@@ -213,6 +215,14 @@ def update_supplier(
     check_doc_permission(db, current_user, "Supplier", "write", record=db_supplier)
 
     update_dict = payload.model_dump(exclude_unset=True, exclude={"addresses", "documents", "accounts"})
+    if "territory_id" in update_dict:
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(
+            db,
+            territory_id=update_dict.get("territory_id"),
+            existing_id=db_supplier.territory_id,
+            is_update=True,
+        )
     for key, value in update_dict.items():
         setattr(db_supplier, key, value)
 

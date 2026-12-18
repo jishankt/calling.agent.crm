@@ -394,6 +394,8 @@ class CountryMaster(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     phone_code = Column(String(10), nullable=True)  
     states = relationship("State", back_populates="country")  
+    region_countries = relationship("RegionCountry", back_populates="country")
+    administrative_divisions = relationship("CountryAdministrativeDivision", back_populates="country")
 
 class State(Base):
     __tablename__ = "states"
@@ -403,6 +405,143 @@ class State(Base):
     country_id = Column(Integer, ForeignKey("public.country_master.id"), nullable=False)
     # Relationship
     country = relationship("CountryMaster", back_populates="states")
+
+
+class Region(Base):
+    """Shared geographical or commercial region master in the public schema."""
+    __tablename__ = "regions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    region_name = Column(String(120), unique=True, nullable=False, index=True)
+    region_code = Column(String(30), unique=True, nullable=True, index=True)
+    parent_region_id = Column(
+        Integer,
+        ForeignKey("public.regions.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    description = Column(Text, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
+
+    parent_region = relationship("Region", remote_side=[id], back_populates="child_regions")
+    child_regions = relationship("Region", back_populates="parent_region")
+    region_countries = relationship(
+        "RegionCountry",
+        back_populates="region",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        CheckConstraint("parent_region_id IS NULL OR parent_region_id <> id", name="ck_regions_no_self_parent"),
+        {"schema": "public"},
+    )
+
+
+class RegionCountry(Base):
+    """Shared many-to-many membership linking public Regions to public CountryMaster."""
+    __tablename__ = "region_countries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    region_id = Column(
+        Integer,
+        ForeignKey("public.regions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    country_id = Column(
+        Integer,
+        ForeignKey("public.country_master.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    is_active = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    remarks = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    region = relationship("Region", back_populates="region_countries")
+    country = relationship("CountryMaster", back_populates="region_countries")
+
+    __table_args__ = (
+        UniqueConstraint("region_id", "country_id", name="uq_region_countries_region_country"),
+        {"schema": "public"},
+    )
+
+
+class CountryAdministrativeDivision(Base):
+    """Official country-specific administrative divisions in the shared public schema."""
+    __tablename__ = "country_administrative_divisions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    country_id = Column(
+        Integer,
+        ForeignKey("public.country_master.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    parent_division_id = Column(
+        Integer,
+        ForeignKey("public.country_administrative_divisions.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    administrative_level = Column(Integer, nullable=False, default=1, server_default=text("1"))
+    level_label = Column(String(60), nullable=True)
+    official_code = Column(String(50), nullable=True)
+    official_name = Column(String(150), nullable=False)
+    data_source = Column(String(100), nullable=True)
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now(), nullable=True)
+
+    country = relationship("CountryMaster", back_populates="administrative_divisions")
+    parent_division = relationship(
+        "CountryAdministrativeDivision",
+        remote_side=[id],
+        back_populates="child_divisions",
+    )
+    child_divisions = relationship(
+        "CountryAdministrativeDivision",
+        back_populates="parent_division",
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "parent_division_id IS NULL OR parent_division_id <> id",
+            name="ck_cad_no_self_parent",
+        ),
+        CheckConstraint("administrative_level >= 1", name="ck_cad_level_positive"),
+        CheckConstraint(
+            "effective_to IS NULL OR effective_from IS NULL OR effective_to >= effective_from",
+            name="ck_cad_effective_dates",
+        ),
+        Index(
+            "uq_cad_root_name",
+            country_id,
+            func.lower(func.trim(official_name)),
+            unique=True,
+            postgresql_where=text("parent_division_id IS NULL"),
+        ),
+        Index(
+            "uq_cad_child_name",
+            country_id,
+            parent_division_id,
+            func.lower(func.trim(official_name)),
+            unique=True,
+            postgresql_where=text("parent_division_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_cad_country_code",
+            country_id,
+            func.upper(func.trim(official_code)),
+            unique=True,
+            postgresql_where=text("official_code IS NOT NULL AND TRIM(official_code) <> ''"),
+        ),
+        {"schema": "public"},
+    )
  
 class CurrencyMaster(Base):
     __tablename__ = "currency_master" 
@@ -447,17 +586,119 @@ class ForexExchangeRateLog(Base):
     remarks = Column(Text, nullable=True)
 
 class Territory(Base):
-    __tablename__ = "territories" 
+    __tablename__ = "territories"
     id = Column(Integer, primary_key=True, index=True)
     territory_name = Column(String(100), unique=True, nullable=False)
+    territory_code = Column(String(50), unique=True, nullable=True, index=True)
+    description = Column(Text, nullable=True)
+    territory_type = Column(String(50), nullable=False, index=True)
     parent_territory = Column(String(100), nullable=True)  # stores name of parent
+    parent_territory_id = Column(
+        Integer,
+        ForeignKey("territories.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    region_id = Column(
+        Integer,
+        ForeignKey("public.regions.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    country_id = Column(
+        Integer,
+        ForeignKey("public.country_master.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    administrative_division_id = Column(
+        Integer,
+        ForeignKey("public.country_administrative_divisions.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     is_group = Column(Boolean, default=False)
+    is_active = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    effective_from = Column(Date, nullable=True)
+    effective_to = Column(Date, nullable=True)
     territory_manager = Column(String(100), nullable=True)  # for reference only
     country = Column(String(100), nullable=False)
     custom_fields = Column(JSON, default=dict, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
-    
+
+    parent_territory_rel = relationship(
+        "Territory",
+        remote_side=[id],
+        foreign_keys=[parent_territory_id],
+        back_populates="child_territories",
+    )
+    child_territories = relationship(
+        "Territory",
+        foreign_keys=[parent_territory_id],
+        back_populates="parent_territory_rel",
+    )
+    region = relationship("Region", foreign_keys=[region_id])
+    country_master = relationship("CountryMaster", foreign_keys=[country_id])
+    administrative_division = relationship(
+        "CountryAdministrativeDivision",
+        foreign_keys=[administrative_division_id],
+    )
+    territory_countries = relationship(
+        "TerritoryCountry",
+        back_populates="territory",
+        cascade="all, delete-orphan",
+    )
+    targets = relationship(
+        "TerritoryTarget",
+        back_populates="territory",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "territory_type IN ('Geographical Region', 'Country', 'Administrative Area', 'Multiple Countries', 'Custom Territory')",
+            name="ck_territories_territory_type",
+        ),
+        CheckConstraint(
+            "parent_territory_id IS NULL OR parent_territory_id <> id",
+            name="ck_territories_no_self_parent",
+        ),
+        CheckConstraint(
+            "effective_to IS NULL OR effective_from IS NULL OR effective_to >= effective_from",
+            name="ck_territories_effective_dates",
+        ),
+    )
+
+
+class TerritoryCountry(Base):
+    """Tenant-scoped child table linking a Multiple Countries Territory to shared CountryMaster."""
+    __tablename__ = "territory_countries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    territory_id = Column(
+        Integer,
+        ForeignKey("territories.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    country_id = Column(
+        Integer,
+        ForeignKey("public.country_master.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    remarks = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    territory = relationship("Territory", back_populates="territory_countries")
+    country = relationship("CountryMaster")
+
+    __table_args__ = (
+        UniqueConstraint("territory_id", "country_id", name="uq_territory_countries_territory_country"),
+    )
+
+
 class TerritoryTarget(Base):
     __tablename__ = "territory_targets"
     id = Column(Integer, primary_key=True, index=True)
@@ -468,6 +709,8 @@ class TerritoryTarget(Base):
     target_amount = Column(Numeric(15, 2), default=0)
     target_distribution = Column(String(100), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    territory = relationship("Territory", back_populates="targets")
     
 class MarketSegment(Base):
     __tablename__ = "market_segments"
@@ -595,7 +838,7 @@ class LeadEvent(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 class NoteModel:
-    def __init__(self, content: str, parent_type: str, parent_id: str, user_email: str, subject: str = None):
+    def __init__(self, content: str, parent_type: str, parent_id: str, user_email: str, subject: Optional[str] = None):
         self.id = uuid.uuid4()
         self.subject = subject
         self.content = content
@@ -3950,7 +4193,6 @@ class Employee(Base):
 
 class UserAreaMapping(Base):
     __tablename__ = 'user_area_mappings'
-    __table_args__ = {'schema': 'public'}
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     region = Column(String(100), nullable=True)

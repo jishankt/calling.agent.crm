@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import "../../styles/clp-theme.css";
 import ToggleSwitch from "../common/ToggleSwitch";
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import ConnectionsSection from "../common/ConnectionsSection";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
@@ -942,6 +943,12 @@ const DetailsSupplierQuotation = () => {
     }, [id]);
 
     useEffect(() => {
+        if (formData?.territory) {
+            setTerritories(prev => mergeSavedTerritory(prev, formData.territory));
+        }
+    }, [formData?.territory]);
+
+    useEffect(() => {
         const fetchAllData = async () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const headers = {
@@ -952,12 +959,9 @@ const DetailsSupplierQuotation = () => {
             try {
 
                 // Fetch Territories
-                fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
+                listTransactionTerritories()
                     .then(data => {
-                        if (Array.isArray(data)) setTerritories(data);
-                        else if (data && Array.isArray(data.data)) setTerritories(data.data);
-                        else setTerritories([]);
+                        setTerritories(mergeSavedTerritory(Array.isArray(data) ? data : [], formData?.territory));
                     })
                     .catch(err => console.error("Error fetching territories:", err));
 

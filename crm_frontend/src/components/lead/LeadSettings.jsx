@@ -17,6 +17,7 @@ import { API_BASE_URL } from "../../config";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { listRegions } from "../../services/territoryService";
 
 const DOCTYPE_ID = "LeadSettings";
 const DOCTYPE_LABEL = "Lead Settings";
@@ -239,215 +240,6 @@ function MultiSelectDropdown({
     </div>
   );
 }
-
-const REGION_COUNTRIES = {
-  "Middle East": [
-    "United Arab Emirates",
-    "Saudi Arabia",
-    "Qatar",
-    "Oman",
-    "Bahrain",
-    "Kuwait",
-    "Jordan",
-    "Lebanon",
-    "Israel",
-    "Palestine",
-    "Yemen",
-    "Iraq",
-    "Syria",
-    "Iran",
-    "Turkey",
-    "Cyprus",
-  ],
-  Asia: [
-    "India",
-    "China",
-    "Japan",
-    "South Koready",
-    "North Koready",
-    "Indonesia",
-    "Malaysia",
-    "Singapore",
-    "Thailand",
-    "Vietnam",
-    "Philippines",
-    "Pakistan",
-    "Bangladesh",
-    "Sri Lanka",
-    "Afghanistan",
-    "Nepal",
-    "Bhutan",
-    "Maldives",
-    "Myanmar",
-    "Cambodia",
-    "Laos",
-    "Brunei",
-    "Mongolia",
-    "Taiwan",
-    "Kazakhstan",
-    "Uzbekistan",
-    "Turkmenistan",
-    "Kyrgyzstan",
-    "Tajikistan",
-  ],
-  Europe: [
-    "United Kingdom",
-    "Germany",
-    "France",
-    "Italy",
-    "Spain",
-    "Netherlands",
-    "Belgium",
-    "Switzerland",
-    "Sweden",
-    "Norway",
-    "Denmark",
-    "Finland",
-    "Poland",
-    "Austria",
-    "Ireland",
-    "Andorra",
-    "Russia",
-    "Ukraine",
-    "Belarus",
-    "Romania",
-    "Bulgaria",
-    "Greece",
-    "Portugal",
-    "Czechia",
-    "Hungary",
-    "Serbia",
-    "Croatia",
-    "Bosnia and Herzegovina",
-    "Slovakia",
-    "Moldova",
-    "Albania",
-    "Lithuania",
-    "Slovenia",
-    "Latvia",
-    "Estonia",
-    "Montenegro",
-    "Luxembourg",
-    "Malta",
-    "Iceland",
-    "Monaco",
-    "Liechtenstein",
-    "San Marino",
-    "Vatican City",
-    "Kosovo",
-    "North Macedonia",
-  ],
-  "North America": [
-    "United States",
-    "Canada",
-    "Mexico",
-    "Guatemala",
-    "Cuba",
-    "Haiti",
-    "Dominican Republic",
-    "Honduras",
-    "Nicaragua",
-    "El Salvador",
-    "Costa Rica",
-    "Panama",
-    "Jamaica",
-    "Trinidad and Tobago",
-    "Bahamas",
-    "Belize",
-    "Barbados",
-    "Saint Lucia",
-    "Grenada",
-    "Saint Vincent and the Grenadines",
-    "Antigua and Barbuda",
-    "Dominica",
-    "Saint Kitts and Nevis",
-  ],
-  "South America": [
-    "Brazil",
-    "Argentina",
-    "Colombia",
-    "Chile",
-    "Peru",
-    "Venezuela",
-    "Ecuador",
-    "Bolivia",
-    "Paraguay",
-    "Uruguay",
-    "Guyana",
-    "Suriname",
-  ],
-  Africa: [
-    "Nigeria",
-    "South Africa",
-    "Egypt",
-    "Kenya",
-    "Ethiopia",
-    "Morocco",
-    "Ghana",
-    "Uganda",
-    "Algeria",
-    "Sudan",
-    "Tanzania",
-    "Angola",
-    "Mozambique",
-    "Madagascar",
-    "Cameroon",
-    "C—te d'Ivoire",
-    "Niger",
-    "Burkina Faso",
-    "Mali",
-    "Malawi",
-    "Zambia",
-    "Senegal",
-    "Chad",
-    "Somalia",
-    "Zimbabwe",
-    "Guinea",
-    "Rwanda",
-    "Benin",
-    "Burundi",
-    "Tunisia",
-    "South Sudan",
-    "Togo",
-    "Sierra Leone",
-    "Libya",
-    "Congo",
-    "Liberia",
-    "Central African Republic",
-    "Mauritania",
-    "Eritready",
-    "Namibia",
-    "Gambia",
-    "Botswana",
-    "Gabon",
-    "Lesotho",
-    "Guinea-Bissau",
-    "Equatorial Guinea",
-    "Mauritius",
-    "Eswatini",
-    "Djibouti",
-    "Comoros",
-    "Cabody Verde",
-    "Sao Tome and Principe",
-    "Seychelles",
-  ],
-  Oceania: [
-    "Australia",
-    "New Zealand",
-    "Fiji",
-    "Papua New Guinea",
-    "Solomon Islands",
-    "Vanuatu",
-    "Samoa",
-    "Kiribati",
-    "Tonga",
-    "Micronesia",
-    "Palau",
-    "Marshall Islands",
-    "Tuvalu",
-    "Nauru",
-  ],
-};
 
 const pageCss = `
   .clp-ls-page {
@@ -895,10 +687,13 @@ const LeadSettings = () => {
   });
 
   const [users, setUsers] = useState([]);
+  const [regions, setRegions] = useState([]);
   const [countries, setCountries] = useState([]);
   const [countryRecords, setCountryRecords] = useState([]);
   const [territories, setTerritories] = useState([]);
   const [mappings, setMappings] = useState([]);
+  const [mappingsLoading, setMappingsLoading] = useState(false);
+  const [mappingsError, setMappingsError] = useState("");
   const [tableSearch, setTableSearch] = useState("");
 
   // Lead Status Manual Control Setting
@@ -956,6 +751,16 @@ const LeadSettings = () => {
     }
   };
 
+  const fetchRegions = async () => {
+    try {
+      const data = await listRegions({ is_active: true });
+      setRegions(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.error("Failed to fetch regions:", e);
+      setRegions([]);
+    }
+  };
+
   const fetchCountries = async () => {
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
@@ -986,34 +791,52 @@ const LeadSettings = () => {
   };
 
   const fetchMappings = async () => {
+    setMappingsLoading(true);
+    setMappingsError("");
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/user-area-mapping`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        setMappings(await res.json());
+        const data = await res.json();
+        setMappings(Array.isArray(data) ? data : []);
+      } else {
+        let errDetail = "Failed to load mappings.";
+        try {
+          const errData = await res.json();
+          if (errData?.detail) errDetail = errData.detail;
+        } catch {
+          // Non-blocking
+        }
+        setMappingsError(errDetail);
+        setMappings([]);
       }
     } catch (e) {
       console.error(e);
+      setMappingsError("Unable to load mappings. Please try again.");
+    } finally {
+      setMappingsLoading(false);
     }
   };
 
   useEffect(() => {
     fetchUsers();
+    fetchRegions();
     fetchCountries();
     fetchTerritories();
     fetchMappings();
     fetchLeadSettings();
   }, []);
 
-  // Restore draft when returning from /territories/new
+  // Restore draft when returning from /territories/new or /regions/new
   useEffect(() => {
     const draftRaw = sessionStorage.getItem("lead_settings_draft");
     const newTerritory =
       sessionStorage.getItem("newlyCreatedTerritoryName") ||
       sessionStorage.getItem("newlyCreatedTerritory") ||
       location.state?.newTerritory;
+    const newRegionName = sessionStorage.getItem("newlyCreatedRegionName");
 
     if (draftRaw) {
       try {
@@ -1026,7 +849,7 @@ const LeadSettings = () => {
           }
           setFormData({
             userIds: Array.isArray(parsed.userIds) ? parsed.userIds : [],
-            region: parsed.region || "",
+            region: newRegionName || parsed.region || "",
             countries: Array.isArray(parsed.countries) ? parsed.countries : [],
             territories: nextTerritories,
           });
@@ -1034,18 +857,25 @@ const LeadSettings = () => {
       } catch {
         // Non-blocking
       }
-    } else if (newTerritory) {
+    } else if (newTerritory || newRegionName) {
       setFormData((prev) => ({
         ...prev,
-        territories: prev.territories.includes(newTerritory)
-          ? prev.territories
-          : [...prev.territories, newTerritory],
+        ...(newRegionName ? { region: newRegionName } : {}),
+        ...(newTerritory
+          ? {
+              territories: prev.territories.includes(newTerritory)
+                ? prev.territories
+                : [...prev.territories, newTerritory],
+            }
+          : {}),
       }));
     }
 
     sessionStorage.removeItem("newlyCreatedTerritoryName");
     sessionStorage.removeItem("newlyCreatedTerritoryId");
     sessionStorage.removeItem("newlyCreatedTerritory");
+    sessionStorage.removeItem("newlyCreatedRegionId");
+    sessionStorage.removeItem("newlyCreatedRegionName");
   }, [location.state]);
 
   const handleToggleManualStatusChange = async (val) => {
@@ -1091,9 +921,16 @@ const LeadSettings = () => {
       });
       if (res.ok) {
         window.alert("Mapping deleted successfully!", DOCTYPE_LABEL);
-        fetchMappings();
+        await fetchMappings();
       } else {
-        window.alert("Failed to delete mapping.", DOCTYPE_LABEL);
+        let errMsg = "Failed to delete mapping.";
+        try {
+          const errData = await res.json();
+          if (errData?.detail) errMsg = errData.detail;
+        } catch {
+          // Non-blocking
+        }
+        window.alert(errMsg, DOCTYPE_LABEL);
       }
     } catch (e) {
       console.error(e);
@@ -1101,8 +938,23 @@ const LeadSettings = () => {
     }
   };
 
+  const handleCreateNewRegion = () => {
+    try {
+      sessionStorage.setItem("lead_settings_draft", JSON.stringify(formData));
+    } catch {
+      // Non-blocking
+    }
+    navigate("/regions/new", {
+      state: { returnUrl: "/lead-settings", returnTo: "/lead-settings" },
+    });
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === "region" && value === "__create_new__") {
+      handleCreateNewRegion();
+      return;
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -1182,16 +1034,31 @@ const LeadSettings = () => {
           body: JSON.stringify(payload),
         });
         if (!mapRes.ok) {
-          window.alert("Failed to save mapping. Please try again.", DOCTYPE_LABEL);
+          let errMsg = "Failed to save mapping. Please try again.";
+          try {
+            const errData = await mapRes.json();
+            if (errData?.detail) errMsg = errData.detail;
+          } catch {
+            // Non-blocking
+          }
+          window.alert(errMsg, DOCTYPE_LABEL);
           return;
         }
         const data = await mapRes.json();
-        window.alert(
-          data.message || "User Territory Mapping saved successfully!",
-          DOCTYPE_LABEL
-        );
-        setFormData({ userIds: [], region: "", countries: [], territories: [] });
-        fetchMappings();
+        if (data.created === 0) {
+          window.alert(
+            "This mapping already exists for the selected user(s).",
+            DOCTYPE_LABEL
+          );
+          await fetchMappings();
+        } else {
+          window.alert(
+            data.message || "User Territory Mapping saved successfully!",
+            DOCTYPE_LABEL
+          );
+          setFormData({ userIds: [], region: "", countries: [], territories: [] });
+          await fetchMappings();
+        }
       } else {
         window.alert("Lead Settings saved successfully!", DOCTYPE_LABEL);
       }
@@ -1225,15 +1092,33 @@ const LeadSettings = () => {
     else navigate("/territories");
   };
 
+  const selectableRegions = regions.filter(
+    (r) => Array.isArray(r.countries) && r.countries.length > 0
+  );
+
+  const selectedRegionRecord = formData.region
+    ? regions.find(
+        (r) =>
+          String(r.region_name || "").trim().toLowerCase() ===
+          String(formData.region).trim().toLowerCase()
+      )
+    : null;
+
+  const selectedRegionCountryNames = new Set(
+    (selectedRegionRecord?.countries || [])
+      .map((c) => String(c.country_name || "").trim().toLowerCase())
+      .filter(Boolean)
+  );
+
   const displayedCountries = formData.region
-    ? countries.filter((c) => (REGION_COUNTRIES[formData.region] || []).includes(c))
+    ? countries.filter((c) =>
+        selectedRegionCountryNames.has(String(c || "").trim().toLowerCase())
+      )
     : countries;
 
-  const displayedTerritories = (
-    formData.countries.length > 0
-      ? territories.filter((t) => formData.countries.includes(t.country))
-      : territories
-  ).map((t) => t.territory_name);
+  const displayedTerritories = territories
+    .map((t) => t.territory_name)
+    .filter(Boolean);
 
   const filteredMappings = mappings.filter((m) => {
     if (!tableSearch) return true;
@@ -1448,11 +1333,7 @@ const LeadSettings = () => {
                           }
                           onCreateNew={handleCreateNewTerritory}
                           createNewText={`Create ${getDoctypeAlias("New")} ${getDoctypeAlias("Territory")}`}
-                          placeholder={
-                            formData.countries.length > 0
-                              ? "Select territories..."
-                              : "Select countries first..."
-                          }
+                          placeholder="Select territories..."
                         />
                       </div>
                     </div>
@@ -1467,19 +1348,14 @@ const LeadSettings = () => {
                           onChange={handleChange}
                         >
                           <option value="">Select a region...</option>
-                          {[
-                            "Middle East",
-                            "Asia",
-                            "Europe",
-                            "North America",
-                            "South America",
-                            "Africa",
-                            "Oceania",
-                          ].map((r, idx) => (
-                            <option key={idx} value={r}>
-                              {r}
+                          {selectableRegions.map((r) => (
+                            <option key={r.id} value={r.region_name}>
+                              {r.region_name}
                             </option>
                           ))}
+                          <option value="__create_new__" style={{ color: "#2563eb", fontWeight: 600 }}>
+                            + Create New Region
+                          </option>
                         </select>
                       </div>
 
@@ -1561,7 +1437,35 @@ const LeadSettings = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredMappings.length === 0 ? (
+                        {mappingsLoading ? (
+                          <tr>
+                            <td
+                              colSpan="4"
+                              style={{
+                                padding: "32px",
+                                textAlign: "center",
+                                color: "var(--clp-text-muted)",
+                                fontSize: "13px",
+                              }}
+                            >
+                              Loading mappings...
+                            </td>
+                          </tr>
+                        ) : mappingsError ? (
+                          <tr>
+                            <td
+                              colSpan="4"
+                              style={{
+                                padding: "32px",
+                                textAlign: "center",
+                                color: "#dc2626",
+                                fontSize: "13px",
+                              }}
+                            >
+                              {mappingsError}
+                            </td>
+                          </tr>
+                        ) : filteredMappings.length === 0 ? (
                           <tr>
                             <td
                               colSpan="4"

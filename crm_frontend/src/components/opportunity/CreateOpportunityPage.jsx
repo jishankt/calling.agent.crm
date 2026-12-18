@@ -1,5 +1,6 @@
 import { getDoctypeAlias } from '../../utils/doctypeAliases';
 import { API_BASE_URL } from '../../config';
+import { listTransactionTerritories } from '../../services/territoryService';
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import CustomizeFormModal from '../CustomizeFormModal';
@@ -1966,13 +1967,8 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
 
   const fetchTerritories = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const res = await fetch(`${API_BASE_URL}/territories`, { headers: { Authorization: `Bearer ${token}` } });
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data.territories || data.data || (Array.isArray(data) ? data : []);
-        setTerritoryOptions(raw.map(t => t.name || t.territory_name || t));
-      }
+      const raw = await listTransactionTerritories();
+      setTerritoryOptions(raw.map(t => t.name || t.territory_name || t).filter(Boolean));
     } catch (e) { console.error('Failed to fetch territories:', e); }
   };
 
@@ -2399,12 +2395,16 @@ export default function CreateOpportunityPage({ initialData, onSubmit, onClose }
     }
 
     if (newTerritory) {
-      setTerritoryOptions(prev => prev.includes(newTerritory) ? prev : [...prev, newTerritory]);
-      setFormData(prev => ({ ...prev, territory: newTerritory }));
+      const isTerritoryEligible = sessionStorage.getItem('newlyCreatedTerritoryEligible') !== '0';
+      if (isTerritoryEligible) {
+        setTerritoryOptions(prev => prev.includes(newTerritory) ? prev : [...prev, newTerritory]);
+        setFormData(prev => ({ ...prev, territory: newTerritory }));
+      }
       setTimeout(() => {
         sessionStorage.removeItem('newlyCreatedTerritory');
         sessionStorage.removeItem('newlyCreatedTerritoryName');
         sessionStorage.removeItem('newlyCreatedTerritoryId');
+        sessionStorage.removeItem('newlyCreatedTerritoryEligible');
       }, 400);
     }
     if (newOppType) {

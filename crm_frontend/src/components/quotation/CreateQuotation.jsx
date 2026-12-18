@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL, MEDIA_URL } from '../../config';
+import { listTransactionTerritories } from '../../services/territoryService';
 import GlobalAddressSection from '../common/GlobalAddressSection';
 import PaymentTermModal from '../modeOfPayment/PaymentTermModal';
 import AccountModal from '../accounts/AccountModal';
@@ -1030,14 +1031,8 @@ const CreateQuotation = () => {
 
   const fetchTerritories = async () => {
     try {
-      const token = localStorage.getItem('access_token') || localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      const list = Array.isArray(data) ? data : (data?.data || []);
-      setTerritoryList(list);
+      const list = await listTransactionTerritories();
+      setTerritoryList(Array.isArray(list) ? list : []);
     } catch (error) {
       console.error('Error fetching territories:', error);
     }
@@ -1309,11 +1304,17 @@ const CreateQuotation = () => {
 
         const newTerritory = sessionStorage.getItem('newlyCreatedTerritory');
         if (newTerritory) {
-          setMoreInfoData(prev => ({ ...prev, territory: newTerritory }));
-          if (!parsed.moreInfoData) parsed.moreInfoData = {};
-          parsed.moreInfoData.territory = newTerritory;
-          updatedParsed = true;
+          const isTerritoryEligible = sessionStorage.getItem('newlyCreatedTerritoryEligible') !== '0';
+          if (isTerritoryEligible) {
+            setMoreInfoData(prev => ({ ...prev, territory: newTerritory }));
+            if (!parsed.moreInfoData) parsed.moreInfoData = {};
+            parsed.moreInfoData.territory = newTerritory;
+            updatedParsed = true;
+          }
           sessionStorage.removeItem('newlyCreatedTerritory');
+          sessionStorage.removeItem('newlyCreatedTerritoryName');
+          sessionStorage.removeItem('newlyCreatedTerritoryId');
+          sessionStorage.removeItem('newlyCreatedTerritoryEligible');
         }
 
         const newSupplierQuotation = sessionStorage.getItem('newlyCreatedSupplierQuotation');
@@ -1439,8 +1440,14 @@ const CreateQuotation = () => {
 
       const newTerritory = sessionStorage.getItem('newlyCreatedTerritory');
       if (newTerritory) {
-        setMoreInfoData(prev => ({ ...prev, territory: newTerritory }));
+        const isTerritoryEligible = sessionStorage.getItem('newlyCreatedTerritoryEligible') !== '0';
+        if (isTerritoryEligible) {
+          setMoreInfoData(prev => ({ ...prev, territory: newTerritory }));
+        }
         sessionStorage.removeItem('newlyCreatedTerritory');
+        sessionStorage.removeItem('newlyCreatedTerritoryName');
+        sessionStorage.removeItem('newlyCreatedTerritoryId');
+        sessionStorage.removeItem('newlyCreatedTerritoryEligible');
       }
 
       const newSupplierQuotation = sessionStorage.getItem('newlyCreatedSupplierQuotation');

@@ -8,6 +8,7 @@ import DynamicCustomField from "../common/DynamicCustomField";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import ItemTable from "../item/ItemTable";
+import { listTransactionTerritories } from "../../services/territoryService";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
@@ -661,11 +662,9 @@ const CreateDeliveryNote = () => {
             };
 
             try {
-                fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
+                listTransactionTerritories()
                     .then(data => {
                         if (Array.isArray(data)) setTerritories(data);
-                        else if (data && Array.isArray(data.data)) setTerritories(data.data);
                         else setTerritories([]);
                     })
                     .catch(err => console.error("Error fetching territories:", err));

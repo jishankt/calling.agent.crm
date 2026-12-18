@@ -30,6 +30,7 @@ import RecordSidebar from "../common/RecordSidebar";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import "./SupplierPage.css";
 
 const SUPPLIER_DETAIL_TABS = [
@@ -46,6 +47,7 @@ function SupplierDeatails() {
   const navigate = useNavigate();
   const [supplier, setSupplier] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [territories, setTerritories] = useState([]);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -160,7 +162,32 @@ function SupplierDeatails() {
         else if (data && Array.isArray(data.data)) setOwnerOptions(data.data);
       })
       .catch(() => { });
+
+    listTransactionTerritories()
+      .then(data => {
+        const savedObj = formData.territory_id
+          ? {
+              id: formData.territory_id,
+              territory_name: formData.territory || formData.territory_name || `Territory #${formData.territory_id}`,
+            }
+          : null;
+        setTerritories(savedObj ? mergeSavedTerritory(data, savedObj) : data);
+      })
+      .catch(() => setTerritories([]));
   }, []);
+
+  useEffect(() => {
+    if (formData.territory_id) {
+      setTerritories(prev => {
+        const alreadyHas = prev.some(t => String(t.id) === String(formData.territory_id));
+        if (alreadyHas) return prev;
+        return mergeSavedTerritory(prev, {
+          id: formData.territory_id,
+          territory_name: formData.territory || formData.territory_name || `Territory #${formData.territory_id}`,
+        });
+      });
+    }
+  }, [formData.territory_id, formData.territory, formData.territory_name]);
 
   // Fetch Custom Fields for Supplier doctype
   const fetchCustomFields = async () => {
@@ -842,14 +869,28 @@ function SupplierDeatails() {
 
                   <div className="pl-field-group">
                     <label className="pl-field-label">Assigned Territory</label>
-                    <input
-                      type="text"
-                      name="territory"
+                    <select
+                      name="territory_id"
                       className="pl-input"
-                      value={formData.territory || formData.territory_name || ''}
-                      onChange={handleInputChange}
-                      placeholder="e.g. India, All Territories..."
-                    />
+                      value={formData.territory_id || ''}
+                      onChange={(e) => {
+                        const selectedId = e.target.value ? parseInt(e.target.value, 10) : '';
+                        const matched = territories.find(t => String(t.id) === String(selectedId));
+                        setFormData(prev => ({
+                          ...prev,
+                          territory_id: selectedId,
+                          territory: matched ? matched.territory_name : '',
+                        }));
+                        setIsDirty(true);
+                      }}
+                    >
+                      <option value="">Select Territory...</option>
+                      {territories.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.territory_name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="pl-field-group">

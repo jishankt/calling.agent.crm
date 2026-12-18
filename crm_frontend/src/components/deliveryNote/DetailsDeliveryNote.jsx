@@ -8,6 +8,7 @@ import {
     Phone, Mail, Barcode, Truck, RotateCcw
 } from "lucide-react";
 import ConnectionsSection from "../common/ConnectionsSection";
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -705,6 +706,12 @@ const DetailsDeliveryNote = () => {
         }
     }, [formData.customer, customers, id, formData.customer_address, formData.shipping_address_name]);
 
+    useEffect(() => {
+        if (formData?.territory) {
+            setTerritories(prev => mergeSavedTerritory(prev, formData.territory));
+        }
+    }, [formData?.territory]);
+
     // Fetch master data options
     useEffect(() => {
         const fetchAllData = async () => {
@@ -712,9 +719,8 @@ const DetailsDeliveryNote = () => {
             const headers = { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
 
             try {
-                fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
-                    .then(data => setTerritories(Array.isArray(data) ? data : (data?.data || [])))
+                listTransactionTerritories()
+                    .then(data => setTerritories(mergeSavedTerritory(Array.isArray(data) ? data : [], formData?.territory)))
                     .catch(() => setTerritories([]));
 
                 fetch(`${API_BASE_URL}/users`, { method: "GET", headers })

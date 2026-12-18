@@ -3,6 +3,7 @@ import ToggleSwitch from "../common/ToggleSwitch";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import { listTransactionTerritories, mergeSavedTerritory, isTransactionEligibleTerritory } from "../../services/territoryService";
 import {
   User, ChevronLeft, ChevronRight, Printer, MoreVertical,
   Phone, Mail, MapPin, Building2, CreditCard, Award, Briefcase,
@@ -2244,16 +2245,16 @@ export default function CustomerDetailScreen() {
 
   const fetchTerritories = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setTerritoriesData(data);
-      }
+      const data = await listTransactionTerritories();
+      setTerritoriesData(mergeSavedTerritory(data, customer?.territory));
     } catch (err) { console.error(err); }
   };
+
+  useEffect(() => {
+    if (customer?.territory) {
+      setTerritoriesData(prev => mergeSavedTerritory(prev, customer.territory));
+    }
+  }, [customer?.territory]);
 
   const fetchCustomerGroups = async () => {
     try {
@@ -4505,7 +4506,24 @@ export default function CustomerDetailScreen() {
 
       {/* Sub-modals */}
       {activeSubModal === 'new-territory' && (
-        <NewTerritoryPage isOpen={true} onClose={closeSubModal} onSuccess={async (newTerritoryName) => { await fetchTerritories(); if (newTerritoryName) handleChange("territory", newTerritoryName); closeSubModal(); }} />
+        <NewTerritoryPage
+          isOpen={true}
+          onClose={closeSubModal}
+          onSuccess={async (newTerritoryName, savedTerritory) => {
+            await fetchTerritories();
+            if (newTerritoryName) {
+              if (!savedTerritory || isTransactionEligibleTerritory(savedTerritory)) {
+                handleChange("territory", newTerritoryName);
+              } else {
+                window.alert(
+                  `Territory "${newTerritoryName}" was created, but it is inactive or outside its effective date range and cannot be assigned to this customer.`,
+                  "Customer"
+                );
+              }
+            }
+            closeSubModal();
+          }}
+        />
       )}
 
       {activeSubModal === 'new-campaign' && (

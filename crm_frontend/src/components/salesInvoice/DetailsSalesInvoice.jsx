@@ -8,6 +8,7 @@ import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import AddToDoModal from '../lead/AddToDoModal';
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import ShareModal from "../lead/ShareModal";
 import RecordSidebar from "../common/RecordSidebar";
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
@@ -1339,6 +1340,12 @@ const DetailsSalesInvoice = () => {
     }, [id]);
 
     useEffect(() => {
+        if (formData?.territory) {
+            setTerritories(prev => mergeSavedTerritory(prev, formData.territory));
+        }
+    }, [formData?.territory]);
+
+    useEffect(() => {
         const fetchAllData = async () => {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
             const headers = {
@@ -1375,12 +1382,9 @@ const DetailsSalesInvoice = () => {
                     })
                     .catch(err => console.error("Error fetching contacts:", err));
 
-                fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
+                listTransactionTerritories()
                     .then(data => {
-                        if (Array.isArray(data)) setTerritories(data);
-                        else if (data && Array.isArray(data.data)) setTerritories(data.data);
-                        else setTerritories([]);
+                        setTerritories(mergeSavedTerritory(Array.isArray(data) ? data : [], formData?.territory));
                     })
                     .catch(err => console.error("Error fetching territories:", err));
 

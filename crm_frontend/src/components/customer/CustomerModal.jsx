@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import ReactDOM from "react-dom";
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
+import { listTransactionTerritories, mergeSavedTerritory, isTransactionEligibleTerritory } from "../../services/territoryService";
 import {
   X, User, Building2, Globe, Phone, Mail,
   Hash, CreditCard, Award, Briefcase, Shield,
@@ -2256,16 +2257,12 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   };
 
   // Fetch functions
-  const fetchTerritories = async (token) => {
+  const fetchTerritories = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setTerritoriesData(data);
-        return data.map(t => t.territory_name);
-      }
+      const data = await listTransactionTerritories();
+      const finalList = editingCustomer ? mergeSavedTerritory(data, editingCustomer.territory) : data;
+      setTerritoriesData(finalList);
+      return finalList.map(t => t.territory_name).filter(Boolean);
     } catch (err) {
       console.error("Failed to fetch territories:", err);
     }
@@ -2563,16 +2560,11 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
   };
 
   const refreshTerritories = async () => {
-    const token = localStorage.getItem('access_token');
     try {
-      const res = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setTerritoriesData(data);
-        setMeta(prev => ({ ...prev, territories: data.map(t => t.territory_name) }));
-      }
+      const data = await listTransactionTerritories();
+      const finalList = editingCustomer ? mergeSavedTerritory(data, formData.territory || editingCustomer?.territory) : data;
+      setTerritoriesData(finalList);
+      setMeta(prev => ({ ...prev, territories: finalList.map(t => t.territory_name).filter(Boolean) }));
     } catch (err) { console.error(err); }
   };
 
@@ -6050,9 +6042,9 @@ export default function CustomerModal({ isOpen = true, onClose, onSuccess, initi
             <NewTerritoryPage
               isOpen={true}
               onClose={closeSubModal}
-              onSuccess={async (newTerritoryName) => {
+              onSuccess={async (newTerritoryName, savedTerritory) => {
                 await refreshTerritories();
-                if (newTerritoryName) {
+                if (newTerritoryName && (!savedTerritory || isTransactionEligibleTerritory(savedTerritory))) {
                   handleChange("territory", newTerritoryName);
                 }
                 closeSubModal();

@@ -2,6 +2,12 @@ import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
+import {
+  TERRITORY_TYPES,
+  deleteTerritory,
+  listTerritories,
+  updateTerritory,
+} from "../../services/territoryService";
 import NewTerritoryPage from "./NewTerritoryPage";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
@@ -563,10 +569,15 @@ const css = `
     font-size: 10.5px;
     color: #38bdf8;
     background: #0b0e17;
-    padding: 2px 6px;
+    height: 24px;
+    min-width: 34px;
+    padding: 0 8px;
     border-radius: 5px;
     border: 1px solid #1e2638;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -574,27 +585,37 @@ const css = `
   .group-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
+    height: 24px;
+    min-width: 132px;
     font-size: 11.5px;
     font-weight: 600;
     color: #a855f7;
     background: rgba(168, 85, 247, 0.12);
     border: 1px solid rgba(168, 85, 247, 0.3);
-    padding: 2px 8px;
-    border-radius: 6px;
+    padding: 0 10px;
+    border-radius: 5px;
+    box-sizing: border-box;
+    white-space: nowrap;
   }
 
   .unit-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
+    height: 24px;
+    min-width: 132px;
     font-size: 11.5px;
     font-weight: 600;
     color: #94a3b8;
     background: #0b0e17;
     border: 1px solid #1e2638;
-    padding: 2px 8px;
-    border-radius: 6px;
+    padding: 0 10px;
+    border-radius: 5px;
+    box-sizing: border-box;
+    white-space: nowrap;
   }
 
   /* Status Badges */
@@ -602,9 +623,11 @@ const css = `
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 26px;
+    height: 24px;
+    min-width: 82px;
     padding: 0 10px;
-    border-radius: 9999px;
+    border-radius: 5px;
+    box-sizing: border-box;
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
@@ -1056,8 +1079,13 @@ export default function TerritoryListPage() {
   const navigate = useNavigate();
   const [territories, setTerritories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [conflictBanner, setConflictBanner] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [classificationFilter, setClassificationFilter] = useState("all");
+  const [territoryTypeFilter, setTerritoryTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [collapsedIds, setCollapsedIds] = useState(() => new Set());
   const [sortField, setSortField] = useState("territory_name");
   const [sortDirection, setSortDirection] = useState("asc");
   const [viewMode, setViewMode] = useState("table");
@@ -1116,27 +1144,27 @@ export default function TerritoryListPage() {
   }, [updateItemsPerPage]);
 
   useEffect(() => {
+    if (sessionStorage.getItem("reopenNewTerritoryModal")) {
+      sessionStorage.removeItem("reopenNewTerritoryModal");
+      setShowCreateModal(true);
+    }
     fetchTerritories();
   }, []);
 
   const fetchTerritories = async () => {
     setLoading(true);
+    setError("");
     try {
-      const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const list = Array.isArray(data) ? data : [];
-        setTerritories(
-          [...list].sort(
-            (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-          )
-        );
-      }
+      const data = await listTerritories();
+      const list = Array.isArray(data) ? data : [];
+      setTerritories(
+        [...list].sort(
+          (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+        )
+      );
     } catch (err) {
       console.error(err);
+      setError(err.message || "Failed to load territories");
     } finally {
       setLoading(false);
     }
@@ -1147,20 +1175,36 @@ export default function TerritoryListPage() {
     if (!window.confirm("Are you sure you want to delete this territory?"))
       return;
     setDeleteLoading(true);
+    setError("");
+    setConflictBanner(null);
     try {
-      const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/territories/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setSelectedTerritories((prev) => prev.filter((item) => item !== id));
-        fetchTerritories();
-      }
+      await deleteTerritory(id);
+      setSelectedTerritories((prev) => prev.filter((item) => item !== id));
+      fetchTerritories();
     } catch (err) {
-      console.error(err);
+      if (err.status === 409) {
+        const target = territories.find((t) => t.id === id);
+        setConflictBanner({
+          id,
+          message: err.message,
+          isActive: target ? target.is_active !== false : true,
+        });
+      } else {
+        setError(err.message || "Failed to delete territory");
+      }
     } finally {
       setDeleteLoading(false);
+    }
+  };
+
+  const handleDeactivateConflict = async () => {
+    if (!conflictBanner) return;
+    try {
+      await updateTerritory(conflictBanner.id, { is_active: false });
+      setConflictBanner(null);
+      fetchTerritories();
+    } catch (err) {
+      setError(err.message || "Failed to deactivate territory");
     }
   };
 
@@ -1173,16 +1217,16 @@ export default function TerritoryListPage() {
     )
       return;
     setDeleteLoading(true);
+    setError("");
+    setConflictBanner(null);
     try {
-      const token = localStorage.getItem("access_token");
-      await Promise.all(
-        selectedTerritories.map((id) =>
-          fetch(`${API_BASE_URL}/territories/${id}`, {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${token}` },
-          })
-        )
+      const results = await Promise.allSettled(
+        selectedTerritories.map((id) => deleteTerritory(id))
       );
+      const firstRejected = results.find((r) => r.status === "rejected");
+      if (firstRejected) {
+        setError(firstRejected.reason?.message || "Some territories could not be deleted.");
+      }
       setSelectedTerritories([]);
       fetchTerritories();
     } catch (err) {
@@ -1195,7 +1239,39 @@ export default function TerritoryListPage() {
   const clearFilters = () => {
     setSearchTerm("");
     setClassificationFilter("all");
+    setTerritoryTypeFilter("all");
+    setStatusFilter("all");
     setCurrentPage(1);
+  };
+
+  const getGeographicSummary = (t) => {
+    if (t.territory_type === "Geographical Region") {
+      return t.region_name || t.country || "-";
+    }
+    if (t.territory_type === "Country") {
+      return t.country_name || t.country || "-";
+    }
+    if (t.territory_type === "Administrative Area") {
+      if (t.administrative_division_name) {
+        return t.country_name
+          ? `${t.administrative_division_name}, ${t.country_name}`
+          : t.administrative_division_name;
+      }
+      return t.country_name || t.country || "-";
+    }
+    if (t.territory_type === "Multiple Countries") {
+      if (Array.isArray(t.countries) && t.countries.length > 0) {
+        const preview = t.countries
+          .slice(0, 2)
+          .map((c) => c.country_code || c.country_name)
+          .join(", ");
+        const more = t.countries.length > 2 ? `, +${t.countries.length - 2}` : "";
+        return `${t.countries.length} Countries (${preview}${more})`;
+      }
+      return "Multiple Countries";
+    }
+    const parts = [t.administrative_division_name, t.country_name, t.region_name].filter(Boolean);
+    return parts.length > 0 ? parts.join(", ") : t.country || "Global";
   };
 
   const handleSort = (field) => {
@@ -1209,14 +1285,22 @@ export default function TerritoryListPage() {
 
   const filteredTerritories = territories.filter((t) => {
     const name = t.territory_name || t.name || "";
+    const code = t.territory_code || "";
     const manager = t.territory_manager || "";
-    const country = t.country || "";
+    const type = t.territory_type || "";
+    const geo = getGeographicSummary(t);
+    const parentName = t.parent_territory_name || t.parent_territory || "";
+    const q = searchTerm.toLowerCase();
+
     const matchesSearch =
       searchTerm === "" ||
-      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      manager.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      country.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      String(t.id)?.toLowerCase().includes(searchTerm.toLowerCase());
+      name.toLowerCase().includes(q) ||
+      code.toLowerCase().includes(q) ||
+      manager.toLowerCase().includes(q) ||
+      type.toLowerCase().includes(q) ||
+      geo.toLowerCase().includes(q) ||
+      parentName.toLowerCase().includes(q) ||
+      String(t.id)?.toLowerCase().includes(q);
 
     const isGroup = Boolean(t.is_group);
     const matchesClassification =
@@ -1224,7 +1308,16 @@ export default function TerritoryListPage() {
       (classificationFilter === "group" && isGroup) ||
       (classificationFilter === "unit" && !isGroup);
 
-    return matchesSearch && matchesClassification;
+    const matchesType =
+      territoryTypeFilter === "all" || type === territoryTypeFilter;
+
+    const isActive = t.is_active !== false;
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "active" && isActive) ||
+      (statusFilter === "inactive" && !isActive);
+
+    return matchesSearch && matchesClassification && matchesType && matchesStatus;
   });
 
   const sortedTerritories = [...filteredTerritories].sort((a, b) => {
@@ -1441,6 +1534,7 @@ export default function TerritoryListPage() {
                 onChange={(e) => setViewMode(e.target.value)}
               >
                 <option value="table">List View</option>
+                <option value="hierarchy">Hierarchy View</option>
                 <option value="card">Card View</option>
                 <option value="kanban">Kanban View</option>
               </select>
@@ -1488,6 +1582,26 @@ export default function TerritoryListPage() {
             </div>
           </div>
 
+          {conflictBanner && (
+            <div style={{ padding: "10px 14px", borderRadius: "8px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+              <span>{conflictBanner.message}</span>
+              {conflictBanner.isActive && (
+                <button
+                  type="button"
+                  onClick={handleDeactivateConflict}
+                  style={{ padding: "4px 10px", borderRadius: "6px", border: "1px solid #d97706", background: "#fffbeb", color: "#b45309", fontWeight: 600, cursor: "pointer" }}
+                >
+                  Deactivate Instead
+                </button>
+              )}
+            </div>
+          )}
+          {error && (
+            <div style={{ padding: "10px 14px", borderRadius: "8px", background: "#fef2f2", border: "1px solid #fecaca", color: "#b91c1c", fontSize: "12.5px" }}>
+              {error}
+            </div>
+          )}
+
           {/* Filter Bar */}
           <div className="filter-bar">
             <div className="filter-group-left">
@@ -1495,19 +1609,48 @@ export default function TerritoryListPage() {
                 <input
                   type="text"
                   className="filter-input search-field"
-                  placeholder="Search territory, country, or manager..."
+                  placeholder="Search name, type, country, region, or parent..."
                   value={searchTerm}
                   onChange={(e) => {
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
                 />
-                {searchTerm && (
+                {(searchTerm || territoryTypeFilter !== "all" || statusFilter !== "all" || classificationFilter !== "all") && (
                   <button className="clear-filters-btn" onClick={clearFilters}>
                     Clear
                   </button>
                 )}
               </div>
+
+              <select
+                className="status-select"
+                value={territoryTypeFilter}
+                onChange={(e) => {
+                  setTerritoryTypeFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="all">All Types</option>
+                {TERRITORY_TYPES.map((tt) => (
+                  <option key={tt} value={tt}>
+                    {tt}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="status-select"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
 
               <select
                 className="status-select"
@@ -1576,25 +1719,15 @@ export default function TerritoryListPage() {
                         <th onClick={() => handleSort("territory_name")}>
                           Territory Name
                         </th>
-                        <th
-                          onClick={() => handleSort("country")}
-                          style={{ width: 140 }}
-                        >
-                          Country
-                        </th>
-                        <th
-                          onClick={() => handleSort("territory_manager")}
-                          style={{ width: 160 }}
-                        >
-                          Manager / Lead
-                        </th>
+                        <th style={{ width: 155 }}>Territory Type</th>
+                        <th style={{ width: 190 }}>Geography</th>
                         <th
                           onClick={() => handleSort("is_group")}
-                          style={{ width: 140 }}
+                          style={{ width: 145 }}
                         >
-                          Classification
+                          Structure
                         </th>
-                        <th style={{ width: 120 }}>Status</th>
+                        <th style={{ width: 110 }}>Status</th>
                         <th style={{ width: 90, textAlign: "center" }}>
                           Action
                         </th>
@@ -1622,6 +1755,9 @@ export default function TerritoryListPage() {
                           const terrName =
                             t.territory_name || t.name || "Untitled Territory";
                           const isGroup = Boolean(t.is_group);
+                          const isLeaf = t.is_leaf !== false;
+                          const isActive = t.is_active !== false;
+                          const parentLabel = t.parent_territory_name || t.parent_territory;
 
                           return (
                             <tr
@@ -1651,22 +1787,17 @@ export default function TerritoryListPage() {
                                     <span className="terr-name">
                                       {terrName}
                                     </span>
-                                    {t.parent_territory && (
+                                    {parentLabel && (
                                       <span className="terr-sub">
-                                        Parent: {t.parent_territory}
+                                        Parent: {parentLabel}
                                       </span>
                                     )}
                                   </div>
                                 </div>
                               </td>
                               <td>
-                                <span
-                                  style={{
-                                    fontWeight: "500",
-                                    color: "inherit",
-                                  }}
-                                >
-                                  {t.country || "Global"}
+                                <span className="unit-badge">
+                                  {t.territory_type || "Custom Territory"}
                                 </span>
                               </td>
                               <td>
@@ -1676,21 +1807,28 @@ export default function TerritoryListPage() {
                                     color: "inherit",
                                   }}
                                 >
-                                  {t.territory_manager || "Unassigned"}
+                                  {getGeographicSummary(t)}
                                 </span>
                               </td>
                               <td>
                                 <span
                                   className={
-                                    isGroup ? "group-badge" : "unit-badge"
+                                    isGroup || !isLeaf ? "group-badge" : "unit-badge"
                                   }
                                 >
-                                  {isGroup ? "Sector Group" : "Unit Territory"}
+                                  {isGroup ? "Sector Group" : isLeaf ? "Leaf" : "Parent"}
                                 </span>
                               </td>
                               <td>
-                                <span className="status-badge status-active">
-                                  OPERATIONAL
+                                <span
+                                  className={`status-badge ${isActive ? "status-active" : ""}`}
+                                  style={
+                                    !isActive
+                                      ? { background: "rgba(148, 163, 184, 0.18)", color: "#64748b" }
+                                      : undefined
+                                  }
+                                >
+                                  {isActive ? "ACTIVE" : "INACTIVE"}
                                 </span>
                               </td>
                               <td
@@ -1768,6 +1906,214 @@ export default function TerritoryListPage() {
             </div>
           )}
 
+          {/* Hierarchy View */}
+          {viewMode === "hierarchy" && (() => {
+            const visibleIds = new Set(sortedTerritories.map((t) => t.id));
+            const childrenMap = new Map();
+            for (const item of sortedTerritories) {
+              const pid = item.parent_territory_id;
+              if (pid && pid !== item.id && visibleIds.has(pid)) {
+                if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+                childrenMap.get(pid).push(item);
+              }
+            }
+            const roots = sortedTerritories.filter(
+              (item) =>
+                !item.parent_territory_id ||
+                item.parent_territory_id === item.id ||
+                !visibleIds.has(item.parent_territory_id)
+            );
+            const visited = new Set();
+
+            const toggleCollapse = (tid, e) => {
+              e.stopPropagation();
+              setCollapsedIds((prev) => {
+                const next = new Set(prev);
+                if (next.has(tid)) next.delete(tid);
+                else next.add(tid);
+                return next;
+              });
+            };
+
+            const renderNode = (node, depth = 0) => {
+              if (visited.has(node.id)) return null;
+              visited.add(node.id);
+              const children = childrenMap.get(node.id) || [];
+              const hasChildren = children.length > 0;
+              const isCollapsed = collapsedIds.has(node.id);
+              const isActive = node.is_active !== false;
+              const isGroup = Boolean(node.is_group);
+              const isLeaf = node.is_leaf !== false;
+
+              return (
+                <React.Fragment key={node.id}>
+                  <tr onClick={() => navigate(`/territories/${node.id}`)}>
+                    <td>
+                      <span className="series-badge">{node.id}</span>
+                    </td>
+                    <td>
+                      <div
+                        className="terr-name-cell"
+                        style={{ paddingLeft: `${depth * 22}px` }}
+                      >
+                        {hasChildren ? (
+                          <button
+                            type="button"
+                            onClick={(e) => toggleCollapse(node.id, e)}
+                            style={{
+                              width: 22,
+                              height: 22,
+                              borderRadius: 5,
+                              border: "1px solid #cbd5e1",
+                              background: "transparent",
+                              color: "inherit",
+                              cursor: "pointer",
+                              fontSize: 11,
+                              fontWeight: 700,
+                              flexShrink: 0,
+                            }}
+                            title={isCollapsed ? "Expand" : "Collapse"}
+                          >
+                            {isCollapsed ? "+" : "−"}
+                          </button>
+                        ) : (
+                          <span
+                            style={{
+                              width: 22,
+                              display: "inline-block",
+                              textAlign: "center",
+                              color: "#94a3b8",
+                            }}
+                          >
+                            •
+                          </span>
+                        )}
+                        <div className="terr-info-text">
+                          <span className="terr-name">{node.territory_name}</span>
+                          {(node.parent_territory_name || node.parent_territory) &&
+                            depth === 0 && (
+                              <span className="terr-sub">
+                                Parent: {node.parent_territory_name || node.parent_territory}
+                              </span>
+                            )}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="unit-badge">
+                        {node.territory_type || "Custom Territory"}
+                      </span>
+                    </td>
+                    <td>{getGeographicSummary(node)}</td>
+                    <td>
+                      <span className={isGroup || !isLeaf ? "group-badge" : "unit-badge"}>
+                        {isGroup ? "Sector Group" : isLeaf ? "Leaf" : "Parent"}
+                      </span>
+                    </td>
+                    <td>
+                      <span
+                        className={`status-badge ${isActive ? "status-active" : ""}`}
+                        style={
+                          !isActive
+                            ? { background: "rgba(148, 163, 184, 0.18)", color: "#64748b" }
+                            : undefined
+                        }
+                      >
+                        {isActive ? "ACTIVE" : "INACTIVE"}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+                      <div style={{ display: "inline-flex", gap: "4px", alignItems: "center" }}>
+                        <button
+                          className="edit-btn"
+                          onClick={() => navigate(`/territories/${node.id}`)}
+                          title="View Details"
+                        >
+                          <EditIcon />
+                        </button>
+                        {permissionsLoaded && canDelete && (
+                          <button
+                            className="trash-btn"
+                            onClick={(e) => handleDeleteTerritory(node.id, e)}
+                            title="Delete Territory"
+                          >
+                            <TrashIcon />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  {!isCollapsed && children.map((child) => renderNode(child, depth + 1))}
+                </React.Fragment>
+              );
+            };
+
+            return (
+              <div className="table-wrapper">
+                <div className="table-card">
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "8px 14px",
+                      borderBottom: "1px solid rgba(148, 163, 184, 0.18)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    <span style={{ color: "#64748b", fontWeight: 600 }}>
+                      Showing {sortedTerritories.length} territory node(s)
+                    </span>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button
+                        type="button"
+                        className="page-btn"
+                        onClick={() => setCollapsedIds(new Set())}
+                      >
+                        Expand All
+                      </button>
+                      <button
+                        type="button"
+                        className="page-btn"
+                        onClick={() =>
+                          setCollapsedIds(new Set(Array.from(childrenMap.keys())))
+                        }
+                      >
+                        Collapse All
+                      </button>
+                    </div>
+                  </div>
+                  <div className="table-scroll-container">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: 80 }}>ID</th>
+                          <th>Territory Hierarchy</th>
+                          <th style={{ width: 155 }}>Territory Type</th>
+                          <th style={{ width: 190 }}>Geography</th>
+                          <th style={{ width: 130 }}>Structure</th>
+                          <th style={{ width: 110 }}>Status</th>
+                          <th style={{ width: 90, textAlign: "center" }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {roots.length === 0 ? (
+                          <tr>
+                            <td colSpan={7} style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>
+                              {loading ? "Loading hierarchy..." : "No territories found."}
+                            </td>
+                          </tr>
+                        ) : (
+                          roots.map((root) => renderNode(root, 0))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Cards View */}
           {viewMode === "card" && (
             <div className="card-grid">
@@ -1775,6 +2121,8 @@ export default function TerritoryListPage() {
                 const terrName =
                   t.territory_name || t.name || "Untitled Territory";
                 const isGroup = Boolean(t.is_group);
+                const isActive = t.is_active !== false;
+                const parentLabel = t.parent_territory_name || t.parent_territory;
 
                 return (
                   <div
@@ -1786,26 +2134,32 @@ export default function TerritoryListPage() {
                       <div className="terr-card-title">
                         <h3>{terrName}</h3>
                         <p>
-                          {t.country || "Global"} •{" "}
-                          {isGroup ? "Sector Group" : "Unit Territory"}
+                          {t.territory_type || "Custom Territory"} • {getGeographicSummary(t)}
                         </p>
                       </div>
-                      <span className="status-badge status-active">
-                        ACTIVE
+                      <span
+                        className={`status-badge ${isActive ? "status-active" : ""}`}
+                        style={
+                          !isActive
+                            ? { background: "rgba(148, 163, 184, 0.18)", color: "#64748b" }
+                            : undefined
+                        }
+                      >
+                        {isActive ? "ACTIVE" : "INACTIVE"}
                       </span>
                     </div>
 
                     <div className="terr-card-details">
                       <div className="terr-detail-item">
-                        <span className="terr-detail-label">Manager</span>
+                        <span className="terr-detail-label">Structure</span>
                         <span className="terr-detail-value">
-                          {t.territory_manager || "Unassigned"}
+                          {isGroup ? "Sector Group" : t.is_leaf === false ? "Parent Node" : "Leaf"}
                         </span>
                       </div>
                       <div className="terr-detail-item">
                         <span className="terr-detail-label">Parent Sector</span>
                         <span className="terr-detail-value">
-                          {t.parent_territory || "Top Level"}
+                          {parentLabel || "Top Level"}
                         </span>
                       </div>
                     </div>
@@ -1849,8 +2203,7 @@ export default function TerritoryListPage() {
                         >
                           <div className="kanban-card-title">{terrName}</div>
                           <div className="kanban-card-sub">
-                            {t.country || "Global"} •{" "}
-                            {t.territory_manager || "Unassigned"}
+                            {t.territory_type || "Custom Territory"} • {getGeographicSummary(t)}
                           </div>
                           <div
                             style={{
@@ -1861,8 +2214,15 @@ export default function TerritoryListPage() {
                             }}
                           >
                             <span className="series-badge">#{t.id}</span>
-                            <span className="status-badge status-active">
-                              ACTIVE
+                            <span
+                              className={`status-badge ${t.is_active !== false ? "status-active" : ""}`}
+                              style={
+                                t.is_active === false
+                                  ? { background: "rgba(148, 163, 184, 0.18)", color: "#64748b" }
+                                  : undefined
+                              }
+                            >
+                              {t.is_active !== false ? "ACTIVE" : "INACTIVE"}
                             </span>
                           </div>
                         </div>

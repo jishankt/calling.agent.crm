@@ -113,6 +113,7 @@ from app.api import report
 from app.api import doctype_schema
 from app.api import customisation
 from app.api import exchange_rate
+from app.api import geography
 from app.api import custom_dashboard
 from app.api import email_account
 from app.api import data_import
@@ -342,7 +343,7 @@ def sync_erp_leads_job():
                                         db.flush()
                                 if erp_lead.get("territory"):
                                     if not db.query(Territory).filter(Territory.territory_name == erp_lead.get("territory")).first():
-                                        db.add(Territory(territory_name=erp_lead.get("territory"), country=erp_lead.get("country") or "Unknown"))
+                                        db.add(Territory(territory_name=erp_lead.get("territory"), territory_type="Custom Territory", country=erp_lead.get("country") or "Unknown"))
                                         db.flush()
                                 if erp_lead.get("source"):
                                     if not db.query(SourceMaster).filter(SourceMaster.name == erp_lead.get("source")).first():
@@ -757,6 +758,7 @@ app.include_router(users.router)
 app.include_router(companies.router)
 app.include_router(activities.router)
 app.include_router(masters.router)
+app.include_router(geography.router)
 app.include_router(customer.router)
 app.include_router(address.router)
 app.include_router(contact.router)

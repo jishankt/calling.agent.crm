@@ -1,5 +1,6 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import { API_BASE_URL } from "../../config";
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
@@ -2539,7 +2540,8 @@ export default function DetailOpportunityPage() {
             try { savedDraft = JSON.parse(rawDraft); } catch { }
           }
 
-          const newTerritory = sessionStorage.getItem('newlyCreatedTerritoryName') || sessionStorage.getItem('newlyCreatedTerritory');
+          const isTerritoryEligible = sessionStorage.getItem('newlyCreatedTerritoryEligible') !== '0';
+          const newTerritory = isTerritoryEligible ? (sessionStorage.getItem('newlyCreatedTerritoryName') || sessionStorage.getItem('newlyCreatedTerritory')) : null;
           const newOppType = sessionStorage.getItem('newlyCreatedOppType');
           const newIndustry = sessionStorage.getItem('newlyCreatedIndustry');
           const newMarketSegment = sessionStorage.getItem('newlyCreatedMarketSegment');
@@ -2645,6 +2647,7 @@ export default function DetailOpportunityPage() {
             sessionStorage.removeItem('newlyCreatedTerritory');
             sessionStorage.removeItem('newlyCreatedTerritoryName');
             sessionStorage.removeItem('newlyCreatedTerritoryId');
+            sessionStorage.removeItem('newlyCreatedTerritoryEligible');
             sessionStorage.removeItem('newlyCreatedOppType');
             sessionStorage.removeItem('newlyCreatedIndustry');
             sessionStorage.removeItem('newlyCreatedMarketSegment');
@@ -2737,6 +2740,12 @@ export default function DetailOpportunityPage() {
       }).catch(() => { });
   };
 
+  useEffect(() => {
+    if (formData?.territory) {
+      setTerritoryOptions(prev => (prev.includes(formData.territory) ? prev : [...prev, formData.territory]));
+    }
+  }, [formData?.territory]);
+
   // Fetch Dropdowns
   useEffect(() => {
     const token = localStorage.getItem('access_token');
@@ -2751,11 +2760,10 @@ export default function DetailOpportunityPage() {
         setCurrencyOptions(list.map(c => c.name || c.currency_name || c));
       }).catch(() => { });
 
-    fetch(`${API_BASE_URL}/territories`, { headers })
-      .then(res => res.ok ? res.json() : [])
-      .then(data => {
-        const list = data.territories || data.data || (Array.isArray(data) ? data : []);
-        setTerritoryOptions(list.map(t => t.name || t.territory_name || t));
+    listTransactionTerritories()
+      .then(list => {
+        const merged = mergeSavedTerritory(list, formData?.territory);
+        setTerritoryOptions(merged.map(t => (typeof t === "string" ? t : t.name || t.territory_name || t)).filter(Boolean));
       }).catch(() => { });
 
     fetch(`${API_BASE_URL}/countries`, { headers })

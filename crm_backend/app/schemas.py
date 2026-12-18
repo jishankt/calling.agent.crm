@@ -3,7 +3,7 @@ from pydantic import field_validator
 from pydantic import model_validator
 from pydantic import Field
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List, Any, Union, Dict
+from typing import Optional, List, Any, Union, Dict, Literal
 import datetime as dt
 from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict 
@@ -598,7 +598,149 @@ class CurrencyResponse(CurrencyBase):
     class Config:
         from_attributes = True
         
- # --- TERRITORY SCHEMAS ---
+ # --- TERRITORY & GEOGRAPHY SCHEMAS ---
+
+TerritoryTypeEnum = Literal[
+    "Geographical Region",
+    "Country",
+    "Administrative Area",
+    "Multiple Countries",
+    "Custom Territory",
+]
+
+
+class CountrySummaryResponse(BaseModel):
+    id: int
+    country_name: str
+    code: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class RegionCountryInput(BaseModel):
+    country_id: int
+    is_active: Optional[bool] = True
+    remarks: Optional[str] = None
+
+
+class RegionCountryResponse(BaseModel):
+    id: int
+    region_id: int
+    country_id: int
+    country_name: str
+    country_code: Optional[str] = None
+    is_active: bool = True
+    remarks: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class RegionCreate(BaseModel):
+    region_name: str
+    region_code: Optional[str] = None
+    parent_region_id: Optional[int] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = True
+    country_ids: Optional[List[int]] = None
+    countries: Optional[List[RegionCountryInput]] = None
+
+
+class RegionUpdate(BaseModel):
+    region_name: Optional[str] = None
+    region_code: Optional[str] = None
+    parent_region_id: Optional[int] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+    country_ids: Optional[List[int]] = None
+    countries: Optional[List[RegionCountryInput]] = None
+
+
+class RegionResponse(BaseModel):
+    id: int
+    region_name: str
+    region_code: Optional[str] = None
+    parent_region_id: Optional[int] = None
+    parent_region_name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: bool = True
+    country_ids: List[int] = []
+    countries: List[RegionCountryResponse] = []
+    country_count: int = 0
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class AdministrativeDivisionCreate(BaseModel):
+    country_id: int
+    parent_division_id: Optional[int] = None
+    administrative_level: int = 1
+    level_label: Optional[str] = None
+    official_code: Optional[str] = None
+    official_name: str
+    data_source: Optional[str] = None
+    effective_from: Optional[date] = None
+    effective_to: Optional[date] = None
+    is_active: Optional[bool] = True
+
+
+class AdministrativeDivisionUpdate(BaseModel):
+    country_id: Optional[int] = None
+    parent_division_id: Optional[int] = None
+    administrative_level: Optional[int] = None
+    level_label: Optional[str] = None
+    official_code: Optional[str] = None
+    official_name: Optional[str] = None
+    data_source: Optional[str] = None
+    effective_from: Optional[date] = None
+    effective_to: Optional[date] = None
+    is_active: Optional[bool] = None
+
+
+class AdministrativeDivisionResponse(BaseModel):
+    id: int
+    country_id: int
+    country_name: Optional[str] = None
+    country_code: Optional[str] = None
+    parent_division_id: Optional[int] = None
+    parent_division_name: Optional[str] = None
+    administrative_level: int
+    level_label: Optional[str] = None
+    official_code: Optional[str] = None
+    official_name: str
+    data_source: Optional[str] = None
+    effective_from: Optional[date] = None
+    effective_to: Optional[date] = None
+    is_active: bool = True
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class TerritoryCountryInput(BaseModel):
+    country_id: int
+    remarks: Optional[str] = None
+
+
+class TerritoryCountryResponse(BaseModel):
+    id: int
+    territory_id: int
+    country_id: int
+    country_name: str
+    country_code: Optional[str] = None
+    remarks: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
 
 class TerritoryTargetCreate(BaseModel):
     item_group: Optional[str] = None
@@ -621,17 +763,41 @@ class TerritoryTargetResponse(BaseModel):
 
 class TerritoryCreate(BaseModel):
     territory_name: str
+    territory_type: TerritoryTypeEnum
+    territory_code: Optional[str] = None
+    description: Optional[str] = None
+    parent_territory_id: Optional[int] = None
     parent_territory: Optional[str] = None
+    region_id: Optional[int] = None
+    country_id: Optional[int] = None
+    administrative_division_id: Optional[int] = None
+    country_ids: Optional[List[int]] = None
+    countries: Optional[List[TerritoryCountryInput]] = None
     is_group: Optional[bool] = False
+    is_active: Optional[bool] = True
+    effective_from: Optional[date] = None
+    effective_to: Optional[date] = None
     territory_manager: Optional[str] = None
-    country: str
+    country: Optional[str] = None
     targets: Optional[list[TerritoryTargetCreate]] = []
     custom_fields: Optional[Dict[str, Any]] = {}
 
 class TerritoryUpdate(BaseModel):
     territory_name: Optional[str] = None
+    territory_type: Optional[TerritoryTypeEnum] = None
+    territory_code: Optional[str] = None
+    description: Optional[str] = None
+    parent_territory_id: Optional[int] = None
     parent_territory: Optional[str] = None
+    region_id: Optional[int] = None
+    country_id: Optional[int] = None
+    administrative_division_id: Optional[int] = None
+    country_ids: Optional[List[int]] = None
+    countries: Optional[List[TerritoryCountryInput]] = None
     is_group: Optional[bool] = None
+    is_active: Optional[bool] = None
+    effective_from: Optional[date] = None
+    effective_to: Optional[date] = None
     territory_manager: Optional[str] = None
     country: Optional[str] = None
     targets: Optional[list[TerritoryTargetCreate]] = None
@@ -640,10 +806,29 @@ class TerritoryUpdate(BaseModel):
 class TerritoryResponse(BaseModel):
     id: int
     territory_name: str
+    territory_code: Optional[str] = None
+    description: Optional[str] = None
+    territory_type: str
     parent_territory: Optional[str] = None
+    parent_territory_id: Optional[int] = None
+    parent_territory_name: Optional[str] = None
+    region_id: Optional[int] = None
+    region_name: Optional[str] = None
+    country_id: Optional[int] = None
+    country_name: Optional[str] = None
+    country_code: Optional[str] = None
+    administrative_division_id: Optional[int] = None
+    administrative_division_name: Optional[str] = None
+    administrative_level: Optional[int] = None
     is_group: bool
+    is_active: bool = True
+    is_leaf: bool = True
+    effective_from: Optional[date] = None
+    effective_to: Optional[date] = None
     territory_manager: Optional[str] = None
     country: Optional[str] = None
+    country_ids: List[int] = []
+    countries: List[TerritoryCountryResponse] = []
     targets: Optional[list[TerritoryTargetResponse]] = []
     custom_fields: Optional[Dict[str, Any]] = {}
     created_at: datetime

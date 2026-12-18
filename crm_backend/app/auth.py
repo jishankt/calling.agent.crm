@@ -153,6 +153,8 @@ def setup_tenant_database(db: Session, schema_name: str):
         conn = db.connection()
         conn.execute(text(f"SET search_path TO {schema_name}"))
         Base.metadata.create_all(bind=conn)
+        from app.database import ensure_tenant_user_area_mapping_table
+        ensure_tenant_user_area_mapping_table(conn, schema_name)
         db.commit()
 
         # ==========================================
@@ -577,19 +579,8 @@ def setup_tenant_database(db: Session, schema_name: str):
             );
         """))
 
-        db.execute(text(f"""
-            CREATE TABLE IF NOT EXISTS {schema_name}.territories (
-                id SERIAL PRIMARY KEY,
-                territory_name VARCHAR(100) UNIQUE NOT NULL,
-                parent_territory VARCHAR(100),
-                is_group BOOLEAN DEFAULT FALSE,
-                territory_manager VARCHAR(100),
-                country VARCHAR(100) NOT NULL,
-                custom_fields JSON DEFAULT '{{}}',
-                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP WITH TIME ZONE
-            );
-        """))
+        from app.database import ensure_tenant_territory_tables
+        ensure_tenant_territory_tables(db.connection(), schema_name)
 
         db.execute(text(f"""
             CREATE TABLE IF NOT EXISTS {schema_name}.market_segments (

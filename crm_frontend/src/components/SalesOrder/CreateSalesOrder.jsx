@@ -8,6 +8,7 @@ import ItemTable from "../item/ItemTable";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import CustomerModal from "../customer/CustomerModal";
 import CustomizeFormModal from "../CustomizeFormModal";
+import { listTransactionTerritories } from "../../services/territoryService";
 import CustomFormField from "../common/CustomFormField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
@@ -930,11 +931,9 @@ const CreateSalesOrder = () => {
       try {
 
         // Fetch Territories
-        fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-          .then(res => res.ok ? res.json() : [])
+        listTransactionTerritories()
           .then(data => {
             if (Array.isArray(data)) setTerritories(data);
-            else if (data && Array.isArray(data.data)) setTerritories(data.data);
             else setTerritories([]);
           })
           .catch(err => console.error("Error fetching territories:", err));

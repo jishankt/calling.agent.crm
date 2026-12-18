@@ -79,6 +79,9 @@ def create_sales_order(
         
         if not order_data.get('sales_taxes_template') or not str(order_data.get('sales_taxes_template')).strip():
             raise HTTPException(status_code=400, detail="Sales Taxes Template is required.")
+
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(db, territory_name=order.territory)
         
         from app.models import Customer
         customer_record = db.query(Customer).filter(
@@ -401,6 +404,14 @@ def update_sales_order(
 
         if not order.sales_taxes_template or not str(order.sales_taxes_template).strip():
             raise HTTPException(status_code=400, detail="Sales Taxes Template is required.")
+
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(
+            db,
+            territory_name=order.territory,
+            existing_name=db_order.territory,
+            is_update=True,
+        )
 
         is_submitting = order.doc_status == "Submitted" and db_order.doc_status != "Submitted"
         is_cancelling = order.doc_status == "Cancelled" and db_order.doc_status == "Submitted"

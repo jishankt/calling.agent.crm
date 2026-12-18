@@ -271,6 +271,9 @@ async def create_lead(
             400, 
             f"The following fields are mandatory for ERP Sync: {', '.join(missing_fields)}"
         )
+
+    from app.utils import validate_transaction_territory
+    validate_transaction_territory(db, territory_name=lead_data.territory)
         
     current_year = datetime.now().year
     prefix = f"CRM-LEAD-{current_year}-"
@@ -299,10 +302,15 @@ async def create_lead(
     if not lead_dict.get("lead_owner"):
         lead_dict["lead_owner"] = current_user.get("email") 
         
-    # Auto-assign 'assigned_to' based on Territory mapping
-    if not lead_dict.get("assigned_to") and lead_dict.get("country") and lead_dict.get("territory"):
+    # Auto-assign 'assigned_to' based on active tenant's Territory mapping
+    if (
+        not lead_dict.get("assigned_to")
+        and lead_dict.get("country")
+        and lead_dict.get("territory")
+        and getattr(db, "active_schema", "public") != "public"
+    ):
         from app.models import UserAreaMapping, User
-        # Find if a user is mapped to this country and territory
+        # Find if a user in the active tenant is mapped to this country and territory
         mappings = db.query(UserAreaMapping).all()
         
         def _match_ignore_case(val, val_list):
@@ -468,14 +476,14 @@ async def create_lead(
                         if match:
                             missing_str = match.group(1)
                             field_info = {
-                                "Salutation": {"doctype": "Salutation", "key": "salutation", "doc": lambda v: {"salutation": v}},
-                                "Source": {"doctype": "Lead Source", "key": "source", "doc": lambda v: {"source_name": v}},
-                                "Territory": {"doctype": "Territory", "key": "territory", "doc": lambda v: {"territory_name": v, "parent_territory": "All Territories"}},
-                                "Campaign Name": {"doctype": "Campaign", "key": "campaign_name", "doc": lambda v: {"campaign_name": v}},
-                                "Print Language": {"doctype": "Print Language", "key": "language", "doc": lambda v: {"print_language": v}},
-                                "Industry": {"doctype": "Industry Type", "key": "industry", "doc": lambda v: {"industry": v}},
-                                "Market Segment": {"doctype": "Market Segment", "key": "market_segment", "doc": lambda v: {"market_segment": v}},
-                                "Country": {"doctype": "Country", "key": "country", "doc": lambda v: {"country_name": v}}
+                                "Salutation": ("Salutation", "salutation", lambda v: {"salutation": v}),
+                                "Source": ("Lead Source", "source", lambda v: {"source_name": v}),
+                                "Territory": ("Territory", "territory", lambda v: {"territory_name": v, "parent_territory": "All Territories"}),
+                                "Campaign Name": ("Campaign", "campaign_name", lambda v: {"campaign_name": v}),
+                                "Print Language": ("Print Language", "language", lambda v: {"print_language": v}),
+                                "Industry": ("Industry Type", "industry", lambda v: {"industry": v}),
+                                "Market Segment": ("Market Segment", "market_segment", lambda v: {"market_segment": v}),
+                                "Country": ("Country", "country", lambda v: {"country_name": v}),
                             }
                             
                             erp_base = integration.base_url.strip().rstrip('/')
@@ -484,14 +492,15 @@ async def create_lead(
                                     label, value = [p.strip() for p in part.split(':', 1)]
                                     info = field_info.get(label)
                                     if info:
+                                        doctype, key, doc_builder = info
                                         try:
                                             # Try to create the missing master record in ERPNext over HTTP
-                                            c_res = requests.post(f"{erp_base}/api/resource/{info['doctype']}", json=info['doc'](value), headers=headers, timeout=5)
+                                            c_res = requests.post(f"{erp_base}/api/resource/{doctype}", json=doc_builder(value), headers=headers, timeout=5)
                                             if not c_res.ok:
                                                 # Fallback: if auto-creation fails, strip the field so the Lead can still sync
-                                                erp_payload.pop(info['key'], None)
+                                                erp_payload.pop(key, None)
                                         except Exception:
-                                            erp_payload.pop(info['key'], None)
+                                            erp_payload.pop(key, None)
                                     else:
                                         # Unknown field, just strip it
                                         erp_payload.pop(label.lower().replace(' ', '_'), None)
@@ -510,7 +519,7 @@ async def create_lead(
                                             label, _ = [p.strip() for p in part.split(':', 1)]
                                             info = field_info.get(label)
                                             if info:
-                                                erp_payload.pop(info['key'], None)
+                                                erp_payload.pop(info[1], None)
                                             else:
                                                 erp_payload.pop(label.lower().replace(' ', '_'), None)
                                     print(f"[ERP SYNC] Second retry for Lead {lead_id} by brutally stripping remaining invalid links...")
@@ -725,6 +734,14 @@ async def update_lead(
             )
 
     update_data = lead_update.dict(exclude_unset=True)
+    if "territory" in update_data:
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(
+            db,
+            territory_name=update_data.get("territory"),
+            existing_name=db_lead.territory,
+            is_update=True,
+        )
 
     changed_fields = []
     ignored_fields = {"updated_at", "id", "created_at"}

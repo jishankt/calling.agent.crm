@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { mergeMetadata, isMatchingSection, matchesFieldname, toSnake, toCamel } from "../../utils/metaEngine";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL, MEDIA_URL } from "../../config";
+import { listTransactionTerritories, mergeSavedTerritory, isTransactionEligibleTerritory } from "../../services/territoryService";
 import SearchableSelect from "../common/SearchableSelect";
 import DatePicker from "react-datepicker";
 import {
@@ -10525,29 +10526,20 @@ export default function LeadScreen() {
   const fetchTerritoryOptions = async () => {
     setTerritoriesLoading(true);
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const list = Array.isArray(data) ? data.map(t => (typeof t === "string" ? t : t.territory_name || t.name || t.territory)).filter(Boolean) : [];
-        setTerritoryOptions(list.length > 0 ? list : DEFAULT_TERRITORIES);
+      const data = await listTransactionTerritories();
+      const mergedData = mergeSavedTerritory(data, form?.territory);
+      const list = mergedData.map(t => (typeof t === "string" ? t : t.territory_name || t.name || t.territory)).filter(Boolean);
+      setTerritoryOptions(list.length > 0 ? list : DEFAULT_TERRITORIES);
 
-        // Create mapping from name to ID
-        const idMap = {};
-        if (Array.isArray(data)) {
-          data.forEach(item => {
-            if (item && typeof item === 'object') {
-              const name = item.territory_name || item.name || item.territory;
-              if (name && item.id) idMap[name] = item.id;
-            }
-          });
+      // Create mapping from name to ID
+      const idMap = {};
+      mergedData.forEach(item => {
+        if (item && typeof item === 'object') {
+          const name = item.territory_name || item.name || item.territory;
+          if (name && item.id) idMap[name] = item.id;
         }
-        setTerritoryIdMap(idMap);
-      } else {
-        setTerritoryOptions(DEFAULT_TERRITORIES);
-      }
+      });
+      setTerritoryIdMap(idMap);
     } catch (err) {
       console.error("Territory fetch error:", err);
       setTerritoryOptions(DEFAULT_TERRITORIES);
@@ -10555,6 +10547,12 @@ export default function LeadScreen() {
       setTerritoriesLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (form?.territory) {
+      setTerritoryOptions(prev => (prev.includes(form.territory) ? prev : [...prev, form.territory]));
+    }
+  }, [form?.territory]);
 
   const handleNavigateToTerritory = () => {
     const selectedTerritory = form?.territory;
@@ -18563,9 +18561,11 @@ export default function LeadScreen() {
           onClose={() => {
             setShowCreateTerritoryModal(false);
           }}
-          onSuccess={(newTerritory) => {
+          onSuccess={(newTerritory, savedTerritory) => {
             fetchTerritoryOptions();
-            handleChange('territory', newTerritory);
+            if (newTerritory && (!savedTerritory || isTransactionEligibleTerritory(savedTerritory))) {
+              handleChange('territory', newTerritory);
+            }
             setShowCreateTerritoryModal(false);
             // Return to lead screen if navigated away
             setTimeout(() => {

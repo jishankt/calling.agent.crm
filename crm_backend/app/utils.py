@@ -389,3 +389,95 @@ def check_no_linked_docs(
                     f"Please cancel or delete the linked {child_label} first."
                 ),
             )
+
+
+LEGACY_SYSTEM_TERRITORIES = {"all territories"}
+
+
+def validate_transaction_territory(
+    db: Session,
+    *,
+    territory_name: Optional[str] = None,
+    territory_id: Optional[int] = None,
+    existing_name: Optional[str] = None,
+    existing_id: Optional[int] = None,
+    is_update: bool = False,
+) -> None:
+    """
+    Validate a Territory assignment (by ID for Supplier or by name for other DocTypes)
+    against the current tenant's territories table.
+
+    - Preserves unchanged Territory values during updates (even if inactive/expired).
+    - Preserves explicit legacy system default ('All Territories') unless a matching
+      tenant Territory record exists and is inactive/expired.
+    - Rejects unknown, inactive, expired, or future-effective Territories with HTTP 400.
+    """
+    from datetime import date
+    from sqlalchemy import func
+    from app.models import Territory
+
+    active_schema = getattr(db, "active_schema", "public")
+
+    if territory_id is not None:
+        if is_update and territory_id == existing_id:
+            return
+        if active_schema == "public":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Tenant company context is required to validate Territory.",
+            )
+        terr = db.query(Territory).filter(Territory.id == territory_id).first()
+        if not terr:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Territory ID {territory_id} does not exist in this company.",
+            )
+    elif territory_name is not None:
+        norm_new = str(territory_name).strip()
+        if not norm_new:
+            return
+        if is_update and norm_new.lower() == str(existing_name or "").strip().lower():
+            return
+        if active_schema == "public":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Tenant company context is required to validate Territory.",
+            )
+        terr = (
+            db.query(Territory)
+            .filter(func.lower(func.trim(Territory.territory_name)) == norm_new.lower())
+            .first()
+        )
+        if not terr:
+            if norm_new.lower() in LEGACY_SYSTEM_TERRITORIES:
+                return
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Territory '{norm_new}' does not exist in this company.",
+            )
+    else:
+        return
+
+    if terr.is_active is False:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Territory '{terr.territory_name}' is inactive and cannot be assigned.",
+        )
+
+    today = date.today()
+    if terr.effective_from and terr.effective_from > today:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Territory '{terr.territory_name}' is not yet effective "
+                f"(effective from {terr.effective_from})."
+            ),
+        )
+    if terr.effective_to and terr.effective_to < today:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Territory '{terr.territory_name}' expired on {terr.effective_to} "
+                f"and cannot be assigned."
+            ),
+        )

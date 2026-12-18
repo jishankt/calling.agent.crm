@@ -8,6 +8,7 @@ import SupplierModal from "../supplier/SupplierModal";
 import PaymentScheduleTable from "../payment/PaymentScheduleTable";
 import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from "../lead/ShareModal";
+import { listTransactionTerritories } from "../../services/territoryService";
 import RecordSidebar from "../common/RecordSidebar";
 import AddressModal from "../addressList/AddressModal";
 import CostCenterForm from "../CostCenter/CostCenterForm";
@@ -683,11 +684,9 @@ const CreateSupplierQuotation = () => {
             try {
 
                 // Fetch Territories
-                fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
+                listTransactionTerritories()
                     .then(data => {
                         if (Array.isArray(data)) setTerritories(data);
-                        else if (data && Array.isArray(data.data)) setTerritories(data.data);
                         else setTerritories([]);
                     })
                     .catch(err => console.error("Error fetching territories:", err));

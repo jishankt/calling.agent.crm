@@ -8,6 +8,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import LeadFormBody from "./LeadFormBody";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
+import { listTransactionTerritories, isTransactionEligibleTerritory } from "../../services/territoryService";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { API_BASE_URL } from "../../config";
 import CreateUserModal from "../user/CreateUserModal";
@@ -3212,15 +3213,9 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
 
   const fetchTerritoryOptions = async () => {
     try {
-      const token = localStorage.getItem("access_token");
-      const res = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        const list = Array.isArray(data) ? data.map(t => (typeof t === "string" ? t : t.territory_name || t.name || t.territory)).filter(Boolean) : [];
-        if (list.length > 0) setTerritoryOptions(list);
-      }
+      const data = await listTransactionTerritories();
+      const list = Array.isArray(data) ? data.map(t => (typeof t === "string" ? t : t.territory_name || t.name || t.territory)).filter(Boolean) : [];
+      setTerritoryOptions(list);
     } catch (err) {
       console.error("Failed to fetch territories:", err);
     }
@@ -5132,9 +5127,11 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               <NewTerritoryPage
                 isOpen={true}
                 onClose={closeSubModal}
-                onSuccess={async (newTerritory) => {
+                onSuccess={async (newTerritory, savedTerritory) => {
                   await fetchTerritoryOptions();
-                  if (newTerritory) handleChange("territory", newTerritory);
+                  if (newTerritory && (!savedTerritory || isTransactionEligibleTerritory(savedTerritory))) {
+                    handleChange("territory", newTerritory);
+                  }
                   closeSubModal();
                 }}
               />

@@ -8,6 +8,7 @@ import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
 import CustomerModal from "../customer/CustomerModal";
+import { listTransactionTerritories } from "../../services/territoryService";
 import AddToDoModal from '../lead/AddToDoModal';
 import ShareModal from "../lead/ShareModal";
 import RecordSidebar from "../common/RecordSidebar";
@@ -1489,11 +1490,9 @@ const CreateSalesInvoice = () => {
                     })
                     .catch(err => console.error("Error fetching contacts:", err));
 
-                fetch(`${API_BASE_URL}/territories`, { method: "GET", headers })
-                    .then(res => res.ok ? res.json() : [])
+                listTransactionTerritories()
                     .then(data => {
                         if (Array.isArray(data)) setTerritories(data);
-                        else if (data && Array.isArray(data.data)) setTerritories(data.data);
                         else setTerritories([]);
                     })
                     .catch(err => console.error("Error fetching territories:", err));

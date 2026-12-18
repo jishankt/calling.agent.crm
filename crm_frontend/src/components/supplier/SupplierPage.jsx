@@ -3,6 +3,7 @@ import ToggleSwitch from "../common/ToggleSwitch";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
+import { listTransactionTerritories, mergeSavedTerritory } from "../../services/territoryService";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import SearchableSelect from "../common/SearchableSelect";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -240,24 +241,37 @@ export default function SupplierPage() {
 
   const fetchTerritoriesPool = async () => {
     try {
-      const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const result = await response.json();
-        const dataArray = result.data || result || [];
-        setMasterTerritories(dataArray);
+      const dataArray = await listTransactionTerritories();
+      const savedObj = formData.territory_id
+        ? {
+            id: formData.territory_id,
+            territory_name: territorySearchQuery || `Territory #${formData.territory_id}`,
+          }
+        : null;
+      const merged = savedObj ? mergeSavedTerritory(dataArray, savedObj) : dataArray;
+      setMasterTerritories(merged);
 
-        if (formData.territory_id) {
-          const matched = dataArray.find(t => String(t.id) === String(formData.territory_id));
-          if (matched) setTerritorySearchQuery(matched.territory_name);
-        }
+      if (formData.territory_id) {
+        const matched = merged.find(t => String(t.id) === String(formData.territory_id));
+        if (matched && matched.territory_name) setTerritorySearchQuery(matched.territory_name);
       }
     } catch (err) {
       console.error("Failed to sync territories mapping:", err);
     }
   };
+
+  useEffect(() => {
+    if (formData.territory_id) {
+      setMasterTerritories(prev => {
+        const alreadyHas = prev.some(t => String(t.id) === String(formData.territory_id));
+        if (alreadyHas) return prev;
+        return mergeSavedTerritory(prev, {
+          id: formData.territory_id,
+          territory_name: territorySearchQuery || `Territory #${formData.territory_id}`,
+        });
+      });
+    }
+  }, [formData.territory_id, territorySearchQuery]);
 
   const fetchSupplierGroupsPool = async () => {
     try {
@@ -385,10 +399,15 @@ export default function SupplierPage() {
     const newTerritoryId = sessionStorage.getItem('newlyCreatedTerritoryId');
     const newTerritoryName = sessionStorage.getItem('newlyCreatedTerritoryName');
     if (newTerritoryId && newTerritoryName) {
-      setFormData(prev => ({ ...prev, territory_id: parseInt(newTerritoryId, 10) || newTerritoryId }));
-      setTerritorySearchQuery(newTerritoryName);
+      const isTerritoryEligible = sessionStorage.getItem('newlyCreatedTerritoryEligible') !== '0';
+      if (isTerritoryEligible) {
+        setFormData(prev => ({ ...prev, territory_id: parseInt(newTerritoryId, 10) || newTerritoryId }));
+        setTerritorySearchQuery(newTerritoryName);
+      }
       sessionStorage.removeItem('newlyCreatedTerritoryId');
       sessionStorage.removeItem('newlyCreatedTerritoryName');
+      sessionStorage.removeItem('newlyCreatedTerritory');
+      sessionStorage.removeItem('newlyCreatedTerritoryEligible');
     }
 
     const newSupplierGroup = sessionStorage.getItem('newlyCreatedSupplierGroup');

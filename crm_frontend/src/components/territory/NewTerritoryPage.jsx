@@ -13,7 +13,16 @@ import {
   Settings,
   MoreVertical,
 } from "lucide-react";
-import { API_BASE_URL } from "../../config";
+import {
+  TERRITORY_TYPES,
+  createTerritory,
+  getAdministrativeDivisionsByCountry,
+  getParentTerritories,
+  isTransactionEligibleTerritory,
+  listCountries,
+  listRegions,
+} from "../../services/territoryService";
+import TerritoryGeoFields from "./TerritoryGeoFields";
 import ItemGroupCreate from "../item/ItemGroupCreate";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
@@ -122,12 +131,27 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
   const [success, setSuccess] = useState("");
 
   const [territoryName, setTerritoryName] = useState("");
-  const [parentTerritory, setParentTerritory] = useState("");
+  const [territoryCode, setTerritoryCode] = useState("");
+  const [territoryType, setTerritoryType] = useState("");
+  const [parentTerritoryId, setParentTerritoryId] = useState("");
+  const [description, setDescription] = useState("");
   const [isGroup, setIsGroup] = useState(false);
+  const [isActive, setIsActive] = useState(true);
+  const [effectiveFrom, setEffectiveFrom] = useState("");
+  const [effectiveTo, setEffectiveTo] = useState("");
   const [manager, setManager] = useState("");
-  const [country, setCountry] = useState("");
+  const [geoState, setGeoState] = useState({
+    region_id: null,
+    country_id: null,
+    administrative_division_id: null,
+    countries: [],
+  });
   const [targets, setTargets] = useState([]);
   const [allTerritories, setAllTerritories] = useState([]);
+  const [regionsList, setRegionsList] = useState([]);
+  const [countriesList, setCountriesList] = useState([]);
+  const [divisionsList, setDivisionsList] = useState([]);
+  const [divisionsLoading, setDivisionsLoading] = useState(false);
   const [customFields, setCustomFields] = useState({});
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
   const [discoveredSections, setDiscoveredSections] = useState(null);
@@ -136,10 +160,15 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
   const territoryCustom = useDocTypeCustomization("Territory", {
     form: {
       territory_name: territoryName,
-      country,
-      territory_manager: manager,
-      parent_territory: parentTerritory,
+      territory_code: territoryCode,
+      territory_type: territoryType,
+      parent_territory_id: parentTerritoryId || null,
+      description,
       is_group: isGroup,
+      is_active: isActive,
+      effective_from: effectiveFrom || null,
+      effective_to: effectiveTo || null,
+      territory_manager: manager,
       targets,
       custom_fields: customFields,
     },
@@ -147,10 +176,15 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
       if (typeof updater === "function") {
         const next = updater({
           territory_name: territoryName,
-          country,
-          territory_manager: manager,
-          parent_territory: parentTerritory,
+          territory_code: territoryCode,
+          territory_type: territoryType,
+          parent_territory_id: parentTerritoryId || null,
+          description,
           is_group: isGroup,
+          is_active: isActive,
+          effective_from: effectiveFrom || null,
+          effective_to: effectiveTo || null,
+          territory_manager: manager,
           targets,
           custom_fields: customFields,
         });
@@ -192,9 +226,6 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
     ));
   };
 
-  const [countryOptions, setCountryOptions] = useState([]);
-  const [countriesLoading, setCountriesLoading] = useState(false);
-
   const [itemGroups, setItemGroups] = useState([]);
   const [itemGroupsLoading, setItemGroupsLoading] = useState(false);
   const [showItemGroupModal, setShowItemGroupModal] = useState(false);
@@ -214,16 +245,108 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
 
   useEffect(() => {
     if (isOpen) {
+      const draftKey = `territoryDraft:${location.pathname}`;
+      const savedDraftRaw = sessionStorage.getItem(draftKey);
+      let draft = null;
+      if (savedDraftRaw) {
+        try {
+          draft = JSON.parse(savedDraftRaw);
+        } catch {
+          draft = null;
+        }
+        sessionStorage.removeItem(draftKey);
+      }
+
+      if (draft) {
+        if (draft.territoryName !== undefined) setTerritoryName(draft.territoryName);
+        if (draft.territoryCode !== undefined) setTerritoryCode(draft.territoryCode);
+        if (draft.territoryType !== undefined) setTerritoryType(draft.territoryType);
+        if (draft.parentTerritoryId !== undefined) setParentTerritoryId(draft.parentTerritoryId);
+        if (draft.description !== undefined) setDescription(draft.description);
+        if (draft.isGroup !== undefined) setIsGroup(draft.isGroup);
+        if (draft.isActive !== undefined) setIsActive(draft.isActive);
+        if (draft.effectiveFrom !== undefined) setEffectiveFrom(draft.effectiveFrom);
+        if (draft.effectiveTo !== undefined) setEffectiveTo(draft.effectiveTo);
+        if (draft.manager !== undefined) setManager(draft.manager);
+        if (draft.geoState !== undefined) setGeoState(draft.geoState);
+        if (draft.targets !== undefined) setTargets(draft.targets);
+        if (draft.customFields !== undefined) setCustomFields(draft.customFields);
+      } else {
+        setTerritoryName("");
+        setTerritoryCode("");
+        setTerritoryType("");
+        setParentTerritoryId("");
+        setDescription("");
+        setIsGroup(false);
+        setIsActive(true);
+        setEffectiveFrom("");
+        setEffectiveTo("");
+        setManager("");
+        setGeoState({
+          region_id: null,
+          country_id: null,
+          administrative_division_id: null,
+          countries: [],
+        });
+        setTargets([]);
+        setCustomFields({});
+        setError("");
+        setSuccess("");
+      }
+
+      const newRegionId = sessionStorage.getItem("newlyCreatedRegionId");
+      if (newRegionId) {
+        sessionStorage.removeItem("newlyCreatedRegionId");
+        setGeoState((prev) => ({ ...prev, region_id: Number(newRegionId) }));
+      }
+
+      const newDivId = sessionStorage.getItem("newlyCreatedDivisionId");
+      const newDivCountryId = sessionStorage.getItem("newlyCreatedDivisionCountryId");
+      if (newDivId) {
+        sessionStorage.removeItem("newlyCreatedDivisionId");
+        sessionStorage.removeItem("newlyCreatedDivisionCountryId");
+        setGeoState((prev) => ({
+          ...prev,
+          country_id: newDivCountryId ? Number(newDivCountryId) : prev.country_id,
+          administrative_division_id: Number(newDivId),
+        }));
+      }
+
       fetchTerritories();
       fetchCountries();
+      fetchRegions();
       fetchItemGroups();
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!geoState.country_id) {
+      setDivisionsList([]);
+      return;
+    }
+    let cancelled = false;
+    setDivisionsLoading(true);
+    getAdministrativeDivisionsByCountry(geoState.country_id, { is_active: true })
+      .then((data) => {
+        if (!cancelled) setDivisionsList(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch administrative divisions", err);
+        if (!cancelled) setDivisionsList([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDivisionsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [geoState.country_id]);
 
   const fetchItemGroups = async () => {
     setItemGroupsLoading(true);
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+      const { API_BASE_URL } = await import("../../config");
       const response = await fetch(`${API_BASE_URL}/items/groups/?limit=500`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -240,35 +363,99 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
   };
 
   const fetchCountries = async () => {
-    setCountriesLoading(true);
     try {
-      const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/countries`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setCountryOptions(data.map((c) => c.country_name || c.name));
-      }
+      const data = await listCountries();
+      setCountriesList(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);
-    } finally {
-      setCountriesLoading(false);
+    }
+  };
+
+  const fetchRegions = async () => {
+    try {
+      const data = await listRegions({ is_active: true });
+      setRegionsList(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error(err);
     }
   };
 
   const fetchTerritories = async () => {
     try {
-      const token = localStorage.getItem("access_token");
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (response.ok) {
-        setAllTerritories(await response.json());
-      }
+      const data = await getParentTerritories({ is_active: true });
+      setAllTerritories(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const saveDraftAndNavigate = (targetPath, extraState = {}) => {
+    const draftKey = `territoryDraft:${location.pathname}`;
+    if (onClose) {
+      sessionStorage.setItem("reopenNewTerritoryModal", "1");
+    }
+    sessionStorage.setItem(
+      draftKey,
+      JSON.stringify({
+        territoryName,
+        territoryCode,
+        territoryType,
+        parentTerritoryId,
+        description,
+        isGroup,
+        isActive,
+        effectiveFrom,
+        effectiveTo,
+        manager,
+        geoState,
+        targets,
+        customFields,
+      })
+    );
+    navigate(targetPath, {
+      state: {
+        returnUrl: location.pathname,
+        ...extraState,
+      },
+    });
+  };
+
+  const handleTerritoryTypeChange = (nextType) => {
+    setTerritoryType(nextType);
+    setGeoState((prev) => {
+      if (nextType === "Geographical Region") {
+        return { region_id: prev.region_id, country_id: null, administrative_division_id: null, countries: [] };
+      }
+      if (nextType === "Country") {
+        return { region_id: null, country_id: prev.country_id, administrative_division_id: null, countries: [] };
+      }
+      if (nextType === "Administrative Area") {
+        return { region_id: null, country_id: prev.country_id, administrative_division_id: null, countries: [] };
+      }
+      if (nextType === "Multiple Countries") {
+        return {
+          region_id: null,
+          country_id: null,
+          administrative_division_id: null,
+          countries:
+            prev.countries && prev.countries.length > 0
+              ? prev.countries
+              : [
+                  { country_id: "", remarks: "" },
+                  { country_id: "", remarks: "" },
+                ],
+        };
+      }
+      if (nextType === "Custom Territory") {
+        return {
+          region_id: prev.region_id,
+          country_id: prev.country_id,
+          administrative_division_id: prev.administrative_division_id,
+          countries: [],
+        };
+      }
+      return { region_id: null, country_id: null, administrative_division_id: null, countries: [] };
+    });
   };
 
   const addTarget = () => {
@@ -296,12 +483,46 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
   const handleSave = async (e) => {
     if (e) e.preventDefault();
     if (!territoryName.trim()) {
-      setError("Territory identifier is required.");
+      setError("Territory Name is required.");
       return;
     }
-    if (!country) {
-      setError("Country selection is required.");
+    if (!territoryType) {
+      setError("Territory Type is required.");
       return;
+    }
+    if (effectiveFrom && effectiveTo && effectiveTo < effectiveFrom) {
+      setError("Effective Until date must be on or after Effective From date.");
+      return;
+    }
+
+    if (territoryType === "Geographical Region" && !geoState.region_id) {
+      setError("Region is required for Geographical Region territory.");
+      return;
+    }
+    if (territoryType === "Country" && !geoState.country_id) {
+      setError("Country is required for Country territory.");
+      return;
+    }
+    if (
+      territoryType === "Administrative Area" &&
+      (!geoState.country_id || !geoState.administrative_division_id)
+    ) {
+      setError("Both Country and Administrative Division are required for Administrative Area.");
+      return;
+    }
+
+    let multipleCountriesPayload = null;
+    if (territoryType === "Multiple Countries") {
+      const validRows = (geoState.countries || []).filter((r) => Number(r.country_id) > 0);
+      const uniqueIds = new Set(validRows.map((r) => Number(r.country_id)));
+      if (uniqueIds.size < 2 || validRows.length !== uniqueIds.size) {
+        setError("Multiple Countries requires at least two unique countries.");
+        return;
+      }
+      multipleCountriesPayload = validRows.map((r) => ({
+        country_id: Number(r.country_id),
+        remarks: r.remarks?.trim() || null,
+      }));
     }
 
     setLoading(true);
@@ -309,13 +530,32 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
     setSuccess("");
 
     try {
-      const token = localStorage.getItem("access_token");
       const payload = {
         territory_name: territoryName.trim(),
-        parent_territory: parentTerritory || null,
-        country: country || null,
+        territory_code: territoryCode.trim() || null,
+        territory_type: territoryType,
+        parent_territory_id: parentTerritoryId ? Number(parentTerritoryId) : null,
+        description: description.trim() || null,
         is_group: isGroup,
+        is_active: isActive,
+        effective_from: effectiveFrom || null,
+        effective_to: effectiveTo || null,
         territory_manager: manager.trim() || null,
+        region_id:
+          territoryType === "Geographical Region" || territoryType === "Custom Territory"
+            ? geoState.region_id || null
+            : null,
+        country_id:
+          territoryType === "Country" ||
+          territoryType === "Administrative Area" ||
+          territoryType === "Custom Territory"
+            ? geoState.country_id || null
+            : null,
+        administrative_division_id:
+          territoryType === "Administrative Area" || territoryType === "Custom Territory"
+            ? geoState.administrative_division_id || null
+            : null,
+        countries: territoryType === "Multiple Countries" ? multipleCountriesPayload : null,
         targets: targets.map((t) => ({
           item_group: t.item_group || "",
           fiscal_year: String(t.fiscal_year || ""),
@@ -325,30 +565,12 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
         custom_fields: customFields || {},
       };
 
-      const response = await fetch(`${API_BASE_URL}/territories`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        let detail = "Failed to establish territory";
-        try {
-          const errData = await response.json();
-          detail = errData.detail || errData.message || detail;
-        } catch {
-          detail = response.statusText || detail;
-        }
-        throw new Error(detail);
-      }
-
-      const saved = await response.json();
+      const saved = await createTerritory(payload);
       const createdName = saved.territory_name || territoryName;
+      const eligible = isTransactionEligibleTerritory(saved) ? "1" : "0";
       if (location.state?.returnUrl) {
         sessionStorage.setItem("newlyCreatedTerritory", createdName);
+        sessionStorage.setItem("newlyCreatedTerritoryEligible", eligible);
       }
       if (location.state?.returnUrl || location.state?.returnTo) {
         if (saved?.id) {
@@ -357,10 +579,11 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
         if (createdName) {
           sessionStorage.setItem("newlyCreatedTerritoryName", createdName);
         }
+        sessionStorage.setItem("newlyCreatedTerritoryEligible", eligible);
       }
       setSuccess("Territory established successfully.");
       if (onSuccess) {
-        onSuccess(createdName);
+        onSuccess(createdName, saved);
       }
       setTimeout(() => {
         setLoading(false);
@@ -1006,34 +1229,70 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                           </div>
                         )}
 
-                        {!territoryCustom?.isFieldHidden("country") && (
+                        {!territoryCustom?.isFieldHidden("territory_code") && (
                           <div
                             className="clp-form-group"
-                            data-fieldname="country"
-                            data-fieldtype="Link"
-                            data-original-label="Country"
+                            data-fieldname="territory_code"
+                            data-fieldtype="Data"
+                            data-original-label="Territory Code"
                           >
                             <label className="clp-label">
                               <span>
-                                {territoryCustom?.getFieldLabel?.("country", "Country") || "Country"}{" "}
-                                {(territoryCustom?.isFieldRequired("country") ?? true) && (
-                                  <span className="clp-required-star">*</span>
-                                )}
+                                {territoryCustom?.getFieldLabel?.("territory_code", "Territory Code") || "Territory Code"}
                               </span>
                             </label>
-                            <SearchableDropdown
-                              options={countryOptions}
-                              value={country}
-                              onChange={(val) => setCountry(val)}
-                              placeholder="Select Country..."
-                              loading={countriesLoading}
-                              disabled={territoryCustom?.isFieldReadOnly("country")}
+                            <input
+                              type="text"
+                              className="clp-input"
+                              value={territoryCode}
+                              onChange={(e) => setTerritoryCode(e.target.value)}
+                              placeholder="e.g., MEA-01, IN-KL"
+                              disabled={territoryCustom?.isFieldReadOnly("territory_code")}
                             />
-                            <span className="terr-hint-subtle">
-                              Nation or primary sovereignty for this territory.
-                            </span>
                           </div>
                         )}
+
+                        <div
+                          className="clp-form-group"
+                          data-fieldname="territory_type"
+                          data-fieldtype="Select"
+                          data-original-label="Territory Type"
+                        >
+                          <label className="clp-label">
+                            <span>
+                              Territory Type <span className="clp-required-star">*</span>
+                            </span>
+                          </label>
+                          <select
+                            className="clp-input clp-select"
+                            value={territoryType}
+                            onChange={(e) => handleTerritoryTypeChange(e.target.value)}
+                            required
+                          >
+                            <option value="">Select Territory Type...</option>
+                            {TERRITORY_TYPES.map((typeOption) => (
+                              <option key={typeOption} value={typeOption}>
+                                {typeOption}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <TerritoryGeoFields
+                          territoryType={territoryType}
+                          values={geoState}
+                          onChange={(patch) => setGeoState((prev) => ({ ...prev, ...patch }))}
+                          regions={regionsList}
+                          countriesList={countriesList}
+                          divisions={divisionsList}
+                          divisionsLoading={divisionsLoading}
+                          onCreateRegion={() => saveDraftAndNavigate("/regions/new")}
+                          onCreateDivision={(cid) =>
+                            saveDraftAndNavigate("/administrative-divisions/new", {
+                              defaultCountryId: cid || "",
+                            })
+                          }
+                        />
 
                         {!territoryCustom?.isFieldHidden("territory_manager") && (
                           <div
@@ -1056,51 +1315,81 @@ export default function NewTerritoryPage({ isOpen = true, onClose, close, onSucc
                               placeholder="Lead Manager Name or Email"
                               disabled={territoryCustom?.isFieldReadOnly("territory_manager")}
                             />
-                            <span className="terr-hint-subtle">
-                              Designated sales lead responsible for quota and operational oversight.
-                            </span>
                           </div>
                         )}
 
                         {!territoryCustom?.isFieldHidden("parent_territory") && (
                           <div
                             className="clp-form-group"
-                            data-fieldname="parent_territory"
+                            data-fieldname="parent_territory_id"
                             data-fieldtype="Link"
                             data-original-label="Parent Territory"
                           >
                             <label className="clp-label">
-                              {territoryCustom?.getFieldLabel?.("parent_territory", "Parent Territory") || "Parent Territory"}{" "}
-                              {territoryCustom?.isFieldRequired("parent_territory") && (
-                                <span className="clp-required-star">*</span>
-                              )}
+                              {territoryCustom?.getFieldLabel?.("parent_territory", "Parent Territory") || "Parent Territory"}
                             </label>
                             <select
-                              className="clp-input"
-                              value={parentTerritory}
-                              onChange={(e) => setParentTerritory(e.target.value)}
+                              className="clp-input clp-select"
+                              value={parentTerritoryId}
+                              onChange={(e) => setParentTerritoryId(e.target.value)}
                               disabled={territoryCustom?.isFieldReadOnly("parent_territory")}
                             >
-                              <option value="">Top Level (Global Root)</option>
-                              {(country
-                                ? allTerritories.filter(
-                                  (t) => t.country === country
-                                )
-                                : allTerritories
-                              ).map((t) => (
-                                <option
-                                  key={t.id}
-                                  value={t.territory_name || t.name}
-                                >
-                                  {t.territory_name || t.name}
+                              <option value="">Top Level (Root)</option>
+                              {allTerritories.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                  {t.territory_name} ({t.territory_type})
                                 </option>
                               ))}
                             </select>
-                            <span className="terr-hint-subtle">
-                              Parent node for nesting territories into multi-level hierarchies.
-                            </span>
                           </div>
                         )}
+
+                        <div className="clp-form-group" data-fieldname="effective_from">
+                          <label className="clp-label">
+                            <span>Effective From</span>
+                          </label>
+                          <input
+                            type="date"
+                            className="clp-input"
+                            value={effectiveFrom}
+                            onChange={(e) => setEffectiveFrom(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="clp-form-group" data-fieldname="effective_to">
+                          <label className="clp-label">
+                            <span>Effective Until</span>
+                          </label>
+                          <input
+                            type="date"
+                            className="clp-input"
+                            value={effectiveTo}
+                            onChange={(e) => setEffectiveTo(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="clp-form-group" data-fieldname="description" style={{ gridColumn: "1 / -1" }}>
+                          <label className="clp-label">
+                            <span>Description</span>
+                          </label>
+                          <textarea
+                            className="clp-input"
+                            rows={2}
+                            style={{ height: "auto", padding: "8px 12px", resize: "vertical" }}
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder="Optional notes or scope description..."
+                          />
+                        </div>
+
+                        <div className="clp-form-group" data-fieldname="is_active">
+                          <ToggleSwitch
+                            id="territory-new-is-active"
+                            checked={isActive}
+                            onChange={(e) => setIsActive(e.target.checked)}
+                            label="Active Territory"
+                          />
+                        </div>
 
                         {!territoryCustom?.isFieldHidden("is_group") && (
                           <div

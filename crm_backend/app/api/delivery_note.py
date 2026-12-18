@@ -167,6 +167,8 @@ def create_delivery_note(
         note.assigned_to = user_email
 
     try:
+        from app.utils import validate_transaction_territory
+        validate_transaction_territory(db, territory_name=note.territory)
         from app.models import Customer
         from sqlalchemy import or_
         cust_filters = [
@@ -408,6 +410,14 @@ def update_delivery_note(
 
         # Update scalar fields
         update_data = note.model_dump(exclude={"items", "sales_taxes", "sales_team"})
+        if "territory" in update_data:
+            from app.utils import validate_transaction_territory
+            validate_transaction_territory(
+                db,
+                territory_name=update_data.get("territory"),
+                existing_name=db_note.territory,
+                is_update=True,
+            )
         if 'series' in update_data:
             del update_data['series']
         if 'amended_from' in update_data:
