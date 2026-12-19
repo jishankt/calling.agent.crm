@@ -2,6 +2,7 @@ import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresses = [], onAddCustomer, onAddAddress, isReadOnly }) => {
     const handleStopChange = (id, field, value) => {
@@ -13,6 +14,8 @@ const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresse
     };
 
     const removeStop = (id) => {
+        const target = stops.find(s => s.id === id);
+        if (target?.locked) return;
         setStops(stops.filter(stop => stop.id !== id));
     };
 
@@ -60,7 +63,8 @@ const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresse
                                             placeholder="Customer..."
                                             onCreateNew={onAddCustomer ? () => onAddCustomer(stop.id) : undefined}
                                             createNewText={`+ Create ${getDoctypeAlias('Customer')}`}
-                                            isReadOnly={isReadOnly}
+                                            isReadOnly={isReadOnly || Boolean(stop.locked)}
+                                            usePortal={true}
                                         />
                                     </td>
                                     <td>
@@ -71,17 +75,19 @@ const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresse
                                             placeholder="Address..."
                                             onCreateNew={onAddAddress ? () => onAddAddress(stop.id) : undefined}
                                             createNewText={`+ Create ${getDoctypeAlias('Address')}`}
-                                            isReadOnly={isReadOnly}
+                                            isReadOnly={isReadOnly || Boolean(stop.locked)}
+                                            usePortal={true}
                                         />
                                     </td>
                                     <td style={{ textAlign: 'center' }}>
-                                        <input
-                                            type="checkbox"
-                                            className="pl-checkbox"
-                                            checked={stop.locked || false}
-                                            onChange={(e) => handleStopChange(stop.id, 'locked', e.target.checked)}
-                                            disabled={isReadOnly}
-                                        />
+                                        <div style={{ display: 'inline-flex', justifyContent: 'center', alignItems: 'center' }}>
+                                            <ToggleSwitch
+                                                id={`stop-locked-${stop.id}`}
+                                                checked={Boolean(stop.locked)}
+                                                onChange={(e) => handleStopChange(stop.id, 'locked', e.target.checked)}
+                                                disabled={isReadOnly}
+                                            />
+                                        </div>
                                     </td>
                                     <td>
                                         <input
@@ -89,7 +95,7 @@ const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresse
                                             value={stop.delivery_note || ""}
                                             onChange={(e) => handleStopChange(stop.id, 'delivery_note', e.target.value)}
                                             placeholder="Delivery note..."
-                                            disabled={isReadOnly}
+                                            disabled={isReadOnly || Boolean(stop.locked)}
                                         />
                                     </td>
                                     <td>
@@ -98,7 +104,7 @@ const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresse
                                             type="datetime-local"
                                             value={stop.estimated_arrival || ""}
                                             onChange={(e) => handleStopChange(stop.id, 'estimated_arrival', e.target.value)}
-                                            disabled={isReadOnly}
+                                            disabled={isReadOnly || Boolean(stop.locked)}
                                         />
                                     </td>
                                     <td style={{ textAlign: 'center' }}>
@@ -107,7 +113,9 @@ const DeliveryTripStopsTable = ({ stops = [], setStops, customers = [], addresse
                                                 type="button"
                                                 className="pl-row-action-btn del-btn"
                                                 onClick={() => removeStop(stop.id)}
-                                                title="Remove Stop"
+                                                disabled={Boolean(stop.locked)}
+                                                title={stop.locked ? "Unlock stop to remove" : "Remove Stop"}
+                                                style={stop.locked ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
                                             >
                                                 <Trash2 size={13} />
                                             </button>

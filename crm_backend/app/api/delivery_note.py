@@ -404,6 +404,14 @@ def update_delivery_note(
                 str(db_note.series or db_note.id),
                 [
                     (models.SalesInvoice, models.SalesInvoice.delivery_note.in_(dn_keys), "Sales Invoice", "series"),
+                    (
+                        models.DeliveryTrip,
+                        models.DeliveryTrip.stops.any(
+                            models.DeliveryTripStop.delivery_note.in_(dn_keys)
+                        ),
+                        "Delivery Trip",
+                        "series",
+                    ),
                 ],
                 action="cancel",
             )
@@ -529,6 +537,14 @@ def delete_delivery_note(
         str(db_note.series or db_note.id),
         [
             (models.SalesInvoice, models.SalesInvoice.delivery_note.in_(dn_keys), "Sales Invoice", "series"),
+            (
+                models.DeliveryTrip,
+                models.DeliveryTrip.stops.any(
+                    models.DeliveryTripStop.delivery_note.in_(dn_keys)
+                ),
+                "Delivery Trip",
+                "series",
+            ),
         ],
         action="delete",
     )

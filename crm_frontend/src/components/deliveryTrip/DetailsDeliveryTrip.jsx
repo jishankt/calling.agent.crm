@@ -1,7 +1,8 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from "react";
 import { API_BASE_URL } from "../../config";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Printer, Trash2 } from "lucide-react";
 import DeliveryTripStopsTable from "./DeliveryTripStopsTable";
 import SearchableSelect from "../common/SearchableSelect";
@@ -9,9 +10,11 @@ import AddressModal from "../addressList/AddressModal";
 import CustomerModal from "../customer/CustomerModal";
 import RecordSidebar from "../common/RecordSidebar";
 import PermissionGuard from "../PermissionGuard";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const DetailsDeliveryTrip = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
 
   const [formData, setFormData] = useState({
@@ -128,11 +131,20 @@ const DetailsDeliveryTrip = () => {
   };
 
   useEffect(() => {
-    fetchTripDetails();
-    fetchData();
+    let cancelled = false;
+    const loadTrip = async () => {
+      await fetchTripDetails(() => cancelled);
+      if (!cancelled) {
+        await fetchData();
+      }
+    };
+    loadTrip();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  const fetchTripDetails = async () => {
+  const fetchTripDetails = async (isCancelled = () => false) => {
     try {
       const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/delivery-trips/${id}`, {
@@ -140,46 +152,125 @@ const DetailsDeliveryTrip = () => {
       });
       if (!response.ok) throw new Error("Failed to fetch delivery trip");
       const data = await response.json();
-
-      setFormData({
-        series: data.series || "",
-        company: data.company || "",
-        driver: data.driver || "",
-        vehicle: data.vehicle || "",
-        driver_address: data.driver_address || "",
-        departure_time: data.departure_time ? new Date(data.departure_time).toISOString().slice(0, 16) : "",
-        initial_email_notification_sent: data.initial_email_notification_sent || false,
-        status: data.status || "Draft",
-      });
-      setStops(data.stops || []);
-      if (data.assigned_to) setAssignedTo(data.assigned_to);
-      if (data.tags) {
-        setTags(Array.isArray(data.tags) ? data.tags : String(data.tags).split(",").map(t => t.trim()).filter(Boolean));
-      }
+      if (isCancelled()) return;
 
       const draft = sessionStorage.getItem(`detailsDeliveryTripDraft_${id}`);
       if (draft) {
         setFormData(JSON.parse(draft));
         sessionStorage.removeItem(`detailsDeliveryTripDraft_${id}`);
+        setIsDirty(true);
+      } else {
+        setFormData({
+          series: data.series || "",
+          company: data.company || "",
+          driver: data.driver || "",
+          vehicle: data.vehicle || "",
+          driver_address: data.driver_address || "",
+          departure_time: data.departure_time ? new Date(data.departure_time).toISOString().slice(0, 16) : "",
+          initial_email_notification_sent: data.initial_email_notification_sent || false,
+          status: data.status || "Draft",
+        });
       }
 
       const draftStops = sessionStorage.getItem(`detailsDeliveryTripDraftStops_${id}`);
       if (draftStops) {
         setStops(JSON.parse(draftStops));
         sessionStorage.removeItem(`detailsDeliveryTripDraftStops_${id}`);
+        setIsDirty(true);
+      } else {
+        setStops(data.stops || []);
+      }
+
+      if (data.assigned_to) setAssignedTo(data.assigned_to);
+      if (data.tags) {
+        setTags(Array.isArray(data.tags) ? data.tags : String(data.tags).split(",").map(t => t.trim()).filter(Boolean));
       }
     } catch (error) {
-      console.error("Error fetching trip details:", error);
-      alert("Failed to load delivery trip details.");
+      if (!isCancelled()) {
+        console.error("Error fetching trip details:", error);
+        alert("Failed to load delivery trip details.");
+      }
     } finally {
-      setLoading(false);
+      if (!isCancelled()) {
+        setLoading(false);
+      }
     }
   };
+
+  const handleNavigateForCreation = (path, entityType, currentList) => {
+    sessionStorage.setItem(`detailsDeliveryTripDraft_${id}`, JSON.stringify(formData));
+    sessionStorage.setItem(`detailsDeliveryTripDraftStops_${id}`, JSON.stringify(stops));
+    sessionStorage.setItem("awaitingNewEntity", entityType);
+    sessionStorage.setItem("oldEntityIds", JSON.stringify(currentList.map(item => item.company_name || item.full_name || item.license_plate || item.name || item.id)));
+    navigate(path, { state: { returnTo: location.pathname } });
+  };
+
+  useEffect(() => {
+    const awaiting = sessionStorage.getItem("awaitingNewEntity");
+    if (!awaiting) return;
+
+    const oldIdsStr = sessionStorage.getItem("oldEntityIds");
+    if (!oldIdsStr) return;
+    const oldIds = JSON.parse(oldIdsStr);
+
+    let newList = [];
+    let stateKey = "";
+
+    if (awaiting === "company" && companies.length > 0) {
+      newList = companies;
+      stateKey = "company";
+    } else if (awaiting === "driver" && drivers.length > 0) {
+      newList = drivers;
+      stateKey = "driver";
+    } else if (awaiting === "vehicle" && vehicles.length > 0) {
+      newList = vehicles;
+      stateKey = "vehicle";
+    }
+
+    if (newList.length > 0) {
+      const newlyCreatedCompanyName = awaiting === "company" ? sessionStorage.getItem("newlyCreatedCompany") : null;
+      const newItem = newList.find(item => !oldIds.includes(item.company_name || item.full_name || item.license_plate || item.name || item.id))
+        || (newlyCreatedCompanyName ? newList.find(item => (item.company_name || item.name) === newlyCreatedCompanyName) : null);
+      if (newItem) {
+        const val = newItem.company_name || newItem.full_name || newItem.license_plate || newItem.name || newItem.id;
+        setFormData(prev => {
+          const updates = { ...prev, [stateKey]: val };
+          if (stateKey === "driver" && newItem.address) {
+            updates.driver_address = newItem.address;
+          }
+          return updates;
+        });
+        setIsDirty(true);
+      }
+      sessionStorage.removeItem("awaitingNewEntity");
+      sessionStorage.removeItem("oldEntityIds");
+      sessionStorage.removeItem("newlyCreatedCompany");
+    }
+  }, [companies, drivers, vehicles]);
 
   const handleOpenAddressModal = (target) => {
     setPreModalAddresses(addresses.map(a => a.address_title || a.name || a.id));
     setAddressModalTarget(target);
     setShowAddressModal(true);
+  };
+
+  const handleAddressCreated = (newAddr) => {
+    if (!newAddr) return;
+    const val = newAddr.address_title || newAddr.name || newAddr.id;
+    if (val) {
+      setAddresses(prev => {
+        const exists = prev.some(a => (a.address_title || a.name || a.id) === val);
+        return exists ? prev : [...prev, newAddr];
+      });
+      if (addressModalTarget === 'driver') {
+        setFormData(prev => ({ ...prev, driver_address: val }));
+      } else if (addressModalTarget) {
+        setStops(prev => prev.map(s => s.id === addressModalTarget ? { ...s, address_name: val } : s));
+      }
+      setIsDirty(true);
+    }
+    setPreModalAddresses(null);
+    setAddressModalTarget(null);
   };
 
   const handleCloseAddressModal = async () => {
@@ -201,6 +292,7 @@ const DetailsDeliveryTrip = () => {
             } else {
               setStops(prev => prev.map(s => s.id === addressModalTarget ? { ...s, address_name: val } : s));
             }
+            setIsDirty(true);
           }
         }
       }
@@ -209,13 +301,41 @@ const DetailsDeliveryTrip = () => {
     }
     setPreModalAddresses(null);
     setAddressModalTarget(null);
-    fetchData();
   };
 
   const handleOpenCustomerModal = (target) => {
     setPreModalCustomers(customers.map(c => c.customer_name || c.name || c.id));
     setCustomerModalTarget(target);
     setShowCustomerModal(true);
+  };
+
+  const handleCustomerCreated = async (newCust) => {
+    setShowCustomerModal(false);
+    if (newCust) {
+      const val = newCust.customer_name || newCust.name || newCust.id;
+      if (val) {
+        setCustomers(prev => {
+          const exists = prev.some(c => (c.customer_name || c.name || c.id) === val);
+          return exists ? prev : [...prev, newCust];
+        });
+        if (customerModalTarget) {
+          setStops(prev => prev.map(s => s.id === customerModalTarget ? { ...s, customer: val } : s));
+          setIsDirty(true);
+        }
+      }
+    }
+    setPreModalCustomers(null);
+    setCustomerModalTarget(null);
+    try {
+      const token = localStorage.getItem("access_token");
+      const custRes = await fetch(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+      if (custRes.ok) {
+        const custData = await custRes.json();
+        setCustomers(custData.data || custData);
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleCloseCustomerModal = async () => {
@@ -233,6 +353,7 @@ const DetailsDeliveryTrip = () => {
           if (newItem) {
             const val = newItem.customer_name || newItem.name || newItem.id;
             setStops(prev => prev.map(s => s.id === customerModalTarget ? { ...s, customer: val } : s));
+            setIsDirty(true);
           }
         }
       }
@@ -241,7 +362,6 @@ const DetailsDeliveryTrip = () => {
     }
     setPreModalCustomers(null);
     setCustomerModalTarget(null);
-    fetchData();
   };
 
   const handleChange = (e) => {
@@ -371,20 +491,15 @@ const DetailsDeliveryTrip = () => {
       });
       if (response.ok) {
         const amendedTrip = await response.json();
-        const amendedId = amendedTrip?.id || id;
-        navigate(`/delivery-trips/new?id=${amendedId}`, {
-          state: {
-            isAmend: true,
-            amendedId: amendedId,
-            sourceData: {
-              ...formData,
-              ...(amendedTrip || {}),
-              id: amendedId,
-              status: "Draft",
-              stops: (amendedTrip?.stops && amendedTrip.stops.length > 0) ? amendedTrip.stops : stops
-            }
-          }
-        });
+        setFormData(prev => ({
+          ...prev,
+          ...(amendedTrip || {}),
+          status: "Draft"
+        }));
+        if (Array.isArray(amendedTrip?.stops)) {
+          setStops(amendedTrip.stops);
+        }
+        setIsDirty(true);
       } else {
         const errorData = await response.json().catch(() => null);
         console.error("Failed to amend:", errorData);
@@ -1150,6 +1265,15 @@ const DetailsDeliveryTrip = () => {
   html[data-theme="dark"] .pl-checkbox {
     accent-color: #00A878;
   }
+  .pl-empty-table {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+    color: var(--pl-checkbox-desc, #64748b);
+    font-size: 12px;
+  }
 
   /* ===== ACCORDION LIVE SUMMARY & RECORD ACTIONS ===== */
   .ls-panel {
@@ -1401,7 +1525,7 @@ const DetailsDeliveryTrip = () => {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: css }} />
-      <div className="pl-form-shell">
+      <div className="pl-form-shell clp-page--detail">
         {/* Header - Matching CRM Design System */}
         <div className="clp-header pl-header">
           <div className="clp-header-left pl-header-left">
@@ -1422,12 +1546,8 @@ const DetailsDeliveryTrip = () => {
               <h1 className="clp-title pl-title">
                 {formData.series || getDoctypeAlias('Delivery Trip')}
               </h1>
-              <div className={`clp-status-pill pl-status-pill ${formData.status === 'Submitted' ? 'status-submitted' :
-                  formData.status === 'Cancelled' ? 'status-cancelled' : 'status-draft'
-                }`}>
-                <div className={`clp-status-dot ${formData.status === 'Submitted' ? 'status-submitted' :
-                    formData.status === 'Cancelled' ? 'status-cancelled' : 'not-saved'
-                  }`} />
+              <div className="clp-status-pill" style={{ borderRadius: "6px" }}>
+                <div className="clp-status-dot" />
                 {formData.status || 'Draft'}
               </div>
             </div>
@@ -1444,11 +1564,9 @@ const DetailsDeliveryTrip = () => {
                   <div className="button-inner">
                     <span>
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 2v6h-6" />
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                        <path d="M3 3v5h5" />
+                        <polyline points="20 6 9 17 4 12" />
                       </svg>
-                      Update
+                      Save
                     </span>
                   </div>
                 </div>
@@ -1459,19 +1577,14 @@ const DetailsDeliveryTrip = () => {
               <PermissionGuard doctype="Delivery Trip" action="submit">
                 <button
                   type="button"
-                  className="primary-btn-3d clp-save-btn-compact"
+                  className="clp-btn-action clp-btn-submit"
                   onClick={handleSubmitDocument}
                 >
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        Submit
-                      </span>
-                    </div>
-                  </div>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}>
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                  <span>Submit</span>
                 </button>
               </PermissionGuard>
             )}
@@ -1480,10 +1593,10 @@ const DetailsDeliveryTrip = () => {
               <PermissionGuard doctype="Delivery Trip" action="cancel">
                 <button
                   type="button"
-                  className="pl-btn-secondary pl-btn-danger-outline"
+                  className="clp-btn-action clp-btn-cancel"
                   onClick={handleCancelDocument}
                 >
-                  Cancel Document
+                  <span>Cancel</span>
                 </button>
               </PermissionGuard>
             )}
@@ -1492,16 +1605,10 @@ const DetailsDeliveryTrip = () => {
               <PermissionGuard doctype="Delivery Trip" action="amend">
                 <button
                   type="button"
-                  className="primary-btn-3d clp-save-btn-compact"
+                  className="clp-btn-action clp-btn-amend"
                   onClick={handleAmendDocument}
                 >
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span>
-                        Amend
-                      </span>
-                    </div>
-                  </div>
+                  <span>Amend</span>
                 </button>
               </PermissionGuard>
             )}
@@ -1556,7 +1663,7 @@ const DetailsDeliveryTrip = () => {
                               onChange={(val) => handleChange({ target: { name: "company", value: val } })}
                               options={Array.isArray(companies) ? companies.map(c => ({ value: c.company_name || c.name || c.id, label: c.company_name || c.name })) : []}
                               placeholder="Select Company..."
-                              onCreateNew={() => navigate("/create-company")}
+                              onCreateNew={() => handleNavigateForCreation("/companies/new", "company", companies)}
                               createNewText="+ Create a new Company"
                               isReadOnly={formData.status !== "Draft"}
                             />
@@ -1564,17 +1671,14 @@ const DetailsDeliveryTrip = () => {
                         </div>
 
                         <div className="pl-col" style={{ gridColumn: 'span 2' }}>
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              className="pl-checkbox"
-                              name="initial_email_notification_sent"
-                              checked={formData.initial_email_notification_sent}
-                              onChange={handleChange}
-                              disabled={formData.status !== "Draft"}
-                            />
-                            <span>Initial Email Notification Sent</span>
-                          </label>
+                          <ToggleSwitch
+                            id="dt-initial-email-notification-sent"
+                            name="initial_email_notification_sent"
+                            checked={Boolean(formData.initial_email_notification_sent)}
+                            onChange={handleChange}
+                            disabled={formData.status !== "Draft"}
+                            label="Initial Email Notification Sent"
+                          />
                         </div>
                       </div>
                     </div>
@@ -1608,7 +1712,7 @@ const DetailsDeliveryTrip = () => {
                               }}
                               options={Array.isArray(drivers) ? drivers.map(d => ({ value: d.full_name || d.name || d.id, label: d.full_name || d.name })) : []}
                               placeholder="Select Driver..."
-                              onCreateNew={() => navigate("/drivers/new")}
+                              onCreateNew={() => handleNavigateForCreation("/drivers/new", "driver", drivers)}
                               createNewText="+ Create a new Driver"
                               isReadOnly={formData.status !== "Draft"}
                             />
@@ -1616,45 +1720,15 @@ const DetailsDeliveryTrip = () => {
 
                           <div className="pl-field-group">
                             <label className="pl-field-label">Driver Address</label>
-                            {formData.driver_address ? (
-                              <div className="pl-address-pill">
-                                <span
-                                  className="pl-address-link"
-                                  onClick={() => {
-                                    const obj = Array.isArray(addresses) ? addresses.find(a => (a.address_title || a.name || a.id) === formData.driver_address) : null;
-                                    if (obj) {
-                                      sessionStorage.setItem(`detailsDeliveryTripDraft_${id}`, JSON.stringify(formData));
-                                      sessionStorage.setItem(`detailsDeliveryTripDraftStops_${id}`, JSON.stringify(stops));
-                                      navigate(`/addresses/${obj.id || obj.name}`);
-                                    }
-                                  }}
-                                >
-                                  {formData.driver_address}
-                                </span>
-                                {formData.status === "Draft" && (
-                                  <div
-                                    className="pl-clear-icon"
-                                    onClick={() => handleChange({ target: { name: "driver_address", value: "" } })}
-                                    title="Change Address"
-                                  >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                      <line x1="18" y1="6" x2="6" y2="18"></line>
-                                      <line x1="6" y1="6" x2="18" y2="18"></line>
-                                    </svg>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <SearchableSelect
-                                value={formData.driver_address}
-                                onChange={(val) => handleChange({ target: { name: "driver_address", value: val } })}
-                                options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
-                                placeholder="Select address..."
-                                onCreateNew={() => handleOpenAddressModal('driver')}
-                                createNewText="+ Create a new Address"
-                                isReadOnly={formData.status !== "Draft"}
-                              />
-                            )}
+                            <SearchableSelect
+                              value={formData.driver_address}
+                              onChange={(val) => handleChange({ target: { name: "driver_address", value: val } })}
+                              options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
+                              placeholder="Select address..."
+                              onCreateNew={() => handleOpenAddressModal('driver')}
+                              createNewText="+ Create a new Address"
+                              isReadOnly={formData.status !== "Draft"}
+                            />
                           </div>
                         </div>
 
@@ -1668,7 +1742,7 @@ const DetailsDeliveryTrip = () => {
                               onChange={(val) => handleChange({ target: { name: "vehicle", value: val } })}
                               options={Array.isArray(vehicles) ? vehicles.map(v => ({ value: v.license_plate || v.name || v.id, label: v.license_plate || v.name })) : []}
                               placeholder="Select Vehicle..."
-                              onCreateNew={() => navigate("/vehicles/new")}
+                              onCreateNew={() => handleNavigateForCreation("/vehicles/new", "vehicle", vehicles)}
                               createNewText="+ Create a new Vehicle"
                               isReadOnly={formData.status !== "Draft"}
                             />
@@ -1929,6 +2003,7 @@ const DetailsDeliveryTrip = () => {
       {showAddressModal && (
         <AddressModal
           isOpen={showAddressModal}
+          onSubmit={handleAddressCreated}
           onClose={handleCloseAddressModal}
         />
       )}
@@ -1936,6 +2011,7 @@ const DetailsDeliveryTrip = () => {
       {showCustomerModal && (
         <CustomerModal
           isOpen={showCustomerModal}
+          onSuccess={handleCustomerCreated}
           onClose={handleCloseCustomerModal}
         />
       )}

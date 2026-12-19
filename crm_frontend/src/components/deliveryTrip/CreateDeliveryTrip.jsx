@@ -764,6 +764,7 @@ const css = `
     justify-content: center;
     padding: 20px 16px;
     color: var(--pl-text-muted);
+    font-size: 12px;
   }
 
   .pl-checkbox {
@@ -832,7 +833,7 @@ const CreateDeliveryTrip = () => {
   const sourceData = location.state?.sourceData;
 
   const [formData, setFormData] = useState({
-    series: sourceData?.series || "",
+    series: sourceData?.isFromDeliveryNote ? "" : (sourceData?.series || ""),
     company: sourceData?.company || "",
     driver: sourceData?.driver || "",
     vehicle: sourceData?.vehicle || "",
@@ -896,7 +897,11 @@ const CreateDeliveryTrip = () => {
       if (seriesRes.ok) {
         const seriesData = await seriesRes.json();
         if (seriesData && seriesData.series_list) {
-          setSeriesOptions(seriesData.series_list.split('\n'));
+          const seriesList = seriesData.series_list.split('\n').map(s => s.trim()).filter(Boolean);
+          setSeriesOptions(seriesList);
+          if (seriesList.length > 0) {
+            setFormData(prev => ({ ...prev, series: prev.series || seriesList[0] }));
+          }
         }
       }
 
@@ -904,7 +909,18 @@ const CreateDeliveryTrip = () => {
       const addrRes = await fetch(`${API_BASE_URL}/addresses?limit=500`, { headers });
       if (addrRes.ok) {
         const addrData = await addrRes.json();
-        setAddresses(addrData.data || addrData);
+        const addrList = addrData.data || addrData;
+        setAddresses(addrList);
+        if (Array.isArray(addrList) && addrList.length > 0) {
+          setStops(prev => prev.map(s => {
+            if (!s.address_name) return s;
+            const matched = addrList.find(a => String(a.id) === String(s.address_name));
+            if (matched) {
+              return { ...s, address_name: matched.address_title || matched.name || s.address_name };
+            }
+            return s;
+          }));
+        }
       }
 
       // Fetch Customers
@@ -1025,7 +1041,9 @@ const CreateDeliveryTrip = () => {
     }
 
     if (newList.length > 0) {
-      const newItem = newList.find(item => !oldIds.includes(item.company_name || item.full_name || item.license_plate || item.name || item.id));
+      const newlyCreatedCompanyName = awaiting === "company" ? sessionStorage.getItem("newlyCreatedCompany") : null;
+      const newItem = newList.find(item => !oldIds.includes(item.company_name || item.full_name || item.license_plate || item.name || item.id))
+        || (newlyCreatedCompanyName ? newList.find(item => (item.company_name || item.name) === newlyCreatedCompanyName) : null);
       if (newItem) {
         const val = newItem.company_name || newItem.full_name || newItem.license_plate || newItem.name || newItem.id;
         setFormData(prev => {
@@ -1038,6 +1056,7 @@ const CreateDeliveryTrip = () => {
       }
       sessionStorage.removeItem("awaitingNewEntity");
       sessionStorage.removeItem("oldEntityIds");
+      sessionStorage.removeItem("newlyCreatedCompany");
     }
   }, [companies, drivers, vehicles]);
 
@@ -1045,6 +1064,24 @@ const CreateDeliveryTrip = () => {
     setPreModalAddresses(addresses.map(a => a.address_title || a.name || a.id));
     setAddressModalTarget(target);
     setShowAddressModal(true);
+  };
+
+  const handleAddressCreated = (newAddr) => {
+    if (!newAddr) return;
+    const val = newAddr.address_title || newAddr.name || newAddr.id;
+    if (val) {
+      setAddresses(prev => {
+        const exists = prev.some(a => (a.address_title || a.name || a.id) === val);
+        return exists ? prev : [...prev, newAddr];
+      });
+      if (addressModalTarget === 'driver') {
+        setFormData(prev => ({ ...prev, driver_address: val }));
+      } else if (addressModalTarget) {
+        setStops(prev => prev.map(s => s.id === addressModalTarget ? { ...s, address_name: val } : s));
+      }
+    }
+    setPreModalAddresses(null);
+    setAddressModalTarget(null);
   };
 
   const handleCloseAddressModal = async () => {
@@ -1081,6 +1118,34 @@ const CreateDeliveryTrip = () => {
     setPreModalCustomers(customers.map(c => c.customer_name || c.name || c.id));
     setCustomerModalTarget(target);
     setShowCustomerModal(true);
+  };
+
+  const handleCustomerCreated = async (newCust) => {
+    setShowCustomerModal(false);
+    if (newCust) {
+      const val = newCust.customer_name || newCust.name || newCust.id;
+      if (val) {
+        setCustomers(prev => {
+          const exists = prev.some(c => (c.customer_name || c.name || c.id) === val);
+          return exists ? prev : [...prev, newCust];
+        });
+        if (customerModalTarget) {
+          setStops(prev => prev.map(s => s.id === customerModalTarget ? { ...s, customer: val } : s));
+        }
+      }
+    }
+    setPreModalCustomers(null);
+    setCustomerModalTarget(null);
+    try {
+      const token = localStorage.getItem("access_token");
+      const custRes = await fetch(`${API_BASE_URL}/customers`, { headers: { Authorization: `Bearer ${token}` } });
+      if (custRes.ok) {
+        const custData = await custRes.json();
+        setCustomers(custData.data || custData);
+      }
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleCloseCustomerModal = async () => {
@@ -1184,11 +1249,7 @@ const CreateDeliveryTrip = () => {
 
       if (response.ok) {
         const data = await response.json();
-        if (location.state?.returnTo) {
-          navigate(location.state.returnTo, { replace: true });
-        } else {
-          navigate(`/delivery-trips/${data?.id || amendedId}`);
-        }
+        navigate(`/delivery-trips/${data?.id || amendedId}`);
       } else {
         const errorData = await response.json().catch(() => null);
         alert(errorData?.detail || "Failed to save Delivery Trip");
@@ -1339,42 +1400,14 @@ const CreateDeliveryTrip = () => {
 
                     <div className="pl-field-group">
                       <label className="pl-field-label">Driver Address</label>
-                      {formData.driver_address ? (
-                        <div className="pl-address-pill">
-                          <span
-                            className="pl-address-link"
-                            onClick={() => {
-                              const obj = Array.isArray(addresses) ? addresses.find(a => (a.address_title || a.name || a.id) === formData.driver_address) : null;
-                              if (obj) {
-                                sessionStorage.setItem("deliveryTripDraft", JSON.stringify(formData));
-                                sessionStorage.setItem("deliveryTripDraftStops", JSON.stringify(stops));
-                                navigate(`/addresses/${obj.id || obj.name}`);
-                              }
-                            }}
-                          >
-                            {formData.driver_address}
-                          </span>
-                          <div
-                            className="pl-clear-icon"
-                            onClick={() => handleChange({ target: { name: "driver_address", value: "" } })}
-                            title="Change Address"
-                          >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                              <line x1="18" y1="6" x2="6" y2="18"></line>
-                              <line x1="6" y1="6" x2="18" y2="18"></line>
-                            </svg>
-                          </div>
-                        </div>
-                      ) : (
-                        <SearchableSelect
-                          value={formData.driver_address}
-                          onChange={(val) => handleChange({ target: { name: "driver_address", value: val } })}
-                          options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
-                          placeholder="Select address..."
-                          onCreateNew={() => handleOpenAddressModal('driver')}
-                          createNewText="+ Create a new Address"
-                        />
-                      )}
+                      <SearchableSelect
+                        value={formData.driver_address}
+                        onChange={(val) => handleChange({ target: { name: "driver_address", value: val } })}
+                        options={Array.isArray(addresses) ? addresses.map(a => ({ value: a.address_title || a.name || a.id, label: a.address_title || a.name })) : []}
+                        placeholder="Select address..."
+                        onCreateNew={() => handleOpenAddressModal('driver')}
+                        createNewText="+ Create a new Address"
+                      />
                     </div>
                   </div>
 
@@ -1445,6 +1478,7 @@ const CreateDeliveryTrip = () => {
       {showAddressModal && (
         <AddressModal
           isOpen={showAddressModal}
+          onSubmit={handleAddressCreated}
           onClose={handleCloseAddressModal}
         />
       )}
@@ -1452,6 +1486,7 @@ const CreateDeliveryTrip = () => {
       {showCustomerModal && (
         <CustomerModal
           isOpen={showCustomerModal}
+          onSuccess={handleCustomerCreated}
           onClose={handleCloseCustomerModal}
         />
       )}

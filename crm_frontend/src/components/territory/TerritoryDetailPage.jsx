@@ -220,7 +220,7 @@ const css = `
     font-size: 10.5px;
     font-weight: 600;
     padding: 2px 9px;
-    border-radius: 9999px;
+    border-radius: 4px !important;
     background: var(--lp-bg-card-secondary);
     color: var(--lp-text-secondary);
     border: 1px solid var(--lp-border);
@@ -246,7 +246,7 @@ const css = `
     cursor: pointer;
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
     position: relative;
-    border-radius: 100em;
+    border-radius: 4px !important;
     background-color: rgba(0, 0, 0, 0.75);
     box-shadow:
       -0.15em -0.15em 0.15em -0.075em rgba(5, 5, 5, 0.25),

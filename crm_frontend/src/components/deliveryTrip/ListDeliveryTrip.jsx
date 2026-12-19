@@ -1501,11 +1501,14 @@ const ListDeliveryTrip = () => {
   const filteredTrips = useMemo(() => {
     return trips.filter((trip) => {
       if (deliveryNoteIdFilter || deliveryNotePkFilter) {
-        const stops = Array.isArray(trip.delivery_stops) ? trip.delivery_stops : [];
+        if (String(trip.status || "").trim() !== "Submitted") return false;
+        const stops = Array.isArray(trip.stops)
+          ? trip.stops
+          : (Array.isArray(trip.delivery_stops) ? trip.delivery_stops : []);
         const hasDn = stops.some((s) => {
-          const dn = String(s.delivery_note || "");
-          return (deliveryNoteIdFilter && dn === String(deliveryNoteIdFilter)) ||
-            (deliveryNotePkFilter && dn === String(deliveryNotePkFilter));
+          const dn = String(s.delivery_note || "").trim();
+          return (deliveryNoteIdFilter && dn === String(deliveryNoteIdFilter).trim()) ||
+            (deliveryNotePkFilter && dn === String(deliveryNotePkFilter).trim());
         });
         if (!hasDn) return false;
       }
