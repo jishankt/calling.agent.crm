@@ -1,4 +1,5 @@
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import PermissionGuard from "../PermissionGuard";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -2919,16 +2920,18 @@ export default function CompanyCreationDetails() {
                   >
                     Customize Form
                   </button>
-                  <button
-                    type="button"
-                    className="clp-more-dropdown-item danger"
-                    onClick={() => {
-                      setShowMoreMenu(false);
-                      handleDelete();
-                    }}
-                  >
-                    Delete
-                  </button>
+                  <PermissionGuard doctype="Company" action="delete">
+                    <button
+                      type="button"
+                      className="clp-more-dropdown-item danger"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        handleDelete();
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </PermissionGuard>
                 </div>
               )}
             </div>

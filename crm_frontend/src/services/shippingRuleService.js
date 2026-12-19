@@ -24,6 +24,11 @@ const handleResponse = async (response, defaultErrorMsg) => {
     return response.json();
 };
 
+export const getShippingRuleLookup = async () => {
+    const response = await fetch(`${API_BASE_URL}/shipping-rules/lookup`, { headers: getHeaders() });
+    return handleResponse(response, 'Failed to fetch Shipping Rules');
+};
+
 /**
  * List Shipping Rules with optional search, filters, and pagination
  */
@@ -112,7 +117,7 @@ export const deleteShippingRule = async (id) => {
  */
 export const getCompanies = async () => {
     try {
-        const response = await fetch(`${API_BASE_URL}/companies`, { headers: getHeaders() });
+        const response = await fetch(`${API_BASE_URL}/companies/lookup`, { headers: getHeaders() });
         if (!response.ok) return [];
         const data = await response.json();
         return Array.isArray(data) ? data : [];

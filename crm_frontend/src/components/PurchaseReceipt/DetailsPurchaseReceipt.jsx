@@ -44,8 +44,8 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
 import ClickToCopy from "../common/ClickToCopy";
 import { fetchAndApplyTaxTemplate } from "../purchaseOrder/PurchaseTaxTable";
-import { getShippingRules } from "../../services/shippingRuleService";
-import { getIncoterms } from "../../services/incotermService";
+import { getShippingRuleLookup as getShippingRules } from "../../services/shippingRuleService";
+import { getIncotermLookup as getIncoterms } from "../../services/incotermService";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -3054,6 +3054,7 @@ const DetailsPurchaseReceipt = () => {
                 const invoiceMap = new Map();
                 allInvoices.forEach(inv => {
                     if (isDebitNote(inv)) return;
+                    if (inv.status !== "Submitted" && inv.doc_status !== "Submitted") return;
                     const matchesStored = storedInvSet.has(String(inv.id));
                     const matchesPR = Boolean(inv.purchase_receipt && (String(inv.purchase_receipt) === prIdStr || (prSeries && String(inv.purchase_receipt) === prSeries)));
                     if (matchesStored || matchesPR) {
@@ -3086,6 +3087,7 @@ const DetailsPurchaseReceipt = () => {
                 const returnMap = new Map();
                 allReceipts.forEach(ret => {
                     if (String(ret.id) === prIdStr || !isReturnRecord(ret)) return;
+                    if (ret.status !== "Submitted" && ret.doc_status !== "Submitted") return;
                     const matchesStored = storedRetSet.has(String(ret.id));
                     const matchesReturnAgainst = Boolean(ret.return_against && (String(ret.return_against) === prIdStr || (prSeries && String(ret.return_against) === prSeries)));
                     if (matchesStored || matchesReturnAgainst) {

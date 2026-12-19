@@ -4,6 +4,8 @@ import { API_BASE_URL } from "../../config";
 import { Trash2 } from 'lucide-react';
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
+import PermissionGuard from "../PermissionGuard";
+import { usePermissions } from "../../hooks/usePermissions";
 
 const CouponList = () => {
   const [__pgPage, __setPgPage] = useState(1);
@@ -14,8 +16,9 @@ const CouponList = () => {
     const navigate = useNavigate();
     const [selectedCoupons, setSelectedCoupons] = useState([]);
     const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
-    const canCreate = true;
-    const canDelete = true;
+    const { hasPermission } = usePermissions();
+    const canCreate = hasPermission("CouponCode", "create");
+    const canDelete = hasPermission("CouponCode", "delete");
 
     const [filters, setFilters] = useState({
         name: "",
@@ -769,13 +772,15 @@ const CouponList = () => {
 
                         <div className="action-group">
                             {selectedCoupons.length > 0 && (
-                                <button
-                                    className="danger-btn-flat"
-                                    title="Delete Selected"
-                                    onClick={handleDeleteSelected}
-                                >
-                                    Delete ({selectedCoupons.length})
-                                </button>
+                                <PermissionGuard doctype="CouponCode" action="delete">
+                                    <button
+                                        className="danger-btn-flat"
+                                        title="Delete Selected"
+                                        onClick={handleDeleteSelected}
+                                    >
+                                        Delete ({selectedCoupons.length})
+                                    </button>
+                                </PermissionGuard>
                             )}
                             {canCreate && (
                                 <button

@@ -124,13 +124,15 @@ const GenericList = ({ moduleName, doctype }) => {
 
     useEffect(() => {
         setLoading(true);
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+        const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
         // Fetch fields and records in parallel
         Promise.all([
-            fetch(`${API_BASE_URL}/docfields/by_doctype_name/${doctype}`).then(res => {
+            fetch(`${API_BASE_URL}/docfields/by_doctype_name/${doctype}`, { headers: authHeaders }).then(res => {
                 if (!res.ok) throw new Error("Failed to fetch fields");
                 return res.json();
             }),
-            fetch(`${API_BASE_URL}/generic_docs/${doctype}`).then(res => {
+            fetch(`${API_BASE_URL}/generic_docs/${doctype}`, { headers: authHeaders }).then(res => {
                 if (!res.ok) return []; // If endpoint doesn't exist yet, return empty
                 return res.json();
             })

@@ -780,7 +780,7 @@ const CreateDeliveryNote = () => {
                     .then(data => setSalesTaxesTemplates(data))
                     .catch(err => console.error("Error fetching tax templates:", err));
 
-                fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/coupons/lookup`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => {
                         setCoupons(data);

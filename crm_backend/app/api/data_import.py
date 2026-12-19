@@ -12,6 +12,7 @@ import io
 
 from app.database import get_db, SessionLocal
 from app.auth import get_current_user
+from app.permissions import check_doc_permission
 from app.models import DataImportDB
 from app.schemas import DataImportCreate, DataImportUpdate, DataImportResponse, ProcessDataImport, ExportTemplateRequest
 
@@ -32,6 +33,9 @@ def _get_table_name_from_doctype(doctype_name: str) -> str:
 
 @router.post("", response_model=DataImportResponse)
 def create_data_import(data: DataImportCreate, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "DataImport", "create")
+    if data.document_type:
+        check_doc_permission(db, current_user, data.document_type, "create")
     company_id = current_user.get("company_id")
     data_dict = data.model_dump(exclude={"field_mapping", "excel_headers"})
     new_import = DataImportDB(**data_dict, company_id=company_id)
@@ -42,6 +46,7 @@ def create_data_import(data: DataImportCreate, db: Session = Depends(get_db), cu
 
 @router.get("", response_model=List[DataImportResponse])
 def get_data_imports(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "DataImport", "read")
     company_id = current_user.get("company_id")
     imports = db.query(DataImportDB).filter(DataImportDB.company_id == company_id).order_by(DataImportDB.created_at.desc()).all()
     return imports
@@ -52,6 +57,7 @@ def get_data_import(id: int, db: Session = Depends(get_db), current_user: dict =
     data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
     if not data_import:
         raise HTTPException(status_code=404, detail="Data Import not found")
+    check_doc_permission(db, current_user, "DataImport", "read", record=data_import)
     return data_import
 
 @router.put("/{id}", response_model=DataImportResponse)
@@ -60,6 +66,7 @@ def update_data_import(id: int, data: DataImportUpdate, db: Session = Depends(ge
     data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
     if not data_import:
         raise HTTPException(status_code=404, detail="Data Import not found")
+    check_doc_permission(db, current_user, "DataImport", "write", record=data_import)
     
     update_data = data.model_dump(exclude_unset=True)
     for key, value in update_data.items():
@@ -75,6 +82,7 @@ def delete_data_import(id: int, db: Session = Depends(get_db), current_user: dic
     data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
     if not data_import:
         raise HTTPException(status_code=404, detail="Data Import not found")
+    check_doc_permission(db, current_user, "DataImport", "delete", record=data_import)
         
     db.delete(data_import)
     db.commit()
@@ -86,6 +94,7 @@ async def upload_import_file(id: int, file: UploadFile = File(...), db: Session 
     data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
     if not data_import:
         raise HTTPException(status_code=404, detail="Data Import not found")
+    check_doc_permission(db, current_user, "DataImport", "write", record=data_import)
 
     original_name = file.filename
     file_ext = os.path.splitext(file.filename)[1]
@@ -128,6 +137,9 @@ def process_import_file(id: int, payload: ProcessDataImport, background_tasks: B
     data_import = db.query(DataImportDB).filter(DataImportDB.id == id, DataImportDB.company_id == company_id).first()
     if not data_import:
         raise HTTPException(status_code=404, detail="Data Import not found")
+    check_doc_permission(db, current_user, "DataImport", "write", record=data_import)
+    if data_import.document_type:
+        check_doc_permission(db, current_user, data_import.document_type, "create")
         
     if not data_import.file_path:
         raise HTTPException(status_code=400, detail="No file attached to this import")
@@ -545,6 +557,9 @@ def _run_import_task(import_id: int, payload_mapping: dict, company_id: str, sch
         db.close()
 @router.post("/count-records")
 def count_records(payload: ExportTemplateRequest, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "DataImport", "read")
+    if payload.document_type:
+        check_doc_permission(db, current_user, payload.document_type, "read")
     target_table = _get_table_name_from_doctype(payload.document_type)
     
     from app import models
@@ -689,6 +704,9 @@ def count_records(payload: ExportTemplateRequest, db: Session = Depends(get_db),
 
 @router.post("/export-template")
 def export_template(payload: ExportTemplateRequest, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    check_doc_permission(db, current_user, "DataImport", "read")
+    if payload.document_type:
+        check_doc_permission(db, current_user, payload.document_type, "read")
     target_table = _get_table_name_from_doctype(payload.document_type)
     
     from app import models

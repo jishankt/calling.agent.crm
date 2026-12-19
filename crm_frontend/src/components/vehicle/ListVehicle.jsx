@@ -9,6 +9,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import ExportReportModal from "../common/ExportReportModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { confirmAction } from "../../utils/crmConfirm";
+import PermissionGuard from "../PermissionGuard";
 
 const ListVehicle = () => {
     const [__pgPage, __setPgPage] = useState(1);
@@ -925,29 +926,33 @@ const ListVehicle = () => {
                             </div>
 
                             {selectedIds.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="lv-delete-pill"
-                                    onClick={handleDeleteSelected}
-                                >
-                                    Delete ({selectedIds.length})
-                                </button>
+                                <PermissionGuard doctype="Vehicle" action="delete">
+                                    <button
+                                        type="button"
+                                        className="lv-delete-pill"
+                                        onClick={handleDeleteSelected}
+                                    >
+                                        Delete ({selectedIds.length})
+                                    </button>
+                                </PermissionGuard>
                             )}
 
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={() => navigate("/vehicles/new")}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Plus size={13} strokeWidth={2.5} />
-                                            Add Vehicle
-                                        </span>
+                            <PermissionGuard doctype="Vehicle" action="create">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={() => navigate("/vehicles/new")}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <Plus size={13} strokeWidth={2.5} />
+                                                Add Vehicle
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         </div>
                     </div>
 
@@ -1074,14 +1079,16 @@ const ListVehicle = () => {
                                                                 </span>
                                                             </td>
                                                             <td onClick={(e) => e.stopPropagation()}>
-                                                                <button
-                                                                    type="button"
-                                                                    className="lv-trash-btn"
-                                                                    title="Delete Vehicle"
-                                                                    onClick={(e) => handleDeleteOne(vehicle.id, e)}
-                                                                >
-                                                                    <Trash2 size={15} />
-                                                                </button>
+                                                                <PermissionGuard doctype="Vehicle" action="delete">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="lv-trash-btn"
+                                                                        title="Delete Vehicle"
+                                                                        onClick={(e) => handleDeleteOne(vehicle.id, e)}
+                                                                    >
+                                                                        <Trash2 size={15} />
+                                                                    </button>
+                                                                </PermissionGuard>
                                                             </td>
                                                         </tr>
                                                     ))}
@@ -1148,14 +1155,16 @@ const ListVehicle = () => {
                                                                         Odometer: {vehicle.odometer_value ?? 0}
                                                                     </div>
                                                                 </div>
-                                                                <button
-                                                                    type="button"
-                                                                    className="lv-trash-btn"
-                                                                    onClick={(e) => handleDeleteOne(vehicle.id, e)}
-                                                                    title="Delete Vehicle"
-                                                                >
-                                                                    <Trash2 size={14} />
-                                                                </button>
+                                                                <PermissionGuard doctype="Vehicle" action="delete">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="lv-trash-btn"
+                                                                        onClick={(e) => handleDeleteOne(vehicle.id, e)}
+                                                                        title="Delete Vehicle"
+                                                                    >
+                                                                        <Trash2 size={14} />
+                                                                    </button>
+                                                                </PermissionGuard>
                                                             </div>
                                                         </div>
                                                     ))

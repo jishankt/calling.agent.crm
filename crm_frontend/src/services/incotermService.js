@@ -24,6 +24,11 @@ const handleResponse = async (response, defaultErrorMsg) => {
     return response.json();
 };
 
+export const getIncotermLookup = async () => {
+    const response = await fetch(`${API_BASE_URL}/incoterms/lookup`, { headers: getHeaders() });
+    return handleResponse(response, 'Failed to fetch Incoterms');
+};
+
 /**
  * List Incoterms with optional search, filters, and pagination
  */

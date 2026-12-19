@@ -1673,7 +1673,14 @@ function FilterDropdown({ value, options, onChange, minWidth = "120px", align = 
 const ListPurchaseOrder = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const projectParam = (new URLSearchParams(location.search).get("project") || "").trim().toLowerCase();
+  const searchParams = new URLSearchParams(location.search);
+  const projectParam = (searchParams.get("project") || "").trim().toLowerCase();
+  const supplierQuotationParam = (searchParams.get("supplier_quotation_id") || "").trim();
+  const mrIdParam = (searchParams.get("mr_id") || "").trim();
+  const connectionTagFilter = location.state?.filterTag
+    || (location.state?.mrId ? `Material Request:${location.state.mrId}` : "")
+    || (mrIdParam ? `Material Request:${mrIdParam}` : "")
+    || (supplierQuotationParam ? `Supplier Quotation:${supplierQuotationParam}` : "");
   const [orders, setOrders] = useState([]);
   const [showExportModal, setShowExportModal] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -1931,9 +1938,20 @@ const ListPurchaseOrder = () => {
         }
       }
 
+      // 5. Connection Tag Filter (from Material Request / Supplier Quotation Connections)
+      if (connectionTagFilter) {
+        if (order.status !== "Submitted" && order.doc_status !== "Submitted") {
+          return false;
+        }
+        const tagsStr = String(order.tags || "");
+        if (!tagsStr.includes(connectionTagFilter)) {
+          return false;
+        }
+      }
+
       return true;
     });
-  }, [orders, idFilter, supplierFilter, statusFilter, projectParam]);
+  }, [orders, idFilter, supplierFilter, statusFilter, projectParam, connectionTagFilter]);
 
   // Kanban columns grouped by lifecycle status (Draft, Submitted, Cancelled)
   const kanbanColumns = useMemo(

@@ -153,8 +153,9 @@ def get_role(
 ):
     """
     Retrieve a single Role record by ID in the active tenant schema.
-    Requires authentication.
+    Requires administrator authorization.
     """
+    require_admin(current_user)
     if company_id:
         resolve_tenant_schema(db, current_user, company_id)
     role = db.query(models.Role).filter(models.Role.id == role_id).first()
@@ -240,6 +241,13 @@ def rename_role(
             detail=f"Role with ID {role_id} not found."
         )
 
+    protected_system_roles = {r.strip().lower() for r in ADMIN_ROLES} | {"user"}
+    if (role.role_name or "").strip().lower() in protected_system_roles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"System role '{role.role_name}' cannot be renamed."
+        )
+
     new_name = payload.role_name
     if not new_name or not new_name.strip():
         raise HTTPException(
@@ -315,6 +323,13 @@ def delete_role(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Role with ID {role_id} not found."
+        )
+
+    protected_system_roles = {r.strip().lower() for r in ADMIN_ROLES} | {"user"}
+    if (role.role_name or "").strip().lower() in protected_system_roles:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"System role '{role.role_name}' cannot be deleted."
         )
 
     # Dependency check on role_name

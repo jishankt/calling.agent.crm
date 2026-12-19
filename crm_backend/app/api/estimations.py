@@ -4,6 +4,7 @@ from typing import List
 from app.database import get_db
 from app import models, schemas
 from app.auth import get_current_user
+from app.permissions import check_doc_permission
 from app.api.naming_series import make_autoname
 from datetime import datetime
 
@@ -11,6 +12,9 @@ router = APIRouter()
 
 @router.post("/", response_model=schemas.EstimationResponse)
 def create_estimation(estimation: schemas.EstimationCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    check_doc_permission(db, current_user, "Estimation", "create")
+    if estimation.status == "Submitted":
+        check_doc_permission(db, current_user, "Estimation", "submit")
     try:
         print("UVICORN DB ENGINE URL:", db.get_bind().url)
         generated_id = make_autoname(estimation.estimation_id, db) if estimation.estimation_id and '#' in estimation.estimation_id else estimation.estimation_id
@@ -49,6 +53,7 @@ def create_estimation(estimation: schemas.EstimationCreate, db: Session = Depend
 
 @router.get("/", response_model=List[schemas.EstimationResponse])
 def read_estimations(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    check_doc_permission(db, current_user, "Estimation", "read")
     estimations = db.query(models.Estimation).offset(skip).limit(limit).all()
     return estimations
 
@@ -57,6 +62,7 @@ def read_estimation(id: int, db: Session = Depends(get_db), current_user=Depends
     estimation = db.query(models.Estimation).filter(models.Estimation.id == id).first()
     if not estimation:
         raise HTTPException(status_code=404, detail="Estimation not found")
+    check_doc_permission(db, current_user, "Estimation", "read", record=estimation)
     return estimation
 
 @router.put("/{id}", response_model=schemas.EstimationResponse)
@@ -64,6 +70,17 @@ def update_estimation(id: int, estimation: schemas.EstimationUpdate, db: Session
     db_estimation = db.query(models.Estimation).filter(models.Estimation.id == id).first()
     if not db_estimation:
         raise HTTPException(status_code=404, detail="Estimation not found")
+
+    old_status = db_estimation.status
+    new_status = estimation.status if estimation.status is not None else old_status
+    if old_status != "Submitted" and new_status == "Submitted":
+        check_doc_permission(db, current_user, "Estimation", "submit", record=db_estimation)
+    elif old_status == "Submitted" and new_status == "Cancelled":
+        check_doc_permission(db, current_user, "Estimation", "cancel", record=db_estimation)
+    elif old_status == "Cancelled" and new_status == "Draft":
+        check_doc_permission(db, current_user, "Estimation", "amend", record=db_estimation)
+    else:
+        check_doc_permission(db, current_user, "Estimation", "write", record=db_estimation)
 
     if estimation.estimation_id is not None:
         if '#' in estimation.estimation_id:
@@ -102,6 +119,7 @@ def delete_estimation(id: int, db: Session = Depends(get_db), current_user=Depen
     db_estimation = db.query(models.Estimation).filter(models.Estimation.id == id).first()
     if not db_estimation:
         raise HTTPException(status_code=404, detail="Estimation not found")
+    check_doc_permission(db, current_user, "Estimation", "delete", record=db_estimation)
     db.delete(db_estimation)
     db.commit()
     return {"ok": True}

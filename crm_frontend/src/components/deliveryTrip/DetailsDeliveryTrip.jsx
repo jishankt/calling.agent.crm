@@ -103,13 +103,13 @@ const DetailsDeliveryTrip = () => {
         });
       }
 
-      const driverRes = await fetch(`${API_BASE_URL}/drivers`, { headers });
+      const driverRes = await fetch(`${API_BASE_URL}/drivers/lookup`, { headers });
       if (driverRes.ok) {
         const driverData = await driverRes.json();
         setDrivers(driverData.data || driverData);
       }
 
-      const vehicleRes = await fetch(`${API_BASE_URL}/vehicles`, { headers });
+      const vehicleRes = await fetch(`${API_BASE_URL}/vehicles/lookup`, { headers });
       if (vehicleRes.ok) {
         const vehicleData = await vehicleRes.json();
         setVehicles(vehicleData.data || vehicleData);
@@ -1555,22 +1555,24 @@ const DetailsDeliveryTrip = () => {
 
           <div className="clp-header-actions pl-header-actions">
             {formData.status === "Draft" && isDirty && (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleSubmit}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                      Save
-                    </span>
+              <PermissionGuard doctype="Delivery Trip" action="write">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={handleSubmit}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        Save
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             )}
 
             {formData.status === "Draft" && !isDirty && (

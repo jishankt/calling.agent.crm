@@ -23,8 +23,8 @@ import SalesTaxTable, { fetchAndApplyTaxTemplate } from '../salestaxtable/SalesT
 import TermsandCondition from "../Terms/TermsandCondition";
 import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 import { getExchangeRate } from "../../services/exchangeRateService";
-import { getShippingRules } from "../../services/shippingRuleService";
-import { getIncoterms } from "../../services/incotermService";
+import { getShippingRuleLookup as getShippingRules } from "../../services/shippingRuleService";
+import { getIncotermLookup as getIncoterms } from "../../services/incotermService";
 import SearchableSelect from '../common/SearchableSelect';
 import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 import DynamicCustomField from '../common/DynamicCustomField';

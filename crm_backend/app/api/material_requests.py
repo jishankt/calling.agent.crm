@@ -92,6 +92,18 @@ def update_material_request(
         check_doc_permission(db, current_user, "MaterialRequest", "submit", record=mr)
     if mr_data.status == "Cancelled" and mr.status == "Submitted":
         check_doc_permission(db, current_user, "MaterialRequest", "cancel", record=mr)
+        from app.models import PurchaseOrder, SupplierQuotation
+        from app.utils import check_no_linked_docs
+        check_no_linked_docs(
+            db,
+            "Material Request",
+            str(mr.series or mr.id),
+            [
+                (PurchaseOrder, PurchaseOrder.tags.ilike(f"%Material Request:{mr.id}%"), "Purchase Order", "series"),
+                (SupplierQuotation, SupplierQuotation.tags.ilike(f"%Material Request:{mr.id}%"), "Supplier Quotation", "series"),
+            ],
+            action="cancel",
+        )
 
     update_data = mr_data.dict(exclude={"items"}, exclude_unset=True)
     for key, value in update_data.items():
@@ -122,6 +134,18 @@ def delete_material_request(mr_id: str, db: Session = Depends(get_db), current_u
     check_doc_permission(db, current_user, "MaterialRequest", "delete", record=mr)
     if mr.status == "Submitted":
         raise HTTPException(status_code=400, detail="Cannot delete submitted Material Request")
+    from app.models import PurchaseOrder, SupplierQuotation
+    from app.utils import check_no_linked_docs
+    check_no_linked_docs(
+        db,
+        "Material Request",
+        str(mr.series or mr.id),
+        [
+            (PurchaseOrder, PurchaseOrder.tags.ilike(f"%Material Request:{mr.id}%"), "Purchase Order", "series"),
+            (SupplierQuotation, SupplierQuotation.tags.ilike(f"%Material Request:{mr.id}%"), "Supplier Quotation", "series"),
+        ],
+        action="delete",
+    )
     db.delete(mr)
     db.commit()
     return {"message": "Material Request deleted successfully"}
@@ -156,6 +180,18 @@ def cancel_material_request(mr_id: str, db: Session = Depends(get_db), current_u
     check_doc_permission(db, current_user, "MaterialRequest", "cancel", record=mr)
     if mr.status not in ("Submitted", "Draft"):
         raise HTTPException(status_code=400, detail="Cannot cancel this Material Request")
+    from app.models import PurchaseOrder, SupplierQuotation
+    from app.utils import check_no_linked_docs
+    check_no_linked_docs(
+        db,
+        "Material Request",
+        str(mr.series or mr.id),
+        [
+            (PurchaseOrder, PurchaseOrder.tags.ilike(f"%Material Request:{mr.id}%"), "Purchase Order", "series"),
+            (SupplierQuotation, SupplierQuotation.tags.ilike(f"%Material Request:{mr.id}%"), "Supplier Quotation", "series"),
+        ],
+        action="cancel",
+    )
     mr.status = "Cancelled"
     db.commit()
     db.refresh(mr)

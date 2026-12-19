@@ -6,6 +6,7 @@ import DeliveryTripStopsTable from "./DeliveryTripStopsTable";
 import SearchableSelect from "../common/SearchableSelect";
 import AddressModal from "../addressList/AddressModal";
 import CustomerModal from "../customer/CustomerModal";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -946,14 +947,14 @@ const CreateDeliveryTrip = () => {
       }
 
       // Fetch Drivers
-      const driverRes = await fetch(`${API_BASE_URL}/drivers`, { headers });
+      const driverRes = await fetch(`${API_BASE_URL}/drivers/lookup`, { headers });
       if (driverRes.ok) {
         const driverData = await driverRes.json();
         setDrivers(driverData.data || driverData);
       }
 
       // Fetch Vehicles
-      const vehicleRes = await fetch(`${API_BASE_URL}/vehicles`, { headers });
+      const vehicleRes = await fetch(`${API_BASE_URL}/vehicles/lookup`, { headers });
       if (vehicleRes.ok) {
         const vehicleData = await vehicleRes.json();
         setVehicles(vehicleData.data || vehicleData);
@@ -1294,23 +1295,25 @@ const CreateDeliveryTrip = () => {
           </div>
 
           <div className="clp-header-actions pl-header-actions">
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSubmit}
-              disabled={loading}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    {loading ? "Saving..." : "Save"}
-                  </span>
+            <PermissionGuard doctype="Delivery Trip" action="create">
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      {loading ? "Saving..." : "Save"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </div>
 

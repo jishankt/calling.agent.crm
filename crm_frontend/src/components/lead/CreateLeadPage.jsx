@@ -25,6 +25,7 @@ import CampaignModal from "../campaign/CampaignModal";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { usePermissions } from "../../hooks/usePermissions";
+import PermissionGuard from "../PermissionGuard";
 import { useCompanyCurrency, getCurrencySymbol, getCleanCurrencyCode, getCurrencyDecimals, getCurrencyForCountry } from "../../hooks/useCompanyCurrency";
 import {
   Calendar as CalendarIcon,
@@ -2937,7 +2938,8 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
   const [campaignOptions, setCampaignOptions] = useState([]);
   const [companyOptions, setCompanyOptions] = useState([]);
   const [marketSegmentOptions, setMarketSegmentOptions] = useState([]);
-  const { permissions } = usePermissions();
+  const { permissions, hasPermission } = usePermissions();
+  const canSubmitLead = hasPermission("Lead", isEditing ? "write" : "create");
 
   // Masters State
   const [users, setUsers] = useState([]);
@@ -5003,27 +5005,29 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
             >
               Discard
             </button>
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSubmit}
-              disabled={loading}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    {loading ? (
-                      <>Saving...</>
-                    ) : (
-                      <>
-                        <Check size={13} strokeWidth={2.5} />
-                        {isEditing ? "Update Lead" : "Save Lead"}
-                      </>
-                    )}
-                  </span>
+            <PermissionGuard doctype="Lead" action={isEditing ? "write" : "create"}>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      {loading ? (
+                        <>Saving...</>
+                      ) : (
+                        <>
+                          <Check size={13} strokeWidth={2.5} />
+                          {isEditing ? "Update Lead" : "Save Lead"}
+                        </>
+                      )}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </header>
 
@@ -5108,7 +5112,7 @@ export default function CreateLeadPage({ onSubmit, onClose }) {
               }}
               activeStep={activeStep}
               onStepChange={(stepId) => handleStepClick(stepId)}
-              onSubmit={handleSubmit}
+              onSubmit={canSubmitLead ? handleSubmit : undefined}
               isSubmitting={loading}
               submitLabel={isEditing ? "Update Lead" : "Save Lead"}
               validateStep={validateSection}

@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
 from app.models import StockLedgerEntry, StockBalance, Warehouse, StockEntry
 from app.auth import get_current_user
+from app.permissions import check_doc_permission
 
 router = APIRouter()
 
@@ -17,6 +18,7 @@ def get_stock_ledger(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "StockLedgerEntry", "read")
     query = db.query(StockLedgerEntry).order_by(StockLedgerEntry.created_at.desc())
     if not include_cancelled:
         query = query.filter(StockLedgerEntry.is_cancelled.isnot(True))
@@ -82,6 +84,14 @@ def get_stock_balance(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    allowed = (
+        check_doc_permission(db, current_user, "StockLedgerEntry", "read", raise_exception=False)
+        or check_doc_permission(db, current_user, "StockReconciliation", "read", raise_exception=False)
+        or check_doc_permission(db, current_user, "StockReconciliation", "create", raise_exception=False)
+        or check_doc_permission(db, current_user, "StockReconciliation", "write", raise_exception=False)
+    )
+    if not allowed:
+        raise HTTPException(status_code=403, detail="You do not have permission to view StockBalance records.")
     query = db.query(StockBalance)
     if item_code:
         query = query.filter(StockBalance.item_code == item_code)

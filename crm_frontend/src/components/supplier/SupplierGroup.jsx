@@ -6,6 +6,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { API_BASE_URL } from "../../config";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -1535,19 +1536,15 @@ export default function SupplierGroup() {
                         data-original-label="Is Group Node Checkbox"
                       >
                         <div className="pl-checkbox-group" style={{ marginTop: "14px" }}>
-                          <label className="pl-checkbox-label">
-                            <input
-                              type="checkbox"
-                              className="pl-checkbox"
-                              name="is_group"
-                              id="is_group"
-                              checked={formData.is_group}
-                              onChange={handleInputChange}
-                              disabled={supplierGroupCustom?.isFieldReadOnly?.("is_group")}
-                            />
-                            <span>{supplierGroupCustom?.getFieldLabel?.("is_group", "Is Group") || "Is Group"}</span>
-                          </label>
-                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)", marginLeft: "22px" }}>
+                          <ToggleSwitch
+                            id="is_group"
+                            name="is_group"
+                            checked={Boolean(formData.is_group)}
+                            onChange={handleInputChange}
+                            disabled={supplierGroupCustom?.isFieldReadOnly?.("is_group")}
+                            label={supplierGroupCustom?.getFieldLabel?.("is_group", "Is Group") || "Is Group"}
+                          />
+                          <span style={{ fontSize: "11px", color: "var(--pl-text-muted)" }}>
                             Flag if this group acts as a structural parent node housing nested sub-groups.
                           </span>
                         </div>

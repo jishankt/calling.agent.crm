@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../../config';
 import { Plus, RefreshCw, Trash2, FileText } from 'lucide-react';
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
+import PermissionGuard from "../PermissionGuard";
 
 function FilterDropdown({ value, options, onChange, minWidth = "140px", align = "left", className = "" }) {
   const [open, setOpen] = useState(false);
@@ -846,26 +847,30 @@ const ListEstimation = () => {
               </select>
 
               {selectedEstimations.length > 0 && (
-                <button
-                  title="Delete Selected"
-                  onClick={handleDeleteSelected}
-                  className="bulk-delete-btn"
-                >
-                  <Trash2 size={13} />
-                  Delete Selected ({selectedEstimations.length})
-                </button>
+                <PermissionGuard doctype="Estimation" action="delete">
+                  <button
+                    title="Delete Selected"
+                    onClick={handleDeleteSelected}
+                    className="bulk-delete-btn"
+                  >
+                    <Trash2 size={13} />
+                    Delete Selected ({selectedEstimations.length})
+                  </button>
+                </PermissionGuard>
               )}
 
-              <button className="primary-btn-3d" onClick={() => navigate('/estimations/new')}>
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <Plus size={12} strokeWidth={3} />
-                      New Estimation
-                    </span>
+              <PermissionGuard doctype="Estimation" action="create">
+                <button className="primary-btn-3d" onClick={() => navigate('/estimations/new')}>
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <Plus size={12} strokeWidth={3} />
+                        New Estimation
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             </div>
           </div>
 
@@ -947,13 +952,15 @@ const ListEstimation = () => {
                             </span>
                           </td>
                           <td className="col-actions" onClick={e => e.stopPropagation()}>
-                            <button
-                              className="trash-btn"
-                              title="Delete Estimation"
-                              onClick={(e) => handleDelete(e, est.id)}
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            <PermissionGuard doctype="Estimation" action="delete">
+                              <button
+                                className="trash-btn"
+                                title="Delete Estimation"
+                                onClick={(e) => handleDelete(e, est.id)}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </PermissionGuard>
                           </td>
                         </tr>
                       ))}
@@ -986,9 +993,11 @@ const ListEstimation = () => {
                             <span>{est.date}</span>
                           </div>
                           <div className="est-card-footer" onClick={e => e.stopPropagation()}>
-                            <button className="trash-btn" title="Delete Estimation" onClick={(e) => handleDelete(e, est.id)}>
-                              <Trash2 size={16} />
-                            </button>
+                            <PermissionGuard doctype="Estimation" action="delete">
+                              <button className="trash-btn" title="Delete Estimation" onClick={(e) => handleDelete(e, est.id)}>
+                                <Trash2 size={16} />
+                              </button>
+                            </PermissionGuard>
                           </div>
                         </div>
                       ))}
@@ -1018,13 +1027,15 @@ const ListEstimation = () => {
                                       <div className="kanban-card-title">{est.estimation_id}</div>
                                       <div className="kanban-card-subtitle">{est.based_on || '-'} • {est.date}</div>
                                     </div>
-                                    <button
-                                      className="trash-btn"
-                                      title="Delete Estimation"
-                                      onClick={(e) => handleDelete(e, est.id)}
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
+                                    <PermissionGuard doctype="Estimation" action="delete">
+                                      <button
+                                        className="trash-btn"
+                                        title="Delete Estimation"
+                                        onClick={(e) => handleDelete(e, est.id)}
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </PermissionGuard>
                                   </div>
                                 </div>
                               ))

@@ -1,4 +1,4 @@
-from app.permissions import has_permission
+from app.permissions import has_permission, check_doc_permission
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -35,8 +35,7 @@ def create_company(
     current_user: dict = Depends(get_current_user)
 ): 
     # 1. Permission Check
-    if not has_permission(db, current_user["role"], "Company", "create"):
-        raise HTTPException(status_code=403, detail="No permission to create companies")
+    check_doc_permission(db, current_user, "Company", "create")
         
     # 2. Duplicate Check
     existing_company = db.query(Company).filter(Company.company_name == company_data.company_name).first()
@@ -88,12 +87,10 @@ def setup_default_coa(
     current_user: dict = Depends(get_current_user)
 ):
     # 1. Permission Check
-    if not has_permission(db, current_user["role"], "Company", "write"):
-        raise HTTPException(status_code=403, detail="No permission")
-        
     company = db.query(Company).filter(Company.id == company_id).first()
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
+    check_doc_permission(db, current_user, "Company", "write", record=company)
         
     try:
         is_generic = create_default_coa(company.id, company.company_name, company.abbr, company.country or "default", db)
@@ -107,13 +104,31 @@ def setup_default_coa(
         raise HTTPException(status_code=500, detail=f"Database Error: {str(e)}")
 
 
+@router.get("/api/companies/lookup")
+def lookup_companies(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Minimal authenticated lookup for company currency and cross-module dropdowns."""
+    companies = db.query(Company).all()
+    return [
+        {
+            "id": c.id,
+            "company_name": c.company_name,
+            "abbr": c.abbr,
+            "default_currency": c.default_currency,
+            "country": c.country,
+        }
+        for c in companies
+    ]
+
+
 @router.get("/api/companies", response_model=list[schemas.CompanyResponse])
 def get_all_companies(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Company", "read"):
-        raise HTTPException(403, "No permission to view companies")
+    check_doc_permission(db, current_user, "Company", "read")
     companies = db.query(Company).all()
     return companies
 
@@ -125,12 +140,11 @@ def get_company(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Company", "read"):
-        raise HTTPException(403, "No permission to view companies")
     company = db.query(Company).filter(Company.id == company_id).first()
     
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
+    check_doc_permission(db, current_user, "Company", "read", record=company)
         
     return company
 
@@ -143,12 +157,11 @@ def update_company(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Company", "write"):
-        raise HTTPException(403, "No permission to edit companies")
     db_company = db.query(Company).filter(Company.id == company_id).first()
     
     if not db_company:
         raise HTTPException(status_code=404, detail="Company not found")
+    check_doc_permission(db, current_user, "Company", "write", record=db_company)
 
     # Check if updating name to an existing one
     if company_update.company_name:
@@ -180,14 +193,11 @@ def delete_company(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    # Optional: Restrict deletion to admins only
-    if not has_permission(db, current_user["role"], "Company", "delete"):
-        raise HTTPException(403, "No permission to delete companies")
-
     db_company = db.query(Company).filter(Company.id == company_id).first()
     
     if not db_company:
         raise HTTPException(status_code=404, detail="Company not found")
+    check_doc_permission(db, current_user, "Company", "delete", record=db_company)
         
     company_name = db_company.company_name
     

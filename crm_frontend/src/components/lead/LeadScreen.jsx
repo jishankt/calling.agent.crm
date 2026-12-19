@@ -5,6 +5,8 @@ import { useParams, useNavigate, useLocation, useSearchParams } from "react-rout
 import { API_BASE_URL, MEDIA_URL } from "../../config";
 import { listTransactionTerritories, mergeSavedTerritory, isTransactionEligibleTerritory } from "../../services/territoryService";
 import SearchableSelect from "../common/SearchableSelect";
+import PermissionGuard from "../PermissionGuard";
+import { usePermissions } from "../../hooks/usePermissions";
 import DatePicker from "react-datepicker";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Search, Bell, User, Contact, MoreVertical, Menu, Plus,
@@ -8558,6 +8560,8 @@ function LeadSwitch({
 }
 
 export default function LeadScreen() {
+  const { hasPermission } = usePermissions();
+  const canWriteLead = hasPermission("Lead", "write");
   const { id } = useParams();
   const companyCurrency = useCompanyCurrency();
   const [searchParams] = useSearchParams();
@@ -13576,30 +13580,34 @@ export default function LeadScreen() {
                   <p style={{ fontSize: '13px', color: 'var(--lp-text-secondary)', margin: 0 }}>Anything shared with or received from this lead.</p>
                 </div>
                 {checkLeadPerm('add_attachment').can_view && (
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploadingDocument}
-                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? 'var(--lp-text-muted)' : 'var(--lp-accent-primary)', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
-                  >
-                    {isUploadingDocument ? <span style={{ fontSize: '14px' }}>Uploading...</span> : <><UploadCloud size={16} /> Upload</>}
-                  </button>
+                  <PermissionGuard doctype="Lead" action="write">
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploadingDocument}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: isUploadingDocument ? 'var(--lp-text-muted)' : 'var(--lp-accent-primary)', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: 600, color: '#fff', cursor: isUploadingDocument ? 'not-allowed' : 'pointer' }}
+                    >
+                      {isUploadingDocument ? <span style={{ fontSize: '14px' }}>Uploading...</span> : <><UploadCloud size={16} /> Upload</>}
+                    </button>
+                  </PermissionGuard>
                 )}
               </div>
 
               {/* Drag and Drop Zone */}
               {checkLeadPerm('add_attachment').can_view && (
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{ border: '2px dashed var(--lp-border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: 'var(--lp-bg-input)', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
-                  onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-card-hover)')}
-                  onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-input)')}
-                >
-                  <UploadCloud size={28} color="var(--lp-text-muted)" />
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                    <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
-                    <span style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
+                <PermissionGuard doctype="Lead" action="write">
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    style={{ border: '2px dashed var(--lp-border)', borderRadius: '12px', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '12px', background: 'var(--lp-bg-input)', cursor: isUploadingDocument ? 'not-allowed' : 'pointer', transition: 'background 0.2s', opacity: isUploadingDocument ? 0.7 : 1 }}
+                    onMouseEnter={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-card-hover)')}
+                    onMouseLeave={e => !isUploadingDocument && (e.currentTarget.style.background = 'var(--lp-bg-input)')}
+                  >
+                    <UploadCloud size={28} color="var(--lp-text-muted)" />
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--lp-text-primary)' }}>{isUploadingDocument ? "Uploading your file..." : "Drop files here or click to upload"}</span>
+                      <span style={{ fontSize: '12px', color: 'var(--lp-text-secondary)' }}>PDF, DOCX, XLSX, PNG — up to 25 MB each</span>
+                    </div>
                   </div>
-                </div>
+                </PermissionGuard>
               )}
 
               {/* Documents Table */}
@@ -13678,18 +13686,20 @@ export default function LeadScreen() {
                                   </a>
                                 )}
                                 {checkLeadPerm('delete_attachment').can_view && (
-                                  <button
-                                    onClick={() => handleDeleteAttachment(att.id)}
-                                    style={{
-                                      background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                                      display: 'flex', alignItems: 'center', color: 'var(--lp-text-muted)', transition: 'color 0.2s'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
-                                    onMouseLeave={(e) => e.currentTarget.style.color = 'var(--lp-text-muted)'}
-                                    title="Delete Document"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
+                                  <PermissionGuard doctype="Lead" action="delete">
+                                    <button
+                                      onClick={() => handleDeleteAttachment(att.id)}
+                                      style={{
+                                        background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                                        display: 'flex', alignItems: 'center', color: 'var(--lp-text-muted)', transition: 'color 0.2s'
+                                      }}
+                                      onMouseEnter={(e) => e.currentTarget.style.color = '#ef4444'}
+                                      onMouseLeave={(e) => e.currentTarget.style.color = 'var(--lp-text-muted)'}
+                                      title="Delete Document"
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </PermissionGuard>
                                 )}
                               </div>
                             </td>
@@ -14415,37 +14425,41 @@ export default function LeadScreen() {
                   >
                     <Copy size={14} color="var(--lp-accent-primary)" /> Duplicate Lead
                   </div>
-                  <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
-                  <div
-                    onClick={async () => {
-                      setShowActionDropdown(false);
-                      await handleDeleteLead();
-                    }}
-                    style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <Trash2 size={14} color="#ef4444" /> Delete Lead
-                  </div>
+                  <PermissionGuard doctype="Lead" action="delete">
+                    <div style={{ borderTop: '1px solid var(--lp-border)', margin: '4px 0' }} />
+                    <div
+                      onClick={async () => {
+                        setShowActionDropdown(false);
+                        await handleDeleteLead();
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '6px', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '8px' }}
+                    >
+                      <Trash2 size={14} color="#ef4444" /> Delete Lead
+                    </div>
+                  </PermissionGuard>
                 </div>
               )}
             </div>
 
             {/* Save / Create Action */}
             {isDirty ? (
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={handleSave}
-                disabled={saving}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <Check size={13} strokeWidth={2.5} />
-                      {saving ? "Saving..." : isSmallScreen ? "Save" : "Save Changes"}
-                    </span>
+              <PermissionGuard doctype="Lead" action="write">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={handleSave}
+                  disabled={saving}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <Check size={13} strokeWidth={2.5} />
+                        {saving ? "Saving..." : isSmallScreen ? "Save" : "Save Changes"}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             ) : (
               <div style={{ position: 'relative' }} ref={createDropdownRef}>
                 <button
@@ -14887,7 +14901,7 @@ export default function LeadScreen() {
                   }}
                   activeStep={activeStep}
                   onStepChange={setActiveStep}
-                  onSubmit={handleSave}
+                  onSubmit={canWriteLead ? handleSave : undefined}
                   isSubmitting={saving}
                   submitLabel="Save Changes"
                   isStepComplete={isSectionComplete}
@@ -15231,12 +15245,14 @@ export default function LeadScreen() {
                         <div style={{ padding: '12px 14px', background: 'var(--lp-bg-input)', border: '1px solid var(--lp-border)', borderRadius: '10px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--lp-text-primary)' }}>Tags ({tags.length})</span>
-                            <button
-                              onClick={() => setIsAddingTagInline(prev => !prev)}
-                              style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
-                            >
-                              + Add Tag
-                            </button>
+                            <PermissionGuard doctype="Lead" action="write">
+                              <button
+                                onClick={() => setIsAddingTagInline(prev => !prev)}
+                                style={{ background: 'none', border: 'none', color: 'var(--lp-accent-primary)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                              >
+                                + Add Tag
+                              </button>
+                            </PermissionGuard>
                           </div>
                           {isAddingTagInline && (
                             <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
@@ -15274,7 +15290,9 @@ export default function LeadScreen() {
                             {tags.length > 0 ? tags.map(tag => (
                               <span key={tag.id || tag} style={{ padding: '3px 8px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--lp-border)', borderRadius: '12px', fontSize: '11px', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                 {tag.tag_name || tag.name || tag}
-                                <button onClick={() => handleRemoveTag(tag.id || tag)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--lp-text-muted)', fontSize: '11px' }}>×</button>
+                                <PermissionGuard doctype="Lead" action="write">
+                                  <button onClick={() => handleRemoveTag(tag.id || tag)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--lp-text-muted)', fontSize: '11px' }}>×</button>
+                                </PermissionGuard>
                               </span>
                             )) : (
                               <span style={{ fontSize: '12px', color: 'var(--lp-text-muted)' }}>No tags added yet.</span>
@@ -17290,24 +17308,28 @@ export default function LeadScreen() {
                     <span className="clp-summary-action-icon email"><Mail size={15} /></span>
                     <span className="clp-summary-action-label">Email</span>
                   </button>
-                  <button
-                    type="button"
-                    className="clp-summary-action-btn"
-                    title="Customize Sidebar Fields"
-                    onClick={() => setShowFormBuilder(true)}
-                  >
-                    <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
-                    <span className="clp-summary-action-label">Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="clp-summary-action-btn"
-                    title="Delete Lead"
-                    onClick={handleDeleteLead}
-                  >
-                    <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
-                    <span className="clp-summary-action-label">Delete</span>
-                  </button>
+                  <PermissionGuard doctype="Lead" action="write">
+                    <button
+                      type="button"
+                      className="clp-summary-action-btn"
+                      title="Customize Sidebar Fields"
+                      onClick={() => setShowFormBuilder(true)}
+                    >
+                      <span className="clp-summary-action-icon edit"><Edit3 size={15} /></span>
+                      <span className="clp-summary-action-label">Edit</span>
+                    </button>
+                  </PermissionGuard>
+                  <PermissionGuard doctype="Lead" action="delete">
+                    <button
+                      type="button"
+                      className="clp-summary-action-btn"
+                      title="Delete Lead"
+                      onClick={handleDeleteLead}
+                    >
+                      <span className="clp-summary-action-icon delete"><Trash2 size={15} /></span>
+                      <span className="clp-summary-action-label">Delete</span>
+                    </button>
+                  </PermissionGuard>
                 </div>
 
                 {/* Identity Header */}
@@ -17792,14 +17814,16 @@ export default function LeadScreen() {
                               {attachments?.length || 0}
                             </span>
                             {checkLeadPerm('add_attachment').can_view && (
-                              <button
-                                type="button"
-                                className="clp-summary-util-btn"
-                                onClick={() => fileInputRef.current?.click()}
-                                title="Upload Attachment"
-                              >
-                                <Plus size={13} />
-                              </button>
+                              <PermissionGuard doctype="Lead" action="write">
+                                <button
+                                  type="button"
+                                  className="clp-summary-util-btn"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  title="Upload Attachment"
+                                >
+                                  <Plus size={13} />
+                                </button>
+                              </PermissionGuard>
                             )}
                           </div>
                         </div>
@@ -17826,14 +17850,16 @@ export default function LeadScreen() {
                                   )}
                                 </div>
                                 {checkLeadPerm('delete_attachment').can_view && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteAttachment(att.id)}
-                                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#ef4444', display: 'flex', alignItems: 'center' }}
-                                    title="Delete Attachment"
-                                  >
-                                    <X size={12} />
-                                  </button>
+                                  <PermissionGuard doctype="Lead" action="delete">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteAttachment(att.id)}
+                                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: '#ef4444', display: 'flex', alignItems: 'center' }}
+                                      title="Delete Attachment"
+                                    >
+                                      <X size={12} />
+                                    </button>
+                                  </PermissionGuard>
                                 )}
                               </div>
                             ))}
@@ -17855,14 +17881,16 @@ export default function LeadScreen() {
                               {tags?.length || 0}
                             </span>
                             {checkLeadPerm('tags').can_edit && (
-                              <button
-                                type="button"
-                                className="clp-summary-util-btn"
-                                onClick={() => setIsAddingSidebarTagInline(prev => !prev)}
-                                title="Add Tag"
-                              >
-                                <Plus size={13} />
-                              </button>
+                              <PermissionGuard doctype="Lead" action="write">
+                                <button
+                                  type="button"
+                                  className="clp-summary-util-btn"
+                                  onClick={() => setIsAddingSidebarTagInline(prev => !prev)}
+                                  title="Add Tag"
+                                >
+                                  <Plus size={13} />
+                                </button>
+                              </PermissionGuard>
                             )}
                           </div>
                         </div>
@@ -17892,7 +17920,9 @@ export default function LeadScreen() {
                               <span key={idx} style={{ fontSize: '10.5px', padding: '2px 6px', borderRadius: '10px', background: 'var(--lp-tag-bg)', color: 'var(--lp-tag-color)', border: '1px solid var(--clp-border)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                                 {t.tag_name || t.name || t}
                                 {checkLeadPerm('tags').can_edit && (
-                                  <button onClick={() => handleRemoveTag(t.id || t)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--clp-text-muted)', fontSize: '10px' }}>×</button>
+                                  <PermissionGuard doctype="Lead" action="write">
+                                    <button onClick={() => handleRemoveTag(t.id || t)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--clp-text-muted)', fontSize: '10px' }}>×</button>
+                                  </PermissionGuard>
                                 )}
                               </span>
                             ))}

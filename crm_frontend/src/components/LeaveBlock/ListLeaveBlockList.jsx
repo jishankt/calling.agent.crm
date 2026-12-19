@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
 import CustomizeFormModal from "../CustomizeFormModal";
+import PermissionGuard from "../PermissionGuard";
 import {
   Plus,
   RefreshCw,
@@ -739,31 +740,35 @@ const ListLeaveBlockList = () => {
               </div>
 
               {selectedIds.length > 0 && (
-                <button
-                  type="button"
-                  className="lbl-rect-control"
-                  style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
-                  onClick={handleDeleteSelected}
-                >
-                  <Trash2 size={14} />
-                  Delete ({selectedIds.length})
-                </button>
+                <PermissionGuard doctype="LeaveBlockList" action="delete">
+                  <button
+                    type="button"
+                    className="lbl-rect-control"
+                    style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
+                    onClick={handleDeleteSelected}
+                  >
+                    <Trash2 size={14} />
+                    Delete ({selectedIds.length})
+                  </button>
+                </PermissionGuard>
               )}
 
-              <button
-                type="button"
-                className="primary-btn-3d"
-                onClick={() => navigate("/leave-block-lists/new")}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <Plus size={14} strokeWidth={2.5} />
-                      Create New
-                    </span>
+              <PermissionGuard doctype="LeaveBlockList" action="create">
+                <button
+                  type="button"
+                  className="primary-btn-3d"
+                  onClick={() => navigate("/leave-block-lists/new")}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <Plus size={14} strokeWidth={2.5} />
+                        Create New
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
 
               <button
                 type="button"
@@ -1014,14 +1019,16 @@ const ListLeaveBlockList = () => {
                               </span>
                             </td>
                             <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                className="lbl-delete-btn"
-                                onClick={(e) => handleDelete(e, item.id)}
-                                title="Delete"
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                              <PermissionGuard doctype="LeaveBlockList" action="delete">
+                                <button
+                                  type="button"
+                                  className="lbl-delete-btn"
+                                  onClick={(e) => handleDelete(e, item.id)}
+                                  title="Delete"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </PermissionGuard>
                             </td>
                           </tr>
                         ))}
@@ -1094,14 +1101,16 @@ const ListLeaveBlockList = () => {
                               </span>
                             </td>
                             <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                className="lbl-delete-btn"
-                                onClick={(e) => handleDelete(e, item.id)}
-                                title="Delete"
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                              <PermissionGuard doctype="LeaveBlockList" action="delete">
+                                <button
+                                  type="button"
+                                  className="lbl-delete-btn"
+                                  onClick={(e) => handleDelete(e, item.id)}
+                                  title="Delete"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </PermissionGuard>
                             </td>
                           </tr>
                         );

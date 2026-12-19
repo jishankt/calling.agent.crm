@@ -5,6 +5,7 @@ import {
   createIncoterm,
   updateIncoterm
 } from "../../services/incotermService";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
@@ -744,23 +745,25 @@ const CreateIncoterm = () => {
           </div>
 
           <div className="clp-header-actions pl-header-actions">
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSubmit}
-              disabled={saving}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    {saving ? "Saving..." : isEditMode ? "Update" : "Save"}
-                  </span>
+            <PermissionGuard doctype="Incoterm" action={isEditMode ? "write" : "create"}>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={saving}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      {saving ? "Saving..." : isEditMode ? "Update" : "Save"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </div>
 

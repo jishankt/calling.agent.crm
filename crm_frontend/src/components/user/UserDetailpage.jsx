@@ -758,6 +758,7 @@ const css = `
   .clp-section-header {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 10px;
     padding: 14px 22px;
     border-bottom: 1px solid var(--pl-card-border);
@@ -1676,13 +1677,49 @@ export default function UserDetailPage({ currentModule }) {
         );
     };
 
-    const [availableRoles] = useState([
+    const [availableRoles, setAvailableRoles] = useState([
         { value: "user", label: "User", description: "Basic system access for standard operations" },
         { value: "sales_manager", label: "Sales Manager", description: "Can manage leads, pipelines & opportunities" },
         { value: "support_agent", label: "Support Agent", description: "Can view and resolve tickets & inquiries" },
         { value: "admin", label: "Admin", description: "Full workspace access except root settings" },
         { value: "Administrator", label: "Administrator", description: "All system privileges & governance" },
     ]);
+
+    useEffect(() => {
+        const fetchAvailableRoles = async () => {
+            try {
+                const tokenStr = localStorage.getItem("token") || localStorage.getItem("access_token");
+                const res = await fetch(`${API_BASE_URL}/roles/`, {
+                    headers: tokenStr ? { Authorization: `Bearer ${tokenStr}` } : {},
+                });
+                if (!res.ok) return;
+                const roleNames = await res.json();
+                if (!Array.isArray(roleNames)) return;
+                setAvailableRoles((prev) => {
+                    const existingMap = new Map(prev.map((r) => [r.value.toLowerCase(), r]));
+                    const existingLabelSet = new Set(prev.map((r) => r.label.toLowerCase()));
+                    const merged = [...prev];
+                    roleNames.forEach((name) => {
+                        const clean = String(name || "").trim();
+                        if (!clean) return;
+                        const lower = clean.toLowerCase();
+                        if (!existingMap.has(lower) && !existingLabelSet.has(lower)) {
+                            existingMap.set(lower, true);
+                            merged.push({
+                                value: clean,
+                                label: clean,
+                                description: "Custom / workspace role permissions",
+                            });
+                        }
+                    });
+                    return merged;
+                });
+            } catch (err) {
+                console.error("Failed to fetch roles:", err);
+            }
+        };
+        fetchAvailableRoles();
+    }, []);
 
     const token = () => localStorage.getItem("token") || localStorage.getItem("access_token");
 
@@ -1806,10 +1843,34 @@ export default function UserDetailPage({ currentModule }) {
 
             const userRoles = u.roles || (u.role ? [u.role] : ["user"]);
             setUser(u);
-            setFormData(initialForm);
             setInitialData(initialForm);
-            setSelectedRoles(userRoles);
             setInitialRoles(userRoles);
+
+            const draftStr = sessionStorage.getItem(`userDetailDraft_${userId}`);
+            const newlyCreatedRole = sessionStorage.getItem("newlyCreatedRole");
+            let nextForm = initialForm;
+            let nextRoles = userRoles;
+            if (draftStr) {
+                try {
+                    const parsed = JSON.parse(draftStr);
+                    if (parsed.formData) nextForm = { ...initialForm, ...parsed.formData };
+                    if (Array.isArray(parsed.selectedRoles)) nextRoles = parsed.selectedRoles;
+                } catch { /* ignore */ }
+                sessionStorage.removeItem(`userDetailDraft_${userId}`);
+            }
+            if (newlyCreatedRole) {
+                sessionStorage.removeItem("newlyCreatedRole");
+                setAvailableRoles((prev) => {
+                    const exists = prev.some((r) => r.value.toLowerCase() === newlyCreatedRole.toLowerCase() || r.label.toLowerCase() === newlyCreatedRole.toLowerCase());
+                    return exists ? prev : [...prev, { value: newlyCreatedRole, label: newlyCreatedRole, description: "Custom / workspace role permissions" }];
+                });
+                nextForm = { ...nextForm, role: newlyCreatedRole };
+                if (!nextRoles.includes(newlyCreatedRole)) {
+                    nextRoles = [...nextRoles, newlyCreatedRole];
+                }
+            }
+            setFormData(nextForm);
+            setSelectedRoles(nextRoles);
 
             const tokenStr = localStorage.getItem("token");
             if (tokenStr) {
@@ -2480,14 +2541,22 @@ export default function UserDetailPage({ currentModule }) {
                                                         className="pl-select"
                                                         name="role"
                                                         value={formData.role || "user"}
-                                                        onChange={handleChange}
+                                                        onChange={(e) => {
+                                                            if (e.target.value === "__CREATE_NEW__") {
+                                                                sessionStorage.setItem(`userDetailDraft_${userId}`, JSON.stringify({ formData, selectedRoles }));
+                                                                navigate("/roles/new", { state: { returnTo: location.pathname } });
+                                                                return;
+                                                            }
+                                                            handleChange(e);
+                                                        }}
                                                         disabled={!canEditRoles}
                                                     >
-                                                        <option value="user">User</option>
-                                                        <option value="admin">Admin</option>
-                                                        <option value="sales_manager">Sales Manager</option>
-                                                        <option value="support_agent">Support Agent</option>
-                                                        <option value="Administrator">Administrator</option>
+                                                        {availableRoles.map((r) => (
+                                                            <option key={r.value} value={r.value}>
+                                                                {r.label}
+                                                            </option>
+                                                        ))}
+                                                        {canEditRoles && <option value="__CREATE_NEW__">+ Create New Role</option>}
                                                     </select>
                                                 </div>
 

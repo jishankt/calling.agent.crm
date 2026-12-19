@@ -62,7 +62,7 @@ def invalidate_schema_cache():
 
 @event.listens_for(SessionLocal, "after_begin")
 def set_search_path(session, transaction, connection):
-    schema = getattr(session, "active_schema", "public")
+    schema = getattr(session, "active_schema", "public") or "public"
     connection.execute(text(f'SET search_path TO "{schema}", public'))
 
 Base = declarative_base()
@@ -801,7 +801,11 @@ def get_db(request: Request):
                         db.execute(text("SET search_path TO public"))
                     except:
                         pass
+            else:
+                db.active_schema = "public"
+                db.execute(text("SET search_path TO public"))
         else:
+            db.active_schema = "public"
             db.execute(text("SET search_path TO public"))
         yield db
         
@@ -809,4 +813,14 @@ def get_db(request: Request):
         db.rollback()
         raise
     finally:
+        try:
+            db.rollback()
+            db.active_schema = "public"
+            db.execute(text("SET search_path TO public"))
+            db.commit()
+        except Exception:
+            try:
+                db.invalidate()
+            except Exception:
+                pass
         db.close()

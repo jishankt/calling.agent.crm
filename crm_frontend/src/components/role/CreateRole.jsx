@@ -1,6 +1,6 @@
 import "../../styles/clp-theme.css";
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   CheckCircle2,
   Shield,
@@ -9,6 +9,7 @@ import { API_BASE_URL } from "../../config";
 
 export default function CreateRole() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [roleName, setRoleName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -84,7 +85,12 @@ export default function CreateRole() {
     setSuccess("Role created successfully.");
     setLoading(false);
     setTimeout(() => {
-      navigate(`/roles/${createdData.id}`);
+      if (location.state?.returnTo) {
+        sessionStorage.setItem("newlyCreatedRole", createdData.role_name || roleName);
+        navigate(location.state.returnTo, { replace: true });
+      } else {
+        navigate(`/roles/${createdData.id}`);
+      }
     }, 400);
   };
 
@@ -350,7 +356,7 @@ export default function CreateRole() {
             <button
               type="button"
               className="uiverse-back-btn"
-              onClick={() => navigate("/roles")}
+              onClick={() => navigate(location.state?.returnTo || "/roles")}
               title="Go Back"
             >
               <div className="green-box" style={{ background: '#2563eb' }}>
@@ -387,7 +393,7 @@ export default function CreateRole() {
             <button
               type="button"
               className="clp-btn clp-btn-ghost"
-              onClick={() => navigate("/roles")}
+              onClick={() => navigate(location.state?.returnTo || "/roles")}
             >
               Cancel
             </button>

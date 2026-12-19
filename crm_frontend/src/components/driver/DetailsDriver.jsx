@@ -10,6 +10,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DriverLicenseCategoriesTable from "./DriverLicenseCategoriesTable";
 import SearchableSelect from "../common/SearchableSelect";
+import PermissionGuard from "../PermissionGuard";
 import AddressModal from "../addressList/AddressModal";
 
 const DetailsDriver = () => {
@@ -670,35 +671,39 @@ const DetailsDriver = () => {
                                         <Settings size={14} />
                                         <span>Customize Form</span>
                                     </div>
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        className="clp-more-dropdown-item"
-                                        style={{ color: "#ef4444" }}
-                                        onClick={handleDelete}
-                                    >
-                                        <Trash2 size={14} />
-                                        <span>Delete Driver</span>
-                                    </div>
+                                    <PermissionGuard doctype="Driver" action="delete">
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            className="clp-more-dropdown-item"
+                                            style={{ color: "#ef4444" }}
+                                            onClick={handleDelete}
+                                        >
+                                            <Trash2 size={14} />
+                                            <span>Delete Driver</span>
+                                        </div>
+                                    </PermissionGuard>
                                 </div>
                             )}
                         </div>
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving}
-                            title="Save Driver"
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <Save size={13} strokeWidth={2.5} />
-                                        {saving ? "Saving..." : "Save"}
-                                    </span>
+                        <PermissionGuard doctype="Driver" action="write">
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                                title="Save Driver"
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Save size={13} strokeWidth={2.5} />
+                                            {saving ? "Saving..." : "Save"}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

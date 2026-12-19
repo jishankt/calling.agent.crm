@@ -20,8 +20,8 @@ import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import { useNavigate, useLocation } from "react-router-dom";
 import { getExchangeRate } from "../../services/exchangeRateService";
-import { getShippingRules } from "../../services/shippingRuleService";
-import { getIncoterms } from "../../services/incotermService";
+import { getShippingRuleLookup as getShippingRules } from "../../services/shippingRuleService";
+import { getIncotermLookup as getIncoterms } from "../../services/incotermService";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 
 const css = `
@@ -2095,6 +2095,7 @@ const CreatePurchase = () => {
       exchange_rate: 1,
       base_currency: "",
       base_amount: 0,
+      tags: "",
       custom_fields: {}
     };
     if (location.state && location.state.sourceData) {
@@ -2114,7 +2115,8 @@ const CreatePurchase = () => {
           date: source.date || new Date().toISOString().split("T")[0]
         };
       }
-      return { ...defaultForm, ...location.state.sourceData, status: "Draft" };
+      const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...sourceWithoutSeries } = location.state.sourceData;
+      return { ...defaultForm, ...sourceWithoutSeries, status: "Draft" };
     }
     return saved ? JSON.parse(saved) : defaultForm;
   });
@@ -2295,7 +2297,7 @@ const CreatePurchase = () => {
   const [items, setItems] = useState(() => {
     let savedItems = null;
     if (location.state && location.state.sourceData && location.state.sourceData.items) {
-      savedItems = location.state.sourceData.items.map(i => ({ ...i, id: i.id || Date.now() + Math.random() }));
+      savedItems = location.state.sourceData.items.map(i => ({ ...i, id: i.id || Date.now() + Math.random(), qty: i.qty ?? i.quantity ?? 0 }));
     } else {
       const saved = sessionStorage.getItem('poItemsData');
       if (saved) {
@@ -2836,6 +2838,7 @@ const CreatePurchase = () => {
           payment_amount: Number(ps.payment_amount) || 0
         })),
         addresses: addresses,
+        tags: form.tags || null,
         custom_fields: { ...(form.custom_fields || {}) }
       };
 

@@ -1,6 +1,7 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { PermissionGuard } from "../PermissionGuard";
 import {
     Plus,
     RefreshCw,
@@ -639,31 +640,35 @@ const UserGroupList = () => {
                             </div>
 
                             {selectedIds.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="ug-rect-control"
-                                    style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
-                                    onClick={handleDeleteSelected}
-                                >
-                                    <Trash2 size={14} />
-                                    Delete ({selectedIds.length})
-                                </button>
+                                <PermissionGuard doctype="UserGroup" action="delete">
+                                    <button
+                                        type="button"
+                                        className="ug-rect-control"
+                                        style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
+                                        onClick={handleDeleteSelected}
+                                    >
+                                        <Trash2 size={14} />
+                                        Delete ({selectedIds.length})
+                                    </button>
+                                </PermissionGuard>
                             )}
 
-                            <button
-                                type="button"
-                                className="primary-btn-3d"
-                                onClick={() => navigate("/user-groups/new")}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                                            <Plus size={14} strokeWidth={2.5} />
-                                            Add User Group
-                                        </span>
+                            <PermissionGuard doctype="UserGroup" action="create">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d"
+                                    onClick={() => navigate("/user-groups/new")}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                                                <Plus size={14} strokeWidth={2.5} />
+                                                Add User Group
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
 
                             <button
                                 type="button"
@@ -861,14 +866,16 @@ const UserGroupList = () => {
                                                     <span className="ug-id-badge">
                                                         {group.members ? group.members.length : 0} member(s)
                                                     </span>
-                                                    <button
-                                                        type="button"
-                                                        className="ug-delete-btn"
-                                                        onClick={(e) => handleDelete(group.id, e)}
-                                                        title="Delete"
-                                                    >
-                                                        <Trash2 size={15} />
-                                                    </button>
+                                                    <PermissionGuard doctype="UserGroup" action="delete">
+                                                        <button
+                                                            type="button"
+                                                            className="ug-delete-btn"
+                                                            onClick={(e) => handleDelete(group.id, e)}
+                                                            title="Delete"
+                                                        >
+                                                            <Trash2 size={15} />
+                                                        </button>
+                                                    </PermissionGuard>
                                                 </div>
                                             </div>
                                         );
@@ -919,14 +926,16 @@ const UserGroupList = () => {
                                                         <td style={{ fontWeight: 600 }}>{group.name}</td>
                                                         <td><span className="ug-id-badge">{group.members ? group.members.length : 0}</span></td>
                                                         <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-                                                            <button
-                                                                type="button"
-                                                                className="ug-delete-btn"
-                                                                onClick={(e) => handleDelete(group.id, e)}
-                                                                title="Delete"
-                                                            >
-                                                                <Trash2 size={15} />
-                                                            </button>
+                                                            <PermissionGuard doctype="UserGroup" action="delete">
+                                                                <button
+                                                                    type="button"
+                                                                    className="ug-delete-btn"
+                                                                    onClick={(e) => handleDelete(group.id, e)}
+                                                                    title="Delete"
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </PermissionGuard>
                                                         </td>
                                                     </tr>
                                                 );
@@ -978,14 +987,16 @@ const UserGroupList = () => {
                                                         <span className="ug-id-badge">UG-{rowNumber}</span>
                                                     </td>
                                                     <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-                                                        <button
-                                                            type="button"
-                                                            className="ug-delete-btn"
-                                                            onClick={(e) => handleDelete(group.id, e)}
-                                                            title="Delete"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
+                                                        <PermissionGuard doctype="UserGroup" action="delete">
+                                                            <button
+                                                                type="button"
+                                                                className="ug-delete-btn"
+                                                                onClick={(e) => handleDelete(group.id, e)}
+                                                                title="Delete"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </PermissionGuard>
                                                     </td>
                                                 </tr>
                                             );

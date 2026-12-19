@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app import models
+from app.auth import get_current_user
+from app.permissions import check_doc_permission
 
 router = APIRouter(prefix="/gl-entries", tags=["GL Entry"])
 
@@ -129,7 +131,9 @@ def list_gl_entries(
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=200),
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "GLEntry", "read")
     if db.query(models.GLEntry).count() == 0:
         _backfill_gl_entries(db)
 
@@ -176,8 +180,14 @@ def list_gl_entries(
 
 
 @router.get("/{entry_id}")
-def get_gl_entry(entry_id: int, db: Session = Depends(get_db)):
+def get_gl_entry(
+    entry_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
     row = db.query(models.GLEntry).filter(models.GLEntry.id == entry_id).first()
     if not row:
+        check_doc_permission(db, current_user, "GLEntry", "read")
         raise HTTPException(status_code=404, detail="GL Entry not found")
+    check_doc_permission(db, current_user, "GLEntry", "read", record=row)
     return _serialize(row, db)

@@ -8,14 +8,61 @@ from app.models import CouponCode
 from app.schemas import CouponCodeCreate, CouponCodeResponse, ValidateCouponRequest
 from app.api.auth import get_current_user
 from app.models import User
+from app.permissions import check_doc_permission
 
 router = APIRouter(prefix="/api/coupons")
+
+
+def _can_use_coupon_lookup(db: Session, current_user) -> bool:
+    for dt, act in (
+        ("CouponCode", "read"),
+        ("DeliveryNote", "read"),
+        ("DeliveryNote", "create"),
+        ("DeliveryNote", "write"),
+        ("SalesOrder", "read"),
+        ("SalesOrder", "create"),
+        ("Quotation", "read"),
+        ("Quotation", "create"),
+    ):
+        if check_doc_permission(db, current_user, dt, act, raise_exception=False):
+            return True
+    return False
+
+
+@router.get("/lookup")
+def lookup_coupons(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if not _can_use_coupon_lookup(db, current_user):
+        raise HTTPException(status_code=403, detail="You do not have permission to view CouponCode lookup.")
+    coupons = db.query(CouponCode).order_by(CouponCode.created_at.desc()).all()
+    return [
+        {
+            "id": c.id,
+            "coupon_name": c.coupon_name,
+            "coupon_code": c.coupon_code,
+            "coupon_type": c.coupon_type,
+            "discount_type": c.discount_type,
+            "discount_value": c.discount_value,
+            "min_order_amount": c.min_order_amount,
+            "max_discount_amount": c.max_discount_amount,
+            "valid_from": c.valid_from,
+            "valid_upto": c.valid_upto,
+            "maximum_use": c.maximum_use,
+            "used_count": c.used_count,
+            "is_active": c.is_active,
+        }
+        for c in coupons
+    ]
+
 
 @router.get("", response_model=List[CouponCodeResponse])
 def get_coupons(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "CouponCode", "read")
     coupons = db.query(CouponCode).order_by(CouponCode.created_at.desc()).all()
     return coupons
 
@@ -25,6 +72,7 @@ def create_coupon(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    check_doc_permission(db, current_user, "CouponCode", "create")
     coupon_code_upper = coupon_in.coupon_code.strip().upper()
     
     existing = db.query(CouponCode).filter(CouponCode.coupon_code == coupon_code_upper).first()
@@ -64,6 +112,7 @@ def update_coupon(
     coupon = db.query(CouponCode).filter(CouponCode.id == coupon_id).first()
     if not coupon:
         raise HTTPException(status_code=404, detail="Coupon not found.")
+    check_doc_permission(db, current_user, "CouponCode", "write", record=coupon)
         
     coupon_code_upper = coupon_in.coupon_code.strip().upper()
     existing = db.query(CouponCode).filter(CouponCode.coupon_code == coupon_code_upper, CouponCode.id != coupon_id).first()
@@ -92,6 +141,8 @@ def validate_coupon(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if not _can_use_coupon_lookup(db, current_user):
+        raise HTTPException(status_code=403, detail="You do not have permission to validate CouponCode records.")
     coupon_code_upper = request.coupon_code.strip().upper()
     order_amount = request.order_amount
     
@@ -147,6 +198,7 @@ def delete_coupon(
     coupon = db.query(CouponCode).filter(CouponCode.id == coupon_id).first()
     if not coupon:
         raise HTTPException(status_code=404, detail="Coupon not found.")
+    check_doc_permission(db, current_user, "CouponCode", "delete", record=coupon)
         
     db.delete(coupon)
     db.commit()

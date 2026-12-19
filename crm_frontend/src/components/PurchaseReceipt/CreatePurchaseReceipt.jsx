@@ -20,8 +20,8 @@ import GlobalAddressSection from "../common/GlobalAddressSection";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { getExchangeRate } from "../../services/exchangeRateService";
-import { getShippingRules } from "../../services/shippingRuleService";
-import { getIncoterms } from "../../services/incotermService";
+import { getShippingRuleLookup as getShippingRules } from "../../services/shippingRuleService";
+import { getIncotermLookup as getIncoterms } from "../../services/incotermService";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
 

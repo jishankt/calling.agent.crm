@@ -9,6 +9,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import SearchableSelect from "../common/SearchableSelect";
 import UOMModal from "../uom/UOMModal";
+import PermissionGuard from "../PermissionGuard";
 
 const CreateVehicle = () => {
     const navigate = useNavigate();
@@ -362,27 +363,29 @@ const CreateVehicle = () => {
                         >
                             Discard
                         </button>
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        {saving ? (
-                                            <>Saving...</>
-                                        ) : (
-                                            <>
-                                                <Check size={13} strokeWidth={2.5} />
-                                                Save Vehicle
-                                            </>
-                                        )}
-                                    </span>
+                        <PermissionGuard doctype="Vehicle" action="create">
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            {saving ? (
+                                                <>Saving...</>
+                                            ) : (
+                                                <>
+                                                    <Check size={13} strokeWidth={2.5} />
+                                                    Save Vehicle
+                                                </>
+                                            )}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

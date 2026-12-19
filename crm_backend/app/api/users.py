@@ -63,7 +63,7 @@ async def get_current_user_info(
 
     # Ensure the user's tenant schema is active on the db session
     try:
-        schema = resolve_tenant_schema(db, current_user)
+        schema = resolve_tenant_schema(db, current_user, company_id)
     except Exception:
         schema = None
     active_schema = schema or get_active_schema(db)
@@ -310,15 +310,22 @@ def get_all_users(
 
     query = db.query(models.User)
 
-    current_role = current_user.get("role")
-    current_user_id = current_user.get("user_id")
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    is_admin = is_admin_user(caller_roles)
+    is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles)
 
     # Only superadmins/admins can see all users; regular users only see themselves
-    if current_role not in ["super_admin", "superadmin", "admin", "System Admin", "Administrator"]:
+    if not is_admin:
         query = query.filter(models.User.email == (current_user.get("email") or current_user.get("sub")))
     else:
         # If they are a company administrator (not super_admin), they shouldn't see the global super_admin
-        if current_role not in ["super_admin", "superadmin"]:
+        if not is_super_admin:
             query = query.filter(~models.User.email.in_(["admin@example.com", "admin"]))
 
     if exclude_admins:
@@ -354,7 +361,7 @@ def get_all_users(
             "full_name": full_name,
             "role": user.role,
             "roles": user.roles or ([user.role] if user.role else []),
-            "app_password": user.app_password if current_role in ["super_admin", "superadmin", "admin", "System Admin", "Administrator"] else None,
+            "app_password": user.app_password if is_admin else None,
             "designation": user.designation,
             "position": user.position,
             "mobile": user.mobile,
@@ -391,15 +398,22 @@ def get_all_users(
 ):
     query = db.query(models.User)
 
-    current_role = current_user.get("role")
-    current_user_id = current_user.get("user_id")
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    is_admin = is_admin_user(caller_roles)
+    is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles)
 
     # Only superadmins/admins can see all users; regular users only see themselves
-    if current_role not in ["super_admin", "superadmin", "admin", "System Admin", "Administrator"]:
+    if not is_admin:
         query = query.filter(models.User.email == (current_user.get("email") or current_user.get("sub")))
     else:
         # If they are a company administrator (not super_admin), they shouldn't see the global super_admin
-        if current_role not in ["super_admin", "superadmin"]:
+        if not is_super_admin:
             query = query.filter(~models.User.email.in_(["admin@example.com", "admin"]))
 
     if exclude_admins:
@@ -487,8 +501,19 @@ async def update_user_details(
         jwt_roles=current_user.get("roles"),
     )
     is_admin = is_admin_user(caller_roles)
+    caller_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles)
+    target_roles = [existing_user.role] + (existing_user.roles if isinstance(existing_user.roles, list) else [])
+    target_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in target_roles if r)
+
     from app.permissions import has_permission
-    has_write_perm = is_admin or has_permission(db, current_user.get("role"), "User", "write", current_user_email=current_email)
+    has_write_perm = is_admin or has_permission(
+        db,
+        current_user.get("role"),
+        "User",
+        "write",
+        current_user_email=current_email,
+        roles=current_user.get("roles"),
+    )
 
     # Must be editing own profile OR have write permission / admin
     if not is_own_profile and not has_write_perm:
@@ -497,6 +522,11 @@ async def update_user_details(
     # Non-admins cannot change their own role or roles list
     if not is_admin and (data.role is not None or data.roles is not None):
         raise HTTPException(status_code=403, detail="Only admins can change roles")
+
+    # Tenant Administrators cannot modify a Super Admin account or its privileged fields
+    if target_is_super_admin and not caller_is_super_admin:
+        if not is_own_profile or data.role is not None or data.roles is not None or data.app_password is not None:
+            raise HTTPException(status_code=403, detail="Only Super Admin can modify a Super Admin account")
 
     # Update fields
     if data.firstName is not None:
@@ -527,10 +557,14 @@ async def update_user_details(
                 normalized_roles = normalize_roles([data.role])
             else:
                 normalized_roles = ["user"]
+            if any(r.lower() in ("admin", "super_admin", "superadmin") for r in normalized_roles) and not caller_is_super_admin:
+                raise HTTPException(status_code=403, detail="Only Super Admin can assign Admin or Super Admin roles")
             existing_user.roles = normalized_roles
             existing_user.role = normalized_roles[0] if normalized_roles else "user"
         elif data.role is not None:
             normalized_roles = normalize_roles([data.role])
+            if any(r.lower() in ("admin", "super_admin", "superadmin") for r in normalized_roles) and not caller_is_super_admin:
+                raise HTTPException(status_code=403, detail="Only Super Admin can assign Admin or Super Admin roles")
             existing_user.role = normalized_roles[0] if normalized_roles else data.role
             existing_user.roles = normalized_roles
     if data.employee_type is not None:
@@ -585,20 +619,45 @@ async def update_user_details(
 async def delete_user(
     user_id: int, 
     current_user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db)  # Add this
+    db: Session = Depends(get_db)
 ):
-    if current_user["role"] not in ADMIN_ROLES:
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    if not is_admin_user(caller_roles):
         raise HTTPException(status_code=403, detail="Not authorized to delete users")
+    caller_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles)
 
-    user_to_delete = db.query(User).filter(User.id == user_id).first()
+    # Lock tenant user rows to prevent concurrent deletion of the last active administrator
+    locked_users = db.query(User).with_for_update().all()
+    user_to_delete = next((u for u in locked_users if u.id == user_id), None)
     if not user_to_delete:
         raise HTTPException(status_code=404, detail="User not found")
-        
-    if user_to_delete.role == "super_admin":
+
+    target_roles = [user_to_delete.role] + (user_to_delete.roles if isinstance(user_to_delete.roles, list) else [])
+    target_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in target_roles if r)
+    if target_is_super_admin and not caller_is_super_admin:
+        raise HTTPException(status_code=403, detail="Cannot delete super admin")
+    if target_is_super_admin:
         raise HTTPException(status_code=400, detail="Cannot delete super admin")
     
-    if user_to_delete.email == current_user["email"]:
+    if (user_to_delete.email or "").strip().lower() == current_email:
         raise HTTPException(status_code=400, detail="Cannot delete yourself")
+
+    # Prevent deletion of the last active administrator in the tenant
+    if is_admin_user(target_roles):
+        remaining_active_admins = [
+            u for u in locked_users
+            if u.id != user_to_delete.id
+            and (u.is_active is None or bool(u.is_active))
+            and is_admin_user([u.role] + (u.roles if isinstance(u.roles, list) else []))
+        ]
+        if not remaining_active_admins:
+            raise HTTPException(status_code=400, detail="Cannot delete the last active administrator")
 
     db.delete(user_to_delete)
     db.commit()
@@ -614,35 +673,12 @@ async def delete_user(
 async def get_user_by_id(
     user_id: int, 
     current_user: dict = Depends(get_current_user),
-    db: Session = Depends(get_db)  # Add this
+    db: Session = Depends(get_db)
 ):
-    user = db.query(User).filter(User.id == user_id).first()
-    
-    # SAFEGUARD: If user is not found in the current tenant schema (search path),
-    # check if they exist in the public schema and replicate/load them.
-    if not user:
-        try:
-            # Switch search path to public
-            db.execute(text("SET search_path TO public"))
-            public_user = db.query(User).filter(User.id == user_id).first()
-            if public_user:
-                if public_user.role == "super_admin":
-                    user = public_user
-                else:
-                    user = public_user
-        except Exception:
-            pass
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-
     current_uid = int(current_user["user_id"]) if current_user.get("user_id") is not None else None
     target_uid = int(user_id) if user_id is not None else None
     current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
-    target_email = (user.email or "").strip().lower()
 
-    is_own_profile = (current_uid == target_uid) or (bool(current_email) and current_email == target_email)
-    
     caller_roles = resolve_user_effective_roles(
         db,
         user_role=current_user.get("role"),
@@ -650,75 +686,44 @@ async def get_user_by_id(
         jwt_roles=current_user.get("roles"),
     )
     is_admin = is_admin_user(caller_roles)
-    from app.permissions import has_permission
-    has_read_perm = is_admin or has_permission(db, current_user.get("role"), "User", "read", current_user_email=current_email)
+    caller_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles)
 
-    if not is_own_profile and not has_read_perm:
-        raise HTTPException(status_code=403, detail="You don't have permission to view this user's details")
-    
-    # SAFEGUARD: If user is not found in the current tenant schema (search path),
-    # check if they exist in the public schema and replicate/load them.
-    if not user:
+    user = db.query(User).filter(User.id == user_id).first()
+
+    # Only explicitly authorized Super Admin may inspect a public/platform user when not in tenant schema.
+    # Never mutate the request session's search_path for normal tenant users.
+    if not user and caller_is_super_admin:
+        from app.database import SessionLocal
+        master_db = SessionLocal()
         try:
-            # Switch search path to public
-            db.execute(text("SET search_path TO public"))
-            public_user = db.query(User).filter(User.id == user_id).first()
-            
+            master_db.execute(text("SET search_path TO public"))
+            public_user = master_db.query(User).filter(User.id == user_id).first()
             if public_user:
-                # If target is a super_admin, we can load them directly from public schema
-                if public_user.role == "super_admin":
-                    user = public_user
-                else:
-                    # Copy/insert to the tenant schema
-                    schema_name = f"comp_{current_user['user_id']}"
-                    db.execute(text(f"SET search_path TO {schema_name}, public"))
-                    
-                    # Double check to prevent unique constraint violation
-                    tenant_user_exists = db.query(User).filter(User.id == user_id).first()
-                    if not tenant_user_exists:
-                        new_tenant_user = User(
-                            id=public_user.id,
-                            email=public_user.email,
-                            hashed_password=public_user.hashed_password,
-                            first_name=public_user.first_name,
-                            middle_name=public_user.middle_name,
-                            last_name=public_user.last_name,
-                            mobile=public_user.mobile,
-                            phone=public_user.phone,
-                            gender=public_user.gender,
-                            birth_date=public_user.birth_date,
-                            location=public_user.location,
-                            language=public_user.language,
-                            timezone=public_user.timezone,
-                            role=public_user.role,
-                            designation=public_user.designation,
-                            employee_type=public_user.employee_type,
-                            company_name=public_user.company_name,
-                            custom_fields=public_user.custom_fields,
-                            is_recording=public_user.is_recording
-                        )
-                        db.add(new_tenant_user)
-                        db.commit()
-                        user = new_tenant_user
-                        print(f"✅ Safeguard: Replicated user {public_user.email} (ID {user_id}) to schema {schema_name}")
-                    else:
-                        user = tenant_user_exists
-            else:
-                # Switch search path back to tenant schema
-                schema_name = f"comp_{current_user['user_id']}"
-                db.execute(text(f"SET search_path TO {schema_name}, public"))
-        except Exception as e:
-            print(f"⚠️ Safeguard replication failed: {e}")
-            db.rollback()
-            # Try to switch back
-            try:
-                schema_name = f"comp_{current_user['user_id']}"
-                db.execute(text(f"SET search_path TO {schema_name}, public"))
-            except:
-                pass
+                master_db.expunge(public_user)
+                user = public_user
+        except Exception:
+            pass
+        finally:
+            master_db.close()
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+
+    target_email = (user.email or "").strip().lower()
+    is_own_profile = (current_uid == target_uid) or (bool(current_email) and current_email == target_email)
+
+    from app.permissions import has_permission
+    has_read_perm = is_admin or has_permission(
+        db,
+        current_user.get("role"),
+        "User",
+        "read",
+        current_user_email=current_email,
+        roles=current_user.get("roles"),
+    )
+
+    if not is_own_profile and not has_read_perm:
+        raise HTTPException(status_code=403, detail="You don't have permission to view this user's details")
     
     full_name = f"{user.first_name or ''} {user.last_name or ''}".strip().title()
     
@@ -759,9 +764,31 @@ async def change_password(
     current_user: Annotated[dict, Depends(get_current_user)],
     db: Session = Depends(get_db)
 ):
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    is_admin = is_admin_user(caller_roles)
+    caller_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles)
+
+    target_user = db.query(User).filter(User.id == user_id).first()
+    current_uid = int(current_user["user_id"]) if current_user.get("user_id") is not None else None
+    is_own_profile = (current_uid == user_id) or (
+        target_user is not None and bool(current_email) and (target_user.email or "").strip().lower() == current_email
+    )
+
     # Check if user is changing their own password or has admin rights
-    if current_user["user_id"] != user_id and current_user["role"] not in ADMIN_ROLES:
+    if not is_own_profile and not is_admin:
         raise HTTPException(status_code=403, detail="Not authorized")
+
+    if target_user is not None:
+        target_roles = [target_user.role] + (target_user.roles if isinstance(target_user.roles, list) else [])
+        target_is_super_admin = any(str(r).strip().lower() in ("super_admin", "superadmin") for r in target_roles if r)
+        if target_is_super_admin and not caller_is_super_admin:
+            raise HTTPException(status_code=403, detail="Only Super Admin can reset a Super Admin password")
     
     new_password = request.get("new_password")
     if not new_password:
@@ -855,7 +882,10 @@ async def change_password(
 
 
 @router.get("/api/roles/")
-async def get_roles(db: Session = Depends(get_db)):
+async def get_roles(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     # Combine Role Master roles + distinct roles from RolePermission table + standard fallbacks
     perm_roles = db.query(RolePermission.role_name).distinct().all()
     role_list = set([r[0] for r in perm_roles if r[0]])
@@ -871,13 +901,26 @@ async def get_roles(db: Session = Depends(get_db)):
 @router.get("/api/role-permissions/{role_name}")
 async def get_role_permissions(
     role_name: str,
+    company_id: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: Optional[dict] = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
     from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
     from app.utils import resolve_tenant_schema
 
-    schema = resolve_tenant_schema(db, current_user) if current_user else get_active_schema(db)
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    is_admin = is_admin_user(caller_roles)
+    caller_role_set = {str(r).strip().lower() for r in caller_roles if r}
+    if not is_admin and role_name.strip().lower() not in caller_role_set:
+        raise HTTPException(status_code=403, detail="Not authorized to view permissions for other roles")
+
+    schema = resolve_tenant_schema(db, current_user, company_id)
     DOCTYPES = get_all_registered_doctypes(db, schema)
     
     existing_perms = db.query(RolePermission).filter(
@@ -890,8 +933,8 @@ async def get_role_permissions(
         func.lower(models.Role.role_name) == role_name.strip().lower()
     ).first() is not None
 
-    # Only seed defaults when this is an untracked legacy role with no configured permissions yet
-    if not existing_perms and not is_managed_role:
+    # Only seed defaults when admin reads an untracked legacy role with no configured permissions yet
+    if is_admin and not existing_perms and not is_managed_role:
         missing_doctypes = [d for d in DOCTYPES if d not in existing_doctypes]
         if missing_doctypes:
             for doctype in missing_doctypes:
@@ -949,7 +992,13 @@ async def save_role_permissions(
     current_user: dict = Depends(get_current_user)
 ):
     from app.permissions import is_admin_user
-    if not (is_admin_user(current_user.get("roles")) or is_admin_user(current_user.get("role"))):
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_user.get("email") or current_user.get("sub"),
+        jwt_roles=current_user.get("roles"),
+    )
+    if not is_admin_user(caller_roles):
         raise HTTPException(status_code=403, detail="Only admins can manage permissions")
 
     role_name = payload["role_name"]
@@ -989,9 +1038,15 @@ async def save_role_permissions(
 
 @router.get("/api/admin/master/users")
 def get_all_tenant_users(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    user_role = current_user.get("role")
-    if user_role not in ["super_admin", "Administrator"]:
-        raise HTTPException(status_code=403, detail="സൂപ്പർ അഡ്മിന് മാത്രമേ അനുവാദമുള്ളൂ")
+    current_email = (current_user.get("email") or current_user.get("sub") or "").strip().lower()
+    caller_roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=current_email,
+        jwt_roles=current_user.get("roles"),
+    )
+    if not any(str(r).strip().lower() in ("super_admin", "superadmin") for r in caller_roles):
+        raise HTTPException(status_code=403, detail="Only Super Admin can access cross-tenant users")
 
     all_users = []
     

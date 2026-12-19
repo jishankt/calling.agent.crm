@@ -822,7 +822,7 @@ const DetailsDeliveryNote = () => {
                     })
                     .catch(() => setSalesTaxesTemplates([]));
 
-                fetch(`${API_BASE_URL}/coupons`, { method: "GET", headers })
+                fetch(`${API_BASE_URL}/coupons/lookup`, { method: "GET", headers })
                     .then(res => res.ok ? res.json() : [])
                     .then(data => setCoupons(Array.isArray(data) ? data : []))
                     .catch(() => setCoupons([]));

@@ -11,6 +11,7 @@ import ExportReportModal from "../common/ExportReportModal";
 import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
   /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -2213,17 +2214,21 @@ export default function LeadListScreen({ currentModule }) {
 
               <div style={{ display: 'flex', gap: '8px' }}>
                 {selectedLeads.length > 0 && (
-                  <button className="btn-primary-pill" style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }} onClick={handleDeleteSelected}>
-                    Delete ({selectedLeads.length})
-                  </button>
+                  <PermissionGuard doctype="Lead" action="delete">
+                    <button className="btn-primary-pill" style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }} onClick={handleDeleteSelected}>
+                      Delete ({selectedLeads.length})
+                    </button>
+                  </PermissionGuard>
                 )}
-                <button className="primary-btn-3d" onClick={() => navigate('/lead/new')}>
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span><PlusIcon /> Add Lead</span>
+                <PermissionGuard doctype="Lead" action="create">
+                  <button className="primary-btn-3d" onClick={() => navigate('/lead/new')}>
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span><PlusIcon /> Add Lead</span>
+                      </div>
                     </div>
-                  </div>
-                </button>
+                  </button>
+                </PermissionGuard>
               </div>
             </div>
           </div>
@@ -2478,9 +2483,11 @@ export default function LeadListScreen({ currentModule }) {
                             );
                           })}
                           <td onClick={(e) => e.stopPropagation()}>
-                            <button className="trash-btn" title="Delete Lead" onClick={(e) => handleDeleteLead(lead.id, e)}>
-                              <TrashIcon />
-                            </button>
+                            <PermissionGuard doctype="Lead" action="delete">
+                              <button className="trash-btn" title="Delete Lead" onClick={(e) => handleDeleteLead(lead.id, e)}>
+                                <TrashIcon />
+                              </button>
+                            </PermissionGuard>
                           </td>
                         </tr>
                       ))}
@@ -2575,9 +2582,11 @@ export default function LeadListScreen({ currentModule }) {
                         </div>
                         <div className="lead-card-footer">
                           <span className="lead-card-id">{lead.series || lead.id}</span>
-                          <button className="trash-btn" title="Delete Lead" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
-                            <TrashIcon />
-                          </button>
+                          <PermissionGuard doctype="Lead" action="delete">
+                            <button className="trash-btn" title="Delete Lead" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
+                              <TrashIcon />
+                            </button>
+                          </PermissionGuard>
                         </div>
                       </div>
                     ))}
@@ -2610,9 +2619,11 @@ export default function LeadListScreen({ currentModule }) {
                               <div className="kanban-card-company">{lead.organization_name && lead.organization_name !== lead.name ? lead.name : ''}</div>
                               <div className="kanban-card-value">{lead.title || '—'}</div>
                             </div>
-                            <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
-                              <TrashIcon />
-                            </button>
+                            <PermissionGuard doctype="Lead" action="delete">
+                              <button className="delete-btn-small" onClick={(e) => { e.stopPropagation(); handleDeleteLead(lead.id, e); }}>
+                                <TrashIcon />
+                              </button>
+                            </PermissionGuard>
                           </div>
                         </div>
                       ))}

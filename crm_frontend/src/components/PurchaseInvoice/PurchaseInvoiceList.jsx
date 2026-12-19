@@ -2040,6 +2040,7 @@ const PurchaseInvoiceList = () => {
       }
       // 0. Linked Purchase Receipt filter (from PR Detail Connections)
       if (purchaseReceiptParam) {
+        if (order.status !== "Submitted" && order.doc_status !== "Submitted") return false;
         const isDn = Boolean(order.is_return || (order.grand_total !== undefined && Number(order.grand_total) < 0));
         if (isDn) return false;
         const matchesIdSet = linkedInvoiceIdSet && linkedInvoiceIdSet.has(String(order.id));
@@ -2053,6 +2054,7 @@ const PurchaseInvoiceList = () => {
 
       // 0b. Linked Purchase Order filter (from PO Detail Connections)
       if (purchaseOrderParam) {
+        if (order.status !== "Submitted" && order.doc_status !== "Submitted") return false;
         const isDn = Boolean(order.is_return || (order.grand_total !== undefined && Number(order.grand_total) < 0));
         if (isDn) return false;
         const matchesIdSet = linkedPOInvoiceIdSet && linkedPOInvoiceIdSet.has(String(order.id));

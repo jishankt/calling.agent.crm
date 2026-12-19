@@ -1,9 +1,10 @@
-﻿import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
+import { getDoctypeAlias, pluralize } from "../../utils/doctypeAliases";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../config';
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import { PermissionGuard } from "../../components/PermissionGuard";
 
 const css = `
   .app-container {
@@ -811,25 +812,29 @@ const ListEstimationBasedOn = () => {
 
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 {selectedIds.length > 0 && viewMode === 'table' && (
-                  <button
-                    className="btn-primary-pill"
-                    style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
-                    onClick={handleBulkDelete}
-                    disabled={deleteLoading}
-                  >
-                    Delete ({selectedIds.length})
-                  </button>
+                  <PermissionGuard doctype="EstimationBasedOn" action="delete">
+                    <button
+                      className="btn-primary-pill"
+                      style={{ background: '#ef4444', boxShadow: '0 10px 20px -5px rgba(239, 68, 68, 0.4)' }}
+                      onClick={handleBulkDelete}
+                      disabled={deleteLoading}
+                    >
+                      Delete ({selectedIds.length})
+                    </button>
+                  </PermissionGuard>
                 )}
-                <button
-                  className="primary-btn-3d"
-                  onClick={() => navigate('/estimation-based-on/new')}
-                >
-                  <div className="button-outer">
-                    <div className="button-inner">
-                      <span><PlusIcon /> Add {getDoctypeAlias('Type')}</span>
+                <PermissionGuard doctype="EstimationBasedOn" action="create">
+                  <button
+                    className="primary-btn-3d"
+                    onClick={() => navigate('/estimation-based-on/new')}
+                  >
+                    <div className="button-outer">
+                      <div className="button-inner">
+                        <span><PlusIcon /> Add {getDoctypeAlias('Type')}</span>
+                      </div>
                     </div>
-                  </div>
-                </button>
+                  </button>
+                </PermissionGuard>
               </div>
             </div>
           </div>
@@ -935,15 +940,17 @@ const ListEstimationBasedOn = () => {
                                   >
                                     <EditIcon />
                                   </button>
-                                  <button
-                                    type="button"
-                                    className="trash-btn"
-                                    onClick={(e) => handleDelete(t.id, e)}
-                                    title="Delete Type"
-                                    disabled={deleteLoading}
-                                  >
-                                    <TrashIcon />
-                                  </button>
+                                  <PermissionGuard doctype="EstimationBasedOn" action="delete">
+                                    <button
+                                      type="button"
+                                      className="trash-btn"
+                                      onClick={(e) => handleDelete(t.id, e)}
+                                      title="Delete Type"
+                                      disabled={deleteLoading}
+                                    >
+                                      <TrashIcon />
+                                    </button>
+                                  </PermissionGuard>
                                 </div>
                               </td>
                             </tr>
@@ -965,15 +972,33 @@ const ListEstimationBasedOn = () => {
                       >
                         Previous
                       </button>
-                      {[...Array(totalPages)].map((_, i) => (
-                        <button
-                          key={i}
-                          className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                          onClick={() => setCurrentPage(i + 1)}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
+                      {Array.from({ length: totalPages }, (_, i) => i + 1)
+                        .filter(page => {
+                          if (totalPages <= 5) return true;
+                          if (page === 1 || page === totalPages) return true;
+                          return Math.abs(page - currentPage) <= 1;
+                        })
+                        .reduce((acc, page, idx, arr) => {
+                          if (idx > 0 && page - arr[idx - 1] > 1) {
+                            acc.push(`ellipsis-${page}`);
+                          }
+                          acc.push(page);
+                          return acc;
+                        }, [])
+                        .map(item => {
+                          if (typeof item === 'string') {
+                            return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                          }
+                          return (
+                            <button
+                              key={item}
+                              className={`page-btn ${currentPage === item ? 'active' : ''}`}
+                              onClick={() => setCurrentPage(item)}
+                            >
+                              {item}
+                            </button>
+                          );
+                        })}
                       <button
                         className="page-btn"
                         disabled={currentPage === totalPages}
@@ -1022,15 +1047,17 @@ const ListEstimationBasedOn = () => {
                           >
                             <EditIcon />
                           </button>
-                          <button
-                            type="button"
-                            className="trash-btn"
-                            onClick={(e) => handleDelete(t.id, e)}
-                            title="Delete Type"
-                            disabled={deleteLoading}
-                          >
-                            <TrashIcon />
-                          </button>
+                          <PermissionGuard doctype="EstimationBasedOn" action="delete">
+                            <button
+                              type="button"
+                              className="trash-btn"
+                              onClick={(e) => handleDelete(t.id, e)}
+                              title="Delete Type"
+                              disabled={deleteLoading}
+                            >
+                              <TrashIcon />
+                            </button>
+                          </PermissionGuard>
                         </div>
                       </div>
                     </div>

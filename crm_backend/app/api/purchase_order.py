@@ -65,6 +65,7 @@ def create_purchase_order(
             from_date=order.from_date,
             to_date=order.to_date,
             is_internal_supplier=order.is_internal_supplier,
+            tags=order.tags,
             status=order.status
         )
         
@@ -188,6 +189,27 @@ def update_purchase_order(
             check_doc_permission(db, current_user, "PurchaseOrder", "submit", record=db_order)
         if is_cancelling:
             check_doc_permission(db, current_user, "PurchaseOrder", "cancel", record=db_order)
+            from app.utils import check_no_linked_docs
+            po_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
+            check_no_linked_docs(
+                db,
+                "Purchase Order",
+                str(db_order.series or db_order.id),
+                [
+                    (models.PurchaseReceipt, models.PurchaseReceipt.purchase_order.in_(po_keys), "Purchase Receipt", "series"),
+                    (models.PurchaseInvoice, models.PurchaseInvoice.purchase_order.in_(po_keys), "Purchase Invoice", "series"),
+                    (
+                        models.PaymentEntry,
+                        models.PaymentEntry.references.any(
+                            (models.PaymentEntryReference.reference_doctype == "Purchase Order")
+                            & (models.PaymentEntryReference.reference_name.in_(po_keys))
+                        ),
+                        "Payment Entry",
+                        "series",
+                    ),
+                ],
+                action="cancel",
+            )
 
         # Update main fields
         for field, value in order.dict(exclude={"items", "taxes", "payment_schedule", "series", "amended_from", "addresses"}).items():
@@ -289,6 +311,27 @@ def delete_purchase_order(
         if not db_order:
             raise HTTPException(status_code=404, detail="Purchase Order not found")
         check_doc_permission(db, current_user, "PurchaseOrder", "delete", record=db_order)
+        from app.utils import check_no_linked_docs
+        po_keys = [str(db_order.id)] + ([db_order.series] if db_order.series else [])
+        check_no_linked_docs(
+            db,
+            "Purchase Order",
+            str(db_order.series or db_order.id),
+            [
+                (models.PurchaseReceipt, models.PurchaseReceipt.purchase_order.in_(po_keys), "Purchase Receipt", "series"),
+                (models.PurchaseInvoice, models.PurchaseInvoice.purchase_order.in_(po_keys), "Purchase Invoice", "series"),
+                (
+                    models.PaymentEntry,
+                    models.PaymentEntry.references.any(
+                        (models.PaymentEntryReference.reference_doctype == "Purchase Order")
+                        & (models.PaymentEntryReference.reference_name.in_(po_keys))
+                    ),
+                    "Payment Entry",
+                    "series",
+                ),
+            ],
+            action="delete",
+        )
         db.delete(db_order)
         db.commit()
         return {"message": "Deleted successfully"}

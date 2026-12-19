@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getIncoterms, deleteIncoterm } from "../../services/incotermService";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1208,28 +1209,32 @@ const IncotermList = () => {
             </select>
 
             {selectedIds.length > 0 && (
-              <button
-                title="Delete Selected"
-                onClick={handleDeleteSelected}
-                className="bulk-delete-btn"
-              >
-                Delete ({selectedIds.length})
-              </button>
+              <PermissionGuard doctype="Incoterm" action="delete">
+                <button
+                  title="Delete Selected"
+                  onClick={handleDeleteSelected}
+                  className="bulk-delete-btn"
+                >
+                  Delete ({selectedIds.length})
+                </button>
+              </PermissionGuard>
             )}
 
-            <button className="primary-btn-3d" onClick={() => navigate('/incoterms/new')}>
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    New Incoterm
-                  </span>
+            <PermissionGuard doctype="Incoterm" action="create">
+              <button className="primary-btn-3d" onClick={() => navigate('/incoterms/new')}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                      New Incoterm
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </div>
 
@@ -1376,16 +1381,18 @@ const IncotermList = () => {
 
                               {/* 5. Actions */}
                               <td style={{ width: '110px', minWidth: '110px', textAlign: 'center', padding: '10px 12px', transform: 'translateX(-1px)' }} onClick={(e) => e.stopPropagation()}>
-                                <button
-                                  className="trash-btn"
-                                  title="Delete Incoterm"
-                                  onClick={(e) => handleDelete(e, doc.id, doc.code)}
-                                >
-                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="3 6 5 6 21 6" />
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                  </svg>
-                                </button>
+                                <PermissionGuard doctype="Incoterm" action="delete">
+                                  <button
+                                    className="trash-btn"
+                                    title="Delete Incoterm"
+                                    onClick={(e) => handleDelete(e, doc.id, doc.code)}
+                                  >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <polyline points="3 6 5 6 21 6" />
+                                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    </svg>
+                                  </button>
+                                </PermissionGuard>
                               </td>
                             </tr>
                           ))
@@ -1420,17 +1427,19 @@ const IncotermList = () => {
                             </div>
                             <div className="order-card-footer">
                               <span style={{ fontSize: "11px", color: "#94a3b8" }}>Code: {doc.code || "—"}</span>
-                              <button
-                                type="button"
-                                className="trash-btn"
-                                title="Delete Incoterm"
-                                onClick={(e) => handleDelete(e, doc.id, doc.code)}
-                              >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <polyline points="3 6 5 6 21 6" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                </svg>
-                              </button>
+                              <PermissionGuard doctype="Incoterm" action="delete">
+                                <button
+                                  type="button"
+                                  className="trash-btn"
+                                  title="Delete Incoterm"
+                                  onClick={(e) => handleDelete(e, doc.id, doc.code)}
+                                >
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                  </svg>
+                                </button>
+                              </PermissionGuard>
                             </div>
                           </div>
                         ))}
@@ -1470,17 +1479,19 @@ const IncotermList = () => {
                                       <div className="kanban-card-company">{formatDescription(doc.description)}</div>
                                       <div className="kanban-card-value">ID #{doc.id}</div>
                                     </div>
-                                    <button
-                                      type="button"
-                                      className="trash-btn"
-                                      title="Delete Incoterm"
-                                      onClick={(e) => handleDelete(e, doc.id, doc.code)}
-                                    >
-                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <polyline points="3 6 5 6 21 6" />
-                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                      </svg>
-                                    </button>
+                                    <PermissionGuard doctype="Incoterm" action="delete">
+                                      <button
+                                        type="button"
+                                        className="trash-btn"
+                                        title="Delete Incoterm"
+                                        onClick={(e) => handleDelete(e, doc.id, doc.code)}
+                                      >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                          <polyline points="3 6 5 6 21 6" />
+                                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                        </svg>
+                                      </button>
+                                    </PermissionGuard>
                                   </div>
                                 </div>
                               ))}

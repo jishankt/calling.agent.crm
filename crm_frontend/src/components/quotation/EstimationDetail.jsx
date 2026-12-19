@@ -5,6 +5,8 @@ import { API_BASE_URL } from '../../config';
 import { CheckCircle2, Plus, Trash2, FileText, Activity, Package } from 'lucide-react';
 import RecordSidebar from '../common/RecordSidebar';
 import SearchableSelect from '../common/SearchableSelect';
+import PermissionGuard from '../PermissionGuard';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const detailCss = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
@@ -560,6 +562,10 @@ const detailCss = `
 const EstimationDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { hasPermission } = usePermissions();
+    const canSubmitEstimation = hasPermission('Estimation', 'submit');
+    const canCancelEstimation = hasPermission('Estimation', 'cancel');
+    const canWriteEstimation = hasPermission('Estimation', 'write');
     const [estimation, setEstimation] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -585,7 +591,7 @@ const EstimationDetail = () => {
     const fetchBasedOnTypes = async () => {
         try {
             const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-            const res = await fetch(`${API_BASE_URL}/estimation-based-on/`, {
+            const res = await fetch(`${API_BASE_URL}/estimation-based-on/lookup`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {
@@ -769,21 +775,23 @@ const EstimationDetail = () => {
                     </div>
 
                     <div className="clp-header-actions pl-header-actions">
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <CheckCircle2 size={12} />
-                                        {saving ? 'Saving...' : 'Save'}
-                                    </span>
+                        <PermissionGuard doctype="Estimation" action="write">
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <CheckCircle2 size={12} />
+                                            {saving ? 'Saving...' : 'Save'}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </div>
 
@@ -854,9 +862,17 @@ const EstimationDetail = () => {
                                                     className="pl-input pl-select"
                                                     value={estimation.status || 'Draft'}
                                                     onChange={(e) => setEstimation(prev => ({ ...prev, status: e.target.value }))}
+                                                    disabled={!canWriteEstimation && !canSubmitEstimation && !canCancelEstimation}
                                                 >
-                                                    <option value="Draft">Draft</option>
-                                                    <option value="Cancelled">Cancelled</option>
+                                                    {(estimation.status === 'Draft' || canWriteEstimation) && (
+                                                        <option value="Draft">Draft</option>
+                                                    )}
+                                                    {(estimation.status === 'Submitted' || canSubmitEstimation) && (
+                                                        <option value="Submitted">Submitted</option>
+                                                    )}
+                                                    {(estimation.status === 'Cancelled' || canCancelEstimation) && (
+                                                        <option value="Cancelled">Cancelled</option>
+                                                    )}
                                                 </select>
                                             </div>
                                         </div>

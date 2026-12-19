@@ -23,8 +23,8 @@ import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DynamicCustomField from "../common/DynamicCustomField";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { toSnake } from "../../utils/metaEngine";
-import { getShippingRules } from "../../services/shippingRuleService";
-import { getIncoterms } from "../../services/incotermService";
+import { getShippingRuleLookup as getShippingRules } from "../../services/shippingRuleService";
+import { getIncotermLookup as getIncoterms } from "../../services/incotermService";
 import PermissionGuard from "../PermissionGuard";
 
 const PurchaseInvoiceDetail = () => {
@@ -888,6 +888,7 @@ const PurchaseInvoiceDetail = () => {
         const peMap = new Map();
         const newlyObservedIds = [];
         allPayments.forEach(pe => {
+          if (pe.status !== "Submitted" && pe.docstatus !== 1 && pe.doc_status !== "Submitted") return;
           const matchesStored = storedPeSet.has(String(pe.id));
           const matchesPI = Boolean(pe.purchase_invoice_id && piKeySet.has(String(pe.purchase_invoice_id)));
           const matchesRef = Boolean(
@@ -947,6 +948,7 @@ const PurchaseInvoiceDetail = () => {
         const dnMap = new Map();
         allInvoices.forEach(inv => {
           if (String(inv.id) === piIdStr || !isDebitNoteRecord(inv)) return;
+          if (inv.status !== "Submitted" && inv.doc_status !== "Submitted") return;
           const matchesStored = storedDnSet.has(String(inv.id));
           const matchesReturnAgainst = Boolean(inv.return_against && (String(inv.return_against) === piIdStr || (piSeries && String(inv.return_against) === piSeries)));
           if (matchesStored || matchesReturnAgainst) {

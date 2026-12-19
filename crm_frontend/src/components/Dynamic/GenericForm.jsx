@@ -236,7 +236,10 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                 let docData = {};
                 if (docId && docId !== 'new') {
                     try {
-                        const docRes = await fetch(`${API_BASE_URL}/generic_docs/${doctype}/${docId}`);
+                        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+                        const docRes = await fetch(`${API_BASE_URL}/generic_docs/${doctype}/${docId}`, {
+                            headers: token ? { Authorization: `Bearer ${token}` } : {}
+                        });
                         if (docRes.ok) {
                             const doc = await docRes.json();
                             docData = doc.data || {};
@@ -277,9 +280,13 @@ const GenericForm = ({ doctype, docId, initialData = {}, onSubmit, onCancel }) =
                 ? `${API_BASE_URL}/generic_docs/${doctype}/${docId}`
                 : `${API_BASE_URL}/generic_docs/${doctype}`;
                 
+            const token = localStorage.getItem('access_token') || localStorage.getItem('token');
             const response = await fetch(url, {
                 method: isEdit ? 'PUT' : 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
                 body: JSON.stringify({
                     doctype: doctype,
                     data: formData

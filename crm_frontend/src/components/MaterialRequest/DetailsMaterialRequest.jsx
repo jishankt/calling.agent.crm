@@ -966,7 +966,12 @@ const DetailsMaterialRequest = () => {
                 const poRes = await fetch(`${base}/api/purchase-orders`, { headers });
                 if (poRes.ok) {
                     const poData = await poRes.json();
-                    const linkedPOs = poData.filter(po => po.tags && po.tags.includes(`Material Request:${id}`));
+                    const poListAll = Array.isArray(poData) ? poData : (poData.data || []);
+                    const linkedPOs = poListAll.filter(po =>
+                        po.tags &&
+                        po.tags.includes(`Material Request:${id}`) &&
+                        (po.status === "Submitted" || po.doc_status === "Submitted")
+                    );
                     setPoList(linkedPOs);
                     setPurchaseOrderCount(linkedPOs.length);
                 }
@@ -974,7 +979,12 @@ const DetailsMaterialRequest = () => {
                 const sqRes = await fetch(`${base}/api/supplier-quotations`, { headers });
                 if (sqRes.ok) {
                     const sqData = await sqRes.json();
-                    const linkedSQs = sqData.filter(sq => sq.tags && sq.tags.includes(`Material Request:${id}`));
+                    const sqListAll = Array.isArray(sqData) ? sqData : (sqData.data || []);
+                    const linkedSQs = sqListAll.filter(sq =>
+                        sq.tags &&
+                        sq.tags.includes(`Material Request:${id}`) &&
+                        (sq.status === "Submitted" || sq.doc_status === "Submitted")
+                    );
                     setSqList(linkedSQs);
                     setSupplierQuotationCount(linkedSQs.length);
                 }
@@ -1185,7 +1195,12 @@ const DetailsMaterialRequest = () => {
                                     })()}
                                     onChange={(val) => {
                                         if (val === "po" || val === "sq") {
-                                            const statePayload = { state: { sourceData: { ...formData, items, tags: `Material Request:${id}` } } };
+                                            const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...cleanFormData } = formData;
+                                            const mappedItems = (items || []).map(item => ({
+                                                ...item,
+                                                qty: Number(item.qty ?? item.quantity ?? 0),
+                                            }));
+                                            const statePayload = { state: { sourceData: { ...cleanFormData, items: mappedItems, tags: `Material Request:${id}` } } };
                                             if (val === "po") navigate("/purchase-orders/new", statePayload);
                                             if (val === "sq") navigate("/supplier-quotations/new", statePayload);
                                         }
@@ -1196,7 +1211,7 @@ const DetailsMaterialRequest = () => {
 
                                             const seItems = (items || []).map(item => ({
                                                 item_code: item.item_code,
-                                                qty: item.qty,
+                                                qty: Number(item.qty ?? item.quantity ?? 0),
                                                 uom: item.uom,
                                                 source_warehouse_id: (val === "material_transfer" || val === "issue_material") ? (formData.set_source_warehouse || item.warehouse || "") : "",
                                                 target_warehouse_id: (val === "material_transfer" || val === "material_receipt") ? (formData.set_target_warehouse || item.warehouse || "") : "",
@@ -1405,7 +1420,7 @@ const DetailsMaterialRequest = () => {
                                                         {!materialRequestCustom?.isFieldHidden("series") && (formData.series || !isReadOnly) && (
                                                             <div className="so-fg" data-fieldname="series" data-fieldtype="Select" data-original-label="Series">
                                                                 <label className="so-label">
-                                                                    {materialRequestCustom?.getFieldLabel("series", "Series")} {materialRequestCustom?.isFieldRequired("series") && <span className="so-star">*</span>}
+                                                                    {materialRequestCustom?.getFieldLabel("series", "Series")} <span className="so-star">*</span>
                                                                 </label>
                                                                 <input type="text" name="series" value={formData.series} onChange={handleInputChange} className={`so-input ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("series")) ? 'ro' : ''}`} readOnly={isReadOnly || materialRequestCustom?.isFieldReadOnly("series")} />
                                                             </div>
@@ -1413,7 +1428,7 @@ const DetailsMaterialRequest = () => {
                                                         {!materialRequestCustom?.isFieldHidden("transaction_date") && (formData.transaction_date || !isReadOnly) && (
                                                             <div className="so-fg" data-fieldname="transaction_date" data-fieldtype="Date" data-original-label="Transaction Date">
                                                                 <label className="so-label">
-                                                                    {materialRequestCustom?.getFieldLabel("transaction_date", "Date")} {materialRequestCustom?.isFieldRequired("transaction_date") && <span className="so-star">*</span>}
+                                                                    {materialRequestCustom?.getFieldLabel("transaction_date", "Date")} <span className="so-star">*</span>
                                                                 </label>
                                                                 <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} onClick={(e) => { if (!isReadOnly && !materialRequestCustom?.isFieldReadOnly("transaction_date")) try { e.target.showPicker(); } catch (_) { } }} className={`so-input ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("transaction_date")) ? 'ro' : ''}`} disabled={isReadOnly || materialRequestCustom?.isFieldReadOnly("transaction_date")} />
                                                             </div>
@@ -1421,7 +1436,7 @@ const DetailsMaterialRequest = () => {
                                                         {!materialRequestCustom?.isFieldHidden("purpose") && (formData.purpose || !isReadOnly) && (
                                                             <div className="so-fg" data-fieldname="purpose" data-fieldtype="Select" data-original-label="Purpose">
                                                                 <label className="so-label">
-                                                                    {materialRequestCustom?.getFieldLabel("purpose", "Purpose")} {materialRequestCustom?.isFieldRequired("purpose") && <span className="so-star">*</span>}
+                                                                    {materialRequestCustom?.getFieldLabel("purpose", "Purpose")} <span className="so-star">*</span>
                                                                 </label>
                                                                 <select name="purpose" value={formData.purpose} onChange={handleInputChange} className={`so-select ${(isReadOnly || materialRequestCustom?.isFieldReadOnly("purpose")) ? 'ro' : ''}`} disabled={isReadOnly || materialRequestCustom?.isFieldReadOnly("purpose")}>
                                                                     <option value="">Select Purpose...</option>
@@ -1509,7 +1524,9 @@ const DetailsMaterialRequest = () => {
                                                             )}
                                                             {showTargetWarehouse && !materialRequestCustom?.isFieldHidden("set_target_warehouse") && (formData.set_target_warehouse || !isReadOnly) && (
                                                                 <div className="so-fg" data-fieldname="set_target_warehouse" data-fieldtype="Link" data-original-label="Set Target Warehouse">
-                                                                    <label className="so-label">{materialRequestCustom?.getFieldLabel("set_target_warehouse", "Set Target Warehouse")}</label>
+                                                                    <label className="so-label">
+                                                                        {materialRequestCustom?.getFieldLabel("set_target_warehouse", "Set Target Warehouse")} {materialRequestCustom?.isFieldRequired("set_target_warehouse") && <span className="so-star">*</span>}
+                                                                    </label>
                                                                     <SearchableSelect
                                                                         value={formData.set_target_warehouse || ''}
                                                                         onChange={val => {
@@ -1526,7 +1543,9 @@ const DetailsMaterialRequest = () => {
                                                             )}
                                                             {showSourceWarehouse && !materialRequestCustom?.isFieldHidden("set_source_warehouse") && (formData.set_source_warehouse || !isReadOnly) && (
                                                                 <div className="so-fg" data-fieldname="set_source_warehouse" data-fieldtype="Link" data-original-label="Set Source Warehouse">
-                                                                    <label className="so-label">{materialRequestCustom?.getFieldLabel("set_source_warehouse", "Set Source Warehouse")}</label>
+                                                                    <label className="so-label">
+                                                                        {materialRequestCustom?.getFieldLabel("set_source_warehouse", "Set Source Warehouse")} {materialRequestCustom?.isFieldRequired("set_source_warehouse") && <span className="so-star">*</span>}
+                                                                    </label>
                                                                     <SearchableSelect
                                                                         value={formData.set_source_warehouse || ''}
                                                                         onChange={val => {
@@ -1549,10 +1568,10 @@ const DetailsMaterialRequest = () => {
                                                                     <tr>
                                                                         <th style={{ width: 40, textAlign: 'center' }}>No.</th>
                                                                         {!isReadOnly && <th style={{ width: 40 }}><input type="checkbox" checked={selectedRows.size > 0 && selectedRows.size === items.length} onChange={(e) => { if (e.target.checked) { setSelectedRows(new Set(items.map((_, i) => i))) } else { setSelectedRows(new Set()) } }} /></th>}
-                                                                        <th style={{ minWidth: 200 }}>Item Code</th>
+                                                                        <th style={{ minWidth: 200 }}>Item Code <span className="so-star">*</span></th>
                                                                         <th style={{ minWidth: 100 }}>Req. By</th>
-                                                                        <th style={{ minWidth: 80 }}>Qty</th>
-                                                                        <th style={{ minWidth: 100 }}>UOM</th>
+                                                                        <th style={{ minWidth: 80 }}>Qty <span className="so-star">*</span></th>
+                                                                        <th style={{ minWidth: 100 }}>UOM <span className="so-star">*</span></th>
                                                                         {(showSourceWarehouse || purpose === 'Manufacture') && <th style={{ minWidth: 150 }}>Source Warehouse</th>}
                                                                         {showTargetWarehouse && <th style={{ minWidth: 150 }}>Target Warehouse</th>}
                                                                         <th style={{ width: 50 }}></th>
@@ -1735,6 +1754,11 @@ const DetailsMaterialRequest = () => {
 
                                     {activeSection === 'connections' && (() => {
                                         const connTag = `Material Request:${id}`;
+                                        const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...cleanFormData } = formData;
+                                        const mappedItems = (items || []).map(item => ({
+                                            ...item,
+                                            qty: Number(item.qty ?? item.quantity ?? 0),
+                                        }));
                                         return (
                                             <ConnectionsSection
                                                 connections={[
@@ -1749,7 +1773,7 @@ const DetailsMaterialRequest = () => {
                                                         icon: <ShoppingCart size={18} />,
                                                         onClick: () => navigate('/purchase-orders', { state: { filterTag: connTag, mrId: id } }),
                                                         onCreate: docStatus === 'Submitted'
-                                                            ? () => navigate('/purchase-orders/new', { state: { sourceData: { ...formData, items, tags: connTag } } })
+                                                            ? () => navigate('/purchase-orders/new', { state: { sourceData: { ...cleanFormData, items: mappedItems, tags: connTag } } })
                                                             : undefined,
                                                         createTitle: 'Create Purchase Order',
                                                         viewTitle: 'View linked Purchase Orders'
@@ -1775,7 +1799,7 @@ const DetailsMaterialRequest = () => {
                                                         icon: <ClipboardList size={18} />,
                                                         onClick: () => navigate('/supplier-quotations', { state: { filterTag: connTag, mrId: id } }),
                                                         onCreate: docStatus === 'Submitted'
-                                                            ? () => navigate('/supplier-quotations/new', { state: { sourceData: { ...formData, items, tags: connTag } } })
+                                                            ? () => navigate('/supplier-quotations/new', { state: { sourceData: { ...cleanFormData, items: mappedItems, tags: connTag } } })
                                                             : undefined,
                                                         createTitle: 'Create Supplier Quotation',
                                                         viewTitle: 'View linked Supplier Quotations'

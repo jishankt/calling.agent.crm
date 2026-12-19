@@ -340,12 +340,11 @@ const CreateDepartment = () => {
       const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
 
       const [compRes, deptRes, ccRes, lblRes, userRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/companies?limit=200`, { headers }).catch(() => null),
+        fetch(`${API_BASE_URL}/companies/lookup`, { headers }).catch(() => null),
         fetch(`${API_BASE_URL}/departments/`, { headers }).catch(() => null),
         fetch(`${API_BASE_URL}/cost-centers?limit=200`, { headers })
           .catch(() => null),
-        fetch(`${API_BASE_URL}/api/leave-block-lists/`, { headers })
-          .catch(() => fetch(`${API_BASE_URL}/leave-block-lists/`, { headers }))
+        fetch(`${API_BASE_URL}/leave-block-lists/lookup`, { headers })
           .catch(() => null),
         fetch(`${API_BASE_URL}/users`, { headers }).catch(() => null)
       ]);

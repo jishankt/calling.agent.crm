@@ -7,6 +7,7 @@ import { Plus, ChevronDown, X, MoreVertical, Settings, Check, Trash2 } from "luc
 import CompanyCreateModal from "../company/CompanyCreateModal";
 import ToggleSwitch from "../common/ToggleSwitch";
 import CustomizeFormModal from "../CustomizeFormModal";
+import PermissionGuard from "../PermissionGuard";
 import TableColumnSettingsModal, { useTableColumnSettings } from "../common/TableColumnSettingsModal";
 
 const pageCss = `
@@ -617,21 +618,23 @@ const CreateLeaveBlockList = () => {
               Discard
             </button>
 
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSave}
-              disabled={loading}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                    <Check size={14} strokeWidth={2.5} />
-                    {loading ? "Saving..." : "Save Block List"}
-                  </span>
+            <PermissionGuard doctype="LeaveBlockList" action="create">
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSave}
+                disabled={loading}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <Check size={14} strokeWidth={2.5} />
+                      {loading ? "Saving..." : "Save Block List"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </header>
 

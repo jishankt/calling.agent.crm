@@ -5,6 +5,8 @@ import { API_BASE_URL } from '../../config';
 import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import SearchableSelect from '../common/SearchableSelect';
 import ItemModal from '../item/ItemModal';
+import PermissionGuard from '../PermissionGuard';
+import { usePermissions } from '../../hooks/usePermissions';
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
@@ -530,6 +532,10 @@ const Estimation = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const isEditMode = Boolean(id);
+    const { hasPermission } = usePermissions();
+    const canSubmitEstimation = hasPermission('Estimation', 'submit');
+    const canCancelEstimation = hasPermission('Estimation', 'cancel');
+    const canWriteEstimation = hasPermission('Estimation', isEditMode ? 'write' : 'create');
 
     const [form, setForm] = useState({
         estimation_id: '',
@@ -614,7 +620,7 @@ const Estimation = () => {
     const fetchBasedOnTypes = async () => {
         try {
             const token = localStorage.getItem('token') || localStorage.getItem('access_token');
-            const res = await fetch(`${API_BASE_URL}/estimation-based-on/`, {
+            const res = await fetch(`${API_BASE_URL}/estimation-based-on/lookup`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {
@@ -839,20 +845,22 @@ const Estimation = () => {
 
                     <div className="clp-header-actions pl-header-actions">
                         {form.status !== 'Cancelled' && (
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleSave}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <CheckCircle2 size={12} />
-                                            Save
-                                        </span>
+                            <PermissionGuard doctype="Estimation" action={isEditMode ? "write" : "create"}>
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={handleSave}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <CheckCircle2 size={12} />
+                                                Save
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         )}
                     </div>
                 </div>
@@ -939,10 +947,18 @@ const Estimation = () => {
                                             className="pl-input pl-select"
                                             value={form.status}
                                             onChange={e => setForm({ ...form, status: e.target.value })}
+                                            disabled={!canWriteEstimation && !canSubmitEstimation && !canCancelEstimation}
                                         >
                                             <option value="">-- Select Status --</option>
-                                            <option value="Draft">Draft</option>
-                                            <option value="Cancelled">Cancelled</option>
+                                            {(form.status === 'Draft' || form.status === '' || canWriteEstimation) && (
+                                                <option value="Draft">Draft</option>
+                                            )}
+                                            {(form.status === 'Submitted' || canSubmitEstimation) && (
+                                                <option value="Submitted">Submitted</option>
+                                            )}
+                                            {(form.status === 'Cancelled' || canCancelEstimation) && (
+                                                <option value="Cancelled">Cancelled</option>
+                                            )}
                                         </select>
                                     </div>
                                 </div>

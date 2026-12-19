@@ -26,17 +26,17 @@ STANDARD_DOCTYPES = [
     'Batch', 'BOM', 'Brand', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'CouponCode',  # [BRAND_DOCTYPE_EDIT] Added Brand
     'Currency', 'Customer', 'CustomerGroup', 'DeliveryNote', 'DeliveryTrip', 'Department',
     'Driver', 'DriverLicenseCategory', 'EmailAccount', 'EmailDomain', 'Employee',
-    'Estimation', 'EstimationBasedOn', 'ExchangeRate', 'FiscalYear', 'Gender', 'Industry',
+    'Estimation', 'EstimationBasedOn', 'ExchangeRate', 'FiscalYear', 'Gender', 'GLEntry', 'Incoterm', 'Industry',
     'Item', 'ItemAttribute', 'ItemGroup', 'JournalEntry', 'JournalEntryTemplate',
     'LandedCostVoucher', 'Lead', 'LeaveBlockList', 'MarketSegment', 'MaterialRequest',
     'ModeOfPayment', 'Opportunity', 'OpportunityType', 'PaymentEntry', 'PaymentTerm',
     'PaymentTermsTemplate', 'PickList', 'PriceList', 'PrintFormat', 'Project',
     'ProjectTemplate', 'ProjectType', 'PurchaseInvoice', 'PurchaseOrder', 'PurchaseReceipt',
     'PurchaseTaxesTemplate', 'Quotation', 'SalesInvoice', 'SalesOrder', 'SalesPerson',
-    'SalesReturn', 'SalesStage', 'SalesTaxesTemplate', 'Salutation', 'SerialNo', 'Source',
-    'State', 'StockEntry', 'StockEntryType', 'StockReconciliation', 'SubcontractingOrder',
+    'SalesReturn', 'SalesStage', 'SalesTaxesTemplate', 'Salutation', 'SerialNo', 'ShippingRule', 'Source',
+    'State', 'StockEntry', 'StockEntryType', 'StockLedgerEntry', 'StockReconciliation', 'SubcontractingOrder',
     'Supplier', 'SupplierGroup', 'SupplierQuotation', 'TaxCategory', 'TaxTemplate',
-    'TermsAndConditions', 'Territory', 'UOM', 'User', 'UserGroup', 'Vehicle',
+    'TermsAndConditions', 'Territory', 'Task', 'UOM', 'User', 'UserGroup', 'Vehicle',
     'Warehouse', 'WarehouseType', 'WorkOrder'
 ]
 
@@ -60,10 +60,23 @@ def get_active_schema(db: Session) -> str:
 
 
 
-def require_admin(current_user: dict):
-    """Enforce administrator-only authorization."""
-    from app.permissions import is_admin_user
-    if not (is_admin_user(current_user.get("roles")) or is_admin_user(current_user.get("role"))):
+def require_admin(current_user: dict, db: Optional[Session] = None):
+    """Enforce administrator-only authorization using effective-role resolution."""
+    from app.permissions import is_admin_user, resolve_user_effective_roles
+
+    if db is not None:
+        email = current_user.get("email") or current_user.get("sub")
+        effective_roles = resolve_user_effective_roles(
+            db,
+            user_role=current_user.get("role"),
+            user_email=email,
+            jwt_roles=current_user.get("roles"),
+        )
+        allowed = is_admin_user(effective_roles)
+    else:
+        allowed = is_admin_user(current_user.get("roles")) or is_admin_user(current_user.get("role"))
+
+    if not allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only administrators are authorized to manage role permissions."
@@ -93,7 +106,7 @@ def get_dynamic_model_doctypes() -> set:
         'AddressLink', 'ItemTableDetails', 'ItemVariantAttribute', 'ItemAutoReorder',
         'CustomerBankAccount', 'CustomerContact', 'CustomerAddress', 'CustomerDocument',
         'CustomerGroupCreditLimit', 'SupplierAccount', 'SupplierDocument', 'DBProjectUser',
-        'FiscalYearCompanyDB', 'SalesInvoiceAdvance', 'StockLedgerEntry',
+        'FiscalYearCompanyDB', 'SalesInvoiceAdvance',
         'LandedCostPurchaseReceipt', 'LandedCostTaxesAndCharges', 'ContactPhoneModel',
         'ContactSocialModel', 'EmployeeHistoryInCompany', 'LeadTask', 'ProjectTemplateTask',
         'ReportRole', 'ReportColumn', 'ReportFilter', 'JournalEntryAccountDB',
@@ -315,7 +328,7 @@ def list_available_doctypes(
     Returns all registered and standard DocTypes for the selector.
     Requires administrator authorization.
     """
-    require_admin(current_user)
+    require_admin(current_user, db)
     schema = resolve_tenant_schema(db, current_user, company_id)
     doctypes = get_all_registered_doctypes(db, schema)
     return {"doctypes": doctypes}
@@ -338,7 +351,7 @@ def get_doctype_permissions(
     - all available roles in tenant
     - supported and unsupported actions metadata
     """
-    require_admin(current_user)
+    require_admin(current_user, db)
     schema = resolve_tenant_schema(db, current_user, company_id)
 
     if not doctype or not doctype.strip():
@@ -399,7 +412,7 @@ def create_permission_rule(
     Requires administrator authorization.
     Validates role, DocType, and uniqueness.
     """
-    require_admin(current_user)
+    require_admin(current_user, db)
     target_cid = payload.company_id or company_id
     schema = resolve_tenant_schema(db, current_user, target_cid)
 
@@ -498,7 +511,7 @@ def update_permission_rule(
     Update an existing permission rule by ID in the active tenant.
     Requires administrator authorization.
     """
-    require_admin(current_user)
+    require_admin(current_user, db)
     schema = resolve_tenant_schema(db, current_user, company_id)
 
     rule = db.query(models.RolePermission).filter(
@@ -568,7 +581,7 @@ def delete_permission_rule(
     Delete a permission rule by ID in the active tenant.
     Requires administrator authorization.
     """
-    require_admin(current_user)
+    require_admin(current_user, db)
     schema = resolve_tenant_schema(db, current_user, company_id)
 
     rule = db.query(models.RolePermission).filter(
@@ -602,7 +615,7 @@ def batch_save_permissions(
     Executes all additions, updates, and deletions in a single transaction.
     Rolls back completely if any operation fails.
     """
-    require_admin(current_user)
+    require_admin(current_user, db)
     target_cid = payload.company_id or company_id
     schema = resolve_tenant_schema(db, current_user, target_cid)
 

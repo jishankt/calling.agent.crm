@@ -902,9 +902,15 @@ export function useDocTypeCustomization(doctype, options = {}) {
 
 
 
-  const isFieldRequired = useCallback((fieldname) => {
+  const isFieldRequired = useCallback((fieldname, defaultRequired) => {
 
-    return Boolean(getFieldProperty(fieldname).required);
+    const prop = defaultRequired !== undefined
+
+      ? getFieldProperty(fieldname, { required: Boolean(defaultRequired) })
+
+      : getFieldProperty(fieldname);
+
+    return Boolean(prop.required);
 
   }, [getFieldProperty]);
 

@@ -7,6 +7,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app import models, schemas
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +33,8 @@ def _get_incoterm_or_404(incoterm_id: int, db: Session) -> models.Incoterm:
 # ==============================================================================
 @router.post("", response_model=schemas.IncotermResponse, status_code=status.HTTP_201_CREATED)
 @router.post("/", response_model=schemas.IncotermResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
-def create_incoterm(payload: schemas.IncotermCreate, db: Session = Depends(get_db)):
+def create_incoterm(payload: schemas.IncotermCreate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    check_doc_permission(db, current_user, "Incoterm", "create")
     code_clean = payload.code.strip()
     title_clean = payload.title.strip()
 
@@ -86,6 +89,35 @@ def create_incoterm(payload: schemas.IncotermCreate, db: Session = Depends(get_d
 # ==============================================================================
 # 2. LIST INCOTERMS
 # ==============================================================================
+@router.get("/lookup")
+def lookup_incoterms(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    allowed = any(
+        check_doc_permission(db, current_user, dt, act, raise_exception=False)
+        for dt, act in (
+            ("Incoterm", "read"),
+            ("Quotation", "read"),
+            ("Quotation", "create"),
+            ("SalesOrder", "read"),
+            ("SalesOrder", "create"),
+            ("PurchaseOrder", "read"),
+            ("PurchaseOrder", "create"),
+            ("PurchaseReceipt", "read"),
+            ("PurchaseReceipt", "create"),
+            ("PurchaseInvoice", "read"),
+            ("PurchaseInvoice", "create"),
+            ("DeliveryNote", "read"),
+            ("DeliveryNote", "create"),
+        )
+    )
+    if not allowed:
+        raise HTTPException(status_code=403, detail="You do not have permission to view Incoterm lookup.")
+    rows = db.query(models.Incoterm).order_by(models.Incoterm.code.asc(), models.Incoterm.id.asc()).all()
+    return [{"id": r.id, "code": r.code, "title": r.title, "description": r.description} for r in rows]
+
+
 @router.get("", response_model=List[schemas.IncotermResponse])
 @router.get("/", response_model=List[schemas.IncotermResponse], include_in_schema=False)
 def list_incoterms(
@@ -96,7 +128,9 @@ def list_incoterms(
     skip: int = Query(0, ge=0, description="Number of records to skip"),
     limit: int = Query(100, ge=1, le=1000, description="Max records to return"),
     db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "Incoterm", "read")
     query = db.query(models.Incoterm)
 
     if id:
@@ -130,8 +164,10 @@ def list_incoterms(
 # 3. RETRIEVE INCOTERM BY ID
 # ==============================================================================
 @router.get("/{incoterm_id}", response_model=schemas.IncotermResponse)
-def get_incoterm(incoterm_id: int, db: Session = Depends(get_db)):
-    return _get_incoterm_or_404(incoterm_id, db)
+def get_incoterm(incoterm_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    incoterm = _get_incoterm_or_404(incoterm_id, db)
+    check_doc_permission(db, current_user, "Incoterm", "read", record=incoterm)
+    return incoterm
 
 
 # ==============================================================================
@@ -142,9 +178,11 @@ def get_incoterm(incoterm_id: int, db: Session = Depends(get_db)):
 def update_incoterm(
     incoterm_id: int,
     payload: schemas.IncotermUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
 ):
     incoterm = _get_incoterm_or_404(incoterm_id, db)
+    check_doc_permission(db, current_user, "Incoterm", "write", record=incoterm)
 
     update_data = payload.model_dump(exclude_unset=True)
 
@@ -209,8 +247,9 @@ def update_incoterm(
 # 5. DELETE INCOTERM
 # ==============================================================================
 @router.delete("/{incoterm_id}")
-def delete_incoterm(incoterm_id: int, db: Session = Depends(get_db)):
+def delete_incoterm(incoterm_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     incoterm = _get_incoterm_or_404(incoterm_id, db)
+    check_doc_permission(db, current_user, "Incoterm", "delete", record=incoterm)
 
     try:
         db.delete(incoterm)

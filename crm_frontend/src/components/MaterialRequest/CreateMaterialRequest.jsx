@@ -1187,7 +1187,7 @@ const CreateMaterialRequest = () => {
                                                 {!materialRequestCustom?.isFieldHidden("series") && (
                                                     <div className="so-fg" data-fieldname="series" data-fieldtype="Select" data-original-label="Series">
                                                         <label className="so-label">
-                                                            {materialRequestCustom?.getFieldLabel("series", "Series")} {materialRequestCustom?.isFieldRequired("series") && <span className="so-star">*</span>}
+                                                            {materialRequestCustom?.getFieldLabel("series", "Series")} <span className="so-star">*</span>
                                                         </label>
                                                         <select name="series" value={formData.series} onChange={handleInputChange} disabled={materialRequestCustom?.isFieldReadOnly("series")} className="so-select">
                                                             <option value="MAT-MR-.YYYY.-">MAT-MR-.YYYY.-</option>
@@ -1197,7 +1197,7 @@ const CreateMaterialRequest = () => {
                                                 {!materialRequestCustom?.isFieldHidden("transaction_date") && (
                                                     <div className="so-fg" data-fieldname="transaction_date" data-fieldtype="Date" data-original-label="Transaction Date">
                                                         <label className="so-label">
-                                                            {materialRequestCustom?.getFieldLabel("transaction_date", "Transaction Date")} {materialRequestCustom?.isFieldRequired("transaction_date") && <span className="so-star">*</span>}
+                                                            {materialRequestCustom?.getFieldLabel("transaction_date", "Transaction Date")} <span className="so-star">*</span>
                                                         </label>
                                                         <input type="date" name="transaction_date" value={formData.transaction_date} onChange={handleInputChange} onClick={(e) => { try { e.target.showPicker(); } catch (_) { } }} disabled={materialRequestCustom?.isFieldReadOnly("transaction_date")} className="so-input" />
                                                     </div>
@@ -1205,7 +1205,7 @@ const CreateMaterialRequest = () => {
                                                 {!materialRequestCustom?.isFieldHidden("purpose") && (
                                                     <div className="so-fg" data-fieldname="purpose" data-fieldtype="Select" data-original-label="Purpose">
                                                         <label className="so-label">
-                                                            {materialRequestCustom?.getFieldLabel("purpose", "Purpose")} {materialRequestCustom?.isFieldRequired("purpose") && <span className="so-star">*</span>}
+                                                            {materialRequestCustom?.getFieldLabel("purpose", "Purpose")} <span className="so-star">*</span>
                                                         </label>
                                                         <PurposeDropdown
                                                             value={formData.purpose}
@@ -1332,11 +1332,11 @@ const CreateMaterialRequest = () => {
                                                             <tr>
                                                                 <th style={{ width: '40px' }}><input type="checkbox" onChange={e => { if (e.target.checked) setSelectedRows(new Set(items.map((_, i) => i))); else setSelectedRows(new Set()); }} /></th>
                                                                 <th style={{ width: '40px' }}>No.</th>
-                                                                <th>Item Code *</th>
+                                                                <th>Item Code <span className="so-star">*</span></th>
                                                                 <th>Required By</th>
-                                                                <th>Quantity *</th>
+                                                                <th>Quantity <span className="so-star">*</span></th>
                                                                 <th>Target Warehouse</th>
-                                                                <th>UOM *</th>
+                                                                <th>UOM <span className="so-star">*</span></th>
                                                                 <th style={{ width: '40px' }}><Settings size={14} style={{ color: '#64748b' }} /></th>
                                                             </tr>
                                                         </thead>

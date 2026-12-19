@@ -1,4 +1,4 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { API_BASE_URL } from "../../config";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import ExportReportModal from "../common/ExportReportModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { confirmAction } from "../../utils/crmConfirm";
+import PermissionGuard from "../PermissionGuard";
 
 const ListDriver = () => {
     const [__pgPage, __setPgPage] = useState(1);
@@ -749,29 +750,33 @@ const ListDriver = () => {
                             </div>
 
                             {selectedIds.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="ld-delete-pill"
-                                    onClick={handleDeleteSelected}
-                                >
-                                    Delete ({selectedIds.length})
-                                </button>
+                                <PermissionGuard doctype="Driver" action="delete">
+                                    <button
+                                        type="button"
+                                        className="ld-delete-pill"
+                                        onClick={handleDeleteSelected}
+                                    >
+                                        Delete ({selectedIds.length})
+                                    </button>
+                                </PermissionGuard>
                             )}
 
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={() => navigate("/drivers/new")}
-                            >
-                                <div className="button-outer">
-                                    <div className="button-inner">
-                                        <span>
-                                            <Plus size={13} strokeWidth={2.5} />
-                                            Add Driver
-                                        </span>
+                            <PermissionGuard doctype="Driver" action="create">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={() => navigate("/drivers/new")}
+                                >
+                                    <div className="button-outer">
+                                        <div className="button-inner">
+                                            <span>
+                                                <Plus size={13} strokeWidth={2.5} />
+                                                Add Driver
+                                            </span>
+                                        </div>
                                     </div>
-                                </div>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         </div>
                     </div>
 
@@ -899,14 +904,16 @@ const ListDriver = () => {
                                                                 <span className="clp-jl-text">{driver.cellphone_number || "-"}</span>
                                                             </td>
                                                             <td onClick={(e) => e.stopPropagation()}>
-                                                                <button
-                                                                    type="button"
-                                                                    className="ld-trash-btn"
-                                                                    title="Delete Driver"
-                                                                    onClick={(e) => handleDelete(driver.id, e)}
-                                                                >
-                                                                    <Trash2 size={15} />
-                                                                </button>
+                                                                <PermissionGuard doctype="Driver" action="delete">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="ld-trash-btn"
+                                                                        title="Delete Driver"
+                                                                        onClick={(e) => handleDelete(driver.id, e)}
+                                                                    >
+                                                                        <Trash2 size={15} />
+                                                                    </button>
+                                                                </PermissionGuard>
                                                             </td>
                                                         </tr>
                                                     ))}
@@ -973,14 +980,16 @@ const ListDriver = () => {
                                                                         {driver.cellphone_number || "No Phone"}
                                                                     </div>
                                                                 </div>
-                                                                <button
-                                                                    type="button"
-                                                                    className="ld-trash-btn"
-                                                                    onClick={(e) => handleDelete(driver.id, e)}
-                                                                    title="Delete Driver"
-                                                                >
-                                                                    <Trash2 size={14} />
-                                                                </button>
+                                                                <PermissionGuard doctype="Driver" action="delete">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="ld-trash-btn"
+                                                                        onClick={(e) => handleDelete(driver.id, e)}
+                                                                        title="Delete Driver"
+                                                                    >
+                                                                        <Trash2 size={14} />
+                                                                    </button>
+                                                                </PermissionGuard>
                                                             </div>
                                                         </div>
                                                     ))

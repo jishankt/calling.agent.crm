@@ -7,7 +7,7 @@ from typing import List
 from app import models, schemas
 from app.database import get_db
 from app.auth import get_current_user
-from app.api.custom_dashboard import set_tenant_schema # Reusing the helper to set schema if applicable
+from app.permissions import check_doc_permission
 
 router = APIRouter(tags=["Email Accounts"])
 
@@ -18,7 +18,7 @@ def create_email_account(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    set_tenant_schema(db, current_user)
+    check_doc_permission(db, current_user, "EmailAccount", "create")
     
     existing = db.query(models.EmailAccount).filter(models.EmailAccount.email_address == account.email_address).first()
     if existing:
@@ -36,7 +36,7 @@ def get_email_accounts(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    set_tenant_schema(db, current_user)
+    check_doc_permission(db, current_user, "EmailAccount", "read")
     return db.query(models.EmailAccount).all()
 
 @router.get("/email-accounts/{account_id}", response_model=schemas.EmailAccountResponse)
@@ -46,10 +46,10 @@ def get_email_account(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    set_tenant_schema(db, current_user)
     db_account = db.query(models.EmailAccount).filter(models.EmailAccount.id == account_id).first()
     if not db_account:
         raise HTTPException(status_code=404, detail="Email Account not found")
+    check_doc_permission(db, current_user, "EmailAccount", "read", record=db_account)
     return db_account
 
 @router.put("/email-accounts/{account_id}", response_model=schemas.EmailAccountResponse)
@@ -60,10 +60,10 @@ def update_email_account(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    set_tenant_schema(db, current_user)
     db_account = db.query(models.EmailAccount).filter(models.EmailAccount.id == account_id).first()
     if not db_account:
         raise HTTPException(status_code=404, detail="Email Account not found")
+    check_doc_permission(db, current_user, "EmailAccount", "write", record=db_account)
         
     for key, value in account.model_dump(exclude_unset=True).items():
         setattr(db_account, key, value)
@@ -79,10 +79,10 @@ def delete_email_account(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    set_tenant_schema(db, current_user)
     db_account = db.query(models.EmailAccount).filter(models.EmailAccount.id == account_id).first()
     if not db_account:
         raise HTTPException(status_code=404, detail="Email Account not found")
+    check_doc_permission(db, current_user, "EmailAccount", "delete", record=db_account)
         
     db.delete(db_account)
     db.commit()
@@ -124,10 +124,10 @@ def send_email(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    set_tenant_schema(db, current_user)
     db_account = db.query(models.EmailAccount).filter(models.EmailAccount.id == account_id).first()
     if not db_account:
         raise HTTPException(status_code=404, detail="Email Account not found")
+    check_doc_permission(db, current_user, "EmailAccount", "write", record=db_account)
         
     if not db_account.enable_outgoing:
         raise HTTPException(status_code=400, detail="Outgoing emails are disabled for this account")

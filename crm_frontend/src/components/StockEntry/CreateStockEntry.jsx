@@ -647,7 +647,7 @@ export default function CreateStockEntry() {
     const fetchStockEntryTypes = async () => {
         const token = localStorage.getItem("token");
         try {
-            const res = await fetch(`${API_BASE_URL}/stock-entry-type/`, { headers: { Authorization: `Bearer ${token}` } });
+            const res = await fetch(`${API_BASE_URL}/stock-entry-type/lookup`, { headers: { Authorization: `Bearer ${token}` } });
             const fetched = res.ok ? await res.json() : [];
             const defaultTypes = [
                 { name: "Material Receipt", purpose: "Material Receipt" },

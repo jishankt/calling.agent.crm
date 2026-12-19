@@ -1,4 +1,10 @@
-from app.permissions import has_permission
+from app.permissions import (
+    has_permission,
+    check_doc_permission,
+    normalize_roles,
+    is_admin_user,
+    resolve_user_effective_roles,
+)
 from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Request, Response, Form, BackgroundTasks
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -10,6 +16,7 @@ from zoneinfo import ZoneInfo
 import os
 import shutil
 import json
+import re
 import requests
 
 from app.database import get_db
@@ -22,6 +29,44 @@ from app.mail_config import get_mail_config
 from fastapi_mail import FastMail, MessageSchema, MessageType
 
 router = APIRouter()
+
+
+def _apply_validated_company_schema(db: Session, current_user: dict, company_schema: Optional[str]):
+    """Allow Super Admin to switch to a validated tenant schema; reject all other callers."""
+    if not company_schema:
+        return
+
+    user_role = (current_user or {}).get("role")
+    user_email = (current_user or {}).get("email")
+    jwt_roles = (current_user or {}).get("roles")
+    effective_roles = (
+        normalize_roles(jwt_roles, user_role)
+        if jwt_roles
+        else resolve_user_effective_roles(db, user_role=user_role, user_email=user_email)
+    )
+    is_super_admin = any(
+        str(r or "").strip().lower() in ("super_admin", "superadmin")
+        for r in effective_roles
+    )
+    if not is_super_admin:
+        raise HTTPException(
+            status_code=403,
+            detail="Cross-tenant schema switching is restricted to Super Admin.",
+        )
+
+    cleaned = company_schema.strip()
+    if not re.fullmatch(r"(?:public|comp_[A-Za-z0-9_]+)", cleaned):
+        raise HTTPException(status_code=400, detail="Invalid company schema.")
+
+    schema_exists = db.execute(
+        text("SELECT 1 FROM information_schema.schemata WHERE schema_name = :schema_name LIMIT 1"),
+        {"schema_name": cleaned},
+    ).scalar()
+    if not schema_exists:
+        raise HTTPException(status_code=404, detail="Company schema not found.")
+
+    db.active_schema = cleaned
+    db.execute(text(f'SET search_path TO "{cleaned}", public'))
 DOCTYPES = [
         'Lead', 'Opportunity', 'User', 'Company', 'Campaign',
         'Salutation', 'Source', 'Territory', 'Industry',
@@ -40,6 +85,7 @@ async def upload_lead_attachment(
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "write", record=lead)
     
     lead_folder = os.path.join(LEADS_UPLOAD_DIR, lead_id)
     if not os.path.exists(lead_folder):
@@ -103,6 +149,11 @@ def get_lead_attachments(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "read", record=lead)
+
     attachments = db.query(models.LeadAttachment).filter(
         models.LeadAttachment.lead_id == lead_id
     ).order_by(models.LeadAttachment.created_at.desc()).all()
@@ -145,13 +196,8 @@ async def delete_lead_attachment(
     if not lead:
         raise HTTPException(status_code=404, detail="Associated lead not found")
     
-    user_role = current_user.get("role")
-    user_email = current_user.get("email")
-    
     # Check if user has permission to delete this attachment
-    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
-        if not has_permission(db, user_role, "Lead", "delete", lead.lead_owner, user_email):
-            raise HTTPException(status_code=403, detail="Not authorized to delete this attachment")
+    check_doc_permission(db, current_user, "Lead", "delete", record=lead)
     
     # Delete the physical file from disk
     if attachment.file_path and os.path.exists(attachment.file_path):
@@ -193,6 +239,7 @@ async def delete_lead_attachment_with_lead(
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "write", record=lead)
     
     # Find the attachment
     attachment = db.query(models.LeadAttachment).filter(
@@ -204,12 +251,7 @@ async def delete_lead_attachment_with_lead(
         raise HTTPException(status_code=404, detail="Attachment not found")
     
     # Check permission
-    user_role = current_user.get("role")
-    user_email = current_user.get("email")
-    
-    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
-        if not has_permission(db, user_role, "Lead", "delete", lead.lead_owner, user_email):
-            raise HTTPException(status_code=403, detail="Not authorized to delete this attachment")
+    check_doc_permission(db, current_user, "Lead", "delete", record=lead)
     
     # Delete the physical file
     if attachment.file_path and os.path.exists(attachment.file_path):
@@ -242,8 +284,7 @@ async def create_lead(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if not has_permission(db, current_user["role"], "Lead", "create"):
-        raise HTTPException(403, "You do not have permission to create leads")
+    check_doc_permission(db, current_user, "Lead", "create")
     print("DEBUG - current_user:", current_user)
     
     # Check for unique email to avoid raw 500 UniqueViolation errors
@@ -607,8 +648,7 @@ async def get_leads(
     print(f" GET /leads - User: {user_email}, Role: {user_role}")
     
     # Check if user has read permission
-    if not has_permission(db, user_role, "Lead", "read", None, user_email):
-        raise HTTPException(status_code=403, detail="You don't have permission to view leads")
+    check_doc_permission(db, current_user, "Lead", "read")
     
     # Get permission details to check if owner-restricted
     perm = db.query(RolePermission).filter(
@@ -619,7 +659,12 @@ async def get_leads(
     query = db.query(models.Lead)
     
     # If user is not admin, only show leads assigned to them (supporting multi-user assignment)
-    if user_role not in ["super_admin", "admin", "System Admin", "Administrator"]:
+    effective_roles = (
+        normalize_roles(current_user.get("roles"), user_role)
+        if current_user.get("roles")
+        else resolve_user_effective_roles(db, user_role=user_role, user_email=user_email)
+    )
+    if not is_admin_user(effective_roles):
         print(f" Filtering leads for assignee: {user_email}")
         user_idents = [user_email.strip().lower()] if user_email else []
         try:
@@ -670,21 +715,14 @@ async def get_lead(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if company_schema:
-        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    _apply_validated_company_schema(db, current_user, company_schema)
     db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
     
     # Check permission
-    user_role = (current_user.get("role") or "").lower()
-    user_email = current_user.get("email")
-    admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
-    
-    if user_role not in admin_roles_lower:
-        if not has_permission(db, current_user.get("role"), "Lead", "read", db_lead.assigned_to, user_email):
-            raise HTTPException(status_code=403, detail="Permission denied")
+    check_doc_permission(db, current_user, "Lead", "read", record=db_lead)
     
     return db_lead
 
@@ -698,8 +736,7 @@ async def update_lead(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-    if company_schema:
-        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    _apply_validated_company_schema(db, current_user, company_schema)
     db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     if not db_lead:
         raise HTTPException(404, "Lead not found")
@@ -707,8 +744,8 @@ async def update_lead(
     team = db_lead.custom_fields.get("team", []) if isinstance(db_lead.custom_fields, dict) else []
     is_editor = any(t.get("email") == current_user["email"] and t.get("role") == "Editor" for t in team)
     
-    if not is_editor and not has_permission(db, current_user["role"], "Lead", "write", db_lead.assigned_to, current_user["email"]):
-        raise HTTPException(403, "Not authorized to edit this lead")
+    if not is_editor:
+        check_doc_permission(db, current_user, "Lead", "write", record=db_lead)
 
     # Production-level ownership check
     user_role = current_user.get("role")
@@ -875,8 +912,7 @@ async def delete_lead(
     if not db_lead:
         raise HTTPException(404, "Lead not found")
 
-    if not has_permission(db, current_user["role"], "Lead", "delete", db_lead.assigned_to, current_user["email"]):
-        raise HTTPException(403, "Not authorized to delete this lead")
+    check_doc_permission(db, current_user, "Lead", "delete", record=db_lead)
 
     lead_keys = [k for k in [lead_id, db_lead.series] if k]
     linked_refs = []
@@ -1018,8 +1054,7 @@ async def get_master_lead_admin(
     admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
     if user_role not in admin_roles_lower:
         raise HTTPException(status_code=403, detail="Permission denied")
-    if company_schema:
-        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    _apply_validated_company_schema(db, current_user, company_schema)
     db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
@@ -1037,8 +1072,7 @@ async def delete_master_lead_admin(
     admin_roles_lower = [r.lower() for r in ADMIN_ROLES]
     if user_role not in admin_roles_lower:
         raise HTTPException(status_code=403, detail="Permission denied")
-    if company_schema:
-        db.execute(text(f"SET search_path TO {company_schema}, public"))
+    _apply_validated_company_schema(db, current_user, company_schema)
     db_lead = db.query(models.Lead).filter((models.Lead.id == lead_id) | (models.Lead.series == lead_id)).first()
     if not db_lead:
         raise HTTPException(status_code=404, detail="Lead not found")
@@ -1066,12 +1100,8 @@ async def create_todo(
             raise HTTPException(status_code=404, detail="Lead not found")
         
         # Check permission
-        user_role = current_user.get("role")
         user_email = current_user.get("email")
-        
-        if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
-            if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
-                raise HTTPException(status_code=403, detail="Not authorized to add todos to this lead")
+        check_doc_permission(db, current_user, "Lead", "write", record=lead)
         
         # Create as a Task
         title = f"Todo: {todo.priority}"
@@ -1145,6 +1175,7 @@ async def add_lead_tag(
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "write", record=lead)
 
     existing = db.query(models.LeadTag).filter(
         models.LeadTag.lead_id == lead_id,
@@ -1186,6 +1217,11 @@ async def get_lead_tags(
     current_schema = db.execute(text("SELECT current_schema()")).scalar()
     db.execute(text(f"SET search_path TO {current_schema}, public"))
 
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "read", record=lead)
+
     tags = db.query(models.LeadTag).filter(
         models.LeadTag.lead_id == lead_id
     ).order_by(models.LeadTag.created_at.asc()).all()
@@ -1201,6 +1237,11 @@ async def delete_lead_tag(
 ):
     current_schema = db.execute(text("SELECT current_schema()")).scalar()
     db.execute(text(f"SET search_path TO {current_schema}, public"))
+
+    lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "write", record=lead)
 
     tag = db.query(models.LeadTag).filter(
         models.LeadTag.id == tag_id,
@@ -1234,14 +1275,11 @@ async def send_lead_email(
     lead = db.query(models.Lead).filter(models.Lead.id == lead_id).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
+    check_doc_permission(db, current_user, "Lead", "write", record=lead)
 
     # Permission check - same pattern as update_lead
-    user_role = current_user.get("role")
     user_email = current_user.get("email")
-
-    if user_role not in ADMIN_ROLES and lead.lead_owner != user_email:
-        if not has_permission(db, user_role, "Lead", "write", lead.lead_owner, user_email):
-            raise HTTPException(status_code=403, detail="Not authorized to send email for this lead")
+    check_doc_permission(db, current_user, "Lead", "write", record=lead)
 
     message = MessageSchema(
         subject=email_data.subject,
@@ -1283,8 +1321,8 @@ async def update_lead_status(
     team = db_lead.custom_fields.get("team", []) if isinstance(db_lead.custom_fields, dict) else []
     is_editor = any(t.get("email") == current_user["email"] and t.get("role") == "Editor" for t in team)
     
-    if not is_editor and not has_permission(db, current_user["role"], "Lead", "write", db_lead.lead_owner, current_user["email"]):
-        raise HTTPException(403, "Not authorized to edit this lead")
+    if not is_editor:
+        check_doc_permission(db, current_user, "Lead", "write", record=db_lead)
 
     user_role = current_user.get("role")
     user_email = current_user.get("email")

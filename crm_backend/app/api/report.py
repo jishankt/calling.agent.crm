@@ -496,8 +496,17 @@ def delete_report(report_id: int, db: Session = Depends(get_db), current_user: d
 from fastapi import Request
 
 @router.get("/api/reports/available_fields/{doctype}")
-def get_available_fields(doctype: str, db: Session = Depends(get_db)):
+def get_available_fields(
+    doctype: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     """Get available fields dynamically from model class or docfields."""
+    if not (
+        check_doc_permission(db, current_user, "Report", "read", raise_exception=False)
+        or check_doc_permission(db, current_user, doctype, "read", raise_exception=False)
+    ):
+        raise HTTPException(status_code=403, detail=f"Not authorized to view fields for {doctype}")
     doctype_clean = doctype.replace(" ", "")
     model_class = None
     for name, obj in models.__dict__.items():
@@ -615,6 +624,7 @@ def get_available_fields(doctype: str, db: Session = Depends(get_db)):
 @router.get("/api/reports/execute/{report_name}")
 def execute_report(report_name: str, request: Request, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
     from sqlalchemy.orm import joinedload
+    check_doc_permission(db, current_user, "Report", "read")
     user_role = current_user.get("role")
     user_id = current_user.get("user_id") or current_user.get("id")
 

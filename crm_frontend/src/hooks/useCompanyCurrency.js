@@ -237,7 +237,7 @@ export const useCompanyCurrency = () => {
           }
         }
 
-        const res = await fetch(`${API_BASE_URL}/companies`, {
+        const res = await fetch(`${API_BASE_URL}/companies/lookup`, {
           headers: token ? { "Authorization": `Bearer ${token}` } : {}
         });
         

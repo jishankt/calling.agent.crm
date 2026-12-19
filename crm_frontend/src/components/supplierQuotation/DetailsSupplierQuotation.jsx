@@ -57,6 +57,30 @@ const DetailsSupplierQuotation = () => {
     const [purchaseOrderCount, setPurchaseOrderCount] = useState(0);
     const [supplierCount, setSupplierCount] = useState(0);
 
+    useEffect(() => {
+        if (!id) return;
+        const fetchSQConnections = async () => {
+            try {
+                const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+                const headers = token ? { Authorization: `Bearer ${token}` } : {};
+                const res = await fetch(`${API_BASE_URL}/purchase-orders/`, { headers });
+                if (res.ok) {
+                    const data = await res.json();
+                    const poList = Array.isArray(data) ? data : (data.data || []);
+                    const linked = poList.filter(po =>
+                        po.tags &&
+                        po.tags.includes(`Supplier Quotation:${id}`) &&
+                        (po.status === "Submitted" || po.doc_status === "Submitted")
+                    );
+                    setPurchaseOrderCount(linked.length);
+                }
+            } catch (err) {
+                console.error("Error fetching Supplier Quotation connections:", err);
+            }
+        };
+        fetchSQConnections();
+    }, [id]);
+
     const isReturningFromSubpage = Boolean(
         sessionStorage.getItem('sqDetailDocId') === String(id) && (
             sessionStorage.getItem('itemTableCreatedItem') ||
@@ -1981,7 +2005,10 @@ const DetailsSupplierQuotation = () => {
                                         <div className="clp-more-dropdown-menu" style={{ minWidth: "170px" }}>
                                             <div
                                                 className="clp-more-dropdown-item"
-                                                onMouseDown={() => navigate("/purchase-orders/new", { state: { sourceData: { ...formData, items, taxes, payment_schedule, addresses } } })}
+                                                onMouseDown={() => {
+                                                    const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...cleanFormData } = formData;
+                                                    navigate("/purchase-orders/new", { state: { sourceData: { ...cleanFormData, items, taxes, payment_schedule, addresses, tags: `Supplier Quotation:${id}` } } });
+                                                }}
                                             >
                                                 <ShoppingCart size={14} color="#10b981" />
                                                 <span>Purchase Order</span>
@@ -2615,18 +2642,19 @@ const DetailsSupplierQuotation = () => {
                                                             navigate(`/purchase-orders?supplier_quotation_id=${id}`);
                                                         },
                                                         onCreate: () => {
-                                                            const poData = {
-                                                                supplier_quotation_id: id,
-                                                                supplier: formData.supplier,
-                                                                date: formData.date,
-                                                                items: items,
-                                                                supplier_address: formData.supplier_address,
-                                                                shipping_address_name: formData.shipping_address_name,
-                                                                company: formData.company,
-                                                                currency: formData.currency,
-                                                            };
-                                                            sessionStorage.setItem("poPrefillData", JSON.stringify(poData));
-                                                            navigate(`/purchase-orders/new?supplier_quotation_id=${id}`);
+                                                            const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...cleanFormData } = formData;
+                                                            navigate(`/purchase-orders/new?supplier_quotation_id=${id}`, {
+                                                                state: {
+                                                                    sourceData: {
+                                                                        ...cleanFormData,
+                                                                        items,
+                                                                        taxes,
+                                                                        payment_schedule,
+                                                                        addresses,
+                                                                        tags: `Supplier Quotation:${id}`
+                                                                    }
+                                                                }
+                                                            });
                                                         },
                                                         createTitle: "Create Purchase Order",
                                                         viewTitle: "View linked Purchase Orders",

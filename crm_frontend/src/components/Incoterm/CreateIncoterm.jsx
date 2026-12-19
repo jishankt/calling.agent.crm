@@ -4,6 +4,7 @@ import { Settings, MoreVertical } from "lucide-react";
 import CustomizeFormModal from "../CustomizeFormModal";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
+import PermissionGuard from "../PermissionGuard";
 import {
   getIncoterm,
   createIncoterm,
@@ -778,23 +779,25 @@ const CreateIncoterm = () => {
           </div>
 
           <div className="clp-header-actions pl-header-actions">
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSubmit}
-              disabled={saving}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    {saving ? "Saving..." : isEditMode ? "Update" : "Save"}
-                  </span>
+            <PermissionGuard doctype="Incoterm" action={isEditMode ? "write" : "create"}>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={saving}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      {saving ? "Saving..." : isEditMode ? "Update" : "Save"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
 
             <div style={{ position: "relative" }} ref={moreMenuRef} data-has-customize-form="true">
               <button

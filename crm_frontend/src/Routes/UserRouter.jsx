@@ -360,9 +360,16 @@ import IncotermDetail from '../components/Incoterm/IncotermDetail'
 import ClientScriptList from '../components/ClientScript/ClientScriptList'
 import ClientScriptEditor from '../components/ClientScript/ClientScriptEditor'
 import { DocTypeRoute, PermissionGuard } from '../components/PermissionGuard'
+import { usePermissions } from '../hooks/usePermissions'
 
 const ROUTE_DOCTYPE_RULES = [
   // Leads & Opportunities
+  { pattern: /^\/drivers\/new(?:\/|$)/, doctype: "Driver", action: "create" },
+  { pattern: /^\/drivers(?:\/|$)/, doctype: "Driver", action: "read" },
+  { pattern: /^\/vehicles\/new(?:\/|$)/, doctype: "Vehicle", action: "create" },
+  { pattern: /^\/vehicles(?:\/|$)/, doctype: "Vehicle", action: "read" },
+  { pattern: /^\/delivery-trips\/new(?:\/|$)/, doctype: "DeliveryTrip", action: "create" },
+  { pattern: /^\/delivery-trips(?:\/|$)/, doctype: "DeliveryTrip", action: "read" },
   { pattern: /^\/lead\/new(?:\/|$)/, doctype: "Lead", action: "create" },
   { pattern: /^\/(?:leadlist|lead)(?:\/|$)/, doctype: "Lead", action: "read" },
   { pattern: /^\/opportunities\/new(?:\/|$)/, doctype: "Opportunity", action: "create" },
@@ -371,25 +378,39 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/opportunity-types(?:\/|$)/, doctype: "OpportunityType", action: "read" },
   { pattern: /^\/sales-stages\/(?:create|new)(?:\/|$)/, doctype: "SalesStage", action: "create" },
   { pattern: /^\/sales-stages(?:\/|$)/, doctype: "SalesStage", action: "read" },
+  { pattern: /^\/estimations\/new(?:\/|$)/, doctype: "Estimation", action: "create" },
+  { pattern: /^\/estimations(?:\/|$)/, doctype: "Estimation", action: "read" },
 
   // Inventory & Stock
-  { pattern: /^\/items\/new(?:\/|$)|^\/create-item(?:\/|$)/, doctype: "Item", action: "create" },
-  { pattern: /^\/items(?:\/|$)/, doctype: "Item", action: "read" },
   { pattern: /^\/items\/groups\/new(?:\/|$)/, doctype: "ItemGroup", action: "create" },
   { pattern: /^\/items\/groups(?:\/|$)/, doctype: "ItemGroup", action: "read" },
+  { pattern: /^\/items\/new(?:\/|$)|^\/create-item(?:\/|$)/, doctype: "Item", action: "create" },
+  { pattern: /^\/items(?:\/|$)/, doctype: "Item", action: "read" },
+  { pattern: /^\/brands\/new(?:\/|$)/, doctype: "Brand", action: "create" },
+  { pattern: /^\/brands(?:\/|$)/, doctype: "Brand", action: "read" },
   { pattern: /^\/item-attributes\/new(?:\/|$)/, doctype: "ItemAttribute", action: "create" },
   { pattern: /^\/item-attributes(?:\/|$)/, doctype: "ItemAttribute", action: "read" },
   { pattern: /^\/warehouses\/new(?:\/|$)/, doctype: "Warehouse", action: "create" },
   { pattern: /^\/warehouses(?:\/|$)/, doctype: "Warehouse", action: "read" },
   { pattern: /^\/(?:warehouse-types|app\/Dynamic\/warehousetype)(?:\/|$)/, doctype: "WarehouseType", action: "read" },
+  { pattern: /^\/stock-entry-types\/new(?:\/|$)/, doctype: "StockEntryType", action: "create" },
+  { pattern: /^\/stock-entry-types(?:\/|$)/, doctype: "StockEntryType", action: "read" },
   { pattern: /^\/stock-entries\/new(?:\/|$)/, doctype: "StockEntry", action: "create" },
+  { pattern: /^\/stock-entries\/edit(?:\/|$)/, doctype: "StockEntry", action: "write" },
   { pattern: /^\/stock-entries(?:\/|$)/, doctype: "StockEntry", action: "read" },
-  { pattern: /^\/(?:stock-ledger|app\/stock-ledger)(?:\/|$)/, doctype: "StockEntry", action: "read" },
+  { pattern: /^\/(?:stock-ledger|app\/stock-ledger)(?:\/|$)/, doctype: "StockLedgerEntry", action: "read" },
   { pattern: /^\/stock-reconciliation\/new(?:\/|$)/, doctype: "StockReconciliation", action: "create" },
+  { pattern: /^\/stock-reconciliation\/edit(?:\/|$)/, doctype: "StockReconciliation", action: "write" },
   { pattern: /^\/stock-reconciliation(?:\/|$)/, doctype: "StockReconciliation", action: "read" },
   { pattern: /^\/bom(?:s)?\/new(?:\/|$)/, doctype: "BOM", action: "create" },
-  { pattern: /^\/bom(?:s)?(?:\/|$)/, doctype: "BOM", action: "read" },
+  { pattern: /^\/bom(?:s)?\/edit(?:\/|$)/, doctype: "BOM", action: "write" },
+  { pattern: /^\/(?:bom(?:s)?|bill-of-materials)(?:\/|$)/, doctype: "BOM", action: "read" },
+  { pattern: /^\/work-orders\/new(?:\/|$)/, doctype: "WorkOrder", action: "create" },
+  { pattern: /^\/work-orders(?:\/|$)/, doctype: "WorkOrder", action: "read" },
+  { pattern: /^\/subcontracting-orders\/new(?:\/|$)/, doctype: "SubcontractingOrder", action: "create" },
+  { pattern: /^\/subcontracting-orders(?:\/|$)/, doctype: "SubcontractingOrder", action: "read" },
   { pattern: /^\/pick(?:-|_)?lists\/new(?:\/|$)/, doctype: "PickList", action: "create" },
+  { pattern: /^\/pick(?:-|_)?lists\/edit(?:\/|$)/, doctype: "PickList", action: "write" },
   { pattern: /^\/pick(?:-|_)?lists(?:\/|$)/, doctype: "PickList", action: "read" },
   { pattern: /^\/landed-cost-vouchers\/new(?:\/|$)/, doctype: "LandedCostVoucher", action: "create" },
   { pattern: /^\/landed-cost-vouchers(?:\/|$)/, doctype: "LandedCostVoucher", action: "read" },
@@ -415,6 +436,7 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/bank-account-types(?:\/|$)/, doctype: "BankAccountType", action: "read" },
   { pattern: /^\/bank-account-subtypes\/new(?:\/|$)/, doctype: "BankAccountSubtype", action: "create" },
   { pattern: /^\/bank-account-subtypes(?:\/|$)/, doctype: "BankAccountSubtype", action: "read" },
+  { pattern: /^\/(?:accounting\/gl-entry|app\/Dynamic\/gl-?entry)(?:\/|$)/, doctype: "GLEntry", action: "read" },
   { pattern: /^\/fiscal-year\/new(?:\/|$)/, doctype: "FiscalYear", action: "create" },
   { pattern: /^\/fiscal-year(?:\/|$)/, doctype: "FiscalYear", action: "read" },
 
@@ -443,7 +465,8 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/customers(?:\/|$)/, doctype: "Customer", action: "read" },
   { pattern: /^\/customer-groups\/new(?:\/|$)/, doctype: "CustomerGroup", action: "create" },
   { pattern: /^\/customer-groups(?:\/|$)/, doctype: "CustomerGroup", action: "read" },
-  { pattern: /^\/suppliers\/edit(?:\/|$)|^\/create-supplier(?:\/|$)/, doctype: "Supplier", action: "create" },
+  { pattern: /^\/suppliers\/edit(?:\/|$)/, doctype: "Supplier", action: "write" },
+  { pattern: /^\/create-supplier(?:\/|$)/, doctype: "Supplier", action: "create" },
   { pattern: /^\/(?:supplier-list|supplier-details)(?:\/|$)/, doctype: "Supplier", action: "read" },
   { pattern: /^\/create-supplier-group(?:\/|$)/, doctype: "SupplierGroup", action: "create" },
   { pattern: /^\/supplier-group-list(?:\/|$)/, doctype: "SupplierGroup", action: "read" },
@@ -488,6 +511,16 @@ const ROUTE_DOCTYPE_RULES = [
   // System Masters
   { pattern: /^\/companies\/new(?:\/|$)/, doctype: "Company", action: "create" },
   { pattern: /^\/(?:companies|company)(?:\/|$)/, doctype: "Company", action: "read" },
+  { pattern: /^\/coupons\/new(?:\/|$)/, doctype: "CouponCode", action: "create" },
+  { pattern: /^\/coupons(?:\/|$)/, doctype: "CouponCode", action: "read" },
+  { pattern: /^\/incoterms\/new(?:\/|$)/, doctype: "Incoterm", action: "create" },
+  { pattern: /^\/incoterms\/edit(?:\/|$)/, doctype: "Incoterm", action: "write" },
+  { pattern: /^\/incoterms(?:\/|$)/, doctype: "Incoterm", action: "read" },
+  { pattern: /^\/(?:shipping-rules|shipping_rules)\/new(?:\/|$)/, doctype: "ShippingRule", action: "create" },
+  { pattern: /^\/(?:shipping-rules|shipping_rules)\/edit(?:\/|$)/, doctype: "ShippingRule", action: "write" },
+  { pattern: /^\/(?:shipping-rules|shipping_rules)(?:\/|$)/, doctype: "ShippingRule", action: "read" },
+  { pattern: /^\/leave-block-lists\/new(?:\/|$)/, doctype: "LeaveBlockList", action: "create" },
+  { pattern: /^\/leave-block-lists(?:\/|$)/, doctype: "LeaveBlockList", action: "read" },
   { pattern: /^\/countries(?:\/|$)/, doctype: "Country", action: "read" },
   { pattern: /^\/genders(?:\/|$)/, doctype: "Gender", action: "read" },
   { pattern: /^\/salutations(?:\/|$)/, doctype: "Salutation", action: "read" },
@@ -501,15 +534,61 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/campaigns(?:\/|$)/, doctype: "Campaign", action: "read" },
   { pattern: /^\/states\/new(?:\/|$)/, doctype: "State", action: "create" },
   { pattern: /^\/states(?:\/|$)/, doctype: "State", action: "read" },
-  { pattern: /^\/users\/create(?:\/|$)/, doctype: "User", action: "create" },
+  { pattern: /^\/user-groups\/new(?:\/|$)/, doctype: "UserGroup", action: "create" },
+  { pattern: /^\/user-groups(?:\/|$)/, doctype: "UserGroup", action: "read" },
+  { pattern: /^\/users\/create(?:\/|$)/, doctype: "User", action: "create", adminOnly: true },
   { pattern: /^\/users(?:\/|$)/, doctype: "User", action: "read" },
-  { pattern: /^\/roles\/new(?:\/|$)/, doctype: "Role", action: "create" },
-  { pattern: /^\/roles(?:\/|$)/, doctype: "Role", action: "read" },
+  { pattern: /^\/roles\/new(?:\/|$)/, doctype: "Role", action: "create", adminOnly: true },
+  { pattern: /^\/roles\/permissions(?:\/|$)/, doctype: "RolePermission", action: "read", adminOnly: true },
+  { pattern: /^\/roles(?:\/|$)/, doctype: "Role", action: "read", adminOnly: true },
+  { pattern: /^\/settings\/role-permissions(?:\/|$)/, doctype: "RolePermission", action: "read", adminOnly: true },
+  { pattern: /^\/settings\/permissions(?:\/|$)/, doctype: "RolePermission", action: "read", adminOnly: true },
+
+  // Batch E Remaining Business DocTypes & Admin Settings
+  { pattern: /^\/email-accounts\/new(?:\/|$)/, doctype: "EmailAccount", action: "create" },
+  { pattern: /^\/email-accounts(?:\/|$)/, doctype: "EmailAccount", action: "read" },
+  { pattern: /^\/email-domain\/new(?:\/|$)/, doctype: "EmailDomain", action: "create" },
+  { pattern: /^\/email-domain(?:\/|$)/, doctype: "EmailDomain", action: "read" },
+  { pattern: /^\/estimation-based-on\/new(?:\/|$)/, doctype: "EstimationBasedOn", action: "create" },
+  { pattern: /^\/estimation-based-on(?:\/|$)/, doctype: "EstimationBasedOn", action: "read" },
+  { pattern: /^\/tasks\/new(?:\/|$)/, doctype: "Task", action: "create" },
+  { pattern: /^\/(?:tasks|app\/Dynamic\/tasks?)(?:\/|$)/, doctype: "Task", action: "read" },
+  { pattern: /^\/accounts\/new(?:\/|$)/, doctype: "Account", action: "create" },
+  { pattern: /^\/(?:accounts|chart-of-accounts)(?:\/|$)/, doctype: "Account", action: "read" },
+  { pattern: /^\/pdc\/new(?:\/|$)/, doctype: "PDC", action: "create" },
+  { pattern: /^\/pdc(?:\/|$)/, doctype: "PDC", action: "read" },
+  { pattern: /^\/letter-head\/new(?:\/|$)/, doctype: "LetterHead", action: "create" },
+  { pattern: /^\/letter-head\/edit(?:\/|$)/, doctype: "LetterHead", action: "write" },
+  { pattern: /^\/(?:letter-head|app\/Dynamic\/letterhead)(?:\/|$)/, doctype: "LetterHead", action: "read" },
+  { pattern: /^\/print-format(?:\/|$)|^\/print-format-list(?:\/|$)/, doctype: "PrintFormat", action: "read" },
+  { pattern: /^\/tax-templates\/new(?:\/|$)/, doctype: "TaxTemplate", action: "create" },
+  { pattern: /^\/(?:accounting\/payment-reconciliation|app\/Dynamic\/paymentreconciliationlog)(?:\/|$)/, doctype: "PaymentReconciliation", action: "read" },
+  { pattern: /^\/reports\/new(?:\/|$)/, doctype: "Report", action: "create", adminOnly: true },
+  { pattern: /^\/reports(?:\/|$)/, doctype: "Report", action: "read" },
+  { pattern: /^\/stock-settings(?:\/|$)/, doctype: "StockSettings", action: "write", adminOnly: true },
+  { pattern: /^\/system-settings(?:\/|$)/, doctype: "SystemSettings", action: "write", adminOnly: true },
+  { pattern: /^\/data-import\/new(?:\/|$)/, doctype: "DataImport", action: "create" },
+  { pattern: /^\/data-import(?:\/|$)/, doctype: "DataImport", action: "read" },
+  { pattern: /^\/naming-series(?:\/|$)/, doctype: "NamingSeries", action: "write", adminOnly: true },
+  { pattern: /^\/(?:app\/admin\/settings|admin\/settings)(?:\/|$)/, doctype: "SystemSettings", action: "write", adminOnly: true },
+  { pattern: /^\/client(?:_|\s|%20|-)scripts(?:\/|$)/, doctype: "ClientScript", action: "read", adminOnly: true },
+  { pattern: /^\/doctypes(?:\/|$)/, doctype: "DocType", action: "read", adminOnly: true },
+  { pattern: /^\/(?:modules|create-module)(?:\/|$)/, doctype: "ModuleDef", action: "read", adminOnly: true },
 ];
 
 function RoutePermissionGuard({ children }) {
   const location = useLocation();
   const path = location.pathname;
+  const { userId } = usePermissions();
+
+  // Preserve self-profile access (/users/:userId or /users/me) even without general User:read
+  const userDetailMatch = path.match(/^\/users\/([^/]+)(?:\/|$)/);
+  if (userDetailMatch && userDetailMatch[1] !== "create") {
+    const targetParam = userDetailMatch[1];
+    if (targetParam === "me" || (userId !== null && userId !== undefined && String(userId) === String(targetParam))) {
+      return children;
+    }
+  }
 
   const matched = ROUTE_DOCTYPE_RULES.find(rule => rule.pattern.test(path));
   if (!matched) {
@@ -517,7 +596,7 @@ function RoutePermissionGuard({ children }) {
   }
 
   return (
-    <DocTypeRoute doctype={matched.doctype} action={matched.action}>
+    <DocTypeRoute doctype={matched.doctype} action={matched.action} adminOnly={Boolean(matched.adminOnly)}>
       {children}
     </DocTypeRoute>
   );

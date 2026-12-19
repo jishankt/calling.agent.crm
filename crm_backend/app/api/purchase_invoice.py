@@ -172,6 +172,33 @@ def update_purchase_invoice(
             check_doc_permission(db, current_user, "PurchaseInvoice", "submit", record=db_invoice)
         if is_cancelling:
             check_doc_permission(db, current_user, "PurchaseInvoice", "cancel", record=db_invoice)
+            from app.utils import check_no_linked_docs
+            pi_keys = [str(db_invoice.id)] + ([db_invoice.series] if db_invoice.series else [])
+            check_no_linked_docs(
+                db,
+                "Purchase Invoice",
+                str(db_invoice.series or db_invoice.id),
+                [
+                    (
+                        models.PaymentEntry,
+                        (models.PaymentEntry.purchase_invoice_id.in_(pi_keys))
+                        | models.PaymentEntry.references.any(
+                            (models.PaymentEntryReference.reference_doctype == "Purchase Invoice")
+                            & (models.PaymentEntryReference.reference_name.in_(pi_keys))
+                        ),
+                        "Payment Entry",
+                        "series",
+                    ),
+                    (
+                        models.PurchaseInvoice,
+                        (models.PurchaseInvoice.id != db_invoice.id)
+                        & models.PurchaseInvoice.tags.ilike(f"%Purchase Invoice:{db_invoice.id}%"),
+                        "Debit Note",
+                        "series",
+                    ),
+                ],
+                action="cancel",
+            )
 
         # Update main fields
         for field, value in invoice.dict(exclude={"items", "taxes", "payment_schedule", "addresses", "series", "amended_from"}).items():
@@ -324,6 +351,33 @@ def delete_purchase_invoice(
         raise HTTPException(status_code=404, detail="Purchase invoice not found")
     
     check_doc_permission(db, current_user, "PurchaseInvoice", "delete", record=db_invoice)
+    from app.utils import check_no_linked_docs
+    pi_keys = [str(db_invoice.id)] + ([db_invoice.series] if db_invoice.series else [])
+    check_no_linked_docs(
+        db,
+        "Purchase Invoice",
+        str(db_invoice.series or db_invoice.id),
+        [
+            (
+                models.PaymentEntry,
+                (models.PaymentEntry.purchase_invoice_id.in_(pi_keys))
+                | models.PaymentEntry.references.any(
+                    (models.PaymentEntryReference.reference_doctype == "Purchase Invoice")
+                    & (models.PaymentEntryReference.reference_name.in_(pi_keys))
+                ),
+                "Payment Entry",
+                "series",
+            ),
+            (
+                models.PurchaseInvoice,
+                (models.PurchaseInvoice.id != db_invoice.id)
+                & models.PurchaseInvoice.tags.ilike(f"%Purchase Invoice:{db_invoice.id}%"),
+                "Debit Note",
+                "series",
+            ),
+        ],
+        action="delete",
+    )
 
     db.delete(db_invoice)
     db.commit()

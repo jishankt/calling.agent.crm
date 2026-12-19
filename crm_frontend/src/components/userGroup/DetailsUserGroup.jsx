@@ -4,6 +4,7 @@ import { Settings, MoreVertical, Trash2, Check, X } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import CustomizeFormModal from '../CustomizeFormModal';
 import SearchableSelect from '../common/SearchableSelect';
+import { PermissionGuard } from '../PermissionGuard';
 import '../../styles/clp-theme.css';
 
 const pageCss = `
@@ -313,19 +314,21 @@ export function DetailsUserGroup() {
                                         <Settings size={14} />
                                         <span>Customize Form</span>
                                     </div>
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        className="clp-more-dropdown-item"
-                                        style={{ color: '#ef4444' }}
-                                        onClick={() => {
-                                            setShowHeaderMenu(false);
-                                            handleDelete();
-                                        }}
-                                    >
-                                        <Trash2 size={14} />
-                                        <span>Delete</span>
-                                    </div>
+                                    <PermissionGuard doctype="UserGroup" action="delete">
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            className="clp-more-dropdown-item"
+                                            style={{ color: '#ef4444' }}
+                                            onClick={() => {
+                                                setShowHeaderMenu(false);
+                                                handleDelete();
+                                            }}
+                                        >
+                                            <Trash2 size={14} />
+                                            <span>Delete</span>
+                                        </div>
+                                    </PermissionGuard>
                                 </div>
                             )}
                         </div>
@@ -338,21 +341,23 @@ export function DetailsUserGroup() {
                             Discard
                         </button>
 
-                        <button
-                            type="submit"
-                            form="userGroupDetailForm"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            disabled={isSaving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                        <Check size={14} strokeWidth={2.5} />
-                                        {isSaving ? 'Saving...' : 'Save'}
-                                    </span>
+                        <PermissionGuard doctype="UserGroup" action="write">
+                            <button
+                                type="submit"
+                                form="userGroupDetailForm"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                disabled={isSaving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                            <Check size={14} strokeWidth={2.5} />
+                                            {isSaving ? 'Saving...' : 'Save'}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

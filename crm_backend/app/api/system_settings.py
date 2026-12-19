@@ -3,7 +3,18 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.database import get_db
 from app.api.auth import get_current_user
-from app.utils import ADMIN_ROLES
+from app.permissions import is_admin_user, resolve_user_effective_roles
+
+def _require_admin(db: Session, current_user: dict):
+    email = current_user.get("email") or current_user.get("sub")
+    roles = resolve_user_effective_roles(
+        db,
+        user_role=current_user.get("role"),
+        user_email=email,
+        jwt_roles=current_user.get("roles"),
+    )
+    if not is_admin_user(roles):
+        raise HTTPException(status_code=403, detail="Not enough permissions")
 
 router = APIRouter(tags=["System Settings"])
 
@@ -12,9 +23,7 @@ def get_system_settings(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    role = current_user.get("role")
-    if role not in ADMIN_ROLES and role != "admins":
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+    _require_admin(db, current_user)
     
     settings = db.query(models.SystemSettings).first()
     if not settings:
@@ -27,9 +36,7 @@ def update_system_settings(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    role = current_user.get("role")
-    if role not in ADMIN_ROLES and role != "admins":
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+    _require_admin(db, current_user)
     
     settings = db.query(models.SystemSettings).first()
     if settings:

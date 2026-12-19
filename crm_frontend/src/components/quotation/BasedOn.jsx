@@ -1,9 +1,10 @@
-﻿import "../../styles/clp-theme.css";
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
+import { PermissionGuard } from '../PermissionGuard';
 
 const BasedOn = () => {
     const [newName, setNewName] = useState('');
@@ -281,30 +282,32 @@ const BasedOn = () => {
                             >
                                 Cancel
                             </button>
-                            <button
-                                type="button"
-                                className="primary-btn-3d clp-save-btn-compact"
-                                onClick={handleCreate}
-                                disabled={loading}
-                            >
-                                <span className="button-outer">
-                                    <span className="button-inner">
-                                        <span>
-                                            {loading ? (
-                                                <>
-                                                    <div className="wh-spinner" />
-                                                    <span>Saving...</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <CheckCircle2 size={13} strokeWidth={2.5} />
-                                                    <span>Save</span>
-                                                </>
-                                            )}
+                            <PermissionGuard doctype="EstimationBasedOn" action="create">
+                                <button
+                                    type="button"
+                                    className="primary-btn-3d clp-save-btn-compact"
+                                    onClick={handleCreate}
+                                    disabled={loading}
+                                >
+                                    <span className="button-outer">
+                                        <span className="button-inner">
+                                            <span>
+                                                {loading ? (
+                                                    <>
+                                                        <div className="wh-spinner" />
+                                                        <span>Saving...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <CheckCircle2 size={13} strokeWidth={2.5} />
+                                                        <span>Save</span>
+                                                    </>
+                                                )}
+                                            </span>
                                         </span>
                                     </span>
-                                </span>
-                            </button>
+                                </button>
+                            </PermissionGuard>
                         </div>
                     </header>
 

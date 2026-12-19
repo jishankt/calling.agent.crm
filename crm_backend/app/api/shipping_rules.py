@@ -26,7 +26,7 @@ from app.schemas import (
     ShippingRuleListResponse,
 )
 from app.auth import get_current_user
-from app.permissions import has_permission
+from app.permissions import check_doc_permission, is_admin_user, normalize_roles
 
 logger = logging.getLogger(__name__)
 
@@ -279,12 +279,12 @@ def create_shipping_rule(
 ):
     user_role = _get_user_role(current_user)
     user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "Shipping Rule", "create", None, user_email):
-        pass
+    check_doc_permission(db, current_user, "ShippingRule", "create")
 
     # 1. Company scoping check
     user_company = _get_user_company_id(current_user)
-    if user_company and not _is_admin(user_role):
+    effective_roles = normalize_roles(getattr(current_user, "roles", None) if not isinstance(current_user, dict) else current_user.get("roles"), user_role)
+    if user_company and not is_admin_user(effective_roles):
         if data.company_id != user_company:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -399,6 +399,45 @@ def create_shipping_rule(
 # 2. LIST SHIPPING RULES
 # ──────────────────────────────────────────────────────────────
 
+@router.get("/lookup")
+def lookup_shipping_rules(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    allowed = any(
+        check_doc_permission(db, current_user, dt, act, raise_exception=False)
+        for dt, act in (
+            ("ShippingRule", "read"),
+            ("Quotation", "read"),
+            ("Quotation", "create"),
+            ("SalesOrder", "read"),
+            ("SalesOrder", "create"),
+            ("PurchaseOrder", "read"),
+            ("PurchaseOrder", "create"),
+            ("PurchaseReceipt", "read"),
+            ("PurchaseReceipt", "create"),
+            ("PurchaseInvoice", "read"),
+            ("PurchaseInvoice", "create"),
+            ("DeliveryNote", "read"),
+            ("DeliveryNote", "create"),
+        )
+    )
+    if not allowed:
+        raise HTTPException(status_code=403, detail="You do not have permission to view ShippingRule lookup.")
+    rules = db.query(ShippingRule).filter(ShippingRule.disabled == False).order_by(ShippingRule.shipping_rule_label.asc()).all()
+    return [
+        {
+            "id": r.id,
+            "shipping_rule_label": r.shipping_rule_label,
+            "shipping_rule_type": r.shipping_rule_type,
+            "calculate_based_on": r.calculate_based_on,
+            "shipping_amount": r.shipping_amount,
+            "company_id": r.company_id,
+        }
+        for r in rules
+    ]
+
+
 @router.get("", response_model=List[ShippingRuleResponse])
 @router.get("/", response_model=List[ShippingRuleResponse])
 def list_shipping_rules(
@@ -413,9 +452,7 @@ def list_shipping_rules(
     current_user=Depends(get_current_user),
 ):
     user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "Shipping Rule", "read", None, user_email):
-        pass
+    check_doc_permission(db, current_user, "ShippingRule", "read")
 
     query = db.query(ShippingRule).options(
         joinedload(ShippingRule.company),
@@ -477,9 +514,6 @@ def get_shipping_rule(
     current_user=Depends(get_current_user),
 ):
     user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "Shipping Rule", "read", None, user_email):
-        pass
 
     rule = (
         db.query(ShippingRule)
@@ -500,6 +534,7 @@ def get_shipping_rule(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Shipping Rule '{shipping_rule_id}' not found.",
         )
+    check_doc_permission(db, current_user, "ShippingRule", "read", record=rule)
 
     # Company scoping
     user_company = _get_user_company_id(current_user)
@@ -524,9 +559,6 @@ def _apply_shipping_rule_update(
     current_user,
 ) -> ShippingRuleResponse:
     user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "Shipping Rule", "write", None, user_email):
-        pass
 
     rule = (
         db.query(ShippingRule)
@@ -543,6 +575,7 @@ def _apply_shipping_rule_update(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Shipping Rule '{shipping_rule_id}' not found.",
         )
+    check_doc_permission(db, current_user, "ShippingRule", "write", record=rule)
 
     # Scoping
     user_company = _get_user_company_id(current_user)
@@ -735,9 +768,6 @@ def delete_shipping_rule(
     current_user=Depends(get_current_user),
 ):
     user_role = _get_user_role(current_user)
-    user_email = _get_user_email(current_user)
-    if user_role and not has_permission(db, user_role, "Shipping Rule", "delete", None, user_email):
-        pass
 
     rule = db.query(ShippingRule).filter(ShippingRule.id == shipping_rule_id).first()
     if not rule:
@@ -745,6 +775,7 @@ def delete_shipping_rule(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Shipping Rule '{shipping_rule_id}' not found.",
         )
+    check_doc_permission(db, current_user, "ShippingRule", "delete", record=rule)
 
     # Scoping
     user_company = _get_user_company_id(current_user)

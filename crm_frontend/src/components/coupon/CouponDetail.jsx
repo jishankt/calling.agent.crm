@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
 import RecordSidebar from "../common/RecordSidebar";
+import PermissionGuard from "../PermissionGuard";
 
 const CouponDetail = () => {
     const location = useLocation();
@@ -368,16 +369,18 @@ const CouponDetail = () => {
                     </div>
 
                     <div className="clp-header-actions">
-                        <button type="submit" form="coupon-detail-form" className="primary-btn-3d clp-edit-btn-compact" disabled={saving}>
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg>
-                                        {saving ? 'Saving...' : 'Save'}
-                                    </span>
+                        <PermissionGuard doctype="CouponCode" action="write">
+                            <button type="submit" form="coupon-detail-form" className="primary-btn-3d clp-edit-btn-compact" disabled={saving}>
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 14, height: 14 }}><polyline points="20 6 9 17 4 12" /></svg>
+                                            {saving ? 'Saving...' : 'Save'}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </div>
 

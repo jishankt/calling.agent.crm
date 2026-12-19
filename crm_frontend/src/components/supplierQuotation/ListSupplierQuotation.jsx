@@ -125,6 +125,12 @@ const ListSupplierQuotation = () => {
     };
 
     const filteredOrders = orders.filter((order) => {
+        const connectionTagFilter = location.state?.filterTag
+            || (location.state?.mrId ? `Material Request:${location.state.mrId}` : "");
+        if (connectionTagFilter) {
+            if (order.status !== "Submitted" && order.doc_status !== "Submitted") return false;
+            if (!String(order.tags || "").includes(connectionTagFilter)) return false;
+        }
         if (projectFilter) {
             const ordProj = String(order.project || "").trim().toLowerCase();
             if (ordProj !== projectFilter) return false;

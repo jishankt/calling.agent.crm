@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
+import { PermissionGuard } from "../PermissionGuard";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap');
@@ -642,30 +643,32 @@ export default function DetailEstimationBasedOn() {
                     </div>
 
                     <div className="clp-header-right">
-                        <button
-                            type="button"
-                            className="primary-btn-3d"
-                            onClick={handleUpdate}
-                            disabled={saving}
-                        >
-                            <span className="button-outer">
-                                <span className="button-inner">
-                                    <span>
-                                        {saving ? (
-                                            <>
-                                                <div className="gender-spinner-mini" />
-                                                <span>Saving...</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Check size={13} strokeWidth={2.5} />
-                                                <span>Save {getDoctypeAlias("Type")}</span>
-                                            </>
-                                        )}
+                        <PermissionGuard doctype="EstimationBasedOn" action="write">
+                            <button
+                                type="button"
+                                className="primary-btn-3d"
+                                onClick={handleUpdate}
+                                disabled={saving}
+                            >
+                                <span className="button-outer">
+                                    <span className="button-inner">
+                                        <span>
+                                            {saving ? (
+                                                <>
+                                                    <div className="gender-spinner-mini" />
+                                                    <span>Saving...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Check size={13} strokeWidth={2.5} />
+                                                    <span>Save {getDoctypeAlias("Type")}</span>
+                                                </>
+                                            )}
+                                        </span>
                                     </span>
                                 </span>
-                            </span>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

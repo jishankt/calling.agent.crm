@@ -4,6 +4,7 @@ import { Settings, MoreVertical, Check, X } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import CustomizeFormModal from '../CustomizeFormModal';
 import SearchableSelect from '../common/SearchableSelect';
+import { PermissionGuard } from '../PermissionGuard';
 import '../../styles/clp-theme.css';
 
 const pageCss = `
@@ -267,21 +268,23 @@ export function CreateUserGroup() {
                             Discard
                         </button>
 
-                        <button
-                            type="submit"
-                            form="userGroupForm"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            disabled={isSaving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                                        <Check size={14} strokeWidth={2.5} />
-                                        {isSaving ? 'Saving...' : 'Save'}
-                                    </span>
+                        <PermissionGuard doctype="UserGroup" action="create">
+                            <button
+                                type="submit"
+                                form="userGroupForm"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                disabled={isSaving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                            <Check size={14} strokeWidth={2.5} />
+                                            {isSaving ? 'Saving...' : 'Save'}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

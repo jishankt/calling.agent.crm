@@ -26,8 +26,8 @@ import { useCompanyCurrency } from '../../hooks/useCompanyCurrency';
 import { useDocTypeCustomization } from '../../hooks/useDocTypeCustomization';
 import DynamicCustomField from '../common/DynamicCustomField';
 import { getExchangeRate } from '../../services/exchangeRateService';
-import { getShippingRules } from '../../services/shippingRuleService';
-import { getIncoterms } from '../../services/incotermService';
+import { getShippingRuleLookup as getShippingRules } from '../../services/shippingRuleService';
+import { getIncotermLookup as getIncoterms } from '../../services/incotermService';
 import "../../styles/clp-theme.css";
 import {
   Calendar as CalendarIcon, Check, ChevronDown, ChevronUp,

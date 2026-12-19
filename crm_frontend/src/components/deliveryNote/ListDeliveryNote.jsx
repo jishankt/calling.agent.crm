@@ -2011,15 +2011,33 @@ const ListDeliveryNote = () => {
                     >
                       Previous
                     </button>
-                    {[...Array(totalPages)].map((_, i) => (
-                      <button
-                        key={i}
-                        className={`page-btn ${currentPage === i + 1 ? 'active' : ''}`}
-                        onClick={() => setCurrentPage(i + 1)}
-                      >
-                        {i + 1}
-                      </button>
-                    ))}
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(page => {
+                        if (totalPages <= 5) return true;
+                        if (page === 1 || page === totalPages) return true;
+                        return Math.abs(page - currentPage) <= 1;
+                      })
+                      .reduce((acc, page, idx, arr) => {
+                        if (idx > 0 && page - arr[idx - 1] > 1) {
+                          acc.push(`ellipsis-${page}`);
+                        }
+                        acc.push(page);
+                        return acc;
+                      }, [])
+                      .map(item => {
+                        if (typeof item === 'string') {
+                          return <span key={item} style={{ padding: '4px 6px', color: '#64748b' }}>...</span>;
+                        }
+                        return (
+                          <button
+                            key={item}
+                            className={`page-btn ${currentPage === item ? 'active' : ''}`}
+                            onClick={() => setCurrentPage(item)}
+                          >
+                            {item}
+                          </button>
+                        );
+                      })}
                     <button
                       className="page-btn"
                       disabled={currentPage === totalPages}

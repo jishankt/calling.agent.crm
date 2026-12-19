@@ -1,8 +1,10 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import {
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Settings,
   Plus,
@@ -15,7 +17,17 @@ import {
   Boxes,
   Barcode,
   MoreVertical,
-  FileText
+  FileText,
+  Sparkles,
+  Phone,
+  Mail,
+  Edit3,
+  Trash2,
+  Printer,
+  Calendar,
+  TrendingUp,
+  Copy,
+  Check
 } from "lucide-react";
 import { scanBarcodeAndAddItem } from "../../utils/barcodeScanner";
 import CustomizeFormModal from "../CustomizeFormModal";
@@ -38,8 +50,8 @@ import ClickToCopy from '../common/ClickToCopy';
 import { API_BASE_URL } from "../../config";
 import GlobalAddressSection from "../common/GlobalAddressSection";
 import { getExchangeRate } from "../../services/exchangeRateService";
-import { getShippingRules } from "../../services/shippingRuleService";
-import { getIncoterms } from "../../services/incotermService";
+import { getShippingRuleLookup as getShippingRules } from "../../services/shippingRuleService";
+import { getIncotermLookup as getIncoterms } from "../../services/incotermService";
 
 const TABS = [
   { id: "Details", badge: "01", label: "Details" },
@@ -2919,20 +2931,12 @@ const DetailPurchaseOrder = () => {
   const companyCurrency = useCompanyCurrency();
   const [activeTab, setActiveTab] = useState("Details");
 
-  // Live Summary open accordion sections (multi-open enabled, default only overview open)
-  const [openSections, setOpenSections] = useState({
-    overview: true,
-    items: false,
-    costing: false,
-    logistics: false,
-    audit: false
-  });
+  // Live Summary open accordion section (matching Sales Order Detail)
+  const [openSummarySection, setOpenSummarySection] = useState("financials");
+  const [isOrderIdCopied, setIsOrderIdCopied] = useState(false);
 
-  const toggleSidebarSection = (sectionKey) => {
-    setOpenSections((prev) => ({
-      ...prev,
-      [sectionKey]: !prev[sectionKey]
-    }));
+  const toggleSummarySection = (sectionKey) => {
+    setOpenSummarySection((prev) => (prev === sectionKey ? null : sectionKey));
   };
 
   const isReturningFromSubpage = Boolean(
@@ -4043,6 +4047,7 @@ const DetailPurchaseOrder = () => {
         const invoiceMap = new Map();
         allInvoices.forEach(inv => {
           if (isDebitNote(inv)) return;
+          if (inv.status !== "Submitted" && inv.doc_status !== "Submitted") return;
           const matchesStored = storedInvSet.has(String(inv.id));
           const matchesPO = Boolean(inv.purchase_order && (String(inv.purchase_order) === poIdStr || (poSeries && String(inv.purchase_order) === poSeries)));
           if (matchesStored || matchesPO) {
@@ -4074,6 +4079,7 @@ const DetailPurchaseOrder = () => {
         const receiptMap = new Map();
         allReceipts.forEach(rec => {
           if (isReturnRecord(rec)) return;
+          if (rec.status !== "Submitted" && rec.doc_status !== "Submitted") return;
           const matchesStored = storedRecSet.has(String(rec.id));
           const matchesPO = Boolean(rec.purchase_order && (String(rec.purchase_order) === poIdStr || (poSeries && String(rec.purchase_order) === poSeries)));
           if (matchesStored || matchesPO) {
@@ -4146,8 +4152,8 @@ const DetailPurchaseOrder = () => {
   return (
     <>
       <style>{css}</style>
-      <div className="pl-form-shell">
-        {/* Top Header Matching Create Purchase Order Exactly */}
+      <div className="pl-form-shell clp-page--detail">
+        {/* Top Header Matching Sales Order Detail */}
         <div className="clp-header pl-header">
           <div className="clp-header-left pl-header-left">
             <div className="clp-title-row pl-title-row">
@@ -4170,20 +4176,15 @@ const DetailPurchaseOrder = () => {
                     <path d="M872 474H286.9l255.1-255c16.6-16.6 16.6-43.7 0-60.3-16.6-16.6-43.7-16.6-60.3 0L123.3 481.1c-8.3 8.3-12.5 19.2-12.5 30.1s4.2 21.8 12.5 30.1l358.4 358.4c16.6 16.6 43.7 16.6 60.3 0 16.6-16.6 16.6-43.7 0-60.3L286.9 550H872c23.2 0 42-18.8 42-42s-18.8-34-42-34z" />
                   </svg>
                 </div>
-                <span className="btn-label"> Go Back</span>
+                <span className="btn-label">Go Back</span>
               </button>
 
               <h1 className="clp-title pl-title">
-                Purchase Order #{form.series || id}
+                {getDoctypeAlias('Purchase Order')} <span className="clp-lead-subtitle" style={{ fontSize: '12px', fontWeight: 400, color: 'var(--clp-text-muted)' }}>· {form.series || `PO-${id}`}</span>
               </h1>
 
-              <div className={`clp-status-pill pl-status-pill ${form.status === "Submitted" ? "status-submitted" : form.status === "Cancelled" ? "status-cancelled" : ""}`}>
-                <div
-                  className="clp-status-dot pl-status-dot"
-                  style={{
-                    background: form.status === "Submitted" ? "#10b981" : form.status === "Cancelled" ? "#ef4444" : "#f59e0b"
-                  }}
-                />
+              <div className="clp-status-pill" style={{ borderRadius: "6px" }}>
+                <div className="clp-status-dot" />
                 {form.status || "Draft"}
               </div>
             </div>
@@ -4310,12 +4311,12 @@ const DetailPurchaseOrder = () => {
             <div style={{ position: "relative" }} ref={actionMenuRef}>
               <button
                 type="button"
-                className="pl-btn-secondary"
-                style={{ padding: "0 8px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center" }}
+                className="clp-btn-action"
+                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "32px", padding: 0 }}
                 onClick={() => setActionMenuOpen((prev) => !prev)}
                 title="More Actions"
               >
-                <MoreVertical size={16} />
+                <MoreVertical size={14} />
               </button>
               {actionMenuOpen && (
                 <div
@@ -4323,36 +4324,170 @@ const DetailPurchaseOrder = () => {
                     position: "absolute",
                     top: "calc(100% + 4px)",
                     right: 0,
-                    background: "var(--pl-card-bg, #ffffff)",
-                    border: "1px solid var(--pl-card-border, #e2e8f0)",
+                    background: "var(--lp-dropdown-bg, #ffffff)",
+                    border: "1px solid var(--lp-dropdown-border, #e2e8f0)",
                     borderRadius: "8px",
-                    boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
+                    boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
                     zIndex: 1000,
-                    minWidth: "160px",
-                    padding: "4px 0",
+                    minWidth: "170px",
+                    padding: "6px",
                   }}
                 >
-                  <button
-                    type="button"
+                  <div
                     onClick={() => { setActionMenuOpen(false); window.print(); }}
                     style={{
-                      width: "100%",
-                      padding: "8px 14px",
-                      background: "none",
-                      border: "none",
-                      textAlign: "left",
+                      padding: "8px 12px",
                       fontSize: "13px",
-                      color: "var(--pl-text, #1e293b)",
+                      color: "var(--lp-dropdown-text, #1e293b)",
                       cursor: "pointer",
+                      borderRadius: "6px",
                       display: "flex",
                       alignItems: "center",
                       gap: "8px",
                     }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "var(--lp-dropdown-hover, #f8fafc)"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                   >
-                    Print
-                  </button>
+                    <Printer size={14} /> Print
+                  </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+
+        {/* 2. METRIC CARDS STRIP (5 Cards matching Sales Order Detail) */}
+        <div className="clp-metric-strip">
+          {/* Card 1: Purchase Order ID */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <FileText size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+              <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span>PURCHASE ORDER ID</span>
+                {isOrderIdCopied && (
+                  <span style={{
+                    background: '#10b981',
+                    color: '#ffffff',
+                    padding: '1px 6px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    letterSpacing: '0.3px',
+                    textTransform: 'none',
+                    animation: 'fadeInOut 2s ease-in-out'
+                  }}>
+                    Copied!
+                  </span>
+                )}
+              </div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span title={form.series || `PO-${id}`} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {form.series || `PO-${id}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (form.series || id) {
+                      navigator.clipboard.writeText(form.series || `PO-${id}`);
+                      setIsOrderIdCopied(true);
+                      setTimeout(() => setIsOrderIdCopied(false), 2000);
+                    }
+                  }}
+                  title="Copy Purchase Order ID"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: isOrderIdCopied ? '#10b981' : 'var(--clp-text-muted)',
+                    padding: '2px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '4px',
+                    flexShrink: 0,
+                    transition: 'all 0.15s'
+                  }}
+                  onMouseEnter={e => !isOrderIdCopied && (e.currentTarget.style.color = 'var(--clp-primary, #2563eb)')}
+                  onMouseLeave={e => !isOrderIdCopied && (e.currentTarget.style.color = 'var(--clp-text-muted)')}
+                >
+                  {isOrderIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Grand Total */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <DollarSign size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">GRAND TOTAL</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {(form.currency || companyCurrency || 'INR')} {(parseFloat(form.grand_total) || 0).toFixed(2)}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 3: Required By */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <Calendar size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">REQUIRED BY</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {form.required_by || 'Not Set'}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Supplier */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(100, 116, 139, 0.12)', color: 'var(--clp-text-secondary, #64748b)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <User size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">SUPPLIER</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {form.supplier || '—'}
+              </div>
+            </div>
+          </div>
+
+          {/* Card 5: Status & Currency */}
+          <div className="clp-metric-card">
+            <div className="clp-metric-icon" style={{
+              width: '34px', height: '34px', borderRadius: '8px',
+              background: 'rgba(100, 116, 139, 0.12)', color: 'var(--clp-text-secondary, #64748b)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+            }}>
+              <TrendingUp size={17} />
+            </div>
+            <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+              <div className="clp-metric-label">STATUS &amp; CURRENCY</div>
+              <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {form.status || 'Draft'} · {form.currency || companyCurrency || 'INR'}
+              </div>
             </div>
           </div>
         </div>
@@ -5538,330 +5673,325 @@ const DetailPurchaseOrder = () => {
               </div>
             </div>
 
-            {/* Right: Live Summary Sidebar (Accordion Style matching BOM Detail Exactly) */}
+            {/* Right: Live Summary Sidebar (Matching Sales Order Detail) */}
             <aside className="pl-summary-column">
-              <div className="ls-panel">
-                <div className="ls-panel-head">
-                  <div className="ls-panel-title-wrap">
-                    <div className="ls-panel-icon">
-                      <ShoppingBag size={13} />
-                    </div>
-                    <span className="ls-panel-heading">Live Summary</span>
-                  </div>
-                  <span className="ls-panel-id">{form.series || (id ? `#${id}` : 'PO')}</span>
-                </div>
+              {(() => {
+                const selectedSup = Array.isArray(suppliers)
+                  ? suppliers.find(s => (s.supplier_name || s.name) === form.supplier)
+                  : null;
+                const partyPhone = selectedSup?.mobile_no || selectedSup?.phone || "";
+                const partyEmail = selectedSup?.email_id || selectedSup?.email || "";
+                const currencyLabel = form.currency || companyCurrency || "INR";
+                const itemCount = items.filter(i => i.item_code || i.item_name).length;
+                const addrCount = addresses ? addresses.length : 0;
 
-                {/* Accordion 1: Quick Overview */}
-                <div className="ls-section">
-                  <div
-                    className="ls-row"
-                    onClick={() => toggleSidebarSection("overview")}
-                  >
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon">
-                        <User size={12} />
+                return (
+                  <div className="clp-live-summary-sidebar">
+                    {/* Header */}
+                    <div className="clp-summary-header">
+                      <div className="clp-summary-header-left">
+                        <Sparkles size={16} className="clp-summary-sparkle-icon" style={{ color: 'var(--clp-primary)' }} />
+                        <span>Live Summary</span>
                       </div>
-                      <span className="ls-row-label">Quick Overview</span>
+                      <span className="clp-summary-doctype-badge" style={{ borderRadius: "6px" }}>Purchase Order</span>
                     </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{form.status || "Draft"}</span>
-                      <svg
-                        className={`ls-chevron ${openSections.overview ? "open" : ""}`}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </div>
-                  </div>
 
-                  <div className={`ls-body ${openSections.overview ? "open" : ""}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Status</span>
-                        <span className={`pl-status-pill ${form.status === "Submitted" ? "status-submitted" : form.status === "Cancelled" ? "status-cancelled" : ""}`} style={{ fontSize: "8.5px", padding: "1px 6px" }}>
-                          {form.status || "Draft"}
+                    {/* 4 Action Buttons: Call, Email, Edit, Delete */}
+                    <div className="clp-summary-actions-grid">
+                      <a
+                        href={partyPhone ? `tel:${partyPhone}` : undefined}
+                        className="clp-summary-action-btn"
+                        title={partyPhone ? `Call: ${partyPhone}` : "No phone number configured"}
+                        style={{ pointerEvents: partyPhone ? "auto" : "none", opacity: partyPhone ? 1 : 0.45 }}
+                        onClick={(e) => !partyPhone && e.preventDefault()}
+                      >
+                        <span className="clp-summary-action-icon call">
+                          <Phone size={15} />
+                        </span>
+                        <span className="clp-summary-action-label">Call</span>
+                      </a>
+                      <button
+                        type="button"
+                        className="clp-summary-action-btn"
+                        title={partyEmail ? `Email: ${partyEmail}` : "No email address configured"}
+                        style={{ opacity: partyEmail ? 1 : 0.45 }}
+                        onClick={() => {
+                          if (partyEmail) {
+                            window.location.href = `mailto:${partyEmail}`;
+                          } else {
+                            alert("No email address configured for this record.");
+                          }
+                        }}
+                      >
+                        <span className="clp-summary-action-icon email">
+                          <Mail size={15} />
+                        </span>
+                        <span className="clp-summary-action-label">Email</span>
+                      </button>
+                      <PermissionGuard doctype="Purchase Order" action="write">
+                        <button
+                          type="button"
+                          className="clp-summary-action-btn"
+                          title="Edit Purchase Order Details"
+                          onClick={() => setActiveTab("Details")}
+                        >
+                          <span className="clp-summary-action-icon edit">
+                            <Edit3 size={15} />
+                          </span>
+                          <span className="clp-summary-action-label">Edit</span>
+                        </button>
+                      </PermissionGuard>
+                      <PermissionGuard doctype="Purchase Order" action="delete">
+                        <button
+                          type="button"
+                          className="clp-summary-action-btn"
+                          title={form.status === "Draft" ? "Delete Purchase Order" : "Only draft purchase orders can be deleted"}
+                          style={{ pointerEvents: form.status === "Draft" ? "auto" : "none", opacity: form.status === "Draft" ? 1 : 0.45 }}
+                          onClick={async () => {
+                            if (form.status !== "Draft") return;
+                            if (!window.confirm("Are you sure you want to delete this Purchase Order?")) return;
+                            try {
+                              const token = localStorage.getItem("access_token");
+                              const res = await fetch(`${API_BASE_URL}/purchase-orders/${id}`, {
+                                method: "DELETE",
+                                headers: { Authorization: `Bearer ${token}` }
+                              });
+                              if (res.ok) {
+                                navigate("/purchase-orders");
+                              } else {
+                                const err = await res.json().catch(() => ({}));
+                                alert(err.detail || "Failed to delete Purchase Order");
+                              }
+                            } catch (e) {
+                              alert("Error deleting Purchase Order");
+                            }
+                          }}
+                        >
+                          <span className="clp-summary-action-icon delete">
+                            <Trash2 size={15} />
+                          </span>
+                          <span className="clp-summary-action-label">Delete</span>
+                        </button>
+                      </PermissionGuard>
+                    </div>
+
+                    {/* Identity Header */}
+                    <div className="clp-summary-identity-header" style={{ padding: '12px 14px 10px', display: 'flex', alignItems: 'center', gap: '11px', borderBottom: '1px solid var(--clp-border-subtle)', background: 'var(--clp-card-bg)' }}>
+                      <div style={{ position: 'relative', flexShrink: 0 }}>
+                        <div className="clp-summary-avatar" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(0, 168, 120, 0.15)', color: '#00A878', fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          {((form.supplier || form.series || `PO-${id}`).trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'P').toUpperCase()}
+                        </div>
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <h3 className="clp-summary-identity-name" style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--clp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {form.supplier || form.series || `PO-${id}`}
+                        </h3>
+                        <span className="clp-summary-identity-sub" style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {form.series || `PO-${id}`} • Supplier
                         </span>
                       </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Supplier</span>
-                        <span className="ls-v">{form.supplier || "—"}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Date</span>
-                        <span className="ls-v">{form.date || "—"}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Required By</span>
-                        <span className="ls-v">{form.required_by || "—"}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Total Quantity</span>
-                        <span className="ls-v">{parseFloat(form.total_quantity || 0).toLocaleString()}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Grand Total</span>
-                        <span className="ls-v" style={{ color: "var(--pl-text, #0f172a)", fontWeight: 700 }}>
-                          {(form.currency || companyCurrency || '')} {Number(form.grand_total || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Target Warehouse</span>
-                        <span className="ls-v">{form.set_target_warehouse || "—"}</span>
-                      </div>
                     </div>
-                  </div>
-                </div>
 
-                {/* Accordion 2: Items Summary */}
-                <div className="ls-section">
-                  <div
-                    className="ls-row"
-                    onClick={() => toggleSidebarSection("items")}
-                  >
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon">
-                        <ShoppingBag size={12} />
+                    {/* Accordion Sections List */}
+                    <div className="clp-summary-accordion-list">
+                      {/* 1. Financial & Totals */}
+                      <div className={`clp-summary-section-box ${openSummarySection === 'financials' ? "is-active-step" : ""}`}>
+                        <div className="clp-summary-section-header" onClick={() => toggleSummarySection('financials')}>
+                          <div className="clp-summary-section-title-wrap">
+                            {openSummarySection === 'financials' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
+                            <span>Financial &amp; Totals</span>
+                          </div>
+                          <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10.5px' }}>
+                            {currencyLabel}
+                          </span>
+                        </div>
+                        {openSummarySection === 'financials' && (
+                          <div className="clp-summary-section-body">
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Net Total</span>
+                              <span className="clp-summary-field-val">{currencyLabel} {(parseFloat(form.total) || 0).toFixed(2)}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Total Taxes</span>
+                              <span className="clp-summary-field-val">{currencyLabel} {(parseFloat(form.total_taxes_and_charges) || 0).toFixed(2)}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Advance Paid</span>
+                              <span className="clp-summary-field-val">{currencyLabel} {(parseFloat(form.advance_paid) || 0).toFixed(2)}</span>
+                            </div>
+                            <div className="clp-summary-field-row" style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '6px', marginTop: '2px' }}>
+                              <span className="clp-summary-field-label" style={{ fontWeight: 700, color: 'var(--clp-text-primary)' }}>Grand Total</span>
+                              <span className="clp-summary-field-val" style={{ color: 'var(--clp-primary)', fontWeight: 800, fontSize: '13px' }}>{currencyLabel} {(parseFloat(form.grand_total) || 0).toFixed(2)}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <span className="ls-row-label">Items Summary</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{items.length} item{items.length === 1 ? '' : 's'}</span>
-                      <svg
-                        className={`ls-chevron ${openSections.items ? "open" : ""}`}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </div>
-                  </div>
 
-                  <div className={`ls-body ${openSections.items ? "open" : ""}`}>
-                    <div className="ls-body-inner" style={{ padding: '8px 16px 12px' }}>
-                      <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                          <thead>
-                            <tr style={{ color: 'var(--pl-text-muted)', borderBottom: '1px solid var(--pl-td-border, #f1f5f9)' }}>
-                              <th style={{ textAlign: 'left', padding: '4px 0', fontWeight: 600 }}>Item</th>
-                              <th style={{ textAlign: 'right', padding: '4px 6px', fontWeight: 600 }}>Qty</th>
-                              <th style={{ textAlign: 'right', padding: '4px 0', fontWeight: 600 }}>Amount</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {items.length === 0 || (!items[0]?.item_code && items.length === 1 && !items[0]?.amount) ? (
-                              <tr>
-                                <td colSpan={3} style={{ textAlign: 'center', color: 'var(--pl-text-muted)', padding: '10px 0' }}>
-                                  No items
-                                </td>
-                              </tr>
-                            ) : (
-                              items.map((it, idx) => (
-                                <tr key={it.id || idx} style={{ borderBottom: '1px solid var(--pl-td-border, #f1f5f9)' }}>
-                                  <td style={{ padding: '5px 0', maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={it.item_name || it.item_code}>
-                                    <div style={{ fontWeight: 600, color: 'var(--pl-text, #1e293b)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {it.item_code || `Item ${idx + 1}`}
-                                    </div>
-                                    {it.item_name && it.item_name !== it.item_code && (
-                                      <div style={{ fontSize: '10px', color: 'var(--pl-text-muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                        {it.item_name}
-                                      </div>
-                                    )}
-                                  </td>
-                                  <td style={{ textAlign: 'right', padding: '5px 6px', color: 'var(--pl-text, #1e293b)', verticalAlign: 'top' }}>
-                                    {it.qty || 0}
-                                  </td>
-                                  <td style={{ textAlign: 'right', padding: '5px 0', fontWeight: 600, color: 'var(--pl-text, #1e293b)', verticalAlign: 'top' }}>
-                                    {Number(it.amount || 0).toFixed(2)}
-                                  </td>
-                                </tr>
-                              ))
+                      {/* 2. Supplier & Order */}
+                      <div className={`clp-summary-section-box ${openSummarySection === 'supplier' ? "is-active-step" : ""}`}>
+                        <div className="clp-summary-section-header" onClick={() => toggleSummarySection('supplier')}>
+                          <div className="clp-summary-section-title-wrap">
+                            {openSummarySection === 'supplier' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                            <span>Supplier &amp; Order</span>
+                          </div>
+                          <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
+                            {String(form.status || 'Draft')}
+                          </span>
+                        </div>
+                        {openSummarySection === 'supplier' && (
+                          <div className="clp-summary-section-body">
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Supplier</span>
+                              <span className="clp-summary-field-val">{form.supplier || '—'}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Status</span>
+                              <span className="clp-summary-field-val">{String(form.status || 'Draft')}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Date</span>
+                              <span className="clp-summary-field-val">{form.date || '—'}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Required By</span>
+                              <span className="clp-summary-field-val">{form.required_by || '—'}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Target Warehouse</span>
+                              <span className="clp-summary-field-val">{form.set_target_warehouse || '—'}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 3. Items & Pricing */}
+                      <div className={`clp-summary-section-box ${openSummarySection === 'items' ? "is-active-step" : ""}`}>
+                        <div className="clp-summary-section-header" onClick={() => toggleSummarySection('items')}>
+                          <div className="clp-summary-section-title-wrap">
+                            {openSummarySection === 'items' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                            <span>Items &amp; Pricing</span>
+                          </div>
+                          <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
+                            {itemCount} item{itemCount !== 1 ? 's' : ''}
+                          </span>
+                        </div>
+                        {openSummarySection === 'items' && (
+                          <div className="clp-summary-section-body">
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Item Count</span>
+                              <span className="clp-summary-field-val">{itemCount}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Total Qty</span>
+                              <span className="clp-summary-field-val">{items.reduce((s, i) => s + (parseFloat(i.qty) || 0), 0)}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Net Total</span>
+                              <span className="clp-summary-field-val">{currencyLabel} {(parseFloat(form.total) || 0).toFixed(2)}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4. Addresses & Terms */}
+                      <div className={`clp-summary-section-box ${openSummarySection === 'addresses' ? "is-active-step" : ""}`}>
+                        <div className="clp-summary-section-header" onClick={() => toggleSummarySection('addresses')}>
+                          <div className="clp-summary-section-title-wrap">
+                            {openSummarySection === 'addresses' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                            <span>Addresses &amp; Terms</span>
+                          </div>
+                          <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
+                            {addrCount} addr
+                          </span>
+                        </div>
+                        {openSummarySection === 'addresses' && (
+                          <div className="clp-summary-section-body">
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Address Count</span>
+                              <span className="clp-summary-field-val">{addrCount}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Payment Terms</span>
+                              <span className="clp-summary-field-val">{form.payment_terms || '—'}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Shipping Rule</span>
+                              <span className="clp-summary-field-val">{form.shipping_rule || '—'}</span>
+                            </div>
+                            {payment_schedule && payment_schedule.length > 0 && (
+                              <div className="clp-summary-field-row">
+                                <span className="clp-summary-field-label">Schedule Items</span>
+                                <span className="clp-summary-field-val">{payment_schedule.length}</span>
+                              </div>
                             )}
-                          </tbody>
-                        </table>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Accordion 3: Costing & Taxes */}
-                <div className="ls-section">
-                  <div
-                    className="ls-row"
-                    onClick={() => toggleSidebarSection("costing")}
-                  >
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon">
-                        <DollarSign size={12} />
+                      {/* 5. More Information */}
+                      <div className={`clp-summary-section-box ${openSummarySection === 'more' ? "is-active-step" : ""}`}>
+                        <div className="clp-summary-section-header" onClick={() => toggleSummarySection('more')}>
+                          <div className="clp-summary-section-title-wrap">
+                            {openSummarySection === 'more' ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 13, height: 13, color: 'var(--clp-primary)' }}><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                            <span>More Information</span>
+                          </div>
+                          <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10px' }}>
+                            {currencyLabel}
+                          </span>
+                        </div>
+                        {openSummarySection === 'more' && (
+                          <div className="clp-summary-section-body">
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Currency</span>
+                              <span className="clp-summary-field-val">{currencyLabel}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Project</span>
+                              <span className="clp-summary-field-val">{form.project || '—'}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Cost Center</span>
+                              <span className="clp-summary-field-val">{form.cost_center || '—'}</span>
+                            </div>
+                            <div className="clp-summary-field-row">
+                              <span className="clp-summary-field-label">Exchange Rate</span>
+                              <span className="clp-summary-field-val">{form.exchange_rate || '1'}</span>
+                            </div>
+                            {form.amended_from && (
+                              <div className="clp-summary-field-row">
+                                <span className="clp-summary-field-label">Amended From</span>
+                                <span className="clp-summary-field-val">{form.amended_from}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <span className="ls-row-label">Costing &amp; Taxes</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{(form.currency || companyCurrency || '')} {Number(form.grand_total || 0).toFixed(2)}</span>
-                      <svg
-                        className={`ls-chevron ${openSections.costing ? "open" : ""}`}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </div>
-                  </div>
 
-                  <div className={`ls-body ${openSections.costing ? "open" : ""}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Net Total</span>
-                        <span className="ls-v">{(form.currency || companyCurrency || '')} {Number(form.total || 0).toFixed(2)}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Taxes &amp; Charges</span>
-                        <span className="ls-v">{(form.currency || companyCurrency || '')} {Number(form.total_taxes_and_charges || 0).toFixed(2)}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Grand Total</span>
-                        <span className="ls-v" style={{ fontWeight: 700, color: "var(--pl-text, #0f172a)" }}>
-                          {(form.currency || companyCurrency || '')} {Number(form.grand_total || 0).toFixed(2)}
-                        </span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Advance Paid</span>
-                        <span className="ls-v">{(form.currency || companyCurrency || '')} {Number(form.advance_paid || 0).toFixed(2)}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Currency</span>
-                        <span className="ls-v">{form.currency || companyCurrency || '—'}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Exchange Rate</span>
-                        <span className="ls-v">{form.exchange_rate || 1}</span>
+                      {/* Record Sidebar utilities (Assigned To, Tags, Share, Attachments) */}
+                      <div style={{ marginTop: '6px' }}>
+                        <RecordSidebar
+                          doctype="purchase-orders"
+                          docId={id || "new"}
+                          assignedTo={assignedTo}
+                          onAssignedTo={setAssignedTo}
+                          ownerOptions={ownerOptions}
+                          tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
+                          onTagsChange={(newTags) => setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags)}
+                          pendingAttachments={pendingAttachments}
+                          onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                          onRemovePendingAttachment={() => { }}
+                          refreshTrigger={sidebarRefresh}
+                        />
                       </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Accordion 4: Logistics & Terms */}
-                <div className="ls-section">
-                  <div
-                    className="ls-row"
-                    onClick={() => toggleSidebarSection("logistics")}
-                  >
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon">
-                        <Truck size={12} />
-                      </div>
-                      <span className="ls-row-label">Logistics &amp; Terms</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{form.set_target_warehouse || form.shipping_rule || "—"}</span>
-                      <svg
-                        className={`ls-chevron ${openSections.logistics ? "open" : ""}`}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  <div className={`ls-body ${openSections.logistics ? "open" : ""}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv"><span className="ls-k">Target Warehouse</span><span className="ls-v">{form.set_target_warehouse || "—"}</span></div>
-                      <div className="ls-kv"><span className="ls-k">Shipping Rule</span><span className="ls-v">{form.shipping_rule || "—"}</span></div>
-                      <div className="ls-kv"><span className="ls-k">Incoterm</span><span className="ls-v">{form.incoterm || "—"}</span></div>
-                      <div className="ls-kv"><span className="ls-k">Cost Center</span><span className="ls-v">{form.cost_center || "—"}</span></div>
-                      <div className="ls-kv"><span className="ls-k">Project</span><span className="ls-v">{form.project || "—"}</span></div>
-                      <div className="ls-kv"><span className="ls-k">Payment Terms</span><span className="ls-v">{form.payment_terms || "—"}</span></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Accordion 5: Audit & Lifecycle */}
-                <div className="ls-section">
-                  <div
-                    className="ls-row"
-                    onClick={() => toggleSidebarSection("audit")}
-                  >
-                    <div className="ls-row-left">
-                      <div className="ls-row-icon">
-                        <Clock size={12} />
-                      </div>
-                      <span className="ls-row-label">Audit &amp; Lifecycle</span>
-                    </div>
-                    <div className="ls-row-right">
-                      <span className="ls-row-preview">{form.status || "Draft"}</span>
-                      <svg
-                        className={`ls-chevron ${openSections.audit ? "open" : ""}`}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                      >
-                        <polyline points="9 18 15 12 9 6" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  <div className={`ls-body ${openSections.audit ? "open" : ""}`}>
-                    <div className="ls-body-inner">
-                      <div className="ls-kv">
-                        <span className="ls-k">Status</span>
-                        <span className="ls-v">{form.status || "Draft"}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Date</span>
-                        <span className="ls-v">{form.date || "—"}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Series</span>
-                        <span className="ls-v">{form.series || (id ? `#${id}` : '—')}</span>
-                      </div>
-                      <div className="ls-kv">
-                        <span className="ls-k">Owner</span>
-                        <span className="ls-v">{form.owner || "System"}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Record Actions (Matching BOM Detail Exactly) */}
-                <div className="ls-record-wrap">
-                  <div className="ls-record-head">
-                    <div className="ls-panel-icon">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                        <circle cx="9" cy="7" r="4" />
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                      </svg>
-                    </div>
-                    <span className="ls-record-heading">Record Actions</span>
-                  </div>
-                  <div className="ls-record-body">
-                    <RecordSidebar
-                      doctype="purchase-orders"
-                      docId={id || "new"}
-                      assignedTo={assignedTo}
-                      onAssignedTo={setAssignedTo}
-                      ownerOptions={ownerOptions}
-                      tags={Array.isArray(tags) ? tags.join(", ") : (tags || "")}
-                      onTagsChange={(newTags) => setTags(typeof newTags === 'string' ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags)}
-                      pendingAttachments={pendingAttachments}
-                      onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                      onRemovePendingAttachment={() => { }}
-                      refreshTrigger={sidebarRefresh}
-                    />
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
             </aside>
           </div>
         </div>

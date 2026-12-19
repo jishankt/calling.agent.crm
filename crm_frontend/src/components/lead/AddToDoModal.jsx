@@ -340,7 +340,7 @@ export default function AddToDoModal({ onClose, onSubmit }) {
     setGroupsLoading(true);
     try {
       const token = localStorage.getItem('access_token');
-      const response = await fetch(`${API_BASE_URL}/user-groups`, {
+      const response = await fetch(`${API_BASE_URL}/user-groups/lookup`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {

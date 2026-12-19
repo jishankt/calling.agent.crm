@@ -269,6 +269,17 @@ def update_purchase_receipt(
             check_doc_permission(db, current_user, "PurchaseReceipt", "submit", record=db_order)
         if is_cancelling:
             check_doc_permission(db, current_user, "PurchaseReceipt", "cancel", record=db_order)
+            from app.utils import check_no_linked_docs
+            check_no_linked_docs(
+                db,
+                "Purchase Receipt",
+                str(db_order.series or db_order.id),
+                [
+                    (models.PurchaseInvoice, models.PurchaseInvoice.tags.ilike(f"%Purchase Receipt:{db_order.id}%"), "Purchase Invoice", "series"),
+                    (models.PurchaseReceipt, (models.PurchaseReceipt.id != db_order.id) & models.PurchaseReceipt.tags.ilike(f"%Purchase Receipt:{db_order.id}%"), "Purchase Return", "series"),
+                ],
+                action="cancel",
+            )
 
         # Update main fields
         for field, value in order.dict(exclude={"items", "taxes", "payment_schedule", "series", "amended_from", "addresses"}).items():
@@ -415,6 +426,17 @@ def delete_purchase_receipt(
         if not db_order:
             raise HTTPException(status_code=404, detail="Purchase Receipt not found")
         check_doc_permission(db, current_user, "PurchaseReceipt", "delete", record=db_order)
+        from app.utils import check_no_linked_docs
+        check_no_linked_docs(
+            db,
+            "Purchase Receipt",
+            str(db_order.series or db_order.id),
+            [
+                (models.PurchaseInvoice, models.PurchaseInvoice.tags.ilike(f"%Purchase Receipt:{db_order.id}%"), "Purchase Invoice", "series"),
+                (models.PurchaseReceipt, (models.PurchaseReceipt.id != db_order.id) & models.PurchaseReceipt.tags.ilike(f"%Purchase Receipt:{db_order.id}%"), "Purchase Return", "series"),
+            ],
+            action="delete",
+        )
         db.delete(db_order)
         db.commit()
         return {"message": "Deleted successfully"}

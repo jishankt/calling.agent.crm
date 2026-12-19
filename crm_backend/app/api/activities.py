@@ -18,6 +18,7 @@ from app import database, models, schemas
 from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
+from app.permissions import check_doc_permission
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, get_safe_zoneinfo, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR, log_activity
 from app.mail_config import get_mail_config
 
@@ -70,8 +71,10 @@ def get_activities(
 @router.get("/api/leads/{lead_id}/tasks")
 def get_lead_tasks(
     lead_id: str, 
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    check_doc_permission(db, current_user, "Lead", "read")
     # Simple query - return explicit ISO formatted dates
     tasks = db.query(LeadTask).filter(
         LeadTask.lead_id == lead_id
@@ -310,8 +313,14 @@ def create_lead_task(
 def update_task_status(
     task_id: int,
     status: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    if not (
+        check_doc_permission(db, current_user, "Lead", "write", raise_exception=False)
+        or check_doc_permission(db, current_user, "Task", "write", raise_exception=False)
+    ):
+        raise HTTPException(status_code=403, detail="Not authorized to update task status")
     task = db.query(LeadTask).filter(LeadTask.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -324,7 +333,12 @@ def update_task_status(
 
 
 @router.get("/api/leads/{lead_id}/events")
-def get_lead_events(lead_id: str, db: Session = Depends(get_db)):
+def get_lead_events(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, "Lead", "read")
     lead = db.query(Lead).filter(or_(Lead.id == lead_id, Lead.series == lead_id)).first()
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
@@ -928,7 +942,13 @@ def update_event(
 
 
 @router.get("/api/notes/{parent_type}/{parent_id}", response_model=List[schemas.NoteResponse])
-async def get_notes(parent_type: str, parent_id: str):
+async def get_notes(
+    parent_type: str,
+    parent_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    check_doc_permission(db, current_user, parent_type, "read")
     return [n for n in db_notes if n.parent_type == parent_type and n.parent_id == parent_id]
 
 
@@ -967,9 +987,16 @@ async def create_note(
 
 
 @router.put("/api/notes/{note_id}", response_model=schemas.NoteResponse)
-async def update_note(note_id: UUID, note_in: schemas.NoteCreate):
+async def update_note(
+    note_id: UUID,
+    note_in: schemas.NoteCreate,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     for n in db_notes:
         if n.id == note_id:
+            if n.parent_type:
+                check_doc_permission(db, current_user, n.parent_type, "write")
             if hasattr(n, 'subject') or note_in.subject is not None:
                 n.subject = note_in.subject
             n.content = note_in.content

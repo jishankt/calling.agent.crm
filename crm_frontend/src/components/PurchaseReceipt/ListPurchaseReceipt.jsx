@@ -1945,6 +1945,7 @@ export default function ListPurchaseReceipt() {
     return orders.filter((order) => {
       // 0a. Linked Purchase Order filter (from PO Detail Connections)
       if (purchaseOrderParam) {
+        if (order.status !== "Submitted" && order.doc_status !== "Submitted") return false;
         const isRet = Boolean(
           order.is_return ||
           (order.grand_total !== undefined && Number(order.grand_total) < 0) ||
@@ -1962,6 +1963,7 @@ export default function ListPurchaseReceipt() {
 
       // 0. Linked Purchase Return filter (from PR Detail Connections)
       if (returnAgainstParam || isReturnParam) {
+        if (order.status !== "Submitted" && order.doc_status !== "Submitted") return false;
         const isRet = Boolean(
           order.is_return ||
           (order.grand_total !== undefined && Number(order.grand_total) < 0) ||

@@ -18,6 +18,7 @@ import {
   MoreVertical
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import PermissionGuard from "../PermissionGuard";
 import CustomizeFormModal from "../CustomizeFormModal";
 import CustomFormField from "../common/CustomFormField";
 import DynamicCustomField from "../common/DynamicCustomField";
@@ -1778,23 +1779,25 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               </div>
             )}
           </div>
-          <button
-            type="button"
-            className="primary-btn-3d clp-save-btn-compact"
-            onClick={handleSubmit}
-            disabled={loading}
-          >
-            <div className="button-outer">
-              <div className="button-inner">
-                <span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {loading ? "Saving..." : (isEditing ? "Update" : "Save")}
-                </span>
+          <PermissionGuard doctype="Company" action={isEditing ? "write" : "create"}>
+            <button
+              type="button"
+              className="primary-btn-3d clp-save-btn-compact"
+              onClick={handleSubmit}
+              disabled={loading}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    {loading ? "Saving..." : (isEditing ? "Update" : "Save")}
+                  </span>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          </PermissionGuard>
         </div>
       </div>
 

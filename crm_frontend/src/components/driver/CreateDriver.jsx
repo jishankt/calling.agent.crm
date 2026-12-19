@@ -10,6 +10,7 @@ import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import DriverLicenseCategoriesTable from "./DriverLicenseCategoriesTable";
 import SearchableSelect from "../common/SearchableSelect";
 import AddressModal from "../addressList/AddressModal";
+import PermissionGuard from "../PermissionGuard";
 
 const CreateDriver = () => {
     const navigate = useNavigate();
@@ -542,27 +543,29 @@ const CreateDriver = () => {
                         >
                             Discard
                         </button>
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving}
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        {saving ? (
-                                            <>Saving...</>
-                                        ) : (
-                                            <>
-                                                <Check size={13} strokeWidth={2.5} />
-                                                Save Driver
-                                            </>
-                                        )}
-                                    </span>
+                        <PermissionGuard doctype="Driver" action="create">
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            {saving ? (
+                                                <>Saving...</>
+                                            ) : (
+                                                <>
+                                                    <Check size={13} strokeWidth={2.5} />
+                                                    Save Driver
+                                                </>
+                                            )}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

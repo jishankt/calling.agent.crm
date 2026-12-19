@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../../config";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import useGlobalPageSize from "../../hooks/useGlobalPageSize";
 import PageSizeSelector from "../../components/common/PageSizeSelector";
+import PermissionGuard from "../PermissionGuard";
 
 const css = `
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -1659,31 +1660,35 @@ const ListDeliveryTrip = () => {
             </select>
 
             {selectedTrips.length > 0 && (
-              <button
-                title="Delete Selected"
-                onClick={handleDeleteSelected}
-                className="bulk-delete-btn"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                </svg>
-                Delete ({selectedTrips.length})
-              </button>
+              <PermissionGuard doctype="Delivery Trip" action="delete">
+                <button
+                  title="Delete Selected"
+                  onClick={handleDeleteSelected}
+                  className="bulk-delete-btn"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  </svg>
+                  Delete ({selectedTrips.length})
+                </button>
+              </PermissionGuard>
             )}
 
-            <button className="primary-btn-3d" onClick={() => navigate("/delivery-trips/new")}>
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                    New {getDoctypeAlias("Trip")}
-                  </span>
+            <PermissionGuard doctype="Delivery Trip" action="create">
+              <button className="primary-btn-3d" onClick={() => navigate("/delivery-trips/new")}>
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                      New {getDoctypeAlias("Trip")}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </div>
 
@@ -1834,16 +1839,18 @@ const ListDeliveryTrip = () => {
                                 </span>
                               </td>
                               <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-                                <button
-                                  className="trash-btn"
-                                  title="Delete Trip"
-                                  onClick={(e) => deleteTrip(e, trip.id)}
-                                >
-                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <polyline points="3 6 5 6 21 6" />
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                  </svg>
-                                </button>
+                                <PermissionGuard doctype="Delivery Trip" action="delete">
+                                  <button
+                                    className="trash-btn"
+                                    title="Delete Trip"
+                                    onClick={(e) => deleteTrip(e, trip.id)}
+                                  >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <polyline points="3 6 5 6 21 6" />
+                                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    </svg>
+                                  </button>
+                                </PermissionGuard>
                               </td>
                             </tr>
                           ))
@@ -1906,16 +1913,18 @@ const ListDeliveryTrip = () => {
                               <span className="trip-card-stops">
                                 {trip.stops && trip.stops.length > 0 ? `${trip.stops.length} stop${trip.stops.length > 1 ? "s" : ""}` : "0 stops"}
                               </span>
-                              <button
-                                className="trash-btn"
-                                title="Delete Trip"
-                                onClick={(e) => deleteTrip(e, trip.id)}
-                              >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <polyline points="3 6 5 6 21 6" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                </svg>
-                              </button>
+                              <PermissionGuard doctype="Delivery Trip" action="delete">
+                                <button
+                                  className="trash-btn"
+                                  title="Delete Trip"
+                                  onClick={(e) => deleteTrip(e, trip.id)}
+                                >
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                  </svg>
+                                </button>
+                              </PermissionGuard>
                             </div>
                           </div>
                         ))}
@@ -1971,15 +1980,17 @@ const ListDeliveryTrip = () => {
                                           {formatDepartureTime(trip.departure_time)}
                                         </div>
                                       </div>
-                                      <button
-                                        className="delete-btn-small"
-                                        title="Delete Trip"
-                                        onClick={(e) => deleteTrip(e, trip.id)}
-                                      >
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                        </svg>
-                                      </button>
+                                      <PermissionGuard doctype="Delivery Trip" action="delete">
+                                        <button
+                                          className="delete-btn-small"
+                                          title="Delete Trip"
+                                          onClick={(e) => deleteTrip(e, trip.id)}
+                                        >
+                                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                          </svg>
+                                        </button>
+                                      </PermissionGuard>
                                     </div>
                                   </div>
                                 ))

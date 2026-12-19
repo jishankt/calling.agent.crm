@@ -10,6 +10,7 @@ import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 import SearchableSelect from "../common/SearchableSelect";
 import UOMModal from "../uom/UOMModal";
+import PermissionGuard from "../PermissionGuard";
 
 const DetailsVehicle = () => {
     const navigate = useNavigate();
@@ -521,36 +522,40 @@ const DetailsVehicle = () => {
                                         <Settings size={14} />
                                         <span>Customize Form</span>
                                     </div>
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        className="clp-more-dropdown-item"
-                                        style={{ color: "#ef4444" }}
-                                        onClick={handleDelete}
-                                    >
-                                        <Trash2 size={14} />
-                                        <span>Delete Vehicle</span>
-                                    </div>
+                                    <PermissionGuard doctype="Vehicle" action="delete">
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            className="clp-more-dropdown-item"
+                                            style={{ color: "#ef4444" }}
+                                            onClick={handleDelete}
+                                        >
+                                            <Trash2 size={14} />
+                                            <span>Delete Vehicle</span>
+                                        </div>
+                                    </PermissionGuard>
                                 </div>
                             )}
                         </div>
 
-                        <button
-                            type="button"
-                            className="primary-btn-3d clp-save-btn-compact"
-                            onClick={handleSave}
-                            disabled={saving}
-                            title="Save Vehicle"
-                        >
-                            <div className="button-outer">
-                                <div className="button-inner">
-                                    <span>
-                                        <Save size={13} strokeWidth={2.5} />
-                                        {saving ? "Saving..." : "Save"}
-                                    </span>
+                        <PermissionGuard doctype="Vehicle" action="write">
+                            <button
+                                type="button"
+                                className="primary-btn-3d clp-save-btn-compact"
+                                onClick={handleSave}
+                                disabled={saving}
+                                title="Save Vehicle"
+                            >
+                                <div className="button-outer">
+                                    <div className="button-inner">
+                                        <span>
+                                            <Save size={13} strokeWidth={2.5} />
+                                            {saving ? "Saving..." : "Save"}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        </button>
+                            </button>
+                        </PermissionGuard>
                     </div>
                 </header>
 

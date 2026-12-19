@@ -7,6 +7,7 @@ import { Check, MoreVertical, Settings } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import SearchableSelect from '../common/SearchableSelect';
 import CustomizeFormModal from "../CustomizeFormModal";
+import { PermissionGuard } from "../PermissionGuard";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
 
@@ -317,27 +318,29 @@ const CreateDataImport = () => {
               Discard
             </button>
 
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSave}
-              disabled={loading}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span>
-                    {loading ? (
-                      <>Saving...</>
-                    ) : (
-                      <>
-                        <Check size={13} strokeWidth={2.5} />
-                        Save Import
-                      </>
-                    )}
-                  </span>
+            <PermissionGuard doctype="DataImport" action="create">
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSave}
+                disabled={loading}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span>
+                      {loading ? (
+                        <>Saving...</>
+                      ) : (
+                        <>
+                          <Check size={13} strokeWidth={2.5} />
+                          Save Import
+                        </>
+                      )}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </header>
 

@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
+from app.auth import get_current_user
+from app.permissions import check_doc_permission
 from app import models, schemas
 
 # API Prefix and Tags changed to match the new naming convention
@@ -10,8 +12,22 @@ router = APIRouter(prefix="/api/item-table-details", tags=["Item Table Details"]
 def update_item_table_details(
     item_id: int, 
     item_data: schemas.ItemTableDetailsUpdate, 
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    allowed = (
+        check_doc_permission(db, current_user, "Item", "write", raise_exception=False)
+        or check_doc_permission(db, current_user, "Quotation", "create", raise_exception=False)
+        or check_doc_permission(db, current_user, "Quotation", "write", raise_exception=False)
+        or check_doc_permission(db, current_user, "SalesOrder", "create", raise_exception=False)
+        or check_doc_permission(db, current_user, "SalesOrder", "write", raise_exception=False)
+        or check_doc_permission(db, current_user, "PurchaseOrder", "create", raise_exception=False)
+        or check_doc_permission(db, current_user, "PurchaseOrder", "write", raise_exception=False)
+        or check_doc_permission(db, current_user, "Estimation", "create", raise_exception=False)
+        or check_doc_permission(db, current_user, "Estimation", "write", raise_exception=False)
+    )
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to update item table details")
     # Fetch existing item from PostgreSQL using the new model Name
     db_item = db.query(models.ItemTableDetails).filter(models.ItemTableDetails.id == item_id).first()
     

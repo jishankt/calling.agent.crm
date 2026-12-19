@@ -111,6 +111,16 @@ def update_supplier_quotation(
         check_doc_permission(db, current_user, "SupplierQuotation", "submit", record=db_quotation)
     if is_cancelling:
         check_doc_permission(db, current_user, "SupplierQuotation", "cancel", record=db_quotation)
+        from app.utils import check_no_linked_docs
+        check_no_linked_docs(
+            db,
+            "Supplier Quotation",
+            str(db_quotation.series or db_quotation.id),
+            [
+                (models.PurchaseOrder, models.PurchaseOrder.tags.ilike(f"%Supplier Quotation:{db_quotation.id}%"), "Purchase Order", "series"),
+            ],
+            action="cancel",
+        )
 
     try:
         update_data = quotation.dict(exclude_unset=True)
@@ -157,6 +167,16 @@ def delete_supplier_quotation(
         raise HTTPException(status_code=404, detail="Supplier Quotation not found")
     
     check_doc_permission(db, current_user, "SupplierQuotation", "delete", record=db_quotation)
+    from app.utils import check_no_linked_docs
+    check_no_linked_docs(
+        db,
+        "Supplier Quotation",
+        str(db_quotation.series or db_quotation.id),
+        [
+            (models.PurchaseOrder, models.PurchaseOrder.tags.ilike(f"%Supplier Quotation:{db_quotation.id}%"), "Purchase Order", "series"),
+        ],
+        action="delete",
+    )
 
     try:
         db.delete(db_quotation)

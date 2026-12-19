@@ -675,6 +675,7 @@ const css = `
   .clp-section-header {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 10px;
     padding: 14px 22px;
     border-bottom: 1px solid var(--pl-card-border);
@@ -1941,6 +1942,60 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSu
   const [fieldErrors, setFieldErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [roleOptions, setRoleOptions] = useState([
+    { value: "user", label: "User" },
+    { value: "admin", label: "Admin" },
+    { value: "Administrator", label: "Administrator" },
+    { value: "manager", label: "Manager" },
+  ]);
+
+  useEffect(() => {
+    const draftStr = sessionStorage.getItem("createUserDraft");
+    if (draftStr) {
+      try {
+        setFormData((prev) => ({ ...prev, ...JSON.parse(draftStr) }));
+      } catch { /* ignore */ }
+      sessionStorage.removeItem("createUserDraft");
+    }
+
+    const newlyCreatedRole = sessionStorage.getItem("newlyCreatedRole");
+    if (newlyCreatedRole) {
+      sessionStorage.removeItem("newlyCreatedRole");
+      setRoleOptions((prev) => {
+        const exists = prev.some((r) => r.value.toLowerCase() === newlyCreatedRole.toLowerCase() || r.label.toLowerCase() === newlyCreatedRole.toLowerCase());
+        return exists ? prev : [...prev, { value: newlyCreatedRole, label: newlyCreatedRole }];
+      });
+      setFormData((prev) => ({ ...prev, role: newlyCreatedRole }));
+    }
+
+    const fetchRoles = async () => {
+      try {
+        const token = localStorage.getItem("token") || localStorage.getItem("access_token");
+        const res = await fetch(`${API_BASE_URL}/roles/`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!res.ok) return;
+        const roleNames = await res.json();
+        if (!Array.isArray(roleNames)) return;
+        setRoleOptions((prev) => {
+          const existing = new Set(prev.flatMap((r) => [r.value.toLowerCase(), r.label.toLowerCase()]));
+          const merged = [...prev];
+          roleNames.forEach((name) => {
+            const clean = String(name || "").trim();
+            if (!clean) return;
+            if (!existing.has(clean.toLowerCase())) {
+              existing.add(clean.toLowerCase());
+              merged.push({ value: clean, label: clean });
+            }
+          });
+          return merged;
+        });
+      } catch (err) {
+        console.error("Failed to fetch roles:", err);
+      }
+    };
+    fetchRoles();
+  }, []);
 
   // Fetch countries from API
   const fetchCountries = async () => {
@@ -2230,7 +2285,6 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSu
           <div className="clp-header-actions pl-header-actions">
             <button type="button" className="pl-btn-secondary">Create User Email</button>
             <button type="button" className="pl-btn-secondary">Impersonate</button>
-            <button type="button" className="pl-btn-secondary" style={{ padding: "0 8px" }}>•••</button>
 
             <button
               type="button"
@@ -2422,12 +2476,21 @@ export default function CreateUserModal({ isOpen, onClose, close, onSubmit, onSu
                         className="pl-select"
                         name="role"
                         value={formData.role}
-                        onChange={handleChange}
+                        onChange={(e) => {
+                          if (e.target.value === "__CREATE_NEW__") {
+                            sessionStorage.setItem("createUserDraft", JSON.stringify(formData));
+                            navigate("/roles/new", { state: { returnTo: location.pathname } });
+                            return;
+                          }
+                          handleChange(e);
+                        }}
                       >
-                        <option value="user">User</option>
-                        <option value="admin">Admin</option>
-                        <option value="Administrator">Administrator</option>
-                        <option value="manager">Manager</option>
+                        {roleOptions.map((r) => (
+                          <option key={r.value} value={r.value}>
+                            {r.label}
+                          </option>
+                        ))}
+                        <option value="__CREATE_NEW__">+ Create New Role</option>
                       </select>
                     </div>
 

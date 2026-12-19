@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../config';
+import { PermissionGuard } from '../PermissionGuard';
 import {
   FileSpreadsheet,
   MoreHorizontal,
@@ -792,14 +793,16 @@ const ListDataImport = () => {
 
             <div className="action-group di-action-group">
               {selectedIds.length > 0 && (
-                <button
-                  type="button"
-                  className="di-delete-pill"
-                  onClick={handleBulkDelete}
-                >
-                  <Trash2 size={13} />
-                  Delete Selected ({selectedIds.length})
-                </button>
+                <PermissionGuard doctype="DataImport" action="delete">
+                  <button
+                    type="button"
+                    className="di-delete-pill"
+                    onClick={handleBulkDelete}
+                  >
+                    <Trash2 size={13} />
+                    Delete Selected ({selectedIds.length})
+                  </button>
+                </PermissionGuard>
               )}
 
               <select
@@ -860,20 +863,22 @@ const ListDataImport = () => {
                 )}
               </div>
 
-              <button
-                type="button"
-                className="primary-btn-3d clp-save-btn-compact"
-                onClick={() => navigate('/data-import/new')}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span>
-                      <Plus size={13} strokeWidth={2.5} />
-                      Add Data Import
-                    </span>
+              <PermissionGuard doctype="DataImport" action="create">
+                <button
+                  type="button"
+                  className="primary-btn-3d clp-save-btn-compact"
+                  onClick={() => navigate('/data-import/new')}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span>
+                        <Plus size={13} strokeWidth={2.5} />
+                        Add Data Import
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
             </div>
           </div>
 
