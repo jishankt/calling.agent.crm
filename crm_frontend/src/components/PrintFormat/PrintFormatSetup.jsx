@@ -1,6 +1,6 @@
 // src/components/PrintFormat/PrintFormatSetup.jsx
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search, Eye, Check, ArrowLeft, Sparkles, Loader2, X, FileText, Layers
 } from 'lucide-react';
@@ -12,12 +12,16 @@ import {
 } from '../../services/printFormatService';
 import { API_BASE_URL } from '../../config';
 import '../../styles/clp-theme.css';
+import PermissionGuard from '../PermissionGuard';
 
 export default function PrintFormatSetup() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialDocType = searchParams.get('doctype') || 'Quotation';
+  const recordIdParam = searchParams.get('recordId') || '';
   const [doctypes, setDoctypes] = useState([]);
   const [templateCounts, setTemplateCounts] = useState({});
-  const [selectedDocType, setSelectedDocType] = useState('Quotation');
+  const [selectedDocType, setSelectedDocType] = useState(initialDocType);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,7 +114,7 @@ export default function PrintFormatSetup() {
         format_name: formatName.trim(),
         is_default: isDefault,
       });
-      navigate(`/print-format/edit/${created.id}`);
+      navigate(`/print-format/edit/${created.id}${recordIdParam ? `?recordId=${encodeURIComponent(recordIdParam)}` : ''}`);
     } catch (err) {
       setError(err.message || 'Failed to create Print Format');
     } finally {
@@ -140,7 +144,7 @@ export default function PrintFormatSetup() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Failed to create blank format');
-      navigate(`/print-format/edit/${data.id}`);
+      navigate(`/print-format/edit/${data.id}${recordIdParam ? `?recordId=${encodeURIComponent(recordIdParam)}` : ''}`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -176,14 +180,16 @@ export default function PrintFormatSetup() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleCreateBlank}
-          disabled={saving || !selectedDocType}
-          style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #2563eb', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)' }}
-        >
-          + Start Blank
-        </button>
+        <PermissionGuard doctype="PrintFormat" action="create">
+          <button
+            type="button"
+            onClick={handleCreateBlank}
+            disabled={saving || !selectedDocType}
+            style={{ padding: '9px 16px', borderRadius: '8px', border: '1px solid #2563eb', background: '#2563eb', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)' }}
+          >
+            + Start Blank
+          </button>
+        </PermissionGuard>
       </div>
 
       {error && (
@@ -370,13 +376,15 @@ export default function PrintFormatSetup() {
                   >
                     <Eye size={14} /> Preview
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => openUseModal(tpl)}
-                    style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                  >
-                    <Check size={14} /> Use Template
-                  </button>
+                  <PermissionGuard doctype="PrintFormat" action="create">
+                    <button
+                      type="button"
+                      onClick={() => openUseModal(tpl)}
+                      style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                    >
+                      <Check size={14} /> Use Template
+                    </button>
+                  </PermissionGuard>
                 </div>
               </div>
             </div>

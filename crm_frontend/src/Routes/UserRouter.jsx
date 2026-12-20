@@ -187,6 +187,7 @@ import PrintFormatSetup from '../components/PrintFormat/PrintFormatSetup'
 import PrintFormatList from '../components/PrintFormat/PrintFormatList'
 import LetterHeadList from '../components/LetterHead/LetterHeadList'
 import LetterHeadForm from '../components/LetterHead/LetterHeadForm'
+import FileList from '../components/File/FileList'
 import Estimation from '../components/quotation/Estimation'
 import ListEstimation from '../components/quotation/ListEstimation'
 import EstimationDetail from '../components/quotation/EstimationDetail'
@@ -560,7 +561,10 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/letter-head\/new(?:\/|$)/, doctype: "LetterHead", action: "create" },
   { pattern: /^\/letter-head\/edit(?:\/|$)/, doctype: "LetterHead", action: "write" },
   { pattern: /^\/(?:letter-head|app\/Dynamic\/letterhead)(?:\/|$)/, doctype: "LetterHead", action: "read" },
-  { pattern: /^\/print-format(?:\/|$)|^\/print-format-list(?:\/|$)/, doctype: "PrintFormat", action: "read" },
+  { pattern: /^\/(?:files|app\/Dynamic\/file)(?:\/|$)/, doctype: "File", action: "read" },
+  { pattern: /^\/print-format\/edit(?:\/|$)/, doctype: "PrintFormat", action: "write" },
+  { pattern: /^\/print-format(?:\/|$)/, doctype: "PrintFormat", action: "create" },
+  { pattern: /^\/print-format-list(?:\/|$)/, doctype: "PrintFormat", action: "read" },
   { pattern: /^\/tax-templates\/new(?:\/|$)/, doctype: "TaxTemplate", action: "create" },
   { pattern: /^\/(?:accounting\/payment-reconciliation|app\/Dynamic\/paymentreconciliationlog)(?:\/|$)/, doctype: "PaymentReconciliation", action: "read" },
   { pattern: /^\/reports\/new(?:\/|$)/, doctype: "Report", action: "create", adminOnly: true },
@@ -1237,6 +1241,8 @@ function UserRouter() {
         <Route path="/app/Dynamic/letterhead" element={<LetterHeadList />} />
         <Route path="/letter-head/new" element={<LetterHeadForm />} />
         <Route path="/letter-head/edit/:id" element={<LetterHeadForm />} />
+        <Route path="/files" element={<FileList />} />
+        <Route path="/app/Dynamic/file" element={<FileList />} />
 
         {/* Project Type Routes */}
         <Route path="/project-types/new" element={<CreateProjectType />} />

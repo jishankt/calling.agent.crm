@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Printer, Loader2, Download } from 'lucide-react';
 
 import { API_BASE_URL } from '../../config';
@@ -8,6 +8,7 @@ import '../../styles/clp-theme.css';
 
 export default function UniversalPrintView() {
   const { doctype, id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [formats, setFormats] = useState([]);
   const [selectedFormat, setSelectedFormat] = useState('');
@@ -30,7 +31,11 @@ export default function UniversalPrintView() {
       const list = Array.isArray(data) ? data : [];
       setFormats(list);
       if (list.length > 0) {
-        const def = list.find((f) => f.is_default) || list[0];
+        const formatParam = searchParams.get('format');
+        const requested = formatParam
+          ? list.find((f) => f.format_name === formatParam || String(f.id) === formatParam)
+          : null;
+        const def = requested || list.find((f) => f.is_default) || list[0];
         setSelectedFormat(def.id);
       } else {
         setCompiledHtml(
@@ -64,7 +69,8 @@ export default function UniversalPrintView() {
         const data = await res.json();
         setCompiledHtml(data.html);
       } else {
-        setCompiledHtml(`<div style="color:red; text-align:center;">Failed to render: ${res.statusText}</div>`);
+        const errData = await res.json().catch(() => ({}));
+        setCompiledHtml(`<div style="color:red; text-align:center;">Failed to render: ${errData.detail || res.statusText}</div>`);
       }
     } catch (err) {
       console.error(err);

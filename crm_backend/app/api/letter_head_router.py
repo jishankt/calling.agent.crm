@@ -372,5 +372,40 @@ async def upload_letter_head_image(
     if not (is_png or is_jpg or is_gif or is_webp):
         raise HTTPException(status_code=400, detail="File content does not match a valid image format")
 
+    import os
+    base_name = os.path.basename(file.filename or "image.png")
+    stem, ext = os.path.splitext(base_name)
+    ext = ext.lower() or ".png"
+    clean_stem = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_") or "image"
+    lh_dir = os.path.join("uploads", "letterheads")
+    os.makedirs(lh_dir, exist_ok=True)
+    safe_name = f"{clean_stem}{ext}"
+    counter = 1
+    while os.path.exists(os.path.join(lh_dir, safe_name)):
+        safe_name = f"{clean_stem}_{counter}{ext}"
+        counter += 1
+    with open(os.path.join(lh_dir, safe_name), "wb") as f:
+        f.write(raw)
+
+    from app.models import FileRecord
+    FileRecord.__table__.create(bind=db.get_bind(), checkfirst=True)
+    user_label = current_user.get("email") or current_user.get("sub") or "User"
+    file_rec = FileRecord(
+        file_name=file.filename or safe_name,
+        file_url=f"/api/uploads/letterheads/{safe_name}",
+        file_size=len(raw),
+        mime_type=file.content_type,
+        attached_to_doctype="Letter Head",
+        created_by=user_label,
+    )
+    db.add(file_rec)
+    db.commit()
+    db.refresh(file_rec)
+
     b64 = base64.b64encode(raw).decode("ascii")
-    return {"data_url": f"data:{file.content_type};base64,{b64}", "size": len(raw)}
+    return {
+        "id": file_rec.id,
+        "url": f"/api/uploads/letterheads/{safe_name}",
+        "data_url": f"data:{file.content_type};base64,{b64}",
+        "size": len(raw),
+    }

@@ -22,6 +22,7 @@ import LetterHeadPreview from "./LetterHeadPreview";
 import ToggleSwitch from "../common/ToggleSwitch";
 import SearchableSelect from "../common/SearchableSelect";
 import CustomizeFormModal from "../CustomizeFormModal";
+import PermissionGuard from "../PermissionGuard";
 
 const pageCss = `
   .clp-lh-page .clp-status-pill {
@@ -73,7 +74,9 @@ const pageCss = `
 
 function RichHtmlEditor({ value, onChange, placeholder }) {
   const [sourceMode, setSourceMode] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
   const editorRef = useRef(null);
+  const imageInputRef = useRef(null);
 
   useEffect(() => {
     if (!sourceMode && editorRef.current && editorRef.current.innerHTML !== (value || "")) {
@@ -92,6 +95,34 @@ function RichHtmlEditor({ value, onChange, placeholder }) {
     const tbl = `<table style="width:100%;border-collapse:collapse;"><tr><td style="padding:4px;">Left</td><td style="padding:4px;text-align:right;">Right</td></tr></table>`;
     document.execCommand("insertHTML", false, tbl);
     if (editorRef.current) onChange(editorRef.current.innerHTML);
+  };
+
+  const handleInsertImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingImg(true);
+    try {
+      const data = await uploadLetterHeadImage(file);
+      if (!data?.url && !data?.data_url) {
+        alert("Failed to upload image");
+        return;
+      }
+      const imgSrc = data.url || data.data_url;
+      const imgHtml = `<img src="${imgSrc}" alt="Logo" style="max-height:80px;width:auto;display:inline-block;" />`;
+      if (sourceMode) {
+        onChange((value || "") + imgHtml);
+      } else {
+        editorRef.current?.focus();
+        document.execCommand("insertHTML", false, imgHtml);
+        if (editorRef.current) onChange(editorRef.current.innerHTML);
+      }
+    } catch (err) {
+      console.error("Failed to upload letterhead image:", err);
+      alert(err.message || "Error uploading image");
+    } finally {
+      setUploadingImg(false);
+    }
   };
 
   return (
@@ -116,6 +147,22 @@ function RichHtmlEditor({ value, onChange, placeholder }) {
             <button type="button" onClick={insertTable} style={{ padding: "3px 7px", border: "1px solid #cbd5e1", borderRadius: "4px", background: "#fff", fontSize: "11px", cursor: "pointer" }}>Table</button>
           </>
         )}
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+          onChange={handleInsertImage}
+          style={{ display: "none" }}
+        />
+        <button
+          type="button"
+          onClick={() => imageInputRef.current?.click()}
+          disabled={uploadingImg}
+          style={{ padding: "3px 7px", border: "1px solid #cbd5e1", borderRadius: "4px", background: "#fff", fontSize: "11px", cursor: uploadingImg ? "not-allowed" : "pointer" }}
+          title="Upload and insert image (PNG/JPG/WEBP)"
+        >
+          {uploadingImg ? "Uploading..." : "Image"}
+        </button>
         <button type="button" onClick={() => setSourceMode(!sourceMode)} style={{ marginLeft: "auto", padding: "3px 8px", border: "1px solid #cbd5e1", borderRadius: "4px", background: sourceMode ? "#2563eb" : "#fff", color: sourceMode ? "#fff" : "#334155", fontSize: "11px", fontWeight: 600, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}>
           <Code size={12} /> {sourceMode ? "Visual" : "HTML"}
         </button>
@@ -252,7 +299,9 @@ export default function LetterHeadForm() {
       img.src = res.data_url;
       setForm((prev) => ({ ...prev, [targetField]: res.data_url }));
     } catch (err) {
-      setError(err.message || "Image upload failed");
+      const msg = err.message || "Image upload failed";
+      setError(msg);
+      alert(msg);
     } finally {
       setUploading("");
     }
@@ -409,21 +458,23 @@ export default function LetterHeadForm() {
               Discard
             </button>
 
-            <button
-              type="button"
-              className="primary-btn-3d clp-save-btn-compact"
-              onClick={handleSubmit}
-              disabled={saving}
-            >
-              <div className="button-outer">
-                <div className="button-inner">
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                    <Check size={14} strokeWidth={2.5} />
-                    {saving ? "Saving..." : "Save Letter Head"}
-                  </span>
+            <PermissionGuard doctype="LetterHead" action={isEdit ? "write" : "create"}>
+              <button
+                type="button"
+                className="primary-btn-3d clp-save-btn-compact"
+                onClick={handleSubmit}
+                disabled={saving}
+              >
+                <div className="button-outer">
+                  <div className="button-inner">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <Check size={14} strokeWidth={2.5} />
+                      {saving ? "Saving..." : "Save Letter Head"}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            </PermissionGuard>
           </div>
         </header>
 

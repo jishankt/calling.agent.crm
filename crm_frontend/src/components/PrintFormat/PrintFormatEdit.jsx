@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Save, Undo2, Redo2, Eye, Code, Layout, Plus, Trash2, Copy,
   ChevronUp, ChevronDown, Search, Image as ImageIcon, Table as TableIcon,
@@ -15,7 +15,7 @@ import {
   fetchPrintRecords,
   uploadPrintMedia,
 } from '../../services/printFormatService';
-import { fetchLetterHeads } from '../../services/letterHeadService';
+import { fetchLetterHeads, uploadLetterHeadImage, validateImageUpload } from '../../services/letterHeadService';
 import {
   PAGE_DIMENSIONS_MM,
   uid,
@@ -25,6 +25,7 @@ import {
   renderPreviewWithSampleData,
 } from './printDesignerUtils';
 import { API_BASE_URL } from '../../config';
+import PermissionGuard from '../PermissionGuard';
 
 const CONTENT_ELEMENTS = [
   { type: 'heading', label: 'Heading', content: 'Section Heading', style: { fontSize: 18, fontWeight: '700', color: '#0f172a', padding: '4px 0' } },
@@ -44,6 +45,8 @@ const MEDIA_ELEMENTS = [
 export default function PrintFormatEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const recordIdParam = searchParams.get('recordId') || '';
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,6 +80,45 @@ export default function PrintFormatEdit() {
   const [recordsList, setRecordsList] = useState([]);
   const [selectedRecordId, setSelectedRecordId] = useState('');
   const [previewZoom, setPreviewZoom] = useState(1);
+  const [uploadingCodeImg, setUploadingCodeImg] = useState(false);
+  const codeEditorRef = useRef(null);
+  const codeImageInputRef = useRef(null);
+
+  const handleUploadCodeImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingCodeImg(true);
+    try {
+      const data = await uploadLetterHeadImage(file);
+      const imgSrc = data?.url || data?.data_url;
+      if (!imgSrc) {
+        alert('Failed to upload image');
+        return;
+      }
+      const imgTag = `<img src="${imgSrc}" alt="Logo" style="max-width: 150px; max-height: 60px; width: auto; height: auto; display: block;" />`;
+      const ta = codeEditorRef.current;
+      if (ta && typeof ta.selectionStart === 'number') {
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const next = (customHtml || '').slice(0, start) + imgTag + (customHtml || '').slice(end);
+        setCustomHtml(next);
+        setDirty(true);
+        setTimeout(() => {
+          ta.focus();
+          ta.setSelectionRange(start + imgTag.length, start + imgTag.length);
+        }, 0);
+      } else {
+        setCustomHtml((prev) => (prev || '') + '\n' + imgTag);
+        setDirty(true);
+      }
+    } catch (err) {
+      console.error('Failed to upload image:', err);
+      alert(err.message || 'Error uploading image');
+    } finally {
+      setUploadingCodeImg(false);
+    }
+  };
 
   useEffect(() => {
     const loadAll = async () => {
@@ -92,16 +134,33 @@ export default function PrintFormatEdit() {
         fetchLetterHeads({ enabledOnly: true }).then((lhs) => setLetterHeads(Array.isArray(lhs) ? lhs : [])).catch(() => { });
         setCustomHtml(rec.custom_html || '');
         setCustomCss(rec.custom_css || '');
-        setDesign(normalizeDesignJson(rec.design_json, rec.doc_type, rec));
+        const normDesign = normalizeDesignJson(rec.design_json, rec.doc_type, rec);
+        setDesign(normDesign);
+        if (rec.custom_html && rec.custom_html.trim() !== (compileDesignToHtml(normDesign).custom_html || '').trim()) {
+          setMode('code');
+        }
 
-        const [fData, sData, recList] = await Promise.all([
+        const [fData, recList] = await Promise.all([
           fetchPrintFields(rec.doc_type).catch(() => null),
-          fetchPrintSampleData(rec.doc_type).catch(() => null),
           fetchPrintRecords(rec.doc_type).catch(() => []),
         ]);
+        const safeRecords = Array.isArray(recList) ? recList : [];
         setFieldsData(fData);
-        setSampleData(sData);
-        setRecordsList(Array.isArray(recList) ? recList : []);
+        setRecordsList(safeRecords);
+
+        const targetRecordId = recordIdParam || (safeRecords.length > 0 ? String(safeRecords[0].id) : '');
+        let sData = null;
+        if (targetRecordId) {
+          sData = await fetchPrintSampleData(rec.doc_type, targetRecordId).catch(() => null);
+        }
+        if (sData) {
+          setPreviewMode('record');
+          setSelectedRecordId(targetRecordId);
+          setSampleData(sData);
+        } else {
+          setPreviewMode('sample');
+          setSampleData(await fetchPrintSampleData(rec.doc_type).catch(() => null));
+        }
       } catch (err) {
         setError(err.message || 'Failed to load Print Format');
       } finally {
@@ -304,7 +363,8 @@ export default function PrintFormatEdit() {
     try {
       setSaving(true);
       setError('');
-      const compiled = mode === 'visual' ? compileDesignToHtml(design) : { custom_html: customHtml, custom_css: customCss };
+      const useCustom = mode === 'code' || Boolean(customHtml && customHtml.trim() !== (compileDesignToHtml(design).custom_html || '').trim());
+      const compiled = useCustom ? { custom_html: customHtml, custom_css: customCss } : compileDesignToHtml(design);
       await updatePrintFormat(id, {
         format_name: formatName.trim(),
         doc_type: docType,
@@ -342,7 +402,7 @@ export default function PrintFormatEdit() {
     if (!newName || !newName.trim()) return;
     try {
       setSaving(true);
-      const compiled = compileDesignToHtml(design);
+      const compiled = mode === 'visual' ? compileDesignToHtml(design) : { custom_html: customHtml, custom_css: customCss };
       const created = await createPrintFormat({
         format_name: newName.trim(),
         doc_type: docType,
@@ -463,9 +523,11 @@ export default function PrintFormatEdit() {
             type="button"
             onClick={() => {
               if (mode === 'visual') {
-                const compiled = compileDesignToHtml(design);
-                setCustomHtml(compiled.custom_html);
-                setCustomCss(compiled.custom_css);
+                if (!customHtml || !customHtml.trim()) {
+                  const compiled = compileDesignToHtml(design);
+                  setCustomHtml(compiled.custom_html);
+                  setCustomCss(compiled.custom_css);
+                }
                 setMode('code');
               } else {
                 setMode('visual');
@@ -478,18 +540,45 @@ export default function PrintFormatEdit() {
           <button type="button" onClick={() => setPreviewOpen(true)} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '5px' }}>
             <Eye size={14} /> Preview
           </button>
-          <button type="button" onClick={handleSaveAs} disabled={saving} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}>Save As</button>
-          <button type="button" onClick={handleSave} disabled={saving} style={{ padding: '7px 16px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Save size={14} /> {saving ? 'Saving...' : 'Save'}
-          </button>
+          <PermissionGuard doctype="PrintFormat" action="create">
+            <button type="button" onClick={handleSaveAs} disabled={saving} style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', cursor: 'pointer', fontSize: '12.5px', fontWeight: 600 }}>Save As</button>
+          </PermissionGuard>
+          <PermissionGuard doctype="PrintFormat" action="write">
+            <button type="button" onClick={handleSave} disabled={saving} style={{ padding: '7px 16px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Save size={14} /> {saving ? 'Saving...' : 'Save'}
+            </button>
+          </PermissionGuard>
         </div>
       </div>
 
       {error && <div style={{ background: 'rgba(239, 68, 68, 0.12)', color: '#ef4444', padding: '8px 18px', fontSize: '12.5px', borderBottom: '1px solid rgba(239, 68, 68, 0.35)' }}>{error}</div>}
 
       {mode === 'code' ? (
-        <div style={{ padding: '20px', flex: 1, overflowY: 'auto' }}>
-          <textarea rows={22} value={customHtml} onChange={(e) => { setCustomHtml(e.target.value); setDirty(true); }} style={{ width: '100%', fontFamily: 'monospace', fontSize: '13px', padding: '14px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: '#1e293b', color: '#f8fafc', boxSizing: 'border-box' }} />
+        <div style={{ padding: '16px 20px', flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--clp-card-bg)', border: '1px solid var(--clp-border)', borderRadius: '8px', padding: '8px 12px' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--clp-text-secondary)' }}>
+              HTML / Jinja2 Editor
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <input
+                ref={codeImageInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+                onChange={handleUploadCodeImage}
+                style={{ display: 'none' }}
+              />
+              <button
+                type="button"
+                onClick={() => codeImageInputRef.current?.click()}
+                disabled={uploadingCodeImg}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--clp-input-border)', background: 'var(--clp-card-subtle)', color: 'var(--clp-text-primary)', fontSize: '12px', fontWeight: 600, cursor: uploadingCodeImg ? 'not-allowed' : 'pointer' }}
+              >
+                <ImageIcon size={14} />
+                {uploadingCodeImg ? 'Uploading...' : 'Upload Image'}
+              </button>
+            </div>
+          </div>
+          <textarea ref={codeEditorRef} rows={22} value={customHtml} onChange={(e) => { setCustomHtml(e.target.value); setDirty(true); }} style={{ width: '100%', fontFamily: 'monospace', fontSize: '13px', padding: '14px', borderRadius: '8px', border: '1px solid var(--clp-input-border)', background: '#1e293b', color: '#f8fafc', boxSizing: 'border-box' }} />
         </div>
       ) : (
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
@@ -569,6 +658,29 @@ export default function PrintFormatEdit() {
                 );
               })()}
 
+              {customHtml && customHtml.trim() !== (compileDesignToHtml(design).custom_html || '').trim() ? (
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '8px 12px', marginBottom: '12px', fontSize: '12px', color: '#1e40af' }}>
+                    <span><strong>Custom HTML Active</strong> — Previewing your HTML code.</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (window.confirm('Discard custom HTML and switch back to Drag & Drop Visual Builder?')) {
+                          setCustomHtml('');
+                          setDirty(true);
+                        }
+                      }}
+                      style={{ border: '1px solid #93c5fd', background: '#fff', color: '#2563eb', borderRadius: '5px', padding: '3px 8px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      Use Visual Builder
+                    </button>
+                  </div>
+                  {customCss && <style>{customCss}</style>}
+                  <div dangerouslySetInnerHTML={{ __html: renderPreviewWithSampleData(customHtml, sampleData) }} />
+                </div>
+              ) : (
+              <>
               {/* Header Zone */}
               <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => handleDropIntoZone(e, 'header')} style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '8px', marginBottom: '14px', minHeight: '42px', resize: 'both', overflow: 'auto', maxWidth: '100%', flexShrink: 0 }}>
                 <div style={{ fontSize: '10px', color: '#94a3b8', marginBottom: '4px' }}>HEADER</div>
@@ -620,6 +732,8 @@ export default function PrintFormatEdit() {
               {showPageNumber && (
                 <div style={{ textAlign: 'right', fontSize: '10px', color: '#64748b', marginTop: '10px' }}>Page 1 of 1</div>
               )}
+              </>
+              )}
             </div>
           </main>
 
@@ -663,13 +777,22 @@ export default function PrintFormatEdit() {
                       accept="image/*"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = '';
                         if (!file) return;
+                        const validationError = validateImageUpload(file);
+                        if (validationError) {
+                          setError(validationError);
+                          alert(validationError);
+                          return;
+                        }
                         try {
                           const uploaded = await uploadPrintMedia(id, file);
                           const base = API_BASE_URL.replace(/\/api$/, '');
                           updateSelectedElement({ src: `${base}${uploaded.file_path}` });
                         } catch (err) {
-                          setError(err.message);
+                          const msg = err.message || 'Image upload failed';
+                          setError(msg);
+                          alert(msg);
                         }
                       }}
                       style={{ fontSize: '11.5px', marginBottom: '10px', color: 'var(--clp-text-primary)' }}
@@ -762,7 +885,7 @@ export default function PrintFormatEdit() {
                   <option value="">No Letter Head</option>
                   {letterHeads.map((lh) => (
                     <option key={lh.id} value={String(lh.id)}>
-                      {lh.letter_head_name}{lh.is_default ? ' (Default)' : ''} — {lh.header_type}/{lh.footer_type}
+                      {lh.letter_head_name}{lh.is_default ? ' (Default)' : ''}
                     </option>
                   ))}
                 </select>
@@ -845,8 +968,27 @@ export default function PrintFormatEdit() {
                 <button type="button" onClick={() => setPreviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: '6px', color: 'var(--clp-text-secondary)' }}><X size={20} /></button>
               </div>
             </div>
+            <style>{`
+              @media print {
+                body * { visibility: hidden !important; }
+                .pf-preview-sheet, .pf-preview-sheet * { visibility: visible !important; }
+                .pf-preview-sheet {
+                  position: fixed !important;
+                  inset: 0 !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  margin: 0 !important;
+                  padding: 12mm !important;
+                  box-shadow: none !important;
+                  border: none !important;
+                  border-radius: 0 !important;
+                  transform: none !important;
+                  background: #ffffff !important;
+                }
+              }
+            `}</style>
             <div style={{ padding: '24px', overflow: 'auto', background: 'var(--clp-bg)', flex: 1 }}>
-              <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', background: '#fff', color: '#0f172a', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px`, borderRadius: '8px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: `${pageW * scalePx}px`, margin: '0 auto' }}>
+              <div className="pf-preview-sheet" style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', background: '#fff', color: '#0f172a', padding: `${design.page.margins.top * 2}px ${design.page.margins.right * 2}px`, borderRadius: '8px', border: design.styles.pageBorder ? `${design.styles.pageBorderWidth || 1}px solid ${design.styles.pageBorderColor || '#ffffff'}` : 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', maxWidth: `${pageW * scalePx}px`, margin: '0 auto' }}>
                 {(() => {
                   const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
                   if (!activeLh) return null;
@@ -862,7 +1004,8 @@ export default function PrintFormatEdit() {
                     </div>
                   );
                 })()}
-                <div dangerouslySetInnerHTML={{ __html: renderPreviewWithSampleData(compileDesignToHtml(design).custom_html, sampleData) }} />
+                {customCss && <style>{customCss}</style>}
+                <div dangerouslySetInnerHTML={{ __html: renderPreviewWithSampleData((mode === 'code' || (customHtml && customHtml.trim() !== (compileDesignToHtml(design).custom_html || '').trim())) ? customHtml : compileDesignToHtml(design).custom_html, sampleData) }} />
                 {(() => {
                   const activeLh = letterHeads.find((lh) => String(lh.id) === String(letterHeadId));
                   if (!activeLh || activeLh.footer_type === 'none') return null;

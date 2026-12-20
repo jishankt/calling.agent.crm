@@ -2005,6 +2005,7 @@ export const PAGES = [
   { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax", "charges template", "accounting taxes"] },
   { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
   { title: "Letter Head", path: "/letter-head", icon: "LH", keywords: ["letter head", "letterhead", "header", "footer", "print"] },
+  { title: "Files", path: "/files", icon: "FL", keywords: ["file", "files", "uploads", "images", "attachments"] },
   { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project", "type", "pt", "projecttype"] },
   { title: "Departments", path: "/departments", icon: "DP", keywords: ["department", "departments", "dept", "dp"] },
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave", "block", "list", "lbl", "leaveblocklist"] },
@@ -2019,6 +2020,7 @@ export const PAGES = [
 
   { title: "Payment Entries", path: "/payment-entries", icon: "PE", keywords: ["payment", "payment entry", "payment entries"] },
   { title: "Payment Reconciliation", path: "/accounting/payment-reconciliation", icon: "PR", keywords: ["payment reconciliation", "reconcile", "reconcilation", "allocation"] },
+  { title: "Files", path: "/files", icon: "FL", keywords: ["file", "files", "uploads", "images", "attachments"] },
   { title: "Bank Accounts List", path: "/bank-accounts", icon: "BA", keywords: ["bank account", "bank accounts", "account", "accounts"] },
   { title: "Banks List", path: "/banks", icon: "B", keywords: ["bank", "bank list", "list"] },
   { title: "Bank Account Types List", path: "/bank-account-types", icon: "BAT", keywords: ["bank account type", "bank account types", "account type", "account types"] },
@@ -2125,6 +2127,7 @@ const getPages = () => [
   { title: "Purchase Taxes and Charges Template", path: "/purchase-taxes-templates", icon: "P", keywords: ["tax template", "purchase tax"] },
   { title: "Print Format", path: "/print-format-list", icon: "P", keywords: ["print", "print format"] },
   { title: "Letter Head", path: "/letter-head", icon: "LH", keywords: ["letter head", "letterhead", "header", "footer", "print"] },
+  { title: "Files", path: "/files", icon: "FL", keywords: ["file", "files", "uploads", "images", "attachments"] },
   { title: "Project Type", path: "/project-types", icon: "PT", keywords: ["project type"] },
   { title: "Departments", path: "/departments", icon: "DP", keywords: ["department"] },
   { title: "Leave Block List", path: "/leave-block-lists", icon: "LBL", keywords: ["leave block"] },
@@ -2243,6 +2246,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/tasks" || pathname === "/app/Dynamic/task" || pathname === "/app/Dynamic/tasks") return "Tasks";
   if (pathname === "/warehouses") return "Warehouses";
   if (pathname === "/warehouse-types" || pathname === "/app/Dynamic/warehousetype") return "Warehouse Types";
+  if (pathname === "/files" || pathname === "/app/Dynamic/file") return "Files";
   if (pathname === "/integration/new") return "Create Integration";
   if (pathname.startsWith("/integration/") && pathname !== "/integration/new") return "Integration Details";
   if (pathname === "/create-contact") return "Create " + getDoctypeAlias('Contact');

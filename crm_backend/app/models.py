@@ -6221,3 +6221,17 @@ class BrandDefault(Base):
 
     brand = relationship("Brand", back_populates="brand_defaults")
 
+
+class FileRecord(Base):
+    __tablename__ = "files"
+
+    id = Column(Integer, primary_key=True, index=True)
+    file_name = Column(String(255), nullable=False)
+    file_url = Column(String(500), nullable=False)
+    file_size = Column(Integer, nullable=True)
+    mime_type = Column(String(100), nullable=True)
+    attached_to_doctype = Column(String(100), nullable=True)
+    attached_to_name = Column(String(255), nullable=True)
+    created_by = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+

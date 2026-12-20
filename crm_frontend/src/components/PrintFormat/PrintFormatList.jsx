@@ -6,6 +6,7 @@ import '../../styles/clp-theme.css';
 import { API_BASE_URL } from '../../config';
 import useGlobalPageSize, { paginateItems } from '../../hooks/useGlobalPageSize';
 import PaginationBar from '../../components/common/PaginationBar';
+import PermissionGuard from '../PermissionGuard';
 
 const listCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap');
@@ -302,16 +303,18 @@ export default function PrintFormatList() {
             </span>
           </div>
 
-          <button type="button" className="primary-btn-3d" onClick={() => navigate('/print-format')}>
-            <span className="button-outer">
-              <span className="button-inner">
-                <span>
-                  <Plus size={14} />
-                  <span>Create Print Format</span>
+          <PermissionGuard doctype="PrintFormat" action="create">
+            <button type="button" className="primary-btn-3d" onClick={() => navigate('/print-format')}>
+              <span className="button-outer">
+                <span className="button-inner">
+                  <span>
+                    <Plus size={14} />
+                    <span>Create Print Format</span>
+                  </span>
                 </span>
               </span>
-            </span>
-          </button>
+            </button>
+          </PermissionGuard>
         </div>
 
         {/* Filter Bar */}
@@ -391,15 +394,17 @@ export default function PrintFormatList() {
                         )}
                       </td>
                       <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteFormat(fmt)}
-                          className="pfl-action-btn"
-                          style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}
-                          title="Delete print format"
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        <PermissionGuard doctype="PrintFormat" action="delete">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFormat(fmt)}
+                            className="pfl-action-btn"
+                            style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }}
+                            title="Delete print format"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </PermissionGuard>
                       </td>
                     </tr>
                   ))}

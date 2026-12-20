@@ -23,6 +23,7 @@ import {
   setDefaultLetterHead,
   updateLetterHead,
 } from "../../services/letterHeadService";
+import PermissionGuard from "../PermissionGuard";
 import LetterHeadPreview from "./LetterHeadPreview";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
 import PaginationBar from "../../components/common/PaginationBar";
@@ -682,31 +683,35 @@ export default function LetterHeadList() {
               </div>
 
               {selectedIds.length > 0 && (
-                <button
-                  type="button"
-                  className="lh-rect-control"
-                  style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
-                  onClick={handleDeleteSelected}
-                >
-                  <Trash2 size={14} />
-                  Delete ({selectedIds.length})
-                </button>
+                <PermissionGuard doctype="LetterHead" action="delete">
+                  <button
+                    type="button"
+                    className="lh-rect-control"
+                    style={{ background: "#dc2626", borderColor: "#dc2626", color: "#ffffff" }}
+                    onClick={handleDeleteSelected}
+                  >
+                    <Trash2 size={14} />
+                    Delete ({selectedIds.length})
+                  </button>
+                </PermissionGuard>
               )}
 
-              <button
-                type="button"
-                className="primary-btn-3d"
-                onClick={() => navigate("/letter-head/new")}
-              >
-                <div className="button-outer">
-                  <div className="button-inner">
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <Plus size={14} strokeWidth={2.5} />
-                      Add Letter Head
-                    </span>
+              <PermissionGuard doctype="LetterHead" action="create">
+                <button
+                  type="button"
+                  className="primary-btn-3d"
+                  onClick={() => navigate("/letter-head/new")}
+                >
+                  <div className="button-outer">
+                    <div className="button-inner">
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <Plus size={14} strokeWidth={2.5} />
+                        Add Letter Head
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </button>
+                </button>
+              </PermissionGuard>
 
               <button
                 type="button"
@@ -942,14 +947,16 @@ export default function LetterHeadList() {
                             </span>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          className="lh-delete-btn"
-                          onClick={(e) => handleDelete(lh, e)}
-                          title="Delete Letter Head"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        <PermissionGuard doctype="LetterHead" action="delete">
+                          <button
+                            type="button"
+                            className="lh-delete-btn"
+                            onClick={(e) => handleDelete(lh, e)}
+                            title="Delete Letter Head"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </PermissionGuard>
                       </div>
                     </div>
                   ))}

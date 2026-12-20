@@ -221,21 +221,55 @@ export function compileDesignToHtml(design) {
 export function renderPreviewWithSampleData(html, data) {
   if (!html) return "";
   const doc = data && typeof data === "object" ? data : {};
-  // Expand {% for row in doc.get('rel', []) %}...{% endfor %}
+  const resolveExpr = (expr, scopeObj) => {
+    const parts = expr.split(/\s+or\s+/).map((p) => p.trim());
+    for (const part of parts) {
+      if ((part.startsWith("'") && part.endsWith("'")) || (part.startsWith('"') && part.endsWith('"'))) {
+        return escapeHtml(part.slice(1, -1));
+      }
+      if (/^-?\d+(?:\.\d+)?$/.test(part)) {
+        return escapeHtml(part);
+      }
+      const path = part.split(".");
+      let cur = path[0] === "doc" ? doc : (path[0] === scopeObj?.__var ? scopeObj.val : undefined);
+      if (cur !== undefined) {
+        for (let i = 1; i < path.length; i++) {
+          cur = cur && typeof cur === "object" ? cur[path[i]] : undefined;
+        }
+        if (cur !== undefined && cur !== null && cur !== "") {
+          return escapeHtml(cur);
+        }
+      }
+    }
+    return "";
+  };
+
+  // Expand {% for row in doc.get('rel', []) %}...{% endfor %} and {% for item in doc.rel %}...{% endfor %}
   let out = html.replace(
-    /\{%\s*for\s+row\s+in\s+doc\.get\(['"]([^'"]+)['"],\s*\[\]\)\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g,
-    (_, rel, body) => {
+    /\{%\s*for\s+([a-zA-Z0-9_]+)\s+in\s+doc\.(?:get\(['"]([^'"]+)['"],\s*\[\]\)|([a-zA-Z0-9_]+))\s*%\}([\s\S]*?)\{%\s*endfor\s*%\}/g,
+    (_, varName, relGet, relAttr, body) => {
+      const rel = relGet || relAttr;
       const rows = Array.isArray(doc[rel]) && doc[rel].length > 0 ? doc[rel] : [{}];
       return rows
-        .map((row) =>
-          body.replace(/\{\{\s*row\.([a-zA-Z0-9_]+)(?:\s+or\s+['"]([^'"]*)['"])?\s*\}\}/g, (__, k, fb) => {
-            const val = row?.[k];
-            return val !== undefined && val !== null && val !== "" ? escapeHtml(val) : escapeHtml(fb ?? "");
-          })
-        )
+        .map((row, idx) => {
+          let rowHtml = body.replace(/\{\{\s*loop\.index\s*\}\}/g, String(idx + 1));
+          rowHtml = rowHtml.replace(
+            new RegExp(`\\{%\\s*if\\s+${varName}\\.([a-zA-Z0-9_]+)\\s*%\\}([\\s\\S]*?)\\{%\\s*endif\\s*%\\}`, "g"),
+            (__, k, inner) => (row?.[k] ? inner : "")
+          );
+          return rowHtml.replace(
+            new RegExp(`\\{\\{\\s*(${varName}\\.[^}]+)\\s*\\}\\}`, "g"),
+            (__, expr) => resolveExpr(expr, { __var: varName, val: row })
+          );
+        })
         .join("");
     }
   );
+  // Expand {% if doc.field %}...{% endif %}
+  out = out.replace(/\{%\s*if\s+doc\.([a-zA-Z0-9_]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, (_, k, inner) => {
+    const val = doc[k];
+    return val !== undefined && val !== null && val !== "" && val !== false ? inner : "";
+  });
   // Replace {% set tq = namespace(v=0) %}...{{ doc.total_qty or tq.v }}
   out = out.replace(/\{%\s*set\s+tq\s*=\s*namespace\(v=0\)\s*%\}\{%\s*for\s+r\s+in\s+doc\.get\(['"]([^'"]+)['"],\s*\[\]\)\s*%\}[\s\S]*?\{\{\s*doc\.total_qty\s+or\s+tq\.v\s*\}\}/g, (_, rel) => {
     if (doc.total_qty !== undefined && doc.total_qty !== null && doc.total_qty !== "") return escapeHtml(doc.total_qty);
@@ -250,13 +284,8 @@ export function renderPreviewWithSampleData(html, data) {
     const sum = rows.reduce((acc, r) => acc + (Number(r?.qty) || 0), 0);
     return escapeHtml(sum);
   });
-  // Replace {{ doc.field or 'fallback' }}
-  out = out.replace(/\{\{\s*doc\.([a-zA-Z0-9_]+)(?:\s+or\s+doc\.([a-zA-Z0-9_]+))?(?:\s+or\s+['"]([^'"]*)['"])?\s*\}\}/g, (_, k1, k2, fb) => {
-    const v1 = doc[k1];
-    const v2 = k2 ? doc[k2] : undefined;
-    const val = v1 !== undefined && v1 !== null && v1 !== "" ? v1 : v2;
-    return val !== undefined && val !== null && val !== "" ? escapeHtml(val) : escapeHtml(fb ?? "");
-  });
+  // Replace {{ doc.... }} expressions
+  out = out.replace(/\{\{\s*(doc\.[^}]+)\s*\}\}/g, (_, expr) => resolveExpr(expr, null));
   return out;
 }
 

@@ -77,7 +77,30 @@ export async function previewLetterHead(payload) {
   return handleResponse(res, "Failed to preview Letter Head");
 }
 
+export const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp"]);
+export const ALLOWED_IMAGE_EXTS = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
+
+export function validateImageUpload(file) {
+  if (!file) return "No file selected.";
+  const name = (file.name || "").toLowerCase();
+  const hasValidExt = ALLOWED_IMAGE_EXTS.some((ext) => name.endsWith(ext));
+  const hasValidMime = !file.type || ALLOWED_IMAGE_MIMES.has(file.type.toLowerCase());
+  if (!hasValidExt || !hasValidMime) {
+    return `Unsupported file type (${file.name || file.type || "unknown"}). Allowed formats: PNG, JPG, JPEG, GIF, WEBP.`;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+    return `File "${file.name}" is ${sizeMb} MB, which exceeds the 2 MB maximum size limit.`;
+  }
+  return null;
+}
+
 export async function uploadLetterHeadImage(file) {
+  const validationError = validateImageUpload(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
   const formData = new FormData();
   formData.append("file", file);
   const res = await fetch(`${API_BASE_URL}/letter-head/upload-image`, {

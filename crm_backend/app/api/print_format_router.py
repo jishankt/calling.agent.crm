@@ -154,6 +154,149 @@ def _serialize_record(record: Any, model_class: Any, db: Session, current_user: 
             except Exception:
                 pass
 
+    # Resolve linked Customer / Lead / Supplier UUIDs to human-readable names for print templates
+    cust_val = data_map.get("customer")
+    cust_obj = None
+    if cust_val and model_class is not models.Customer:
+        if data_map.get("quotation_to") != "Lead":
+            cust_obj = db.query(models.Customer).filter(models.Customer.id == str(cust_val)).first()
+        if cust_obj and cust_obj.customer_name:
+            data_map.setdefault("customer_id", cust_val)
+            data_map.setdefault("customer_name", cust_obj.customer_name)
+            data_map["customer"] = cust_obj.customer_name
+        else:
+            # Quotation (and similar docs) can store a Lead ID in `customer` when quotation_to == 'Lead'
+            lead_obj = db.query(models.Lead).filter(models.Lead.id == str(cust_val)).first()
+            if lead_obj:
+                lead_display = lead_obj.full_name or " ".join(
+                    p for p in (lead_obj.first_name, lead_obj.middle_name, lead_obj.last_name) if p
+                ) or lead_obj.organization_name
+                if lead_display:
+                    data_map.setdefault("customer_id", cust_val)
+                    data_map.setdefault("customer_name", lead_display)
+                    data_map.setdefault("lead_name", lead_display)
+                    data_map["customer"] = lead_display
+                if not data_map.get("customer_address"):
+                    lead_parts = [getattr(lead_obj, f, None) for f in ("address_line_1", "address_line_2", "city", "state", "country")]
+                    lead_addr = ", ".join(str(p).strip() for p in lead_parts if p and str(p).strip())
+                    if lead_addr:
+                        data_map["customer_address"] = lead_addr
+                        data_map.setdefault("address", lead_addr)
+    elif model_class is models.Customer:
+        cust_obj = record
+
+    lead_name_val = data_map.get("lead_name")
+    if lead_name_val and model_class is not models.Lead:
+        lead_obj2 = db.query(models.Lead).filter(models.Lead.id == str(lead_name_val)).first()
+        if lead_obj2:
+            lead_display2 = lead_obj2.full_name or " ".join(
+                p for p in (lead_obj2.first_name, lead_obj2.middle_name, lead_obj2.last_name) if p
+            ) or lead_obj2.organization_name
+            if lead_display2:
+                data_map["lead_name"] = lead_display2
+
+    if cust_obj and not data_map.get("customer_address"):
+        addr_obj = (
+            db.query(models.CustomerAddress)
+            .filter(models.CustomerAddress.customer_id == str(cust_obj.id))
+            .order_by(models.CustomerAddress.is_primary_address.desc(), models.CustomerAddress.is_billing_address.desc())
+            .first()
+        )
+        if addr_obj:
+            parts = [addr_obj.building_name, addr_obj.street, addr_obj.area, addr_obj.city, addr_obj.state, addr_obj.postal_code, addr_obj.country]
+            formatted_addr = ", ".join(str(p).strip() for p in parts if p and str(p).strip())
+            if formatted_addr:
+                data_map["customer_address"] = formatted_addr
+                data_map.setdefault("address", formatted_addr)
+
+    supp_val = data_map.get("supplier")
+    if supp_val and model_class is not models.Supplier and str(supp_val).isdigit():
+        supp_obj = db.query(models.Supplier).filter(models.Supplier.id == int(supp_val)).first()
+        if supp_obj and supp_obj.supplier_name:
+            data_map.setdefault("supplier_id", supp_val)
+            data_map.setdefault("supplier_name", supp_obj.supplier_name)
+            data_map["supplier"] = supp_obj.supplier_name
+
+    # Resolve User IDs or emails -> display name
+    for user_field in ("assigned_to", "owner", "lead_owner", "quotation_owner", "opportunity_owner", "account_manager", "assigned_buyer", "created_by", "updated_by"):
+        u_val = data_map.get(user_field)
+        if u_val:
+            u_obj = None
+            if str(u_val).isdigit():
+                u_obj = db.query(models.User).filter(models.User.id == int(u_val)).first()
+            elif "@" in str(u_val):
+                u_obj = db.query(models.User).filter(models.User.email == str(u_val)).first()
+            if u_obj:
+                full_name = " ".join(p for p in (u_obj.first_name, u_obj.middle_name, u_obj.last_name) if p)
+                if full_name:
+                    data_map[user_field] = full_name
+
+    # Resolve Warehouse IDs -> warehouse_name
+    for wh_field in ("set_target_warehouse", "set_source_warehouse", "rejected_warehouse", "warehouse", "default_warehouse", "default_in_transit_warehouse", "parent_warehouse"):
+        wh_val = data_map.get(wh_field)
+        if wh_val and model_class is not models.Warehouse:
+            wh_obj = db.query(models.Warehouse).filter(models.Warehouse.id == str(wh_val)).first()
+            if wh_obj and wh_obj.warehouse_name:
+                data_map[wh_field] = wh_obj.warehouse_name
+
+    # Resolve Account IDs -> account_name
+    for acc_field in ("account_paid_from", "account_paid_to", "account", "redemption_account", "default_payable_account"):
+        acc_val = data_map.get(acc_field)
+        if acc_val and model_class is not models.Account:
+            acc_obj = db.query(models.Account).filter(models.Account.id == str(acc_val)).first()
+            if acc_obj and acc_obj.account_name:
+                data_map[acc_field] = acc_obj.account_name
+
+    # Resolve Territory / Customer Group IDs
+    terr_val = data_map.get("territory")
+    if terr_val and model_class is not models.Territory and str(terr_val).isdigit():
+        terr_obj = db.query(models.Territory).filter(models.Territory.id == int(terr_val)).first()
+        if terr_obj and terr_obj.territory_name:
+            data_map["territory"] = terr_obj.territory_name
+
+    cg_val = data_map.get("customer_group") or data_map.get("customer_group_id")
+    if cg_val and model_class is not models.CustomerGroup and str(cg_val).isdigit():
+        cg_obj = db.query(models.CustomerGroup).filter(models.CustomerGroup.id == int(cg_val)).first()
+        if cg_obj and cg_obj.group_name:
+            data_map["customer_group"] = cg_obj.group_name
+
+    # Resolve linked Sales Order / Purchase Order IDs -> series
+    so_val = data_map.get("sales_order")
+    if so_val and str(so_val).isdigit():
+        so_obj = db.query(models.SalesOrder).filter(models.SalesOrder.id == int(so_val)).first()
+        if so_obj and so_obj.series:
+            data_map["sales_order"] = so_obj.series
+
+    po_val = data_map.get("purchase_order")
+    if po_val and str(po_val).isdigit():
+        po_obj = db.query(models.PurchaseOrder).filter(models.PurchaseOrder.id == int(po_val)).first()
+        if po_obj and po_obj.series:
+            data_map["purchase_order"] = po_obj.series
+
+    # Normalize common date & total/tax aliases across doctypes
+    resolved_date = data_map.get("date") or data_map.get("current_date") or data_map.get("posting_date") or data_map.get("opportunity_date") or data_map.get("transaction_date")
+    if resolved_date is not None:
+        data_map.setdefault("date", resolved_date)
+        data_map.setdefault("transaction_date", resolved_date)
+
+    if data_map.get("total_taxes") is None and data_map.get("total_taxes_and_charges") is not None:
+        data_map["total_taxes"] = data_map["total_taxes_and_charges"]
+    if data_map.get("net_total") is None:
+        for alt in ("subtotal", "total", "base_amount"):
+            if data_map.get(alt) is not None:
+                data_map["net_total"] = data_map[alt]
+                break
+    if data_map.get("total") is None:
+        for alt in ("net_total", "grand_total", "base_amount"):
+            if data_map.get(alt) is not None:
+                data_map["total"] = data_map[alt]
+                break
+    if data_map.get("grand_total") is None:
+        for alt in ("rounded_total", "total", "paid_amount", "received_amount"):
+            if data_map.get(alt) is not None:
+                data_map["grand_total"] = data_map[alt]
+                break
+
     # Attach Company context for headers/footers/logos
     company_name = data_map.get("company") or current_user.get("company_name")
     company_obj = None
@@ -277,6 +420,42 @@ def list_available_formats_for_doctype(
     ).order_by(models.PrintFormat.is_default.desc(), models.PrintFormat.id.asc()).all()
 
 
+def _inline_local_upload_images(html: str) -> str:
+    if not html:
+        return html
+    import os, re, base64, mimetypes
+
+    def _repl(match):
+        quote = match.group(1)
+        rel_path = match.group(2)
+        disk_rel = rel_path[len("/api/"):] if rel_path.startswith("/api/") else rel_path.lstrip("/")
+        if not os.path.exists(disk_rel):
+            return match.group(0)
+        mime, _ = mimetypes.guess_type(disk_rel)
+        if not mime:
+            mime = "image/png"
+        try:
+            with open(disk_rel, "rb") as f:
+                b64 = base64.b64encode(f.read()).decode("ascii")
+            return f'src={quote}data:{mime};base64,{b64}{quote}'
+        except OSError:
+            return match.group(0)
+
+    return re.sub(r'src=(["\'])((?:/api)?/uploads/[^"\']+)\1', _repl, html)
+
+
+class _JinjaDoc(dict):
+    def __getattribute__(self, name):
+        if not name.startswith("_") and dict.__contains__(self, name):
+            val = dict.__getitem__(self, name)
+            if isinstance(val, dict):
+                return _JinjaDoc(val)
+            if isinstance(val, list):
+                return [_JinjaDoc(x) if isinstance(x, dict) else x for x in val]
+            return val
+        return super().__getattribute__(name)
+
+
 @router.get("/render/{format_id}/{record_id}")
 def render_custom_print_format(
     format_id: int,
@@ -325,7 +504,7 @@ def render_custom_print_format(
         try:
             from jinja2 import Template
             jinja_template = Template(compiled_html)
-            compiled_html = jinja_template.render(doc=data_map, **data_map)
+            compiled_html = jinja_template.render(doc=_JinjaDoc(data_map), **data_map)
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"Template formatting error: {str(e)}")
 
@@ -366,6 +545,9 @@ def render_custom_print_format(
         hdr_block = f'<div class="lh-header" style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;">{lh_hdr}</div>' if lh_hdr else ""
         ftr_block = f'<div class="lh-footer" style="margin-top:18px;padding-top:10px;border-top:1px solid #e2e8f0;">{lh_ftr}</div>' if lh_ftr else ""
         compiled_html = f"{hdr_block}{compiled_html}{ftr_block}"
+
+    if template.custom_css:
+        compiled_html = f"<style>{template.custom_css}</style>{compiled_html}"
 
     return {"id": record_id, "html": compiled_html, "letter_head_id": active_lh.id if active_lh else None}
 
@@ -678,9 +860,10 @@ def preview_print_template(
 
     try:
         from jinja2 import Template
-        compiled_body = Template(tpl["custom_html"]).render(doc=data_map, **data_map)
-        compiled_header = Template(tpl.get("header_html") or "").render(doc=data_map, **data_map)
-        compiled_footer = Template(tpl.get("footer_html") or "").render(doc=data_map, **data_map)
+        jinja_doc = _JinjaDoc(data_map)
+        compiled_body = Template(tpl["custom_html"]).render(doc=jinja_doc, **data_map)
+        compiled_header = Template(tpl.get("header_html") or "").render(doc=jinja_doc, **data_map)
+        compiled_footer = Template(tpl.get("footer_html") or "").render(doc=jinja_doc, **data_map)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Template preview error: {str(e)}")
 
@@ -806,12 +989,13 @@ def generate_print_format_pdf(
     data_map = _serialize_record(record, model_class, db, current_user)
 
     from jinja2 import Template
+    jinja_doc = _JinjaDoc(data_map)
     try:
-        body_html = Template(template.custom_html or "").render(doc=data_map, **data_map)
+        body_html = Template(template.custom_html or "").render(doc=jinja_doc, **data_map)
         # Visual Designer formats already embed header/footer inside custom_html;
         # only use template.header_html/footer_html in Playwright margins for raw HTML formats.
-        header_html = "" if template.design_json else Template(template.header_html or "").render(doc=data_map, **data_map)
-        footer_html = "" if template.design_json else Template(template.footer_html or "").render(doc=data_map, **data_map)
+        header_html = "" if template.design_json else Template(template.header_html or "").render(doc=jinja_doc, **data_map)
+        footer_html = "" if template.design_json else Template(template.footer_html or "").render(doc=jinja_doc, **data_map)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Template render error: {str(e)}")
 
@@ -862,10 +1046,10 @@ def generate_print_format_pdf(
 
     try:
         pdf_bytes = generate_pdf_bytes(
-            body_html=body_html,
+            body_html=_inline_local_upload_images(body_html),
             custom_css=template.custom_css or "",
-            header_html=header_html,
-            footer_html=footer_html,
+            header_html=_inline_local_upload_images(header_html),
+            footer_html=_inline_local_upload_images(footer_html),
             page_size=template.page_size or "A4",
             orientation=template.orientation or "portrait",
             margin_top=m_top,
