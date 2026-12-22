@@ -143,7 +143,7 @@ async def dashboard(
     month_buckets.reverse()
 
     monthly_counts = {(y, m): 0 for y, m, _ in month_buckets}
-    stage_counts = {"New": 0, "Qualified": 0, "Proposal": 0, "Won": 0}
+    stage_counts = {"New": 0, "Qualified": 0, "Proposal": 0, "Won": 0, "Lost": 0, "Other": 0}
 
     for opp in all_opps:
         dt = opp.opportunity_date or opp.created_at
@@ -153,14 +153,18 @@ async def dashboard(
                 monthly_counts[key] += 1
 
         st = (opp.stage or opp.status or "").strip().lower()
-        if "won" in st or "ordered" in st or "closed won" in st:
+        if "lost" in st:
+            stage_counts["Lost"] += 1
+        elif "won" in st or "ordered" in st:
             stage_counts["Won"] += 1
-        elif "proposal" in st or "quotation" in st or "quote" in st:
+        elif "proposal" in st or "quotation" in st or "quote" in st or "negotiat" in st:
             stage_counts["Proposal"] += 1
-        elif "qualif" in st:
+        elif "qualif" in st or "demo" in st or "sample" in st or "survey" in st:
             stage_counts["Qualified"] += 1
-        else:
+        elif not st or "new" in st or "inquiry" in st or "open" in st:
             stage_counts["New"] += 1
+        else:
+            stage_counts["Other"] += 1
 
     monthly_sales = [
         {"name": label, "value": monthly_counts[(y, m)]}
@@ -169,6 +173,7 @@ async def dashboard(
     pipeline_breakdown = [
         {"name": k, "value": v}
         for k, v in stage_counts.items()
+        if k != "Other" or v > 0
     ]
 
     # Query recent 5 opportunities for the Recent Deals section

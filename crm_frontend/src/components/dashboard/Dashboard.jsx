@@ -1359,6 +1359,8 @@ export default function Dashboard() {
       Qualified: isLight ? '#0284c7' : '#22d3ee',
       Proposal: isLight ? '#d946ef' : '#a855f7',
       Won: '#10b981',
+      Lost: '#ef4444',
+      Other: '#64748b',
     };
     const breakdown = Array.isArray(stats?.pipeline_breakdown) && stats.pipeline_breakdown.length > 0
       ? stats.pipeline_breakdown
@@ -1367,6 +1369,7 @@ export default function Dashboard() {
           { name: 'Qualified', value: 0 },
           { name: 'Proposal', value: 0 },
           { name: 'Won', value: 0 },
+          { name: 'Lost', value: 0 },
         ];
     return breakdown.map((item) => ({
       name: item.name,
