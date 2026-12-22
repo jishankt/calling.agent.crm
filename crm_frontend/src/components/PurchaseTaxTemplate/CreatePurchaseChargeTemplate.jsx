@@ -6,6 +6,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Check, MoreVertical, Settings } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import PurchaseTaxTable from '../purchaseOrder/PurchaseTaxTable';
+import SearchableSelect from '../common/SearchableSelect';
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
 import { discoverFormLayoutFromDOM } from "../../utils/globalLayoutDiscovery";
@@ -87,16 +88,7 @@ const CreatePurchaseChargeTemplate = () => {
   });
 
   const [companyList, setCompanyList] = useState([]);
-  const [showCompanyMenu, setShowCompanyMenu] = useState(false);
-  const [companySearch, setCompanySearch] = useState('');
-  const [showAdvancedCompanySearch, setShowAdvancedCompanySearch] = useState(false);
-  const [modalCompanySearchTerm, setModalCompanySearchTerm] = useState('');
-
   const [taxCategoryList, setTaxCategoryList] = useState([]);
-  const [showTaxMenu, setShowTaxMenu] = useState(false);
-  const [taxSearch, setTaxSearch] = useState('');
-  const [showAdvancedTaxSearch, setShowAdvancedTaxSearch] = useState(false);
-  const [modalTaxSearchTerm, setModalTaxSearchTerm] = useState('');
 
   const [taxes, setTaxes] = useState([{
     id: Date.now() + Math.random(),
@@ -126,24 +118,80 @@ const CreatePurchaseChargeTemplate = () => {
   }, []);
 
   useEffect(() => {
-    fetchCompanies();
+    const savedDraft = sessionStorage.getItem('purchaseTaxTemplateCreateDraft');
+    let draftCompany = '';
+    let draftTaxCategory = '';
+    if (savedDraft) {
+      try {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed.template) {
+          draftCompany = parsed.template.company || '';
+          draftTaxCategory = parsed.template.tax_category || '';
+          setTemplate(prev => ({ ...prev, ...parsed.template }));
+        }
+        if (Array.isArray(parsed.taxes) && parsed.taxes.length > 0) {
+          setTaxes(parsed.taxes);
+        }
+      } catch {
+        // ignore invalid draft JSON
+      }
+      sessionStorage.removeItem('purchaseTaxTemplateCreateDraft');
+    }
+
+    const newlyCreatedCompany = sessionStorage.getItem('newlyCreatedCompany');
+    if (newlyCreatedCompany) {
+      sessionStorage.removeItem('newlyCreatedCompany');
+      draftCompany = newlyCreatedCompany;
+      setTemplate(prev => ({ ...prev, company: newlyCreatedCompany }));
+    }
+
+    const newlyCreatedTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+    if (newlyCreatedTaxCategory) {
+      sessionStorage.removeItem('newlyCreatedTaxCategory');
+      draftTaxCategory = newlyCreatedTaxCategory;
+      setTemplate(prev => ({ ...prev, tax_category: newlyCreatedTaxCategory }));
+    }
+
+    fetchCompanies(draftCompany);
     fetchTaxCategories();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
 
   useEffect(() => {
     fetchAccounts(template.company);
   }, [template.company]);
 
-  const fetchCompanies = async () => {
+  const fetchCompanies = async (preferredCompany = '') => {
     try {
       const token = localStorage.getItem('access_token');
       const response = await axios.get(`${API_BASE_URL}/companies`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setCompanyList(Array.isArray(response.data) ? response.data : (response.data?.data || []));
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setCompanyList(list);
+      if (!preferredCompany && list.length === 1) {
+        const singleCompanyName = list[0].company_name || list[0].name || list[0].title || '';
+        if (singleCompanyName) {
+          setTemplate(prev => (prev.company ? prev : { ...prev, company: singleCompanyName }));
+        }
+      }
     } catch (err) {
       console.error("Error fetching companies:", err);
     }
+  };
+
+  const navigateWithDraft = (targetPath) => {
+    try {
+      sessionStorage.setItem(
+        'purchaseTaxTemplateCreateDraft',
+        JSON.stringify({ template, taxes })
+      );
+    } catch {
+      // ignore storage errors
+    }
+    navigate(targetPath, {
+      state: { returnTo: location.pathname, returnUrl: location.pathname }
+    });
   };
 
   const fetchTaxCategories = async () => {
@@ -235,7 +283,13 @@ const CreatePurchaseChargeTemplate = () => {
     }
 
     setLoading(true);
-    const finalData = { ...template, taxes };
+    const normalizedTaxes = taxes.map(t => ({
+      ...t,
+      tax_rate: Number(t.tax_rate) || 0,
+      amount: Number(Number(t.amount || 0).toFixed(2)),
+      total: Number(Number(t.total || 0).toFixed(2)),
+    }));
+    const finalData = { ...template, taxes: normalizedTaxes };
 
     try {
       const token = localStorage.getItem('access_token');
@@ -633,13 +687,6 @@ const CreatePurchaseChargeTemplate = () => {
 
         {/* Scrollable Body */}
         <main className="ptc-main">
-          {error && (
-            <div className="clp-alert clp-alert-error" style={{ marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>{error}</span>
-              <button type="button" onClick={() => setError('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontWeight: 700 }}>✕</button>
-            </div>
-          )}
-
           {/* Section 1: Template Details */}
           <div className="ptc-section-card" data-section="template_details">
             <div className="ptc-section-header">
@@ -666,127 +713,39 @@ const CreatePurchaseChargeTemplate = () => {
                 </div>
 
                 {/* Company Dropdown */}
-                <div className="ptc-fg" onBlur={() => setTimeout(() => setShowCompanyMenu(false), 200)}>
+                <div className="ptc-fg">
                   <label className="clp-label">
                     Company <span className="clp-required-star">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <SearchableSelect
+                    value={template.company || ''}
+                    onChange={(val) => handleTemplateChange({ target: { name: 'company', value: val || '' } })}
+                    options={companyList.map(c => {
+                      const displayName = c.company_name || c.name || c.title || '';
+                      return { value: displayName, label: displayName };
+                    }).filter(o => o.value)}
+                    placeholder="Select Company..."
+                    onCreateNew={() => navigateWithDraft('/companies/new')}
+                    createNewText="+ Create a new Company"
                     className="clp-input"
-                    value={(showCompanyMenu ? companySearch : template.company) || ''}
-                    onChange={(e) => {
-                      setCompanySearch(e.target.value);
-                      setShowCompanyMenu(true);
-                    }}
-                    onFocus={() => setShowCompanyMenu(true)}
-                    placeholder="Search Company..."
                   />
-
-                  {showCompanyMenu && (
-                    <div className="ptc-dropdown-menu">
-                      {companyList
-                        .filter((c) => {
-                          const searchName = c.company_name || c.name || c.title || '';
-                          return searchName.toLowerCase().includes(companySearch.toLowerCase());
-                        })
-                        .map((c) => {
-                          const displayName = c.company_name || c.name || c.title;
-                          return (
-                            <div
-                              key={c.id}
-                              className="ptc-dropdown-item"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onTouchStart={(e) => e.preventDefault()}
-                              onClick={() => {
-                                handleTemplateChange({ target: { name: 'company', value: displayName } });
-                                setCompanySearch('');
-                                setShowCompanyMenu(false);
-                              }}
-                            >
-                              {displayName}
-                            </div>
-                          );
-                        })}
-                      {companyList.length === 0 && (
-                        <div style={{ padding: '10px 12px', color: 'var(--clp-text-muted)', fontSize: '12.5px' }}>
-                          No companies found
-                        </div>
-                      )}
-                      <div
-                        className="ptc-dropdown-item"
-                        style={{ borderTop: '1px solid var(--clp-border)', fontWeight: 600, color: 'var(--clp-primary)' }}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onTouchStart={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setShowAdvancedCompanySearch(true);
-                          setShowCompanyMenu(false);
-                        }}
-                      >
-                        Advanced Search
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Tax Category Dropdown */}
-                <div className="ptc-fg" onBlur={() => setTimeout(() => setShowTaxMenu(false), 200)}>
+                <div className="ptc-fg">
                   <label className="clp-label">Tax Category</label>
-                  <input
-                    type="text"
+                  <SearchableSelect
+                    value={template.tax_category || ''}
+                    onChange={(val) => handleTemplateChange({ target: { name: 'tax_category', value: val || '' } })}
+                    options={taxCategoryList.map(tc => {
+                      const displayName = tc.tax_category_name || tc.name || tc.title || '';
+                      return { value: displayName, label: displayName };
+                    }).filter(o => o.value)}
+                    placeholder="Select Tax Category..."
+                    onCreateNew={() => navigateWithDraft('/create-tax-category')}
+                    createNewText="+ Create a new Tax Category"
                     className="clp-input"
-                    value={(showTaxMenu ? taxSearch : template.tax_category) || ''}
-                    onChange={(e) => {
-                      setTaxSearch(e.target.value);
-                      setShowTaxMenu(true);
-                    }}
-                    onFocus={() => setShowTaxMenu(true)}
-                    placeholder="Search Tax Category..."
                   />
-
-                  {showTaxMenu && (
-                    <div className="ptc-dropdown-menu">
-                      {taxCategoryList
-                        .filter((tc) => {
-                          const searchName = tc.tax_category_name || tc.name || tc.title || '';
-                          return searchName.toLowerCase().includes(taxSearch.toLowerCase());
-                        })
-                        .map((tc) => {
-                          const displayName = tc.tax_category_name || tc.name || tc.title;
-                          return (
-                            <div
-                              key={tc.id}
-                              className="ptc-dropdown-item"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onTouchStart={(e) => e.preventDefault()}
-                              onClick={() => {
-                                handleTemplateChange({ target: { name: 'tax_category', value: displayName } });
-                                setTaxSearch('');
-                                setShowTaxMenu(false);
-                              }}
-                            >
-                              {displayName}
-                            </div>
-                          );
-                        })}
-                      {taxCategoryList.length === 0 && (
-                        <div style={{ padding: '10px 12px', color: 'var(--clp-text-muted)', fontSize: '12.5px' }}>
-                          No tax categories found
-                        </div>
-                      )}
-                      <div
-                        className="ptc-dropdown-item"
-                        style={{ borderTop: '1px solid var(--clp-border)', fontWeight: 600, color: 'var(--clp-primary)' }}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onTouchStart={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setShowAdvancedTaxSearch(true);
-                          setShowTaxMenu(false);
-                        }}
-                      >
-                        Advanced Search
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 <div className="ptc-checkbox-group">
@@ -855,122 +814,6 @@ const CreatePurchaseChargeTemplate = () => {
           </span>
         </footer>
       </div>
-
-      {/* Company Advanced Search Modal */}
-      {showAdvancedCompanySearch && (
-        <div className="ptc-modal-backdrop">
-          <div className="ptc-modal-card">
-            <div className="ptc-modal-header">
-              <span>Select Company</span>
-              <button type="button" style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--clp-text-muted)' }} onClick={() => setShowAdvancedCompanySearch(false)}>✕</button>
-            </div>
-            <div className="ptc-modal-body">
-              <input
-                type="text"
-                className="clp-input"
-                placeholder="Search Company..."
-                value={modalCompanySearchTerm}
-                onChange={(e) => setModalCompanySearchTerm(e.target.value)}
-                style={{ marginBottom: '12px' }}
-              />
-              <div style={{ maxHeight: '280px', overflowY: 'auto', border: '1px solid var(--clp-border)', borderRadius: '8px' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr style={{ background: 'var(--clp-card-subtle)', borderBottom: '1px solid var(--clp-border)' }}>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' }}>Company Name</th>
-                      <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {companyList
-                      .filter(c => (c.company_name || c.name || c.title || '').toLowerCase().includes(modalCompanySearchTerm.toLowerCase()))
-                      .map((c) => {
-                        const displayName = c.company_name || c.name || c.title;
-                        return (
-                          <tr key={c.id} style={{ borderBottom: '1px solid var(--clp-border-subtle)' }}>
-                            <td style={{ padding: '10px 12px' }}>{displayName}</td>
-                            <td style={{ padding: '10px 12px', textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="clp-btn-discard"
-                                style={{ height: '28px', padding: '0 10px', fontSize: '12px' }}
-                                onClick={() => {
-                                  handleTemplateChange({ target: { name: 'company', value: displayName } });
-                                  setShowAdvancedCompanySearch(false);
-                                  setModalCompanySearchTerm('');
-                                }}
-                              >
-                                Select
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tax Category Advanced Search Modal */}
-      {showAdvancedTaxSearch && (
-        <div className="ptc-modal-backdrop">
-          <div className="ptc-modal-card">
-            <div className="ptc-modal-header">
-              <span>Select Tax Category</span>
-              <button type="button" style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer', color: 'var(--clp-text-muted)' }} onClick={() => setShowAdvancedTaxSearch(false)}>✕</button>
-            </div>
-            <div className="ptc-modal-body">
-              <input
-                type="text"
-                className="clp-input"
-                placeholder="Search Tax Category..."
-                value={modalTaxSearchTerm}
-                onChange={(e) => setModalTaxSearchTerm(e.target.value)}
-                style={{ marginBottom: '12px' }}
-              />
-              <div style={{ maxHeight: '280px', overflowY: 'auto', border: '1px solid var(--clp-border)', borderRadius: '8px' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-                  <thead>
-                    <tr style={{ background: 'var(--clp-card-subtle)', borderBottom: '1px solid var(--clp-border)' }}>
-                      <th style={{ padding: '10px 12px', textAlign: 'left' }}>Tax Category Name</th>
-                      <th style={{ padding: '10px 12px', textAlign: 'right' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {taxCategoryList
-                      .filter(tc => (tc.tax_category_name || tc.name || tc.title || '').toLowerCase().includes(modalTaxSearchTerm.toLowerCase()))
-                      .map((tc) => {
-                        const displayName = tc.tax_category_name || tc.name || tc.title;
-                        return (
-                          <tr key={tc.id} style={{ borderBottom: '1px solid var(--clp-border-subtle)' }}>
-                            <td style={{ padding: '10px 12px' }}>{displayName}</td>
-                            <td style={{ padding: '10px 12px', textAlign: 'right' }}>
-                              <button
-                                type="button"
-                                className="clp-btn-discard"
-                                style={{ height: '28px', padding: '0 10px', fontSize: '12px' }}
-                                onClick={() => {
-                                  handleTemplateChange({ target: { name: 'tax_category', value: displayName } });
-                                  setShowAdvancedTaxSearch(false);
-                                  setModalTaxSearchTerm('');
-                                }}
-                              >
-                                Select
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       <CustomizeFormModal
         isOpen={showCustomizeModal}

@@ -140,6 +140,12 @@ CANONICAL_DOCTYPES: Dict[str, str] = {
     "exchange_rate": "ExchangeRate",
     "company": "Company",
     "user": "User",
+    "userpermission": "UserPermission",
+    "user permission": "UserPermission",
+    "user_permission": "UserPermission",
+    "employeefootprint": "EmployeeFootprint",
+    "employee footprint": "EmployeeFootprint",
+    "employee_footprint": "EmployeeFootprint",
     "role": "Role",
     "account": "Account",
     "vehicle": "Vehicle",
@@ -581,6 +587,34 @@ def check_doc_permission(
             detail=f"You do not have permission to {action_verb} {canon_dt} records."
         )
 
+    # Enforce ERPNext-style User Permissions on single record access (non-admin)
+    if allowed and record is not None:
+        try:
+            eff_roles = resolve_user_effective_roles(
+                db, user_role=user_role, user_email=user_email, jwt_roles=jwt_roles
+            )
+            if not is_admin_user(eff_roles):
+                from app.user_permission_engine import check_user_permission_on_record
+                idents = [i for i in [user_email] if i]
+                up_ok, up_reason = check_user_permission_on_record(
+                    db=db,
+                    user_identifiers=idents,
+                    doctype=canon_dt,
+                    record=record,
+                    canon_fn=get_canonical_doctype,
+                )
+                if not up_ok:
+                    if raise_exception:
+                        raise HTTPException(
+                            status_code=status.HTTP_403_FORBIDDEN,
+                            detail=up_reason or f"User Permission denied for {canon_dt}.",
+                        )
+                    return False
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
     return allowed
 
 
@@ -663,6 +697,36 @@ def filter_query_by_owner(*args, **kwargs):
         action = args[5] if len(args) > 5 else kwargs.get("action", "read")
     # 1. Authorize user for action
     check_doc_permission(db, current_user, doctype, action, raise_exception=True)
+
+    # 1b. Apply ERPNext-style User Permission filters for non-admin users
+    try:
+        if isinstance(current_user, dict):
+            _up_email = current_user.get("email") or current_user.get("sub")
+            _up_role = current_user.get("role")
+            _up_roles = current_user.get("roles")
+            _up_id = current_user.get("user_id") or current_user.get("id")
+        else:
+            _up_email = getattr(current_user, "email", None) or getattr(current_user, "sub", None)
+            _up_role = getattr(current_user, "role", None)
+            _up_roles = getattr(current_user, "roles", None)
+            _up_id = getattr(current_user, "user_id", None) or getattr(current_user, "id", None)
+
+        _eff_roles = resolve_user_effective_roles(
+            db, user_role=_up_role, user_email=_up_email, jwt_roles=_up_roles
+        )
+        if not is_admin_user(_eff_roles):
+            from app.user_permission_engine import apply_user_permission_filters
+            _idents = [str(x) for x in (_up_email, _up_id) if x]
+            query = apply_user_permission_filters(
+                query=query,
+                model=model,
+                db=db,
+                user_identifiers=_idents,
+                doctype=doctype,
+                canon_fn=get_canonical_doctype,
+            )
+    except Exception:
+        pass
 
     # 2. Check if ownership restriction applies
     if not is_owner_restricted(db, current_user, doctype, action):

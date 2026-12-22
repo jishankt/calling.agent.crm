@@ -1,0 +1,16 @@
+{
+  "include": [
+    "crm_backend"
+  ],
+  "extraPaths": [
+    "crm_backend"
+  ],
+  "executionEnvironments": [
+    {
+      "root": "crm_backend",
+      "extraPaths": [
+        "crm_backend"
+      ]
+    }
+  ]
+}

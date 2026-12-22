@@ -12,8 +12,10 @@ import {
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
+import ExportReportModal from "../common/ExportReportModal";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
-import PaginationBar from "../../components/common/PaginationBar";
+import PageSizeSelector from "../common/PageSizeSelector";
+import { formatListCurrency } from "../../hooks/useCompanyCurrency";
 
 const listCss = `
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Sora:wght@400;600;700;800&display=swap');
@@ -41,6 +43,83 @@ const listCss = `
   }
 
   /* Page Header / Action Bar */
+  .pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    border-top: 1px solid #1e2638;
+    background: #0f1422;
+    font-size: 12px;
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+
+  html[data-theme="light"] .pagination,
+  [data-theme="light"] .pagination {
+    background: #ffffff;
+    border-top-color: #e2e8f0;
+    color: #64748b;
+  }
+
+  .page-btn {
+    padding: 5px 12px;
+    border: 1px solid #263044;
+    background: #131827;
+    border-radius: 6px;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .page-btn:hover:not(:disabled) {
+    background: #1e293b;
+    color: #ffffff;
+    border-color: #d946ef;
+  }
+
+  html[data-theme="light"] .page-btn,
+  [data-theme="light"] .page-btn {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #334155;
+  }
+
+  html[data-theme="light"] .page-btn:hover:not(:disabled),
+  [data-theme="light"] .page-btn:hover:not(:disabled) {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #d946ef;
+  }
+
+  .page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .pe-party-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(217, 70, 239, 0.2), rgba(56, 189, 248, 0.2));
+    border: 1px solid rgba(217, 70, 239, 0.4);
+    color: #f472b6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  html[data-theme="light"] .pe-party-avatar,
+  [data-theme="light"] .pe-party-avatar {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%) !important;
+    color: #c026d3 !important;
+    border: 1px solid #fbcfe8 !important;
+  }
   .page-action-bar {
     display: flex;
     justify-content: space-between;
@@ -767,6 +846,327 @@ const listCss = `
     font-size: 14px;
     margin: 0;
   }
+
+  /* View Dropdown */
+  .view-dropdown {
+    height: 32px;
+    background: #151b2b;
+    border: 1px solid #263044;
+    border-radius: 7px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #f8fafc;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.2s;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+  }
+  .view-dropdown:hover { border-color: #d946ef; background: #1a2236; }
+  .view-dropdown option { background: #131827; color: #ffffff; }
+
+  html[data-theme="light"] .view-dropdown,
+  [data-theme="light"] .view-dropdown {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #334155 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  }
+  html[data-theme="light"] .view-dropdown:hover,
+  [data-theme="light"] .view-dropdown:hover {
+    background: #f8fafc !important;
+    border-color: #d946ef !important;
+  }
+  html[data-theme="light"] .view-dropdown option,
+  [data-theme="light"] .view-dropdown option {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* Card View Styles */
+  .card-view-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .order-card {
+    background: #151b2b;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .order-card:hover {
+    transform: translateY(-2px);
+    border-color: #3b82f6;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  }
+  html[data-theme="light"] .order-card,
+  [data-theme="light"] .order-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important;
+  }
+  html[data-theme="light"] .order-card:hover,
+  [data-theme="light"] .order-card:hover {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.1) !important;
+  }
+  .order-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+  .order-card-id {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #38bdf8;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  html[data-theme="light"] .order-card-id,
+  [data-theme="light"] .order-card-id {
+    color: #0284c7 !important;
+  }
+  .order-card-customer {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 2px;
+  }
+  html[data-theme="light"] .order-card-customer,
+  [data-theme="light"] .order-card-customer {
+    color: #0f172a !important;
+  }
+  .order-card-detail {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  html[data-theme="light"] .order-card-detail,
+  [data-theme="light"] .order-card-detail {
+    color: #64748b !important;
+  }
+  .order-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid #1e2638;
+  }
+  html[data-theme="light"] .order-card-footer,
+  [data-theme="light"] .order-card-footer {
+    border-top-color: #f1f5f9 !important;
+  }
+  .order-card-total {
+    font-size: 12px;
+    font-weight: 700;
+    color: #f8fafc;
+  }
+  html[data-theme="light"] .order-card-total,
+  [data-theme="light"] .order-card-total {
+    color: #0f172a !important;
+  }
+
+  /* Kanban View Styles */
+  .kanban-board {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+  .kanban-column {
+    flex: 1 1 300px;
+    min-width: 280px;
+    background: #131827;
+    border: 1px solid #1e2638;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  html[data-theme="light"] .kanban-column,
+  [data-theme="light"] .kanban-column {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+  }
+  .column-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1e2638;
+    background: #0f1422;
+    font-weight: 700;
+    font-size: 13px;
+    color: #f8fafc;
+  }
+  html[data-theme="light"] .column-header,
+  [data-theme="light"] .column-header {
+    background: #f8fafc !important;
+    border-bottom-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+  .column-count {
+    background: #1e2638;
+    color: #94a3b8;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  html[data-theme="light"] .column-count,
+  [data-theme="light"] .column-count {
+    background: #e2e8f0 !important;
+    color: #64748b !important;
+  }
+  .column-cards {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .kanban-card {
+    background: #182032;
+    border: 1px solid #232d42;
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .kanban-card:hover {
+    transform: translateY(-2px);
+    border-color: #d946ef;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  }
+  html[data-theme="light"] .kanban-card,
+  [data-theme="light"] .kanban-card {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+  }
+  html[data-theme="light"] .kanban-card:hover,
+  [data-theme="light"] .kanban-card:hover {
+    background: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08) !important;
+  }
+  .kanban-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .kanban-card-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .kanban-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+  }
+  html[data-theme="light"] .kanban-card-title,
+  [data-theme="light"] .kanban-card-title {
+    color: #0f172a !important;
+  }
+  .kanban-card-company {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+  html[data-theme="light"] .kanban-card-company,
+  [data-theme="light"] .kanban-card-company {
+    color: #64748b !important;
+  }
+  .kanban-card-value {
+    font-size: 11px;
+    color: #38bdf8;
+    font-weight: 600;
+  }
+  html[data-theme="light"] .kanban-card-value,
+  [data-theme="light"] .kanban-card-value {
+    color: #0284c7 !important;
+  }
+  .delete-btn-small {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #64748b;
+    padding: 4px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .delete-btn-small:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.15);
+  }
+
+  /* Report View Styles */
+  .report-view-container {
+    background: #131827;
+    padding: 16px;
+    overflow-x: auto;
+    width: 100%;
+    box-sizing: border-box;
+    flex: 1;
+  }
+  html[data-theme="light"] .report-view-container,
+  [data-theme="light"] .report-view-container {
+    background: #ffffff !important;
+  }
+  .report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .report-table th, .report-table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #1e2638;
+    color: #94a3b8;
+  }
+  html[data-theme="light"] .report-table th,
+  html[data-theme="light"] .report-table td,
+  [data-theme="light"] .report-table th,
+  [data-theme="light"] .report-table td {
+    border-bottom-color: #e2e8f0 !important;
+    color: #475569 !important;
+  }
+  .report-table th {
+    font-weight: 700;
+    color: #ffffff;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  html[data-theme="light"] .report-table th,
+  [data-theme="light"] .report-table th { color: #0f172a !important; }
+  .report-table tr:hover td {
+    background: rgba(255,255,255,0.02);
+  }
+  html[data-theme="light"] .report-table tr:hover td,
+  [data-theme="light"] .report-table tr:hover td { background: #f8fafc !important; }
 `;
 
 const ListPaymentEntry = () => {
@@ -789,6 +1189,8 @@ const ListPaymentEntry = () => {
   const [selectedEntries, setSelectedEntries] = useState([]);
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [viewMode, setViewMode] = useState("table");
+  const [showExportModal, setShowExportModal] = useState(false);
 
   useEffect(() => {
     fetchEntries();
@@ -1015,6 +1417,17 @@ const ListPaymentEntry = () => {
               <RefreshCw size={14} />
             </button>
 
+            <select
+              className="view-dropdown"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
+            >
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
+
             <PermissionGuard doctype="Payment Entry" action="create">
               <button
                 className="primary-btn-3d"
@@ -1086,113 +1499,353 @@ const ListPaymentEntry = () => {
             </div>
           ) : (
             <>
-              <div className="table-scroll-container">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th className="col-checkbox">
-                        <input
-                          type="checkbox"
-                          className="row-checkbox"
-                          onChange={handleSelectAll}
-                          checked={filteredEntries.length > 0 && selectedEntries.length === filteredEntries.length}
-                        />
-                      </th>
-                      <th style={{ width: "160px" }}>ID</th>
-                      <th style={{ width: "240px" }}>Party</th>
-                      <th style={{ width: "130px" }}>Posting Date</th>
-                      <th style={{ width: "130px" }}>Payment Type</th>
-                      <th style={{ width: "160px" }}>Mode of Payment</th>
-                      <th style={{ width: "120px" }}>Status</th>
-                      <th className="col-actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredEntries.length === 0 ? (
-                      <tr>
-                        <td colSpan="8">
-                          <div className="empty-state">
-                            <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
-                            <p>No payment entries found.</p>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : (
-                      paginateItems(filteredEntries, __pgPage, __pgSize).map((entry) => {
-                        const isSelected = selectedEntries.includes(entry.id);
-                        const status = entry.docstatus || "Draft";
-                        const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
-                        const paymentType = entry.payment_type || "Receive";
-                        const typeClass =
-                          paymentType === "Receive"
-                            ? "type-receive"
-                            : paymentType === "Pay"
-                              ? "type-pay"
-                              : "type-internal";
-
-                        return (
-                          <tr
-                            key={entry.id}
-                            className={isSelected ? "selected-row" : ""}
-                            onClick={() => navigate(`/payment-entries/${entry.id}`)}
-                          >
-                            <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
-                              <input
-                                type="checkbox"
-                                className="row-checkbox"
-                                checked={isSelected}
-                                onChange={(e) => handleSelectEntry(entry.id, e)}
-                              />
-                            </td>
-                            <td className="series-cell">
-                              <span className="series-badge">
-                                {entry.series || `PE-${entry.id}`}
-                              </span>
-                            </td>
-                            <td className="party-cell">
-                              {entry.party_name || entry.party || entry.party_type || "N/A"}
-                            </td>
-                            <td>{entry.posting_date || "—"}</td>
-                            <td>
-                              <span className={`type-badge ${typeClass}`}>
-                                {paymentType}
-                              </span>
-                            </td>
-                            <td>{entry.mode_of_payment || "—"}</td>
-                            <td>
-                              <span className={`status-badge ${statusClass}`}>
-                                {status}
-                              </span>
-                            </td>
-                            <td className="col-actions" onClick={(e) => e.stopPropagation()}>
-                              <PermissionGuard doctype="Payment Entry" action="delete">
-                                <button
-                                  className="action-btn action-btn-delete"
-                                  title="Delete Payment Entry"
-                                  onClick={(e) => deleteEntry(e, entry.id, entry.docstatus)}
-                                >
-                                  <Trash2 size={15} />
-                                </button>
-                              </PermissionGuard>
+              {viewMode === "table" && (
+                <>
+                  <div className="table-scroll-container">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th className="col-checkbox">
+                            <input
+                              type="checkbox"
+                              className="row-checkbox"
+                              onChange={handleSelectAll}
+                              checked={filteredEntries.length > 0 && selectedEntries.length === filteredEntries.length}
+                            />
+                          </th>
+                          <th style={{ width: "160px" }}>ID</th>
+                          <th style={{ width: "240px" }}>Party</th>
+                          <th style={{ width: "130px" }}>Posting Date</th>
+                          <th style={{ width: "130px" }}>Payment Type</th>
+                          <th style={{ width: "160px" }}>Mode of Payment</th>
+                          <th style={{ width: "120px" }}>Status</th>
+                          <th className="col-actions">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredEntries.length === 0 ? (
+                          <tr>
+                            <td colSpan="8">
+                              <div className="empty-state">
+                                <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
+                                <p>No payment entries found.</p>
+                              </div>
                             </td>
                           </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-              <PaginationBar
-                totalItems={(filteredEntries || []).length}
-                currentPage={__pgPage}
-                pageSize={__pgSize}
-                onPageChange={__setPgPage}
-                onPageSizeChange={__setPgSize}
-              />
+                        ) : (
+                          paginateItems(filteredEntries, __pgPage, __pgSize).map((entry) => {
+                            const isSelected = selectedEntries.includes(entry.id);
+                            const status = entry.docstatus || "Draft";
+                            const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
+                            const paymentType = entry.payment_type || "Receive";
+                            const typeClass =
+                              paymentType === "Receive"
+                                ? "type-receive"
+                                : paymentType === "Pay"
+                                  ? "type-pay"
+                                  : "type-internal";
+
+                            return (
+                              <tr
+                                key={entry.id}
+                                className={isSelected ? "selected-row" : ""}
+                                onClick={() => navigate(`/payment-entries/${entry.id}`)}
+                              >
+                                <td className="col-checkbox" onClick={(e) => e.stopPropagation()}>
+                                  <input
+                                    type="checkbox"
+                                    className="row-checkbox"
+                                    checked={isSelected}
+                                    onChange={(e) => handleSelectEntry(entry.id, e)}
+                                  />
+                                </td>
+                                <td className="series-cell">
+                                  <span className="series-badge">
+                                    {entry.series || `PE-${entry.id}`}
+                                  </span>
+                                </td>
+                                <td className="party-cell">
+                                  {(() => {
+                                    const partyLabel = entry.party_name || entry.party || entry.party_type || "N/A";
+                                    const initial = (String(partyLabel).trim()[0] || "?").toUpperCase();
+                                    return (
+                                      <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "nowrap" }}>
+                                        <span className="pe-party-avatar">{initial}</span>
+                                        <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                          {partyLabel}
+                                        </span>
+                                      </div>
+                                    );
+                                  })()}
+                                </td>
+                                <td>{entry.posting_date || "—"}</td>
+                                <td>
+                                  <span className={`type-badge ${typeClass}`}>
+                                    {paymentType}
+                                  </span>
+                                </td>
+                                <td>{entry.mode_of_payment || "—"}</td>
+                                <td>
+                                  <span className={`status-badge ${statusClass}`}>
+                                    {status}
+                                  </span>
+                                </td>
+                                <td className="col-actions" onClick={(e) => e.stopPropagation()}>
+                                  <PermissionGuard doctype="Payment Entry" action="delete">
+                                    <button
+                                      className="action-btn action-btn-delete"
+                                      title="Delete Payment Entry"
+                                      onClick={(e) => deleteEntry(e, entry.id, entry.docstatus)}
+                                    >
+                                      <Trash2 size={15} />
+                                    </button>
+                                  </PermissionGuard>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  {(() => {
+                    const totalCount = (filteredEntries || []).length;
+                    const totalPages = Math.max(1, Math.ceil(totalCount / __pgSize));
+                    const safePage = Math.min(__pgPage, totalPages);
+                    const startIdx = totalCount > 0 ? (safePage - 1) * __pgSize + 1 : 0;
+                    const endIdx = Math.min(safePage * __pgSize, totalCount);
+                    return (
+                      <div className="pagination">
+                        <PageSizeSelector value={__pgSize} onChange={__setPgSize} onPageReset={() => __setPgPage(1)} />
+                        <span>
+                          Showing {startIdx} - {endIdx} of {totalCount} entries (Page {safePage} of {totalPages})
+                        </span>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <button
+                            type="button"
+                            className="page-btn"
+                            disabled={safePage <= 1}
+                            onClick={() => __setPgPage((p) => Math.max(1, p - 1))}
+                          >
+                            Previous
+                          </button>
+                          <button
+                            type="button"
+                            className="page-btn"
+                            disabled={safePage >= totalPages}
+                            onClick={() => __setPgPage((p) => Math.min(totalPages, p + 1))}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+
+              {viewMode === "card" && (
+                filteredEntries.length === 0 ? (
+                  <div className="empty-state">
+                    <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
+                    <p>No payment entries found.</p>
+                  </div>
+                ) : (
+                  <div className="card-view-grid">
+                    {filteredEntries.map((entry) => {
+                      const status = entry.docstatus || "Draft";
+                      const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
+                      const paymentType = entry.payment_type || "Receive";
+                      const amount = Number(entry.paid_amount || entry.received_amount || 0);
+                      return (
+                        <div
+                          key={entry.id}
+                          className="order-card"
+                          onClick={() => navigate(`/payment-entries/${entry.id}`)}
+                        >
+                          <div className="order-card-header">
+                            <div>
+                              <div className="order-card-id">{entry.series || `PE-${entry.id}`}</div>
+                              <div className="order-card-customer">
+                                {entry.party_name || entry.party || entry.party_type || "N/A"}
+                              </div>
+                            </div>
+                            <span className={`status-badge ${statusClass}`}>{status}</span>
+                          </div>
+                          <div className="order-card-detail">
+                            <span>Posting Date:</span>
+                            <span style={{ fontWeight: 500 }}>{entry.posting_date || "—"}</span>
+                          </div>
+                          <div className="order-card-detail">
+                            <span>Payment Type:</span>
+                            <span style={{ fontWeight: 600 }}>{paymentType}</span>
+                          </div>
+                          <div className="order-card-detail">
+                            <span>Mode of Payment:</span>
+                            <span>{entry.mode_of_payment || "—"}</span>
+                          </div>
+                          <div className="order-card-footer">
+                            <span className="order-card-total">
+                              {formatListCurrency(amount, entry.account_currency_from || entry.account_currency)}
+                            </span>
+                            <PermissionGuard doctype="Payment Entry" action="delete">
+                              <button
+                                className="action-btn action-btn-delete"
+                                title="Delete Payment Entry"
+                                onClick={(e) => { e.stopPropagation(); deleteEntry(e, entry.id, entry.docstatus); }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </PermissionGuard>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              )}
+
+              {viewMode === "kanban" && (
+                filteredEntries.length === 0 ? (
+                  <div className="empty-state">
+                    <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
+                    <p>No payment entries found.</p>
+                  </div>
+                ) : (
+                  <div className="kanban-board">
+                    {["Draft", "Submitted", "Cancelled"].map((statusName) => {
+                      const statusList = filteredEntries.filter(
+                        (e) => (e.docstatus || "Draft").toLowerCase() === statusName.toLowerCase()
+                      );
+                      return (
+                        <div key={statusName} className="kanban-column">
+                          <div className="column-header">
+                            <span>{statusName}</span>
+                            <span className="column-count">{statusList.length}</span>
+                          </div>
+                          <div className="column-cards">
+                            {statusList.length === 0 ? (
+                              <div style={{ padding: "24px 12px", textAlign: "center", color: "#64748b", fontSize: "12px" }}>
+                                No {statusName.toLowerCase()} entries
+                              </div>
+                            ) : (
+                              statusList.map((entry) => {
+                                const amount = Number(entry.paid_amount || entry.received_amount || 0);
+                                return (
+                                  <div
+                                    key={entry.id}
+                                    className="kanban-card"
+                                    onClick={() => navigate(`/payment-entries/${entry.id}`)}
+                                  >
+                                    <div className="kanban-card-header">
+                                      <div className="kanban-card-content">
+                                        <div className="order-card-id" style={{ marginBottom: "4px" }}>
+                                          {entry.series || `PE-${entry.id}`}
+                                        </div>
+                                        <div className="kanban-card-title">
+                                          {entry.party_name || entry.party || entry.party_type || "N/A"}
+                                        </div>
+                                        <div className="kanban-card-company">
+                                          {entry.posting_date || "—"} • {entry.payment_type || "Receive"}
+                                        </div>
+                                        <div className="kanban-card-value">
+                                          {formatListCurrency(amount, entry.account_currency_from || entry.account_currency)}
+                                        </div>
+                                      </div>
+                                      <PermissionGuard doctype="Payment Entry" action="delete">
+                                        <button
+                                          className="delete-btn-small"
+                                          title="Delete Payment Entry"
+                                          onClick={(e) => { e.stopPropagation(); deleteEntry(e, entry.id, entry.docstatus); }}
+                                        >
+                                          <Trash2 size={14} />
+                                        </button>
+                                      </PermissionGuard>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              )}
+
+              {viewMode === "report" && (
+                filteredEntries.length === 0 ? (
+                  <div className="empty-state">
+                    <CreditCard size={32} strokeWidth={1.5} style={{ opacity: 0.5 }} />
+                    <p>No payment entries found.</p>
+                  </div>
+                ) : (
+                  <div className="report-view-container">
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setShowExportModal(true)}
+                        style={{ padding: '6px 14px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        Export Report
+                      </button>
+                    </div>
+                    <table className="report-table">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>Series</th>
+                          <th>Party</th>
+                          <th>Posting Date</th>
+                          <th>Payment Type</th>
+                          <th>Mode of Payment</th>
+                          <th>Amount</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredEntries.map((entry) => {
+                          const status = entry.docstatus || "Draft";
+                          const statusClass = `status-${status.toLowerCase().replace(/\s+/g, '-')}`;
+                          const amount = Number(entry.paid_amount || entry.received_amount || 0);
+                          return (
+                            <tr
+                              key={entry.id}
+                              onClick={() => navigate(`/payment-entries/${entry.id}`)}
+                              style={{ cursor: "pointer" }}
+                            >
+                              <td><span className="series-badge">{entry.id}</span></td>
+                              <td style={{ fontWeight: 600 }}>{entry.series || `PE-${entry.id}`}</td>
+                              <td>{entry.party_name || entry.party || entry.party_type || "N/A"}</td>
+                              <td>{entry.posting_date || "—"}</td>
+                              <td>{entry.payment_type || "Receive"}</td>
+                              <td>{entry.mode_of_payment || "—"}</td>
+                              <td style={{ fontWeight: 700 }}>
+                                {formatListCurrency(amount, entry.account_currency_from || entry.account_currency)}
+                              </td>
+                              <td>
+                                <span className={`status-badge ${statusClass}`}>{status}</span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )
+              )}
             </>
           )}
         </div>
       </div>
+      <ExportReportModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        doctype="Payment Entry"
+        data={filteredEntries}
+        totalCount={filteredEntries.length}
+      />
     </>
   );
 };

@@ -1792,6 +1792,7 @@ const CreatePurchaseReceipt = () => {
             return {
                 ...defaultForm,
                 ...source,
+                accepted_warehouse: source.accepted_warehouse || source.set_target_warehouse || defaultForm.accepted_warehouse,
                 total_quantity: isReturn ? -(Math.abs(parseFloat(source.total_quantity) || 0)) : source.total_quantity,
                 total: isReturn ? -(Math.abs(parseFloat(source.total) || 0)) : source.total,
                 total_taxes_and_charges: isReturn ? -(Math.abs(parseFloat(source.total_taxes_and_charges) || 0)) : source.total_taxes_and_charges,
@@ -2166,7 +2167,14 @@ const CreatePurchaseReceipt = () => {
     const [paymentTermTemplates, setPaymentTermTemplates] = useState([]);
     const [paymentTermsList, setPaymentTermsList] = useState([]);
     const [termsList, setTermsList] = useState([]);
-    const [tcDetails, setTcDetails] = useState(() => sessionStorage.getItem('prTcDetails') || "");
+    const [tcDetails, setTcDetails] = useState(() => {
+        const saved = sessionStorage.getItem('prTcDetails');
+        if (saved && !location.state?.sourceData) return saved;
+        if (location.state?.sourceData?.tc_details !== undefined) {
+            return location.state.sourceData.tc_details || "";
+        }
+        return "";
+    });
     const [payment_schedule, setPaymentSchedule] = useState(() => {
         const saved = sessionStorage.getItem('prPaymentScheduleData');
         if (saved && !location.state?.sourceData) {
@@ -2198,6 +2206,80 @@ const CreatePurchaseReceipt = () => {
         sessionStorage.setItem('prAddressesData', JSON.stringify(addresses));
         sessionStorage.setItem('prTcDetails', tcDetails || "");
     }, [form, items, consumedItems, taxes, payment_schedule, addresses, tcDetails]);
+
+    React.useEffect(() => {
+        if (!purchaseOrderId || location.state?.sourceData || form.supplier) return;
+        const token = localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const fetchPOForReceipt = async () => {
+            try {
+                let po = null;
+                if (/^\d+$/.test(purchaseOrderId)) {
+                    const res = await fetch(`${API_BASE_URL}/purchase-orders/${purchaseOrderId}`, { headers });
+                    if (res.ok) po = await res.json();
+                } else {
+                    const res = await fetch(`${API_BASE_URL}/purchase-orders/`, { headers });
+                    if (res.ok) {
+                        const list = await res.json();
+                        const arr = Array.isArray(list) ? list : (list.data || list.items || []);
+                        po = arr.find(o => o.series === purchaseOrderId || String(o.id) === String(purchaseOrderId)) || null;
+                    }
+                }
+                if (!po) return;
+                const poRef = po.series || String(po.id || purchaseOrderId);
+                setForm(prev => ({
+                    ...prev,
+                    supplier: po.supplier || prev.supplier,
+                    purchase_order: poRef,
+                    currency: po.currency || prev.currency,
+                    exchange_rate: po.exchange_rate || prev.exchange_rate || 1,
+                    base_currency: po.base_currency || prev.base_currency,
+                    base_amount: po.base_amount || prev.base_amount,
+                    price_list: po.price_list || prev.price_list,
+                    cost_center: po.cost_center || prev.cost_center,
+                    project: po.project || prev.project,
+                    accepted_warehouse: po.set_target_warehouse || po.accepted_warehouse || prev.accepted_warehouse,
+                    is_subcontracted: po.is_subcontracted ?? prev.is_subcontracted,
+                    is_internal_supplier: po.is_internal_supplier ?? prev.is_internal_supplier,
+                    tax_category: po.tax_category || prev.tax_category,
+                    shipping_rule: po.shipping_rule || prev.shipping_rule,
+                    incoterm: po.incoterm || prev.incoterm,
+                    purchase_taxes_and_charges_template: po.purchase_taxes_and_charges_template || prev.purchase_taxes_and_charges_template,
+                    payment_terms: po.payment_terms || prev.payment_terms,
+                    tc_name: po.tc_name || prev.tc_name,
+                    permit_number: po.permit_number || prev.permit_number,
+                    reverse_charge_applicable_vat1: po.reverse_charge_applicable_vat1 || po.reverse_charge_applicable || prev.reverse_charge_applicable_vat1,
+                    recoverable_standard_rated_expenses: po.recoverable_standard_rated_expenses || prev.recoverable_standard_rated_expenses,
+                    reverse_charge_applicable_vat2: po.reverse_charge_applicable_vat2 || prev.reverse_charge_applicable_vat2,
+                    print_heading: po.print_heading || prev.print_heading,
+                    print_language: po.print_language || prev.print_language,
+                    disable_rounded_total: po.disable_rounded_total ?? prev.disable_rounded_total,
+                    total_quantity: po.total_quantity || 0,
+                    total: po.total || 0,
+                    total_taxes_and_charges: po.total_taxes_and_charges || 0,
+                    grand_total: po.grand_total || 0,
+                    advance_paid: po.advance_paid || 0,
+                    custom_fields: po.custom_fields || prev.custom_fields || {}
+                }));
+                if (po.tc_details) setTcDetails(po.tc_details);
+                if (Array.isArray(po.items) && po.items.length > 0) {
+                    setItems(po.items.map(i => ({ ...i, id: i.id || Date.now() + Math.random(), purchase_order: poRef, purchase_order_id: poRef })));
+                }
+                if (Array.isArray(po.taxes) && po.taxes.length > 0) {
+                    setTaxes(po.taxes.map(t => ({ ...t, id: t.id || Date.now() + Math.random() })));
+                }
+                if (Array.isArray(po.payment_schedule) && po.payment_schedule.length > 0) {
+                    setPaymentSchedule(po.payment_schedule.map(ps => ({ ...ps, id: ps.id || Date.now() + Math.random() })));
+                }
+                if (Array.isArray(po.addresses) && po.addresses.length > 0) {
+                    setAddresses(po.addresses.map(a => ({ ...a, id: a.id || a.address_id || Date.now() + Math.random() })));
+                }
+            } catch (err) {
+                console.error("Failed to fetch Purchase Order for Purchase Receipt:", err);
+            }
+        };
+        fetchPOForReceipt();
+    }, [purchaseOrderId]);
 
     React.useEffect(() => {
         sessionStorage.removeItem('prReturningFromSubpage');

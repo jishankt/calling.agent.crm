@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -21,80 +22,209 @@ import {
   Sliders,
   Filter,
   FileCode,
-  Building2
+  Building2,
+  MoreHorizontal,
+  PanelRight,
+  Users
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
+import ToggleSwitch from "../common/ToggleSwitch";
 
 const css = `
   .rpm-container {
-    padding: 32px;
+    padding: 20px 24px;
     max-width: 1600px;
     margin: 0 auto;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #f1f5f9;
+    font-family: var(--clp-font-family, 'Inter', sans-serif);
+    background: var(--clp-bg, #f8fafc);
+    color: var(--clp-text-primary, #0f172a);
     min-height: calc(100vh - 64px);
   }
 
-  html[data-theme="light"] .rpm-container {
-    color: #0f172a;
-  }
-
-  /* Header Card */
+  /* Header Bar (Matching Brand / User Permission / Dashboard Chart) */
   .rpm-header {
-    background: #111827;
-    border: 1px solid #1f2937;
-    border-radius: 16px;
-    padding: 24px 28px;
-    margin-bottom: 24px;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    background: transparent;
+    border: none;
+    border-radius: 6px !important;
+    padding: 0 0 6px 0;
+    margin-bottom: 14px;
+    box-shadow: none;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: center;
-    gap: 20px;
+    align-items: flex-end;
+    gap: 16px;
     transition: all 0.2s ease;
-  }
-
-  html[data-theme="light"] .rpm-header {
-    background: #ffffff;
-    border-color: #e2e8f0;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
   }
 
   .rpm-title-area {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
   }
 
   .rpm-title-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(99, 102, 241, 0.2));
-    border: 1px solid rgba(168, 85, 247, 0.3);
+    width: 40px;
+    height: 40px;
+    border-radius: 6px !important;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-border, #e2e8f0);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #c084fc;
-  }
-
-  html[data-theme="light"] .rpm-title-icon {
-    background: #eff6ff;
-    border-color: #bfdbfe;
     color: #2563eb;
   }
 
   .rpm-title {
-    font-size: 24px;
-    font-weight: 700;
+    font-family: 'Sora', sans-serif !important;
+    font-size: 24px !important;
+    font-weight: 700 !important;
     margin: 0;
     letter-spacing: -0.02em;
-    color: #ffffff;
+    color: var(--clp-text-primary, #0f172a);
+    line-height: 1.2;
   }
 
-  html[data-theme="light"] .rpm-title {
-    color: #0f172a;
+  .rpm-subtitle {
+    font-size: 13px;
+    color: var(--clp-text-secondary, #64748b);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .rpm-container .rpm-toolbar,
+  .rpm-container .rpm-table-card,
+  .rpm-container .rpm-banner,
+  .rpm-container .rpm-modal,
+  .rpm-container .rpm-btn,
+  .rpm-container .rpm-select,
+  .rpm-container .rpm-input,
+  .rpm-container .rpm-badge,
+  .rpm-container .rpm-icon-btn,
+  .rpm-container .rpm-checkbox-box,
+  .rpm-container .rpm-expand-btn {
+    border-radius: 6px !important;
+  }
+
+  .rpm-container .clp-switch-track,
+  .rpm-modal .clp-switch-track {
+    border-radius: 6px !important;
+  }
+
+  .rpm-container .clp-switch-thumb,
+  .rpm-modal .clp-switch-thumb {
+    border-radius: 4px !important;
+  }
+
+  .rpm-container .rpm-toolbar,
+  .rpm-container .rpm-table-card,
+  .rpm-container .rpm-modal {
+    background: var(--clp-card-bg, #ffffff);
+    border-color: var(--clp-border, #e2e8f0);
+  }
+
+  .rpm-container .rpm-title {
+    color: var(--clp-text-primary, #0f172a);
+  }
+
+  .rpm-action-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+
+  .rpm-rect-control {
+    height: 30px;
+    background: var(--clp-card-bg, #ffffff);
+    border: 1px solid var(--clp-input-border, #cbd5e1);
+    border-radius: 6px !important;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clp-text-primary, #334155);
+    cursor: pointer;
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+
+  .rpm-rect-control:hover {
+    border-color: var(--clp-input-hover, #94a3b8);
+    background: var(--clp-card-subtle, #f1f5f9);
+  }
+
+  .rpm-icon-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .rpm-container .primary-btn-3d,
+  .rpm-container .primary-btn-3d .button-outer,
+  .rpm-container .primary-btn-3d .button-inner {
+    border-radius: 6px !important;
+  }
+
+  .rpm-kanban-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(260px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .rpm-kanban-board {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .rpm-kanban-column {
+    background: var(--clp-card-subtle, #f8fafc);
+    border: 1px solid var(--clp-border, #e2e8f0);
+    border-radius: 6px !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .rpm-kanban-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-card-bg, #ffffff);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .rpm-kanban-count {
+    padding: 2px 8px;
+    border-radius: 6px !important;
+    background: var(--clp-card-subtle, #f1f5f9);
+    border: 1px solid var(--clp-border, #cbd5e1);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .rpm-kanban-cards {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rpm-kanban-card {
+    padding: 12px;
+    border-radius: 6px !important;
+    border: 1px solid var(--clp-border, #e2e8f0);
+    background: var(--clp-card-bg, #ffffff);
   }
 
   .rpm-subtitle {
@@ -708,7 +838,7 @@ export default function RolePermissionsManager() {
         }
       }
     } catch (err) {
-      console.error("Failed to load companies:", err);
+      // console.error("Failed to load companies:", err);
     } finally {
       setLoadingCompanies(false);
     }
@@ -759,7 +889,7 @@ export default function RolePermissionsManager() {
         }
       }
     } catch (err) {
-      console.error("Failed to load roles from role-master:", err);
+      // console.error("Failed to load roles from role-master:", err);
     }
   };
 
@@ -818,7 +948,7 @@ export default function RolePermissionsManager() {
         setSelectedDoctype(defaultDt);
       }
     } catch (err) {
-      console.error("Failed to load doctypes:", err);
+      // console.error("Failed to load doctypes:", err);
       setErrorMessage("Failed to load DocTypes list from server.");
     } finally {
       setLoadingDoctypes(false);
@@ -863,7 +993,7 @@ export default function RolePermissionsManager() {
         setErrorMessage(errData.detail || "Failed to load rules for selected DocType.");
       }
     } catch (err) {
-      console.error("Error fetching rules:", err);
+      // console.error("Error fetching rules:", err);
       setErrorMessage("Network error while loading permissions.");
     } finally {
       setLoadingRules(false);
@@ -1069,7 +1199,7 @@ export default function RolePermissionsManager() {
         setErrorMessage(errData.detail || "Failed to save permissions.");
       }
     } catch (err) {
-      console.error("Save error:", err);
+      // console.error("Save error:", err);
       setErrorMessage("Network error during save operation.");
     } finally {
       setSaving(false);
@@ -1089,38 +1219,238 @@ export default function RolePermissionsManager() {
     return sourceRoles.filter(r => !existingRoleNames.has(r.toLowerCase()));
   }, [roleMasterList, availableRoles, rules]);
 
+  const [viewMode, setViewMode] = useState("table");
+  const [showFilters, setShowFilters] = useState(true);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const moreMenuRef = useRef(null);
+
+  useEffect(() => {
+    const onClickOutside = (e) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) {
+        setShowMoreMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
   return (
     <>
       <style>{css}</style>
       <div className="rpm-container">
         
-        {/* Header Card */}
+        {/* Header Bar (Matching Brand / Dashboard Chart / User Permission) */}
         <div className="rpm-header">
           <div className="rpm-title-area">
-            <div className="rpm-title-icon">
-              <Shield size={24} />
-            </div>
             <div>
-              <h1 className="rpm-title">Role Permission Manager</h1>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <h1 className="rpm-title">Role Permission Manager</h1>
+                {hasUnsavedChanges && (
+                  <span className="clp-status-pill" style={{ borderRadius: "6px" }}>
+                    <span className="clp-status-dot" style={{ borderRadius: "2px" }} />
+                    Not Saved
+                  </span>
+                )}
+              </div>
               <div className="rpm-subtitle">
                 Configure DocType-level role access permissions, submission privileges, and ownership restrictions.
               </div>
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            <button
-              className="rpm-btn rpm-btn-secondary"
-              onClick={() => navigate("/roles")}
-              title="Return to Role Master List"
+          <div className="rpm-action-group">
+            <select
+              className="rpm-rect-control"
+              value={viewMode}
+              onChange={(e) => setViewMode(e.target.value)}
             >
-              Role Master
+              <option value="table">List View</option>
+              <option value="card">Card View</option>
+              <option value="kanban">Kanban View</option>
+              <option value="report">Report View</option>
+            </select>
+
+            <button
+              type="button"
+              className="rpm-rect-control rpm-icon-btn"
+              onClick={() => fetchRulesForDoctype(selectedDoctype)}
+              disabled={loadingRules || saving || (isSuperAdmin && !selectedCompanyId)}
+              title="Refresh"
+            >
+              <RefreshCw size={15} className={loadingRules ? "spin" : ""} />
+            </button>
+
+            <div style={{ position: "relative" }} ref={moreMenuRef}>
+              <button
+                type="button"
+                className="rpm-rect-control rpm-icon-btn"
+                onClick={() => setShowMoreMenu((prev) => !prev)}
+                title="More Options"
+              >
+                <MoreHorizontal size={15} />
+              </button>
+              {showMoreMenu && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    right: 0,
+                    marginTop: "6px",
+                    background: "var(--clp-card-bg, #ffffff)",
+                    border: "1px solid var(--clp-border, #e2e8f0)",
+                    borderRadius: "6px",
+                    boxShadow: "0 10px 25px rgba(0,0,0,0.12)",
+                    minWidth: "200px",
+                    zIndex: 40,
+                    padding: "4px",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      navigate("/roles");
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      width: "100%",
+                      padding: "8px 12px",
+                      background: "none",
+                      border: "none",
+                      borderRadius: "6px",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      color: "var(--clp-text-primary, #0f172a)",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <Shield size={14} />
+                    Role Master
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      navigate("/user-permissions");
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      width: "100%",
+                      padding: "8px 12px",
+                      background: "none",
+                      border: "none",
+                      borderRadius: "6px",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      color: "var(--clp-text-primary, #0f172a)",
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <Users size={14} />
+                    User Permissions
+                  </button>
+                  {selectedDoctype && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        navigate(`/settings/permissions/${encodeURIComponent(selectedDoctype)}`);
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        width: "100%",
+                        padding: "8px 12px",
+                        background: "none",
+                        border: "none",
+                        borderRadius: "6px",
+                        fontSize: "13px",
+                        fontWeight: 500,
+                        color: "var(--clp-text-primary, #0f172a)",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      <ExternalLink size={14} />
+                      Field Permissions ({selectedDoctype})
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {hasUnsavedChanges && (
+              <button
+                type="button"
+                className="rpm-rect-control"
+                onClick={handleResetChanges}
+                disabled={saving}
+                title="Discard all pending changes"
+              >
+                <RotateCcw size={14} /> Discard
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="rpm-rect-control"
+              onClick={handleSaveChanges}
+              disabled={!hasUnsavedChanges || saving || (isSuperAdmin && !selectedCompanyId)}
+              style={
+                hasUnsavedChanges
+                  ? { background: "#099268", color: "#ffffff", borderColor: "#099268" }
+                  : { opacity: 0.65 }
+              }
+              title="Save permission changes"
+            >
+              {saving ? (
+                <>
+                  <RefreshCw size={14} className="spin" /> Saving...
+                </>
+              ) : (
+                <>
+                  <Save size={14} /> Save {hasUnsavedChanges ? "Changes" : ""}
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="primary-btn-3d"
+              onClick={() => setShowAddModal(true)}
+              disabled={availableRolesToAdd.length === 0 || saving || (isSuperAdmin && !selectedCompanyId)}
+            >
+              <div className="button-outer">
+                <div className="button-inner">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                    <Plus size={14} strokeWidth={2.5} />
+                    Add Rule
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className="rpm-rect-control rpm-icon-btn"
+              onClick={() => setShowFilters((prev) => !prev)}
+              title="Toggle Filters"
+            >
+              <PanelRight size={15} />
             </button>
           </div>
         </div>
 
-        {/* Toolbar & Selectors */}
-        <div className="rpm-toolbar">
+        {/* Filter & Selector Bar (Matching Brand / User Permission Filter Bar) */}
+        {showFilters && (
+        <div className="rpm-toolbar" style={{ padding: "10px 14px", marginBottom: "14px" }}>
           <div className="rpm-selectors-group">
             {/* Tenant Company Selector (Super Admin Only) */}
             {isSuperAdmin && (
@@ -1130,10 +1460,10 @@ export default function RolePermissionsManager() {
                 </label>
                 <select
                   className="rpm-select"
+                  style={{ height: "32px", minWidth: "220px", borderColor: !selectedCompanyId ? "#3b82f6" : undefined }}
                   value={selectedCompanyId}
                   onChange={(e) => handleCompanyChange(e.target.value)}
                   disabled={loadingCompanies || saving}
-                  style={{ minWidth: "220px", borderColor: !selectedCompanyId ? "#3b82f6" : undefined }}
                 >
                   <option value="">Select Tenant Company...</option>
                   {companies.map(c => (
@@ -1150,6 +1480,7 @@ export default function RolePermissionsManager() {
               <label className="rpm-label">Document Type</label>
               <select
                 className="rpm-select"
+                style={{ height: "32px" }}
                 value={selectedDoctype}
                 onChange={(e) => handleSelectDoctype(e.target.value)}
                 disabled={loadingDoctypes || saving || (isSuperAdmin && !selectedCompanyId)}
@@ -1165,6 +1496,7 @@ export default function RolePermissionsManager() {
               <label className="rpm-label">Role Filter</label>
               <select
                 className="rpm-select"
+                style={{ height: "32px" }}
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
                 disabled={loadingRules || saving}
@@ -1177,102 +1509,71 @@ export default function RolePermissionsManager() {
                 ))}
               </select>
             </div>
-
-            {/* Toggle Extended ERPNext Columns */}
-            <div className="rpm-field-group" style={{ justifyContent: "flex-end" }}>
-              <button
-                className={`rpm-btn rpm-btn-secondary ${showExtendedColumns ? "rpm-btn-primary" : ""}`}
-                onClick={() => setShowExtendedColumns(prev => !prev)}
-                title="Toggle unsupported ERPNext columns (Print, Email, Report, Import, etc.)"
-                style={{ height: "40px" }}
-              >
-                <Sliders size={14} /> {showExtendedColumns ? "Hide Extended Columns" : "Show ERPNext Columns"}
-              </button>
-            </div>
           </div>
 
-          {/* Action Buttons */}
+          {/* Filter Bar Right Controls */}
           <div className="rpm-buttons-group">
             <button
-              className="rpm-btn rpm-btn-secondary"
-              onClick={() => fetchRulesForDoctype(selectedDoctype)}
-              disabled={loadingRules || saving || (isSuperAdmin && !selectedCompanyId)}
-              title="Reload permissions from server"
+              className={`rpm-rect-control ${showExtendedColumns ? "rpm-btn-primary" : ""}`}
+              onClick={() => setShowExtendedColumns(prev => !prev)}
+              title="Toggle unsupported ERPNext columns (Print, Email, Report, Import, etc.)"
+              style={{ height: "32px" }}
             >
-              <RefreshCw size={14} className={loadingRules ? "spin" : ""} /> Refresh
-            </button>
-
-            {hasUnsavedChanges && (
-              <button
-                className="rpm-btn rpm-btn-secondary"
-                onClick={handleResetChanges}
-                disabled={saving}
-                title="Discard all pending changes"
-              >
-                <RotateCcw size={14} /> Discard
-              </button>
-            )}
-
-            <button
-              className="rpm-btn rpm-btn-secondary"
-              onClick={() => setShowAddModal(true)}
-              disabled={availableRolesToAdd.length === 0 || saving || (isSuperAdmin && !selectedCompanyId)}
-              title={availableRolesToAdd.length === 0 ? "All available roles have rules for this DocType" : "Add a new role rule"}
-            >
-              <Plus size={15} /> Add Rule
-            </button>
-
-            <button
-              className="rpm-btn rpm-btn-save"
-              onClick={handleSaveChanges}
-              disabled={!hasUnsavedChanges || saving || (isSuperAdmin && !selectedCompanyId)}
-            >
-              {saving ? (
-                <>
-                  <RefreshCw size={14} className="spin" /> Saving...
-                </>
-              ) : (
-                <>
-                  <Save size={14} /> Save {hasUnsavedChanges ? "Changes" : ""}
-                </>
-              )}
+              <Sliders size={14} /> {showExtendedColumns ? "Hide Extended Columns" : "Show ERPNext Columns"}
             </button>
           </div>
         </div>
-
-        {/* Notifications */}
-        {hasUnsavedChanges && (
-          <div className="rpm-banner rpm-banner-warning">
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <AlertTriangle size={18} />
-              <span>You have unsaved permission changes for <strong>{selectedDoctype}</strong>. Click <strong>Save Changes</strong> to apply them.</span>
-            </div>
-            <button className="rpm-btn rpm-btn-save" style={{ height: "30px", fontSize: "12px" }} onClick={handleSaveChanges} disabled={saving}>
-              Save Now
-            </button>
-          </div>
         )}
 
+        {/* Notifications (Matching Brand / Dashboard Chart / User Permission) */}
         {successMessage && (
-          <div className="rpm-banner rpm-banner-success">
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div
+            style={{
+              background: "rgba(16, 185, 129, 0.12)",
+              border: "1px solid rgba(16, 185, 129, 0.35)",
+              color: "#059669",
+              borderRadius: "6px",
+              padding: "12px 18px",
+              marginBottom: "14px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontSize: "13.5px",
+              fontWeight: "600",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <CheckCircle2 size={18} />
               <span>{successMessage}</span>
             </div>
-            <button onClick={() => setSuccessMessage(null)} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
-              <X size={16} />
+            <button onClick={() => setSuccessMessage(null)} style={{ background: "none", border: "none", color: "#059669", cursor: "pointer", fontSize: "16px" }}>
+              ✕
             </button>
           </div>
         )}
 
         {errorMessage && (
-          <div className="rpm-banner rpm-banner-error">
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div
+            style={{
+              background: "rgba(239, 68, 68, 0.10)",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              color: "#EF4444",
+              borderRadius: "6px",
+              padding: "12px 18px",
+              marginBottom: "14px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              fontSize: "13.5px",
+              fontWeight: "500",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <AlertCircle size={18} />
               <span>{errorMessage}</span>
             </div>
-            <button onClick={() => setErrorMessage(null)} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}>
-              <X size={16} />
+            <button onClick={() => setErrorMessage(null)} style={{ background: "none", border: "none", color: "#EF4444", cursor: "pointer", fontSize: "16px" }}>
+              ✕
             </button>
           </div>
         )}
@@ -1312,6 +1613,157 @@ export default function RolePermissionsManager() {
                   ))}
                 </div>
               )}
+            </div>
+          ) : viewMode === "card" ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: "14px", padding: "16px" }}>
+              {filteredRules.map((rule) => {
+                const enabledPerms = ["read", "write", "create", "delete", "submit", "cancel"].filter(
+                  (a) => rule[`can_${a}`]
+                );
+                return (
+                  <div
+                    key={rule.id}
+                    style={{
+                      padding: "16px",
+                      borderRadius: "6px",
+                      border: "1px solid var(--clp-border, #e2e8f0)",
+                      background: "var(--clp-card-subtle, #f8fafc)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                      <span
+                        onClick={() => navigate("/roles")}
+                        style={{ fontWeight: 700, fontSize: "14px", cursor: "pointer", color: "var(--clp-text-primary, #0f172a)" }}
+                        title="Open Role Master"
+                      >
+                        {rule.role_name}
+                      </span>
+                      <button
+                        type="button"
+                        className="rpm-btn rpm-btn-secondary"
+                        style={{ height: "26px", padding: "0 8px", fontSize: "11px" }}
+                        onClick={() => navigate(`/settings/permissions/${encodeURIComponent(selectedDoctype)}`)}
+                      >
+                        Field Perms
+                      </button>
+                    </div>
+                    <div style={{ fontSize: "12px", color: "var(--clp-text-secondary, #64748b)", marginBottom: "10px" }}>
+                      DocType: <strong>{selectedDoctype}</strong> · {rule.if_owner ? "Only if Creator" : "All Records"}
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      {enabledPerms.length === 0 ? (
+                        <span className="rpm-badge" style={{ fontSize: "11px" }}>No permissions</span>
+                      ) : (
+                        enabledPerms.map((p) => (
+                          <span
+                            key={p}
+                            style={{
+                              padding: "3px 8px",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              textTransform: "uppercase",
+                              background: "rgba(37, 99, 235, 0.12)",
+                              color: "#2563eb",
+                              border: "1px solid rgba(37, 99, 235, 0.3)",
+                            }}
+                          >
+                            {p}
+                          </span>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : viewMode === "kanban" ? (
+            <div className="rpm-kanban-board">
+              {[
+                {
+                  label: "Full / Write Access",
+                  items: filteredRules.filter((r) => r.can_write || r.can_create || r.can_delete),
+                },
+                {
+                  label: "Read Only",
+                  items: filteredRules.filter((r) => r.can_read && !r.can_write && !r.can_create && !r.can_delete),
+                },
+                {
+                  label: "No Access",
+                  items: filteredRules.filter((r) => !r.can_read && !r.can_write && !r.can_create && !r.can_delete),
+                },
+              ].map((col) => (
+                <div key={col.label} className="rpm-kanban-column">
+                  <div className="rpm-kanban-header">
+                    <span>{col.label}</span>
+                    <span className="rpm-kanban-count">{col.items.length}</span>
+                  </div>
+                  <div className="rpm-kanban-cards">
+                    {col.items.length === 0 ? (
+                      <div style={{ padding: "20px", textAlign: "center", color: "var(--clp-text-secondary)", fontSize: "12px" }}>
+                        No roles in this group
+                      </div>
+                    ) : (
+                      col.items.map((rule) => (
+                        <div key={rule.id} className="rpm-kanban-card">
+                          <div style={{ fontWeight: 700, fontSize: "13.5px", marginBottom: "6px" }}>
+                            {rule.role_name}
+                          </div>
+                          <div style={{ fontSize: "12px", color: "var(--clp-text-secondary)", marginBottom: "8px" }}>
+                            {rule.if_owner ? "Only if Creator" : "All Records"}
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontSize: "11px", fontWeight: 600, color: "#2563eb" }}>
+                              {selectedDoctype}
+                            </span>
+                            <button
+                              type="button"
+                              className="rpm-btn rpm-btn-secondary"
+                              style={{ height: "24px", padding: "0 8px", fontSize: "11px" }}
+                              onClick={() => setViewMode("table")}
+                            >
+                              Edit in Matrix
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : viewMode === "report" ? (
+            <div className="rpm-table-wrapper">
+              <table className="rpm-table">
+                <thead>
+                  <tr>
+                    <th>Role</th>
+                    <th>DocType</th>
+                    <th className="col-center">Only if Creator</th>
+                    <th className="col-center">Read</th>
+                    <th className="col-center">Write</th>
+                    <th className="col-center">Create</th>
+                    <th className="col-center">Delete</th>
+                    <th className="col-center">Submit</th>
+                    <th className="col-center">Cancel</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRules.map((rule) => (
+                    <tr key={rule.id}>
+                      <td style={{ fontWeight: 700 }}>{rule.role_name}</td>
+                      <td>{selectedDoctype}</td>
+                      <td className="col-center">{rule.if_owner ? "Yes" : "No"}</td>
+                      <td className="col-center">{rule.can_read ? "Yes" : "No"}</td>
+                      <td className="col-center">{rule.can_write ? "Yes" : "No"}</td>
+                      <td className="col-center">{rule.can_create ? "Yes" : "No"}</td>
+                      <td className="col-center">{rule.can_delete ? "Yes" : "No"}</td>
+                      <td className="col-center">{rule.can_submit ? "Yes" : "No"}</td>
+                      <td className="col-center">{rule.can_cancel ? "Yes" : "No"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="rpm-table-wrapper">
@@ -1404,99 +1856,78 @@ export default function RolePermissionsManager() {
                           </td>
 
                           {/* Only if Creator */}
-                          <td className="col-center">
-                            <label className="rpm-checkbox-wrapper" title="Restricts all core actions to records owned by user">
-                              <div
-                                className={`rpm-checkbox ${rule.only_if_creator ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "only_if_creator")}
-                              >
-                                {rule.only_if_creator && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                          <td className="col-center" title="Restricts all core actions to records owned by user">
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-only_if_creator`}
+                              checked={Boolean(rule.only_if_creator)}
+                              onChange={() => toggleFlag(rule.id, "only_if_creator")}
+                            />
                           </td>
 
                           {/* Read */}
                           <td className="col-center">
-                            <label className="rpm-checkbox-wrapper">
-                              <div
-                                className={`rpm-checkbox ${rule.can_read ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "can_read")}
-                              >
-                                {rule.can_read && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-can_read`}
+                              checked={Boolean(rule.can_read)}
+                              onChange={() => toggleFlag(rule.id, "can_read")}
+                            />
                           </td>
 
                           {/* Write */}
                           <td className="col-center">
-                            <label className="rpm-checkbox-wrapper">
-                              <div
-                                className={`rpm-checkbox ${rule.can_write ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "can_write")}
-                              >
-                                {rule.can_write && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-can_write`}
+                              checked={Boolean(rule.can_write)}
+                              onChange={() => toggleFlag(rule.id, "can_write")}
+                            />
                           </td>
 
                           {/* Create */}
                           <td className="col-center">
-                            <label className="rpm-checkbox-wrapper">
-                              <div
-                                className={`rpm-checkbox ${rule.can_create ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "can_create")}
-                              >
-                                {rule.can_create && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-can_create`}
+                              checked={Boolean(rule.can_create)}
+                              onChange={() => toggleFlag(rule.id, "can_create")}
+                            />
                           </td>
 
                           {/* Delete */}
                           <td className="col-center">
-                            <label className="rpm-checkbox-wrapper">
-                              <div
-                                className={`rpm-checkbox ${rule.can_delete ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "can_delete")}
-                              >
-                                {rule.can_delete && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-can_delete`}
+                              checked={Boolean(rule.can_delete)}
+                              onChange={() => toggleFlag(rule.id, "can_delete")}
+                            />
                           </td>
 
                           {/* Submit */}
                           <td className="col-center">
-                            <label className="rpm-checkbox-wrapper">
-                              <div
-                                className={`rpm-checkbox ${rule.can_submit ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "can_submit")}
-                              >
-                                {rule.can_submit && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-can_submit`}
+                              checked={Boolean(rule.can_submit)}
+                              onChange={() => toggleFlag(rule.id, "can_submit")}
+                            />
                           </td>
 
                           {/* Cancel */}
                           <td className="col-center">
-                            <label className="rpm-checkbox-wrapper">
-                              <div
-                                className={`rpm-checkbox ${rule.can_cancel ? "checked" : ""}`}
-                                onClick={() => toggleFlag(rule.id, "can_cancel")}
-                              >
-                                {rule.can_cancel && <Check size={12} strokeWidth={3} />}
-                              </div>
-                            </label>
+                            <ToggleSwitch
+                              id={`rpm-${rule.id}-can_cancel`}
+                              checked={Boolean(rule.can_cancel)}
+                              onChange={() => toggleFlag(rule.id, "can_cancel")}
+                            />
                           </td>
 
                           {/* Extended Columns (disabled with lock icon) */}
                           {showExtendedColumns && (
                             <>
-                              <td className="col-center" title="Select: Not supported"><div className="rpm-checkbox disabled" /></td>
-                              <td className="col-center" title="Print: Not supported"><div className="rpm-checkbox disabled" /></td>
-                              <td className="col-center" title="Email: Not supported"><div className="rpm-checkbox disabled" /></td>
-                              <td className="col-center" title="Report: Managed via reports"><div className="rpm-checkbox disabled" /></td>
-                              <td className="col-center" title="Import: Not supported"><div className="rpm-checkbox disabled" /></td>
-                              <td className="col-center" title="Export: Not supported"><div className="rpm-checkbox disabled" /></td>
-                              <td className="col-center" title="Share: Not supported"><div className="rpm-checkbox disabled" /></td>
+                              <td className="col-center" title="Select: Not supported"><ToggleSwitch id={`rpm-${rule.id}-ext-select`} disabled checked={false} onChange={() => {}} /></td>
+                              <td className="col-center" title="Print: Not supported"><ToggleSwitch id={`rpm-${rule.id}-ext-print`} disabled checked={false} onChange={() => {}} /></td>
+                              <td className="col-center" title="Email: Not supported"><ToggleSwitch id={`rpm-${rule.id}-ext-email`} disabled checked={false} onChange={() => {}} /></td>
+                              <td className="col-center" title="Report: Managed via reports"><ToggleSwitch id={`rpm-${rule.id}-ext-report`} disabled checked={false} onChange={() => {}} /></td>
+                              <td className="col-center" title="Import: Not supported"><ToggleSwitch id={`rpm-${rule.id}-ext-import`} disabled checked={false} onChange={() => {}} /></td>
+                              <td className="col-center" title="Export: Not supported"><ToggleSwitch id={`rpm-${rule.id}-ext-export`} disabled checked={false} onChange={() => {}} /></td>
+                              <td className="col-center" title="Share: Not supported"><ToggleSwitch id={`rpm-${rule.id}-ext-share`} disabled checked={false} onChange={() => {}} /></td>
                             </>
                           )}
 
@@ -1532,65 +1963,59 @@ export default function RolePermissionsManager() {
                                   Granular Owner Restrictions ({rule.role_name}):
                                 </div>
 
-                                <label className="rpm-drawer-item">
-                                  <div
-                                    className={`rpm-checkbox ${rule.read_if_owner ? "checked" : ""}`}
-                                    onClick={() => toggleGranularOwnerFlag(rule.id, "read_if_owner")}
-                                  >
-                                    {rule.read_if_owner && <Check size={12} strokeWidth={3} />}
-                                  </div>
-                                  <span>Read if Owner</span>
-                                </label>
+                                <div className="rpm-drawer-item">
+                                  <ToggleSwitch
+                                    id={`rpm-${rule.id}-read_if_owner`}
+                                    checked={Boolean(rule.read_if_owner)}
+                                    onChange={() => toggleGranularOwnerFlag(rule.id, "read_if_owner")}
+                                    label="Read if Owner"
+                                  />
+                                </div>
 
-                                <label className="rpm-drawer-item">
-                                  <div
-                                    className={`rpm-checkbox ${rule.write_if_owner ? "checked" : ""}`}
-                                    onClick={() => toggleGranularOwnerFlag(rule.id, "write_if_owner")}
-                                  >
-                                    {rule.write_if_owner && <Check size={12} strokeWidth={3} />}
-                                  </div>
-                                  <span>Write if Owner</span>
-                                </label>
+                                <div className="rpm-drawer-item">
+                                  <ToggleSwitch
+                                    id={`rpm-${rule.id}-write_if_owner`}
+                                    checked={Boolean(rule.write_if_owner)}
+                                    onChange={() => toggleGranularOwnerFlag(rule.id, "write_if_owner")}
+                                    label="Write if Owner"
+                                  />
+                                </div>
 
-                                <label className="rpm-drawer-item">
-                                  <div
-                                    className={`rpm-checkbox ${rule.create_if_owner ? "checked" : ""}`}
-                                    onClick={() => toggleGranularOwnerFlag(rule.id, "create_if_owner")}
-                                  >
-                                    {rule.create_if_owner && <Check size={12} strokeWidth={3} />}
-                                  </div>
-                                  <span>Create if Owner</span>
-                                </label>
+                                <div className="rpm-drawer-item">
+                                  <ToggleSwitch
+                                    id={`rpm-${rule.id}-create_if_owner`}
+                                    checked={Boolean(rule.create_if_owner)}
+                                    onChange={() => toggleGranularOwnerFlag(rule.id, "create_if_owner")}
+                                    label="Create if Owner"
+                                  />
+                                </div>
 
-                                <label className="rpm-drawer-item">
-                                  <div
-                                    className={`rpm-checkbox ${rule.delete_if_owner ? "checked" : ""}`}
-                                    onClick={() => toggleGranularOwnerFlag(rule.id, "delete_if_owner")}
-                                  >
-                                    {rule.delete_if_owner && <Check size={12} strokeWidth={3} />}
-                                  </div>
-                                  <span>Delete if Owner</span>
-                                </label>
+                                <div className="rpm-drawer-item">
+                                  <ToggleSwitch
+                                    id={`rpm-${rule.id}-delete_if_owner`}
+                                    checked={Boolean(rule.delete_if_owner)}
+                                    onChange={() => toggleGranularOwnerFlag(rule.id, "delete_if_owner")}
+                                    label="Delete if Owner"
+                                  />
+                                </div>
 
-                                <label className="rpm-drawer-item">
-                                  <div
-                                    className={`rpm-checkbox ${rule.submit_if_owner ? "checked" : ""}`}
-                                    onClick={() => toggleGranularOwnerFlag(rule.id, "submit_if_owner")}
-                                  >
-                                    {rule.submit_if_owner && <Check size={12} strokeWidth={3} />}
-                                  </div>
-                                  <span>Submit if Owner</span>
-                                </label>
+                                <div className="rpm-drawer-item">
+                                  <ToggleSwitch
+                                    id={`rpm-${rule.id}-submit_if_owner`}
+                                    checked={Boolean(rule.submit_if_owner)}
+                                    onChange={() => toggleGranularOwnerFlag(rule.id, "submit_if_owner")}
+                                    label="Submit if Owner"
+                                  />
+                                </div>
 
-                                <label className="rpm-drawer-item">
-                                  <div
-                                    className={`rpm-checkbox ${rule.cancel_if_owner ? "checked" : ""}`}
-                                    onClick={() => toggleGranularOwnerFlag(rule.id, "cancel_if_owner")}
-                                  >
-                                    {rule.cancel_if_owner && <Check size={12} strokeWidth={3} />}
-                                  </div>
-                                  <span>Cancel if Owner</span>
-                                </label>
+                                <div className="rpm-drawer-item">
+                                  <ToggleSwitch
+                                    id={`rpm-${rule.id}-cancel_if_owner`}
+                                    checked={Boolean(rule.cancel_if_owner)}
+                                    onChange={() => toggleGranularOwnerFlag(rule.id, "cancel_if_owner")}
+                                    label="Cancel if Owner"
+                                  />
+                                </div>
                               </div>
                             </td>
                           </tr>
@@ -1647,15 +2072,15 @@ export default function RolePermissionsManager() {
                       { key: "can_cancel", label: "Cancel" },
                       { key: "only_if_creator", label: "Only if Creator" }
                     ].map(perm => (
-                      <label key={perm.key} style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontSize: "13.5px" }}>
-                        <div
-                          className={`rpm-checkbox ${newRuleInitialFlags[perm.key] ? "checked" : ""}`}
-                          onClick={() => setNewRuleInitialFlags(prev => ({ ...prev, [perm.key]: !prev[perm.key] }))}
-                        >
-                          {newRuleInitialFlags[perm.key] && <Check size={12} strokeWidth={3} />}
-                        </div>
-                        <span>{perm.label}</span>
-                      </label>
+                      <div key={perm.key} style={{ display: "flex", alignItems: "center" }}>
+                        <ToggleSwitch
+                          id={`rpm-new-${perm.key}`}
+                          checked={Boolean(newRuleInitialFlags[perm.key])}
+                          onChange={() => setNewRuleInitialFlags(prev => ({ ...prev, [perm.key]: !prev[perm.key] }))}
+                          label={perm.label}
+                          labelStyle={{ fontSize: "13.5px", fontWeight: 500 }}
+                        />
+                      </div>
                     ))}
                   </div>
                 </div>

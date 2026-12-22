@@ -881,6 +881,53 @@ class RolePermission(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now()) 
     __table_args__ = (UniqueConstraint('role_name', 'doctype', name='uix_role_doctype'),)
 
+
+class UserPermission(Base):
+    """
+    ERPNext / Frappe-style User Permission DocType.
+    Restricts a user's access to specific records (`for_value`) of an `allow` DocType
+    and optionally all DocTypes linking to it (`apply_to_all_doctypes`) or a single
+    target DocType (`applicable_for`).
+    """
+    __tablename__ = "user_permissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user = Column(String(255), nullable=False, index=True)
+    allow = Column(String(100), nullable=False, index=True)
+    for_value = Column(String(255), nullable=False, index=True)
+    is_default = Column(Boolean, default=False, nullable=False)
+    apply_to_all_doctypes = Column(Boolean, default=True, nullable=False)
+    applicable_for = Column(String(100), nullable=True, index=True)
+    hide_descendants = Column(Boolean, default=False, nullable=False)
+    owner = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+
+class EmployeeFootprint(Base):
+    """
+    Immutable Employee Footprint / Audit Log DocType.
+    Tracks user activity chronologically from Login through every DocType
+    operation (Created, Updated, Amended, Deleted, Submitted, Cancelled) to Logout.
+    """
+    __tablename__ = "employee_footprints"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_email = Column(String(255), nullable=False, index=True)
+    user_name = Column(String(255), nullable=True)
+    session_id = Column(String(100), nullable=True, index=True)
+    doctype = Column(String(100), nullable=False, index=True)
+    doc_id = Column(String(120), nullable=True, index=True)
+    activity_type = Column(String(50), nullable=False, index=True)
+    description = Column(Text, nullable=True)
+    http_method = Column(String(10), nullable=True)
+    endpoint = Column(String(255), nullable=True)
+    ip_address = Column(String(64), nullable=True)
+    status_code = Column(Integer, nullable=True)
+    activity_date = Column(Date, nullable=False, index=True)
+    activity_time = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+
 class LeadAttachment(Base):
     __tablename__ = "lead_attachments"
     id = Column(Integer, primary_key=True, index=True)
@@ -5260,6 +5307,11 @@ class Batch(Base):
     company = Column(String(255), nullable=True, index=True)
     supplier = Column(String(255), nullable=True)
     supplier_batch_no = Column(String(140), nullable=True)
+    stock_uom = Column(String(100), nullable=True)
+    use_batchwise_valuation = Column(Boolean, default=False, nullable=False)
+    reference_doctype = Column(String(100), nullable=True)
+    reference_name = Column(String(140), nullable=True)
+    produced_qty = Column(Numeric(15, 4), default=0.0, nullable=True)
     description = Column(Text, nullable=True)
 
     created_by = Column(String, nullable=True)

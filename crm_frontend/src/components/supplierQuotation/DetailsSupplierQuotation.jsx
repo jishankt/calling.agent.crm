@@ -55,7 +55,6 @@ const DetailsSupplierQuotation = () => {
     const [isPrintSettingsOpen, setIsPrintSettingsOpen] = useState(true);
     const [isConnectionsOpen, setIsConnectionsOpen] = useState(true);
     const [purchaseOrderCount, setPurchaseOrderCount] = useState(0);
-    const [supplierCount, setSupplierCount] = useState(0);
 
     useEffect(() => {
         if (!id) return;
@@ -1915,6 +1914,28 @@ const DetailsSupplierQuotation = () => {
                 font-weight: 700;
                 color: var(--lp-text-primary, #0f172a);
               }
+              .clp-page--detail.sq-detail-shell .clp-btn-submit,
+              .clp-page--detail.sq-detail-shell .clp-btn-submit:hover,
+              [data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-submit,
+              [data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-submit:hover,
+              html[data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-submit,
+              html[data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-submit:hover {
+                background: #2563eb;
+                color: #ffffff;
+                border: 1px solid #1d4ed8;
+                box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
+              }
+              .clp-page--detail.sq-detail-shell .clp-btn-amend,
+              .clp-page--detail.sq-detail-shell .clp-btn-amend:hover,
+              [data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-amend,
+              [data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-amend:hover,
+              html[data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-amend,
+              html[data-theme="dark"] .clp-page--detail.sq-detail-shell .clp-btn-amend:hover {
+                background: #f59e0b;
+                color: #ffffff;
+                border: 1px solid #d97706;
+                box-shadow: 0 1px 3px rgba(245, 158, 11, 0.2);
+              }
             `}</style>
             <div className="clp-page clp-page--detail sq-detail-shell">
                 {/* 1. COMPACT 48px TOP HEADER */}
@@ -1964,11 +1985,6 @@ const DetailsSupplierQuotation = () => {
                                     <span className="clp-status-dot" />
                                     {formData.status || "Draft"}
                                 </span>
-                                {isDirty && (
-                                    <span className="clp-unsaved-badge" style={{ height: "18px", padding: "0 6px", background: "#fef3c7", color: "#92400e", borderRadius: "6px", fontSize: "10px", fontWeight: 600, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
-                                        Unsaved
-                                    </span>
-                                )}
                             </div>
                         </div>
                     </div>
@@ -2607,60 +2623,6 @@ const DetailsSupplierQuotation = () => {
                                                     {renderCustomFieldsForSection("totals")}
                                                 </div>
                                             </section>
-
-                                            {/* Connections */}
-                                            <ConnectionsSection
-                                                title="Connections"
-                                                subtitle={`Linked supplier (${supplierCount}) and purchase order (${purchaseOrderCount}) records`}
-                                                connections={[
-                                                    {
-                                                        key: "supplier",
-                                                        label: "Supplier",
-                                                        count: supplierCount,
-                                                        unit: supplierCount === 1 ? "record" : "records",
-                                                        color: "#8b5cf6",
-                                                        bgColor: "rgba(139, 92, 246, 0.12)",
-                                                        icon: <User size={18} />,
-                                                        onClick: () => {
-                                                            sessionStorage.setItem("returnToSQScreen", "true");
-                                                            navigate(`/suppliers?supplier_quotation_id=${id}`);
-                                                        },
-                                                        onCreate: () => navigate(`/suppliers/new?supplier_quotation_id=${id}`),
-                                                        createTitle: "Create Supplier",
-                                                        viewTitle: "View linked Suppliers",
-                                                    },
-                                                    {
-                                                        key: "purchase_order",
-                                                        label: "Purchase Order",
-                                                        count: purchaseOrderCount,
-                                                        unit: purchaseOrderCount === 1 ? "order" : "orders",
-                                                        color: "#059669",
-                                                        bgColor: "rgba(5, 150, 105, 0.12)",
-                                                        icon: <ShoppingCart size={18} />,
-                                                        onClick: () => {
-                                                            sessionStorage.setItem("returnToSQScreen", "true");
-                                                            navigate(`/purchase-orders?supplier_quotation_id=${id}`);
-                                                        },
-                                                        onCreate: () => {
-                                                            const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...cleanFormData } = formData;
-                                                            navigate(`/purchase-orders/new?supplier_quotation_id=${id}`, {
-                                                                state: {
-                                                                    sourceData: {
-                                                                        ...cleanFormData,
-                                                                        items,
-                                                                        taxes,
-                                                                        payment_schedule,
-                                                                        addresses,
-                                                                        tags: `Supplier Quotation:${id}`
-                                                                    }
-                                                                }
-                                                            });
-                                                        },
-                                                        createTitle: "Create Purchase Order",
-                                                        viewTitle: "View linked Purchase Orders",
-                                                    },
-                                                ]}
-                                            />
                                         </div>
 
                                         {/* ══ ADDRESS & CONTACT TAB ══ */}
@@ -2792,6 +2754,49 @@ const DetailsSupplierQuotation = () => {
                                         />
                                     </fieldset>
                                 </form>
+
+                                {/* Connections (outside disabled fieldset so + Create button works when Submitted) */}
+                                <div style={{ display: activeSection === "details" ? "block" : "none", marginTop: "16px" }}>
+                                    <ConnectionsSection
+                                        title="Connections"
+                                        description={`Linked purchase order (${purchaseOrderCount}) records`}
+                                        connections={[
+                                            {
+                                                key: "purchase_order",
+                                                label: "Purchase Order",
+                                                count: purchaseOrderCount,
+                                                unitSingular: "order",
+                                                unitPlural: "orders",
+                                                color: "#059669",
+                                                bgColor: "rgba(5, 150, 105, 0.12)",
+                                                icon: <ShoppingCart size={18} />,
+                                                onClick: () => {
+                                                    sessionStorage.setItem("returnToSQScreen", "true");
+                                                    navigate(`/purchase-orders?supplier_quotation_id=${id}`, {
+                                                        state: { sqId: id, filterTag: `Supplier Quotation:${id}` }
+                                                    });
+                                                },
+                                                onCreate: () => {
+                                                    const { series: _series, id: _id, doc_status: _docStatus, status: _status, ...cleanFormData } = formData;
+                                                    navigate(`/purchase-orders/new?supplier_quotation_id=${id}`, {
+                                                        state: {
+                                                            sourceData: {
+                                                                ...cleanFormData,
+                                                                items,
+                                                                taxes,
+                                                                payment_schedule,
+                                                                addresses,
+                                                                tags: `Supplier Quotation:${id}`
+                                                            }
+                                                        }
+                                                    });
+                                                },
+                                                createTitle: "Create Purchase Order",
+                                                viewTitle: "View linked Purchase Orders",
+                                            },
+                                        ]}
+                                    />
+                                </div>
                             </div>
 
                             {/* RIGHT COLUMN: Live Summary Sidebar & Record Utilities */}

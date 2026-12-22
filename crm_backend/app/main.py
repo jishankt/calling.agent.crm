@@ -104,6 +104,8 @@ from app.api import email_domains
 from app.api import user_group
 from app.api import roles
 from app.api import role_permissions
+from app.api import user_permissions
+from app.api import employee_footprint
 # NEW
 from app.api import modules,doctypes,docfields,dynamic_documents
 from app.api import estimations
@@ -117,7 +119,7 @@ from app.api import geography
 from app.api import custom_dashboard
 from app.api import email_account
 from app.api import data_import
-from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger
+from app.api import sales_invoice, stock_entry, stock_entry_type, stock_ledger, subcontracting_orders, work_orders, batch
 from app.api import item, quotations, uom, warehouse, integration, warehouse_type, account, supplier, tax_template, sales_taxes_template
 from app.api import material_requests
 from app.api import stock_reconciliation
@@ -734,6 +736,66 @@ app.include_router(supplier_quotation.router)
 app.include_router(user_group.router)
 app.include_router(roles.router)
 app.include_router(role_permissions.router)
+app.include_router(user_permissions.router)
+app.include_router(employee_footprint.router)
+
+
+@app.middleware("http")
+async def employee_footprint_middleware(request: Request, call_next):
+    response = await call_next(request)
+    try:
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and (
+            200 <= response.status_code < 300 or response.status_code == 403
+        ):
+            from app.employee_footprint_engine import (
+                infer_doctype_and_action,
+                extract_client_ip,
+                record_footprint,
+            )
+            inferred = infer_doctype_and_action(request.method, request.url.path)
+            if inferred:
+                auth_hdr = request.headers.get("authorization") or ""
+                if auth_hdr.lower().startswith("bearer "):
+                    token = auth_hdr.split(" ", 1)[1].strip()
+                    from jose import jwt as jose_jwt
+                    from app.auth import SECRET_KEY, ALGORITHM
+                    payload = jose_jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+                    user_email = payload.get("email") or payload.get("sub")
+                    if user_email:
+                        dt, act, doc_id = inferred
+                        is_denied = response.status_code == 403
+                        final_act = "Denied Attempt" if is_denied else act
+                        desc = (
+                            f"Blocked {act} on {dt}" + (f" ({doc_id})" if doc_id else "") + " (403 Forbidden)"
+                            if is_denied
+                            else f"{act} {dt}" + (f" ({doc_id})" if doc_id else "")
+                        )
+                        req_schema = None
+                        try:
+                            db_gen = get_db(request)
+                            req_db = next(db_gen)
+                            req_schema = getattr(req_db, "active_schema", None)
+                            try:
+                                next(db_gen)
+                            except StopIteration:
+                                pass
+                        except Exception:
+                            req_schema = None
+                        record_footprint(
+                            user_email=user_email,
+                            doctype=dt,
+                            doc_id=doc_id,
+                            activity_type=final_act,
+                            description=desc,
+                            http_method=request.method,
+                            endpoint=request.url.path,
+                            ip_address=extract_client_ip(request),
+                            status_code=response.status_code,
+                            schema=req_schema,
+                        )
+    except Exception:
+        pass
+    return response
 app.include_router(estimations.router, prefix="/api/estimations", tags=["Estimations"])
 app.include_router(integration.router)
 app.include_router(bom.router)
@@ -797,6 +859,9 @@ app.include_router(email_account.router, prefix="/api")
 app.include_router(data_import.router)
 app.include_router(stock_entry.router, prefix="/api/stock-entries", tags=["Stock Entry"])
 app.include_router(stock_entry_type.router, prefix="/api/stock-entry-type", tags=["Stock Entry Type"])
+app.include_router(batch.router, prefix="/api/batches", tags=["Batch"])
+app.include_router(subcontracting_orders.router)
+app.include_router(work_orders.router)
 app.include_router(stock_ledger.router, prefix="/api/stock-ledger", tags=["Stock Ledger"])
 app.include_router(stock_reconciliation.router, prefix="/api/stock-reconciliation", tags=["Stock Reconciliation"])
 app.include_router(coupon.router, tags=["Coupons"])

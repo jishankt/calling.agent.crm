@@ -595,36 +595,38 @@ const ListSupplierQuotation = () => {
                                 </div>
 
                                 {/* Table Pagination */}
-                                <div className="pagination">
-                                    <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                                    {totalPages > 1 && (
-                                        <>
-                                            <button
-                                                className="page-btn"
-                                                disabled={currentPage === 1}
-                                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                            >
-                                                Previous
-                                            </button>
-                                            {[...Array(totalPages)].map((_, i) => (
+                                {(() => {
+                                    const totalCount = sortedOrders.length;
+                                    const safePage = Math.min(currentPage, totalPages);
+                                    const startIdx = totalCount > 0 ? (safePage - 1) * itemsPerPage + 1 : 0;
+                                    const endIdx = Math.min(safePage * itemsPerPage, totalCount);
+                                    return (
+                                        <div className="pagination" style={{ justifyContent: "space-between", fontSize: "12px" }}>
+                                            <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                            <span>
+                                                Showing {startIdx} - {endIdx} of {totalCount} entries (Page {safePage} of {totalPages})
+                                            </span>
+                                            <div style={{ display: "flex", gap: "8px" }}>
                                                 <button
-                                                    key={i}
-                                                    className={`page-btn ${currentPage === i + 1 ? "active" : ""}`}
-                                                    onClick={() => setCurrentPage(i + 1)}
+                                                    type="button"
+                                                    className="page-btn"
+                                                    disabled={safePage <= 1}
+                                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                                                 >
-                                                    {i + 1}
+                                                    Previous
                                                 </button>
-                                            ))}
-                                            <button
-                                                className="page-btn"
-                                                disabled={currentPage === totalPages}
-                                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                            >
-                                                Next
-                                            </button>
-                                        </>
-                                    )}
-                                </div>
+                                                <button
+                                                    type="button"
+                                                    className="page-btn"
+                                                    disabled={safePage >= totalPages}
+                                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                                >
+                                                    Next
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
                             </div>
                         </div>
                     )}
@@ -683,18 +685,38 @@ const ListSupplierQuotation = () => {
                                 )}
                             </div>
 
-                            <div className="pagination" style={{ marginTop: "12px" }}>
-                                <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
-                                {totalPages > 1 && (
-                                    <>
-                                        <button className="page-btn" disabled={currentPage === 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}>Previous</button>
-                                        {[...Array(totalPages)].map((_, i) => (
-                                            <button key={i} className={`page-btn ${currentPage === i + 1 ? "active" : ""}`} onClick={() => setCurrentPage(i + 1)}>{i + 1}</button>
-                                        ))}
-                                        <button className="page-btn" disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>Next</button>
-                                    </>
-                                )}
-                            </div>
+                            {(() => {
+                                const totalCount = sortedOrders.length;
+                                const safePage = Math.min(currentPage, totalPages);
+                                const startIdx = totalCount > 0 ? (safePage - 1) * itemsPerPage + 1 : 0;
+                                const endIdx = Math.min(safePage * itemsPerPage, totalCount);
+                                return (
+                                    <div className="pagination" style={{ marginTop: "12px", justifyContent: "space-between", fontSize: "12px" }}>
+                                        <PageSizeSelector value={itemsPerPage} onChange={setItemsPerPage} onPageReset={() => setCurrentPage(1)} />
+                                        <span>
+                                            Showing {startIdx} - {endIdx} of {totalCount} entries (Page {safePage} of {totalPages})
+                                        </span>
+                                        <div style={{ display: "flex", gap: "8px" }}>
+                                            <button
+                                                type="button"
+                                                className="page-btn"
+                                                disabled={safePage <= 1}
+                                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                            >
+                                                Previous
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="page-btn"
+                                                disabled={safePage >= totalPages}
+                                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                            >
+                                                Next
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
                         </div>
                     )}
 

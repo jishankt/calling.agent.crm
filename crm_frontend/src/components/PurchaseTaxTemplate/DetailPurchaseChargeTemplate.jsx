@@ -1,6 +1,6 @@
 import "../../styles/clp-theme.css";
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
   ChevronRight,
@@ -8,12 +8,14 @@ import {
   MoreVertical,
   Plus,
   AlertCircle,
-  Save,
+  CheckCircle2,
   Settings,
   Trash2
 } from 'lucide-react';
 import { API_BASE_URL } from '../../config';
 import RecordSidebar from '../common/RecordSidebar';
+import SearchableSelect from '../common/SearchableSelect';
+import PurchaseTaxTable from '../purchaseOrder/PurchaseTaxTable';
 import ActivityLog from '../common/ActivityLog';
 import CustomizeFormModal from "../CustomizeFormModal";
 import { useDocTypeCustomization } from "../../hooks/useDocTypeCustomization";
@@ -85,6 +87,7 @@ function PurchaseTaxSwitch({
 const DetailPurchaseChargeTemplate = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const moreMenuRef = useRef(null);
 
   const [template, setTemplate] = useState(null);
@@ -117,7 +120,9 @@ const DetailPurchaseChargeTemplate = () => {
     is_inter_state: false
   });
   const [taxes, setTaxes] = useState([]);
-  const [newTaxRow, setNewTaxRow] = useState({ type: '', account_head: '', tax_rate: 0, amount: 0, total: 0 });
+  const [accountsList, setAccountsList] = useState([]);
+  const [companyList, setCompanyList] = useState([]);
+  const [taxCategoryList, setTaxCategoryList] = useState([]);
 
   const templateCustom = useDocTypeCustomization(DOCTYPE_LABEL);
 
@@ -165,26 +170,138 @@ const DetailPurchaseChargeTemplate = () => {
       });
       const data = response.data;
       setTemplate(data);
-      setForm({
+      const draftKey = `purchaseTaxTemplateDetailDraft_${id}`;
+      const savedDraft = sessionStorage.getItem(draftKey);
+      let nextForm = {
         title: data.title || '',
         company: data.company || '',
         tax_category: data.tax_category || '',
         is_default: data.is_default || false,
         disabled: data.disabled || false,
         is_inter_state: data.is_inter_state || false
-      });
-      setTaxes(data.taxes || []);
+      };
+      let nextTaxes = data.taxes || [];
+
+      if (savedDraft) {
+        try {
+          const parsed = JSON.parse(savedDraft);
+          if (parsed.form) nextForm = { ...nextForm, ...parsed.form };
+          if (Array.isArray(parsed.taxes)) nextTaxes = parsed.taxes;
+        } catch {
+          // ignore invalid draft JSON
+        }
+        sessionStorage.removeItem(draftKey);
+      }
+
+      const newlyCreatedCompany = sessionStorage.getItem('newlyCreatedCompany');
+      if (newlyCreatedCompany) {
+        sessionStorage.removeItem('newlyCreatedCompany');
+        nextForm.company = newlyCreatedCompany;
+      }
+
+      const newlyCreatedTaxCategory = sessionStorage.getItem('newlyCreatedTaxCategory');
+      if (newlyCreatedTaxCategory) {
+        sessionStorage.removeItem('newlyCreatedTaxCategory');
+        nextForm.tax_category = newlyCreatedTaxCategory;
+      }
+
+      setForm(nextForm);
+      setTaxes((nextTaxes || []).map((t, idx) => ({
+        ...t,
+        id: t.id || (Date.now() + idx + Math.random()),
+        type: t.type || "On Net Total",
+        account_head: t.account_head || "",
+        tax_rate: Number(t.tax_rate) || 0,
+        amount: Number(t.amount) || 0,
+        total: Number(t.total) || 0,
+      })));
+      return nextForm.company;
     } catch (err) {
       console.error("Error fetching template:", err);
       setError(err.response?.data?.detail || "Failed to load template");
+      return '';
     } finally {
       setLoading(false);
     }
   }, [id]);
 
+  const fetchCompanies = useCallback(async (currentCompany = '') => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`${API_BASE_URL}/companies`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      const list = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setCompanyList(list);
+      if (!currentCompany && list.length === 1) {
+        const singleCompanyName = list[0].company_name || list[0].name || list[0].title || '';
+        if (singleCompanyName) {
+          setForm(prev => (prev.company ? prev : { ...prev, company: singleCompanyName }));
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching companies:", err);
+    }
+  }, []);
+
+  const fetchTaxCategories = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await axios.get(`${API_BASE_URL}/tax-categories`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      setTaxCategoryList(Array.isArray(response.data) ? response.data : (response.data?.data || []));
+    } catch (err) {
+      console.error("Error fetching tax categories:", err);
+    }
+  }, []);
+
+  const navigateWithDraft = (targetPath) => {
+    try {
+      sessionStorage.setItem(
+        `purchaseTaxTemplateDetailDraft_${id}`,
+        JSON.stringify({ form, taxes })
+      );
+    } catch {
+      // ignore storage errors
+    }
+    navigate(targetPath, {
+      state: { returnTo: location.pathname, returnUrl: location.pathname }
+    });
+  };
+
+  const fetchAccounts = useCallback(async (companyName) => {
+    try {
+      const token = localStorage.getItem('access_token');
+      const params = { limit: 1000 };
+      if (companyName) {
+        params.company = companyName;
+      }
+      const response = await axios.get(`${API_BASE_URL}/accounts`, {
+        params,
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (Array.isArray(response.data)) {
+        setAccountsList(response.data);
+      } else if (response.data && Array.isArray(response.data.data)) {
+        setAccountsList(response.data.data);
+      }
+    } catch (err) {
+      console.error("Error fetching accounts:", err);
+    }
+  }, []);
+
   useEffect(() => {
-    fetchTemplate();
-  }, [fetchTemplate]);
+    fetchAccounts(form.company);
+  }, [form.company, fetchAccounts]);
+
+  useEffect(() => {
+    (async () => {
+      const loadedCompany = await fetchTemplate();
+      fetchCompanies(loadedCompany);
+      fetchTaxCategories();
+    })();
+  }, [fetchTemplate, fetchCompanies, fetchTaxCategories, location.key]);
 
   const handleOpenCustomize = () => {
     setShowMoreMenu(false);
@@ -205,24 +322,29 @@ const DetailPurchaseChargeTemplate = () => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleTaxChange = (index, field, value) => {
+  const handleTaxChange = (rowId, field, value) => {
     if (!isEditing) return;
-    const updated = [...taxes];
-    updated[index] = { ...updated[index], [field]: value };
-    setTaxes(updated);
+    setTaxes(prevTaxes => prevTaxes.map(tax => (
+      tax.id === rowId ? { ...tax, [field]: value } : tax
+    )));
   };
 
   const addTaxRow = () => {
     if (!isEditing) return;
-    if (newTaxRow.type && newTaxRow.account_head) {
-      setTaxes([...taxes, { ...newTaxRow }]);
-      setNewTaxRow({ type: '', account_head: '', tax_rate: 0, amount: 0, total: 0 });
-    } else {
-      window.alert("Please fill Type and Account Head before adding.", DOCTYPE_ID);
-    }
+    setTaxes(prev => {
+      const lastRow = prev.length > 0 ? prev[prev.length - 1] : { type: "On Net Total", account_head: "", tax_rate: 0 };
+      return [...prev, {
+        id: Date.now() + Math.random(),
+        type: "",
+        account_head: lastRow.account_head || "",
+        tax_rate: lastRow.tax_rate || 0,
+        amount: 0,
+        total: 0
+      }];
+    });
   };
 
-  const removeTaxRow = async (index) => {
+  const removeTaxRow = async (rowId) => {
     if (!isEditing) return;
     const confirmed = await confirmAction("Remove this tax row?", {
       title: "Confirm Deletion",
@@ -230,8 +352,7 @@ const DetailPurchaseChargeTemplate = () => {
       isDestructive: true,
     });
     if (confirmed) {
-      const updated = taxes.filter((_, i) => i !== index);
-      setTaxes(updated);
+      setTaxes(prev => prev.filter(t => t.id !== rowId));
     }
   };
 
@@ -249,9 +370,15 @@ const DetailPurchaseChargeTemplate = () => {
     setSaving(true);
     try {
       const token = localStorage.getItem('access_token');
+      const normalizedTaxes = taxes.map(t => ({
+        ...t,
+        tax_rate: Number(t.tax_rate) || 0,
+        amount: Number(Number(t.amount || 0).toFixed(2)),
+        total: Number(Number(t.total || 0).toFixed(2)),
+      }));
       const payload = {
         ...form,
-        taxes
+        taxes: normalizedTaxes
       };
       const response = await axios.put(`${API_BASE_URL}/purchase-taxes-templates/${id}`, payload, {
         headers: { Authorization: `Bearer ${token}` }
@@ -578,6 +705,35 @@ const DetailPurchaseChargeTemplate = () => {
       border-bottom: 1px solid var(--clp-border-subtle);
       vertical-align: middle;
     }
+    .ptc-fg {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ptc-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--clp-card-bg);
+      border: 1px solid var(--clp-border);
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+      z-index: 90;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 4px;
+    }
+    .ptc-dropdown-item {
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--clp-text-primary);
+      cursor: pointer;
+    }
+    .ptc-dropdown-item:hover {
+      background: var(--clp-card-subtle);
+    }
     .ptc-tax-table input, .ptc-tax-table select {
       width: 100%;
       height: 34px;
@@ -823,7 +979,7 @@ const DetailPurchaseChargeTemplate = () => {
               <div className="button-outer">
                 <div className="button-inner">
                   <span>
-                    <Save size={13} strokeWidth={2.5} />
+                    <CheckCircle2 size={13} strokeWidth={2.5} />
                     {saving ? "Saving..." : "Save"}
                   </span>
                 </div>
@@ -832,38 +988,9 @@ const DetailPurchaseChargeTemplate = () => {
           </div>
         </header>
 
-        {/* Body + Right Sidebar */}
+        {/* Body */}
         <div className="ptc-body-wrap">
           <div className="ptc-detail-main">
-            <div className="ptc-tabs-bar">
-              {['Details', 'Connections', 'Comments', 'Activity'].map(tab => (
-                <button
-                  type="button"
-                  key={tab}
-                  className={`ptc-tab ${activeTab === tab ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-
-            {(error || success) && (
-              <div
-                className={error ? "clp-alert clp-alert-error" : "clp-alert clp-alert-success"}
-                style={{ margin: '16px 24px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
-                <span>{error || success}</span>
-                <button
-                  type="button"
-                  onClick={() => { setError(null); setSuccess(''); }}
-                  style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontWeight: 700 }}
-                >
-                  ✕
-                </button>
-              </div>
-            )}
-
             {activeTab === 'Details' && (
               <div className="ptc-form-content">
                 {/* Section 1: Template Information */}
@@ -890,21 +1017,34 @@ const DetailPurchaseChargeTemplate = () => {
                         </div>
                         <div className="ptc-fg">
                           <label className="clp-label">Company</label>
-                          <input
-                            className="clp-input"
-                            value={form.company}
-                            onChange={e => handleFormChange('company', e.target.value)}
+                          <SearchableSelect
+                            value={form.company || ''}
+                            onChange={val => handleFormChange('company', val || '')}
+                            options={companyList.map(c => {
+                              const displayName = c.company_name || c.name || c.title || '';
+                              return { value: displayName, label: displayName };
+                            }).filter(o => o.value)}
+                            placeholder="Select Company..."
                             disabled={!isEditing}
+                            onCreateNew={() => navigateWithDraft('/companies/new')}
+                            createNewText="+ Create a new Company"
+                            className="clp-input"
                           />
                         </div>
                         <div className="ptc-fg">
                           <label className="clp-label">Tax Category</label>
-                          <input
-                            className="clp-input"
-                            value={form.tax_category}
-                            onChange={e => handleFormChange('tax_category', e.target.value)}
+                          <SearchableSelect
+                            value={form.tax_category || ''}
+                            onChange={val => handleFormChange('tax_category', val || '')}
+                            options={taxCategoryList.map(tc => {
+                              const displayName = tc.tax_category_name || tc.name || tc.title || '';
+                              return { value: displayName, label: displayName };
+                            }).filter(o => o.value)}
+                            placeholder="Select Tax Category..."
                             disabled={!isEditing}
-                            placeholder="e.g., Goods"
+                            onCreateNew={() => navigateWithDraft('/create-tax-category')}
+                            createNewText="+ Create a new Tax Category"
+                            className="clp-input"
                           />
                         </div>
                         <div className="ptc-switch-group">
@@ -956,260 +1096,24 @@ const DetailPurchaseChargeTemplate = () => {
                   {!collapsed.taxes && (
                     <div className="ptc-card-body">
                       <div className="ptc-table-wrap">
-                        <table className="ptc-tax-table">
-                          <thead>
-                            <tr>
-                              <th>#</th>
-                              <th>Type *</th>
-                              <th>Account Head *</th>
-                              <th style={{ textAlign: 'right' }}>Tax Rate (%)</th>
-                              <th style={{ textAlign: 'right' }}>Amount</th>
-                              <th style={{ textAlign: 'right' }}>Total</th>
-                              <th style={{ textAlign: 'center' }}>✕</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {taxes.map((tax, idx) => (
-                              <tr key={idx}>
-                                <td>{idx + 1}</td>
-                                <td>
-                                  <select
-                                    value={tax.type}
-                                    onChange={e => handleTaxChange(idx, 'type', e.target.value)}
-                                    disabled={!isEditing}
-                                  >
-                                    <option value="">Select...</option>
-                                    <option value="Actual">Actual</option>
-                                    <option value="On Net Total">On Net Total</option>
-                                  </select>
-                                </td>
-                                <td>
-                                  <input
-                                    type="text"
-                                    value={tax.account_head}
-                                    onChange={e => handleTaxChange(idx, 'account_head', e.target.value)}
-                                    disabled={!isEditing}
-                                    placeholder="e.g., CGST"
-                                  />
-                                </td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <input
-                                    type="number"
-                                    value={tax.tax_rate}
-                                    onChange={e => handleTaxChange(idx, 'tax_rate', parseFloat(e.target.value) || 0)}
-                                    disabled={!isEditing}
-                                    step="any"
-                                    style={{ textAlign: 'right' }}
-                                  />
-                                </td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <input
-                                    type="number"
-                                    value={tax.amount}
-                                    onChange={e => handleTaxChange(idx, 'amount', parseFloat(e.target.value) || 0)}
-                                    disabled={!isEditing}
-                                    step="any"
-                                    style={{ textAlign: 'right' }}
-                                  />
-                                </td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <input
-                                    type="number"
-                                    value={tax.total}
-                                    onChange={e => handleTaxChange(idx, 'total', parseFloat(e.target.value) || 0)}
-                                    disabled={!isEditing}
-                                    step="any"
-                                    style={{ textAlign: 'right' }}
-                                  />
-                                </td>
-                                <td style={{ textAlign: 'center' }}>
-                                  <button
-                                    type="button"
-                                    className="ptc-remove-btn"
-                                    onClick={() => removeTaxRow(idx)}
-                                    disabled={!isEditing}
-                                  >
-                                    ✕
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      <div className="ptc-add-row-bar">
-                        <div style={{ minWidth: 120 }}>
-                          <input
-                            placeholder="Type"
-                            value={newTaxRow.type}
-                            onChange={e => setNewTaxRow({ ...newTaxRow, type: e.target.value })}
-                            disabled={!isEditing}
-                            className="clp-input"
-                            style={{ height: 36 }}
-                          />
-                        </div>
-                        <div style={{ minWidth: 150 }}>
-                          <input
-                            placeholder="Account Head"
-                            value={newTaxRow.account_head}
-                            onChange={e => setNewTaxRow({ ...newTaxRow, account_head: e.target.value })}
-                            disabled={!isEditing}
-                            className="clp-input"
-                            style={{ height: 36 }}
-                          />
-                        </div>
-                        <div>
-                          <input
-                            type="number"
-                            placeholder="Tax Rate"
-                            value={newTaxRow.tax_rate}
-                            onChange={e => setNewTaxRow({ ...newTaxRow, tax_rate: parseFloat(e.target.value) || 0 })}
-                            disabled={!isEditing}
-                            className="clp-input"
-                            style={{ width: 96, height: 36 }}
-                          />
-                        </div>
-                        <div>
-                          <input
-                            type="number"
-                            placeholder="Amount"
-                            value={newTaxRow.amount}
-                            onChange={e => setNewTaxRow({ ...newTaxRow, amount: parseFloat(e.target.value) || 0 })}
-                            disabled={!isEditing}
-                            className="clp-input"
-                            style={{ width: 96, height: 36 }}
-                          />
-                        </div>
-                        <div>
-                          <input
-                            type="number"
-                            placeholder="Total"
-                            value={newTaxRow.total}
-                            onChange={e => setNewTaxRow({ ...newTaxRow, total: parseFloat(e.target.value) || 0 })}
-                            disabled={!isEditing}
-                            className="clp-input"
-                            style={{ width: 96, height: 36 }}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={addTaxRow}
-                          disabled={!isEditing}
-                          className="ptc-add-row-btn"
-                        >
-                          <Plus size={14} /> Add Row
-                        </button>
+                        <PurchaseTaxTable
+                          taxes={taxes}
+                          accounts={accountsList}
+                          navigate={navigate}
+                          onTableChange={(rowId, field, value) => handleTaxChange(rowId, field, value)}
+                          onAddRow={addTaxRow}
+                          onRemoveRow={(rowId) => removeTaxRow(rowId)}
+                          subtotal={0}
+                          totalQuantity={0}
+                          isReadOnly={!isEditing}
+                        />
                       </div>
                     </div>
                   )}
                 </div>
               </div>
             )}
-
-            {activeTab === 'Connections' && (
-              <div className="ptc-form-content">
-                <div className="ptc-card">
-                  <div className="ptc-card-body">
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px,1fr))', gap: 12 }}>
-                      {['Sales Invoice', 'Quotation', 'Delivery Note', 'POS Profile', 'Subscription', 'Tax Rule'].map(conn => (
-                        <div
-                          key={conn}
-                          style={{
-                            border: '1px solid var(--clp-border)',
-                            borderRadius: 10,
-                            padding: '12px 16px',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            background: 'var(--clp-card-subtle)'
-                          }}
-                        >
-                          <span style={{ fontSize: '13px', fontWeight: 500 }}>{conn}</span>
-                          <Plus size={16} style={{ color: 'var(--clp-text-muted)', cursor: 'pointer' }} />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'Comments' && (
-              <div className="ptc-form-content">
-                <div className="ptc-card">
-                  <div className="ptc-card-body">
-                    <textarea
-                      className="clp-input"
-                      rows={3}
-                      placeholder="Write a comment..."
-                      style={{ height: 'auto', padding: '10px 12px', marginBottom: 12 }}
-                    />
-                    <button type="button" className="primary-btn-3d clp-save-btn-compact">
-                      <div className="button-outer">
-                        <div className="button-inner">
-                          <span>Post Comment</span>
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'Activity' && (
-              <div className="ptc-form-content">
-                <div className="ptc-card">
-                  <div className="ptc-card-body">
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12 }}>A</div>
-                        <div style={{ fontSize: 13 }}>
-                          <strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> created this template{' '}
-                          <span style={{ color: 'var(--clp-text-muted)', fontSize: 12 }}>{timeAgo(template?.created_at)}</span>
-                        </div>
-                      </div>
-                      {template?.updated_at && template?.updated_at !== template?.created_at && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--clp-card-subtle)', border: '1px solid var(--clp-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 12 }}>U</div>
-                          <div style={{ fontSize: 13 }}>
-                            <strong>{localStorage.getItem('user_email') || 'Unknown User'}</strong> updated this template{' '}
-                            <span style={{ color: 'var(--clp-text-muted)', fontSize: 12 }}>{timeAgo(template?.updated_at)}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
-
-          {/* Right Sidebar */}
-          <aside className="ptc-sidebar">
-            <RecordSidebar
-              doctype={DOCTYPE_LABEL}
-              docId={id || "new"}
-              assignedTo={assignedTo}
-              onAssignedTo={setAssignedTo}
-              ownerOptions={ownerOptions}
-              tags={tags.join(", ")}
-              onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
-              pendingAttachments={pendingAttachments}
-              onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-              onRemovePendingAttachment={() => { }}
-              refreshTrigger={sidebarRefresh}
-            />
-
-            <div className="ptc-activity-wrap">
-              <ActivityLog
-                doctype={DOCTYPE_LABEL}
-                docId={String(id)}
-                refreshKey={activityRefreshKey}
-                createdAt={template?.created_at}
-              />
-            </div>
-          </aside>
         </div>
 
         {/* Footer */}

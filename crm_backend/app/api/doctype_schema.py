@@ -13,22 +13,43 @@ router = APIRouter(tags=["System Schema"])
 from typing import Optional
 
 @router.get("/api/system/doctypes")
-def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def get_all_doctypes(
+    fetch_type: Optional[str] = "all",
+    exclude_child: bool = False,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
     """
     Returns a list of DocTypes in the system.
     If fetch_type='dynamic', returns only custom DocTypes. Otherwise returns all.
+    If exclude_child=True, excludes child-table and internal sub-models.
     Also returns alias mappings for the current company.
     """
     doctype_set = set()
     company_id = current_user.get("company_id") if current_user else None
+
+    is_child_fn = None
+    if exclude_child:
+        try:
+            from app.api.role_permissions import is_child_or_internal_model
+            is_child_fn = is_child_or_internal_model
+        except Exception:
+            is_child_fn = None
     
     # 1. Add static SQLAlchemy models
     if fetch_type != "dynamic":
         for name, obj in models.__dict__.items():
             if isinstance(obj, type) and issubclass(obj, models.Base) and obj != models.Base:
-                # Strip "DB" suffix if present
+                if is_child_fn and is_child_fn(name):
+                    continue
+                # Strip "DB" suffix (and "Model"/"Master" when exclude_child=True) if present
                 if name.endswith("DB"):
                     name = name[:-2]
+                elif exclude_child:
+                    for _suf in ("Model", "Master"):
+                        if name.endswith(_suf) and len(name) > len(_suf):
+                            name = name[:-len(_suf)]
+                            break
                 # Convert 'SalesOrder' to 'Sales Order' and 'UOMMaster' to 'UOM Master'
                 s1 = re.sub(r'([a-z])([A-Z])', r'\1 \2', name)
                 formatted_name = re.sub(r'([A-Z])([A-Z][a-z])', r'\1 \2', s1)
@@ -39,6 +60,8 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
         dynamic_doctypes = db.query(DocType).all()
         for dt in dynamic_doctypes:
             if dt.name:
+                if is_child_fn and is_child_fn(dt.name):
+                    continue
                 doctype_set.add(dt.name)
     except Exception:
         # Table might not exist yet during migrations, ignore
@@ -49,6 +72,8 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
         from app.api.role_permissions import get_all_registered_doctypes, get_active_schema
         schema = get_active_schema(db)
         registered = get_all_registered_doctypes(db, schema)
+        if is_child_fn:
+            registered = [r for r in registered if not is_child_fn(r)]
         doctype_set.update(registered)
     except Exception:
         pass
@@ -62,7 +87,22 @@ def get_all_doctypes(fetch_type: Optional[str] = "all", db: Session = Depends(ge
         except Exception:
             pass
             
-    return {"doctypes": sorted(list(doctype_set)), "aliases": aliases_dict}
+    if exclude_child:
+        dedup_map = {}
+        for dt in sorted(list(doctype_set)):
+            formatted = dt
+            if " " not in formatted and not formatted.isupper():
+                s1 = re.sub(r'([a-z])([A-Z])', r'\1 \2', formatted)
+                formatted = re.sub(r'([A-Z])([A-Z][a-z])', r'\1 \2', s1)
+            key = re.sub(r'[\s_-]+', '', formatted).lower()
+            existing = dedup_map.get(key)
+            if not existing or (" " in formatted and " " not in existing):
+                dedup_map[key] = formatted
+        final_doctypes = sorted(dedup_map.values())
+    else:
+        final_doctypes = sorted(list(doctype_set))
+
+    return {"doctypes": final_doctypes, "aliases": aliases_dict}
 def _format_label(name: str) -> str:
     """Convert snake_case to Title Case (e.g., first_name -> First Name)"""
     return " ".join(word.capitalize() for word in name.split("_"))

@@ -839,6 +839,27 @@ const css = `
     }
 
     /* Status Badges */
+    .pr-supplier-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(217, 70, 239, 0.2), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(217, 70, 239, 0.4);
+      color: #f472b6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    html[data-theme="light"] .pr-supplier-avatar,
+    [data-theme="light"] .pr-supplier-avatar {
+      background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%) !important;
+      color: #c026d3 !important;
+      border: 1px solid #fbcfe8 !important;
+    }
     .status-badge {
       display: inline-flex;
       align-items: center;
@@ -2191,7 +2212,7 @@ export default function ListPurchaseReceipt() {
                           </tr>
                         ) : (
                           paginatedOrders.map((order) => {
-                            const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0);
+                            const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0) || (order.total_quantity !== undefined && order.total_quantity < 0);
                             return (
                               <tr
                                 key={order.id}
@@ -2215,16 +2236,23 @@ export default function ListPurchaseReceipt() {
 
                                 {/* 2. Supplier */}
                                 <td>
-                                  <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "nowrap" }}>
-                                    <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                      {order.supplier || order.supplier_name || "Unknown Supplier"}
-                                    </span>
-                                    {isReturnOrder && (
-                                      <span className="indicator-pill return">
-                                        RETURN
-                                      </span>
-                                    )}
-                                  </div>
+                                  {(() => {
+                                    const supplierLabel = order.supplier || order.supplier_name || "Unknown Supplier";
+                                    const initial = (String(supplierLabel).trim()[0] || "?").toUpperCase();
+                                    return (
+                                      <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "nowrap" }}>
+                                        <span className="pr-supplier-avatar">{initial}</span>
+                                        <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                          {supplierLabel}
+                                        </span>
+                                        {isReturnOrder && (
+                                          <span className="indicator-pill return">
+                                            RETURN
+                                          </span>
+                                        )}
+                                      </div>
+                                    );
+                                  })()}
                                 </td>
 
                                 {/* 3. Status */}
@@ -2293,7 +2321,7 @@ export default function ListPurchaseReceipt() {
                     ) : (
                       <div className="card-view-grid">
                         {filteredOrders.map((order) => {
-                          const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0);
+                          const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0) || (order.total_quantity !== undefined && order.total_quantity < 0);
                           return (
                             <div
                               key={order.id}
@@ -2391,7 +2419,7 @@ export default function ListPurchaseReceipt() {
                                 </div>
                               ) : (
                                 statusList.map((order) => {
-                                  const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0);
+                                  const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0) || (order.total_quantity !== undefined && order.total_quantity < 0);
                                   return (
                                     <div
                                       key={order.id}
@@ -2477,7 +2505,7 @@ export default function ListPurchaseReceipt() {
                           </thead>
                           <tbody>
                             {filteredOrders.map((order) => {
-                              const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0);
+                              const isReturnOrder = order.is_return || (order.grand_total !== undefined && order.grand_total < 0) || (order.total_quantity !== undefined && order.total_quantity < 0);
                               return (
                                 <tr
                                   key={order.id}

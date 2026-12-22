@@ -722,6 +722,21 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
             "exp": expire
         }
         encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        try:
+            from app.employee_footprint_engine import record_footprint
+            record_footprint(
+                user_email="admin@example.com",
+                user_name="Super Admin",
+                doctype="Auth",
+                activity_type="Login",
+                description="User logged in",
+                http_method="POST",
+                endpoint="/api/login",
+                status_code=200,
+                db=db,
+            )
+        except Exception:
+            pass
         return {"access_token": encoded_jwt, "token_type": "bearer"}
 
     # ---------------------------------------------------------
@@ -914,8 +929,46 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = 
         "exp": expire
     }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    try:
+        from app.employee_footprint_engine import record_footprint, resolve_tenant_schema_for_company
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or user.email
+        login_schema = resolve_tenant_schema_for_company(db, user.company_id, user.email)
+        record_footprint(
+            user_email=user.email,
+            user_name=full_name,
+            doctype="Auth",
+            activity_type="Login",
+            description="User logged in",
+            http_method="POST",
+            endpoint="/api/login",
+            status_code=200,
+            schema=login_schema,
+        )
+    except Exception:
+        pass
     
     return {"access_token": encoded_jwt, "token_type": "bearer"}
+
+
+@router.post("/api/logout")
+async def logout(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    try:
+        from app.employee_footprint_engine import record_footprint
+        email = current_user.get("email") or current_user.get("sub")
+        if email:
+            record_footprint(
+                user_email=email,
+                doctype="Auth",
+                activity_type="Logout",
+                description="User logged out",
+                http_method="POST",
+                endpoint="/api/logout",
+                status_code=200,
+                db=db,
+            )
+    except Exception:
+        pass
+    return {"message": "Logged out"}
 
 
 @router.post("/api/forgot-password")
@@ -1407,6 +1460,23 @@ async def refresh_trial_token(current_user: User = Depends(get_current_user), db
         "exp": expire
     }
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    try:
+        from app.employee_footprint_engine import record_footprint, resolve_tenant_schema_for_company
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or user.email
+        login_schema = resolve_tenant_schema_for_company(db, user.company_id, user.email)
+        record_footprint(
+            user_email=user.email,
+            user_name=full_name,
+            doctype="Auth",
+            activity_type="Login",
+            description="User logged in",
+            http_method="POST",
+            endpoint="/api/login",
+            status_code=200,
+            schema=login_schema,
+        )
+    except Exception:
+        pass
     
     return {"access_token": encoded_jwt, "token_type": "bearer"}
 

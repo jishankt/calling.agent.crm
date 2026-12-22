@@ -75,6 +75,7 @@ def create_term(
 
 # 2. Get all Terms
 @router.get("", response_model=List[schemas.TermsResponse])
+@router.get("/", response_model=List[schemas.TermsResponse], include_in_schema=False)
 def get_terms(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)

@@ -256,6 +256,7 @@ const PurchaseTaxTable = ({
     const [showAccountModal, setShowAccountModal] = useState(false);
     const [editingRowId, setEditingRowId] = useState(null);
     const [localAccounts, setLocalAccounts] = useState([]);
+    const [focusedCell, setFocusedCell] = useState(null);
 
     React.useEffect(() => {
         if (accounts.length === 0 && localAccounts.length === 0) {
@@ -277,28 +278,32 @@ const PurchaseTaxTable = ({
     }, [accounts.length]);
 
     React.useEffect(() => {
-        if (isReadOnly || !subtotal) return;
+        if (isReadOnly) return;
 
         let needsUpdate = false;
         let runningTotal = Number(subtotal || 0);
+        const computedRows = [];
 
         const updatedTaxes = taxes.map((tax, index) => {
             if (!tax.type) {
                 const roundedAmt = 0;
-                const roundedTotal = 0;
-                if (Number(tax.amount) !== roundedAmt || Number(tax.total) !== roundedTotal) {
+                const roundedTotal = Number(runningTotal.toFixed(2));
+                if (Number(tax.amount || 0) !== roundedAmt || Number(tax.total || 0) !== roundedTotal) {
                     needsUpdate = true;
-                    return { ...tax, amount: roundedAmt, total: roundedTotal };
+                    const nextRow = { ...tax, amount: roundedAmt, total: roundedTotal };
+                    computedRows.push(nextRow);
+                    return nextRow;
                 }
+                computedRows.push(tax);
                 return tax;
             }
 
             let amt = 0;
             const rate = Number(tax.tax_rate || 0);
-            const prevRow = index > 0 ? taxes[index - 1] : null;
+            const prevRow = index > 0 ? computedRows[index - 1] : null;
 
             if (tax.type === 'On Net Total') {
-                amt = (Number(subtotal) * rate) / 100;
+                amt = (Number(subtotal || 0) * rate) / 100;
             } else if (tax.type === 'Actual') {
                 amt = Number(tax.amount || 0);
             } else if (tax.type === 'On Previous Row Amount') {
@@ -318,10 +323,13 @@ const PurchaseTaxTable = ({
             const roundedAmt = Number(amt.toFixed(2));
             const roundedTotal = Number(runningTotal.toFixed(2));
 
-            if (Number(tax.amount) !== roundedAmt || Number(tax.total) !== roundedTotal) {
+            if (Number(tax.amount || 0) !== roundedAmt || Number(tax.total || 0) !== roundedTotal) {
                 needsUpdate = true;
-                return { ...tax, amount: roundedAmt, total: roundedTotal };
+                const nextRow = { ...tax, amount: roundedAmt, total: roundedTotal };
+                computedRows.push(nextRow);
+                return nextRow;
             }
+            computedRows.push(tax);
             return tax;
         });
 
@@ -498,41 +506,42 @@ const PurchaseTaxTable = ({
                                 <td>
                                     <input
                                         className="so-ti num"
-                                        type="number"
-                                        value={row.amount}
-                                        placeholder="0"
+                                        type={focusedCell?.id === row.id && focusedCell?.field === 'amount' ? "number" : "text"}
+                                        step="0.01"
+                                        value={
+                                            focusedCell?.id === row.id && focusedCell?.field === 'amount'
+                                                ? (row.amount ?? '')
+                                                : Number(row.amount || 0).toFixed(2)
+                                        }
+                                        placeholder="0.00"
+                                        readOnly={isReadOnly || row.type !== 'Actual'}
                                         onFocus={() => {
-                                            if (row.amount === 0 || row.amount === "0") {
+                                            if (isReadOnly || row.type !== 'Actual') return;
+                                            setFocusedCell({ id: row.id, field: 'amount' });
+                                            if (Number(row.amount || 0) === 0) {
                                                 _onTableChange(row.id, 'amount', '');
                                             }
                                         }}
                                         onBlur={() => {
-                                            if (row.amount === '' || row.amount === null || row.amount === undefined) {
-                                                _onTableChange(row.id, 'amount', 0);
-                                            }
+                                            setFocusedCell(null);
+                                            const num = parseFloat(row.amount);
+                                            _onTableChange(row.id, 'amount', Number.isFinite(num) ? Number(num.toFixed(2)) : 0);
                                         }}
                                         onChange={(e) => _onTableChange(row.id, 'amount', e.target.value)}
                                         disabled={isReadOnly}
+                                        style={row.type !== 'Actual' ? { color: '#64748b', cursor: 'default' } : undefined}
                                     />
                                 </td>
                                 <td>
                                     <input
                                         className="so-ti num"
-                                        type="number"
-                                        value={row.total}
-                                        placeholder="0"
-                                        onFocus={() => {
-                                            if (row.total === 0 || row.total === "0") {
-                                                _onTableChange(row.id, 'total', '');
-                                            }
-                                        }}
-                                        onBlur={() => {
-                                            if (row.total === '' || row.total === null || row.total === undefined) {
-                                                _onTableChange(row.id, 'total', 0);
-                                            }
-                                        }}
-                                        onChange={(e) => _onTableChange(row.id, 'total', e.target.value)}
+                                        type="text"
+                                        value={Number(row.total || 0).toFixed(2)}
+                                        placeholder="0.00"
+                                        readOnly
+                                        tabIndex={-1}
                                         disabled={isReadOnly}
+                                        style={{ color: '#0f172a', fontWeight: 500, cursor: 'default' }}
                                     />
                                 </td>
                                 <td>

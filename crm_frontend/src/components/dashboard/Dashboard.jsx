@@ -2,6 +2,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL } from "../../config";
+import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell
@@ -483,13 +484,19 @@ const styles = `
   }
 
   .deal-badge {
-    padding: 3px 8px;
+    width: 210px;
+    box-sizing: border-box;
+    padding: 4px 10px;
     border-radius: 6px;
     font-size: 11px;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     line-height: 1.2;
@@ -1216,11 +1223,10 @@ const STAT_CONFIG = [
   {
     key: "customers",
     label: "Total Customers",
-    route: "/leadlist",
+    route: "/customers",
     color: "#7A9E7E",
     bgColor: "rgba(122, 158, 126, 0.14)",
     icon: <Users size={20} strokeWidth={1.75} />,
-    trend: "+18.6% vs last month",
   },
   {
     key: "deals",
@@ -1229,7 +1235,6 @@ const STAT_CONFIG = [
     color: "#2563EB",
     bgColor: "rgba(37, 99, 235, 0.14)",
     icon: <Briefcase size={20} strokeWidth={1.75} />,
-    trend: "+24.8% vs last month",
   },
   {
     key: "revenue",
@@ -1238,7 +1243,6 @@ const STAT_CONFIG = [
     color: "#2D9C9C",
     bgColor: "rgba(45, 156, 156, 0.14)",
     icon: <DollarSign size={20} strokeWidth={1.75} />,
-    trend: "+28.5% vs last month",
   },
   {
     key: "tasks",
@@ -1247,14 +1251,15 @@ const STAT_CONFIG = [
     color: "#C9953B",
     bgColor: "rgba(201, 149, 59, 0.14)",
     icon: <Check size={20} strokeWidth={1.75} />,
-    trend: "+16.3% vs last month",
   }
 ];
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const companyCurrency = useCompanyCurrency();
   const [stats, setStats] = useState(null);
+  const [salesRange, setSalesRange] = useState("6m");
   const [user, setUser] = useState(null);
   const [themeMode, setThemeMode] = useState(() => document.documentElement.getAttribute("data-theme") || "light");
 
@@ -1335,29 +1340,45 @@ export default function Dashboard() {
     }
   };
 
-  const activeDeals = stats?.opportunities || 0;
+  const activeDeals = stats?.opportunities ?? 0;
 
-  // Line Chart Data
-  const salesData = Array.from({ length: 6 }, (_, i) => ({
-    name: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'][i],
-    value: Math.round((activeDeals / 6) * (i + 1) * (0.8 + Math.random() * 0.4))
-  }));
+  // Line Chart Data (real monthly opportunity counts from backend)
+  const rawMonthlySales = Array.isArray(stats?.monthly_sales) && stats.monthly_sales.length > 0
+    ? stats.monthly_sales
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((name) => ({ name, value: 0 }));
 
-  // Pie Chart Data
+  const salesData = salesRange === "1m"
+    ? rawMonthlySales.slice(-1)
+    : rawMonthlySales;
+
+  // Pie Chart Data (real pipeline stage breakdown from backend)
   const pieData = (() => {
     const isLight = themeMode === "light";
-    const scale = activeDeals === 0 ? 8 : activeDeals;
-    const newCount = Math.round(scale * 0.375) || 3;
-    const qualifiedCount = Math.round(scale * 0.25) || 2;
-    const proposalCount = Math.round(scale * 0.25) || 2;
-    const wonCount = Math.max(1, scale - newCount - qualifiedCount - proposalCount) || 1;
-    return [
-      { name: 'New', value: newCount, color: isLight ? '#3b82f6' : '#3b82f6' },
-      { name: 'Qualified', value: qualifiedCount, color: isLight ? '#0284c7' : '#22d3ee' },
-      { name: 'Proposal', value: proposalCount, color: isLight ? '#d946ef' : '#a855f7' },
-      { name: 'Won', value: wonCount, color: isLight ? '#10b981' : '#10b981' },
-    ];
+    const stageColors = {
+      New: isLight ? '#3b82f6' : '#3b82f6',
+      Qualified: isLight ? '#0284c7' : '#22d3ee',
+      Proposal: isLight ? '#d946ef' : '#a855f7',
+      Won: '#10b981',
+    };
+    const breakdown = Array.isArray(stats?.pipeline_breakdown) && stats.pipeline_breakdown.length > 0
+      ? stats.pipeline_breakdown
+      : [
+          { name: 'New', value: 0 },
+          { name: 'Qualified', value: 0 },
+          { name: 'Proposal', value: 0 },
+          { name: 'Won', value: 0 },
+        ];
+    return breakdown.map((item) => ({
+      name: item.name,
+      value: Number(item.value || 0),
+      color: stageColors[item.name] || '#64748b',
+    }));
   })();
+
+  const hasPipelineData = pieData.some((d) => d.value > 0);
+  const donutChartData = hasPipelineData
+    ? pieData
+    : [{ name: 'No Deals', value: 1, color: themeMode === "light" ? '#e2e8f0' : '#1e293b' }];
 
   const displayDeals = stats?.recent_deals || [];
 
@@ -1403,18 +1424,17 @@ export default function Dashboard() {
           {/* Stat Cards Grid (4 cols on desktop >= 1024px, 2 cols on tablet & small tablet 600px-1023px, 1 col < 600px) */}
           <div className="stat-grid">
             {STAT_CONFIG.map((conf) => {
+              const currCode = companyCurrency || "INR";
               let val = "0";
               if (stats) {
-                if (conf.key === "customers") val = stats.leads?.toLocaleString() || "28";
-                else if (conf.key === "deals") val = stats.opportunities?.toLocaleString() || "8";
-                else if (conf.key === "revenue") val = `$${stats.revenue?.toLocaleString() || "11,11,569"}`;
-                else if (conf.key === "tasks") val = stats.tasks_completed?.toLocaleString() || "0";
-              } else {
-                if (conf.key === "customers") val = "28";
-                else if (conf.key === "deals") val = "8";
-                else if (conf.key === "revenue") val = "$11,11,569";
-                else if (conf.key === "tasks") val = "0";
+                if (conf.key === "customers") val = Number(stats.customers ?? 0).toLocaleString();
+                else if (conf.key === "deals") val = Number(stats.opportunities ?? 0).toLocaleString();
+                else if (conf.key === "revenue") val = `${currCode} ${Number(stats.revenue ?? 0).toLocaleString()}`;
+                else if (conf.key === "tasks") val = Number(stats.tasks_completed ?? 0).toLocaleString();
+              } else if (conf.key === "revenue") {
+                val = `${currCode} 0`;
               }
+              const trendText = stats?.trends?.[conf.key] || "0% vs last month";
 
               const isFirst = conf.key === "customers";
               const isSecond = conf.key === "deals";
@@ -1431,7 +1451,7 @@ export default function Dashboard() {
                     <div className="label">{conf.label}</div>
                     <div className="value">{val}</div>
                     <div className="stat-trend">
-                      <TrendingUp size={13} /> {conf.trend}
+                      <TrendingUp size={13} /> {trendText}
                     </div>
                   </div>
                   <div className="stat-icon-box" style={{ "--icon-color": conf.color, "--bg-color": conf.bgColor }}>
@@ -1451,7 +1471,15 @@ export default function Dashboard() {
                   <h4>Sales Overview</h4>
                   <p className="chart-subtitle">Deals closed over time</p>
                 </div>
-                <div className="chart-select">This Month <ChevronDown size={14} /></div>
+                <select
+                  className="chart-select"
+                  value={salesRange}
+                  onChange={(e) => setSalesRange(e.target.value)}
+                  style={{ cursor: "pointer" }}
+                >
+                  <option value="6m">Last 6 Months</option>
+                  <option value="1m">This Month</option>
+                </select>
               </div>
               <div className="chart-canvas-container">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1485,15 +1513,15 @@ export default function Dashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
-                        data={pieData}
+                        data={donutChartData}
                         cx="50%"
                         cy="50%"
                         innerRadius={50}
                         outerRadius={70}
-                        paddingAngle={4}
+                        paddingAngle={hasPipelineData ? 4 : 0}
                         dataKey="value"
                       >
-                        {pieData.map((entry, index) => (
+                        {donutChartData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -1501,7 +1529,7 @@ export default function Dashboard() {
                   </ResponsiveContainer>
                   {/* Center text */}
                   <div style={{ position: 'absolute', textAlign: 'center', pointerEvents: 'none' }}>
-                    <div className="donut-center-value">{activeDeals || 8}</div>
+                    <div className="donut-center-value">{activeDeals}</div>
                     <div className="donut-center-label">Total Deals</div>
                   </div>
                 </div>
@@ -1541,7 +1569,7 @@ export default function Dashboard() {
                     <th>Deal Name</th>
                     <th>Contact</th>
                     <th>Status</th>
-                    <th>Value</th>
+                    <th style={{ textAlign: "right" }}>Value</th>
                     <th>Close Date</th>
                   </tr>
                 </thead>
@@ -1555,9 +1583,10 @@ export default function Dashboard() {
                   ) : (
                     displayDeals.map((deal, idx) => {
                       const badgeStyle = getStageBadgeStyle(deal.stage);
-                      const formattedValue = typeof deal.deal_value === 'number'
-                        ? `$${deal.deal_value.toLocaleString()}`
-                        : deal.deal_value || "$0";
+                      const numericDealVal = Number(deal.deal_value ?? 0);
+                      const formattedValue = !isNaN(numericDealVal)
+                        ? `${companyCurrency || "INR"} ${numericDealVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : deal.deal_value || `${companyCurrency || "INR"} 0.00`;
 
                       let formattedDate = "—";
                       if (deal.closing_date) {
@@ -1586,7 +1615,7 @@ export default function Dashboard() {
                               {deal.stage}
                             </span>
                           </td>
-                          <td><strong>{formattedValue}</strong></td>
+                          <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}><strong>{formattedValue}</strong></td>
                           <td>{formattedDate}</td>
                         </tr>
                       );

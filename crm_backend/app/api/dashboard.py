@@ -36,9 +36,11 @@ async def dashboard(
     print(f"Dashboard requested by: {user_email} (Role: {user_role})")
     
     # Start with base queries
+    customers_query = db.query(models.Customer)
     leads_query = db.query(models.Lead)
     opportunities_query = db.query(models.Opportunity)
     revenue_query = db.query(models.Opportunity)
+    tasks_query = db.query(models.Task)
     
     # Apply role-based filters
     if user_role in ADMIN_ROLES:
@@ -83,20 +85,119 @@ async def dashboard(
             leads_query = leads_query.filter(or_(*lead_filters))
         else:
             leads_query = leads_query.filter(models.Lead.assigned_to == user_email)
+        customers_query = customers_query.filter(
+            or_(
+                models.Customer.created_by == user_email,
+                models.Customer.account_manager == user_email
+            )
+        )
         opportunities_query = opportunities_query.filter(
             models.Opportunity.opportunity_owner == user_email
         )
         revenue_query = revenue_query.filter(
             models.Opportunity.opportunity_owner == user_email
         )
+        tasks_query = tasks_query.filter(
+            or_(
+                models.Task.assigned_to == user_email,
+                models.Task.created_by == user_email
+            )
+        )
     
     # Execute queries
+    total_customers = customers_query.count()
     total_leads = leads_query.count()
     total_opportunities = opportunities_query.count()
     
     total_revenue = revenue_query.with_entities(
         func.coalesce(func.sum(models.Opportunity.deal_value), 0)
     ).scalar()
+
+    completed_tasks_query = tasks_query.filter(
+        func.lower(models.Task.status).in_(["completed", "closed", "done"])
+    )
+    tasks_completed = completed_tasks_query.count()
+
+    # Month-over-month trend calculation helper
+    now = datetime.now(timezone.utc)
+    curr_month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    prev_month_end = curr_month_start
+    prev_month_start = (curr_month_start - timedelta(days=1)).replace(day=1)
+
+    def _format_trend(curr_val: float, prev_val: float) -> str:
+        if prev_val <= 0:
+            if curr_val > 0:
+                return "+100% vs last month"
+            return "0% vs last month"
+        pct = ((curr_val - prev_val) / prev_val) * 100.0
+        sign = "+" if pct >= 0 else ""
+        return f"{sign}{pct:.1f}% vs last month"
+
+    curr_customers = customers_query.filter(models.Customer.created_at >= curr_month_start).count()
+    prev_customers = customers_query.filter(
+        models.Customer.created_at >= prev_month_start,
+        models.Customer.created_at < prev_month_end
+    ).count()
+
+    curr_deals = opportunities_query.filter(models.Opportunity.created_at >= curr_month_start).count()
+    prev_deals = opportunities_query.filter(
+        models.Opportunity.created_at >= prev_month_start,
+        models.Opportunity.created_at < prev_month_end
+    ).count()
+
+    curr_revenue = float(revenue_query.filter(models.Opportunity.created_at >= curr_month_start).with_entities(
+        func.coalesce(func.sum(models.Opportunity.deal_value), 0)
+    ).scalar() or 0)
+    prev_revenue = float(revenue_query.filter(
+        models.Opportunity.created_at >= prev_month_start,
+        models.Opportunity.created_at < prev_month_end
+    ).with_entities(
+        func.coalesce(func.sum(models.Opportunity.deal_value), 0)
+    ).scalar() or 0)
+
+    curr_tasks = completed_tasks_query.filter(models.Task.created_at >= curr_month_start).count()
+    prev_tasks = completed_tasks_query.filter(
+        models.Task.created_at >= prev_month_start,
+        models.Task.created_at < prev_month_end
+    ).count()
+
+    # Real monthly sales & pipeline breakdown from opportunities
+    all_opps = opportunities_query.all()
+    month_buckets = []
+    m_cursor = curr_month_start
+    for _ in range(6):
+        month_buckets.append((m_cursor.year, m_cursor.month, m_cursor.strftime("%b")))
+        m_cursor = (m_cursor - timedelta(days=1)).replace(day=1)
+    month_buckets.reverse()
+
+    monthly_counts = {(y, m): 0 for y, m, _ in month_buckets}
+    stage_counts = {"New": 0, "Qualified": 0, "Proposal": 0, "Won": 0}
+
+    for opp in all_opps:
+        dt = opp.opportunity_date or opp.created_at
+        if dt is not None:
+            key = (dt.year, dt.month)
+            if key in monthly_counts:
+                monthly_counts[key] += 1
+
+        st = (opp.stage or opp.status or "").strip().lower()
+        if "won" in st or "ordered" in st or "closed won" in st:
+            stage_counts["Won"] += 1
+        elif "proposal" in st or "quotation" in st or "quote" in st:
+            stage_counts["Proposal"] += 1
+        elif "qualif" in st:
+            stage_counts["Qualified"] += 1
+        else:
+            stage_counts["New"] += 1
+
+    monthly_sales = [
+        {"name": label, "value": monthly_counts[(y, m)]}
+        for y, m, label in month_buckets
+    ]
+    pipeline_breakdown = [
+        {"name": k, "value": v}
+        for k, v in stage_counts.items()
+    ]
 
     # Query recent 5 opportunities for the Recent Deals section
     raw_recent = opportunities_query.order_by(models.Opportunity.id.desc()).limit(5).all()
@@ -112,9 +213,19 @@ async def dashboard(
         })
     
     return {
+        "customers": total_customers,
         "leads": total_leads,
         "opportunities": total_opportunities,
         "revenue": float(total_revenue or 0),
+        "tasks_completed": tasks_completed,
+        "trends": {
+            "customers": _format_trend(curr_customers, prev_customers),
+            "deals": _format_trend(curr_deals, prev_deals),
+            "revenue": _format_trend(curr_revenue, prev_revenue),
+            "tasks": _format_trend(curr_tasks, prev_tasks),
+        },
+        "monthly_sales": monthly_sales,
+        "pipeline_breakdown": pipeline_breakdown,
         "recent_deals": recent_deals
     }
 

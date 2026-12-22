@@ -25,7 +25,7 @@ STANDARD_DOCTYPES = [
     'Account', 'Address', 'Bank', 'BankAccount', 'BankAccountSubtype', 'BankAccountType',
     'Batch', 'BOM', 'Brand', 'Campaign', 'Company', 'Contact', 'CostCenter', 'Country', 'CouponCode',  # [BRAND_DOCTYPE_EDIT] Added Brand
     'Currency', 'Customer', 'CustomerGroup', 'DeliveryNote', 'DeliveryTrip', 'Department',
-    'Driver', 'DriverLicenseCategory', 'EmailAccount', 'EmailDomain', 'Employee',
+    'Driver', 'DriverLicenseCategory', 'EmailAccount', 'EmailDomain', 'Employee', 'EmployeeFootprint',
     'Estimation', 'EstimationBasedOn', 'ExchangeRate', 'FiscalYear', 'Gender', 'GLEntry', 'Incoterm', 'Industry',
     'Item', 'ItemAttribute', 'ItemGroup', 'JournalEntry', 'JournalEntryTemplate',
     'LandedCostVoucher', 'Lead', 'LeaveBlockList', 'MarketSegment', 'MaterialRequest',
@@ -36,7 +36,7 @@ STANDARD_DOCTYPES = [
     'SalesReturn', 'SalesStage', 'SalesTaxesTemplate', 'Salutation', 'SerialNo', 'ShippingRule', 'Source',
     'State', 'StockEntry', 'StockEntryType', 'StockLedgerEntry', 'StockReconciliation', 'SubcontractingOrder',
     'Supplier', 'SupplierGroup', 'SupplierQuotation', 'TaxCategory', 'TaxTemplate',
-    'TermsAndConditions', 'Territory', 'Task', 'UOM', 'User', 'UserGroup', 'Vehicle',
+    'TermsAndConditions', 'Territory', 'Task', 'UOM', 'User', 'UserGroup', 'UserPermission', 'Vehicle',
     'Warehouse', 'WarehouseType', 'WorkOrder'
 ]
 
@@ -83,41 +83,65 @@ def require_admin(current_user: dict, db: Optional[Session] = None):
         )
 
 
+CHILD_EXCLUDE_SUFFIXES = (
+    'Item', 'Items', 'Tax', 'Taxes', 'Schedule', 'Schedules', 'Team', 'AccountDB',
+    'Detail', 'Details', 'Mapping', 'Mappings', 'Target', 'Targets', 'Filter', 'Filters',
+    'Column', 'Columns', 'Stop', 'Stops', 'Date', 'Dates', 'Allowed', 'Row', 'Rows',
+    'Balance', 'Balances', 'Log', 'Logs', 'AuditLog', 'AuditLogs', 'Setting', 'Settings',
+    'Permission', 'Permissions', 'Setter', 'Setters', 'Series', 'Qualification',
+    'Qualifications', 'History', 'Experience', 'Experiences', 'Conversion', 'Conversions',
+    'Barcode', 'Barcodes', 'Default', 'Defaults', 'Social', 'Socials', 'Phone', 'Phones',
+    'Attachment', 'Attachments', 'Tag', 'Tags', 'Event', 'Events', 'Approver', 'Approvers',
+    'Advance', 'Operation', 'Operations'
+)
+
+CHILD_EXCLUDE_EXACT = {
+    'Base', 'OldCostCenter', 'TabSeries', 'TrialExtensionRequest',
+    'AddressLink', 'ItemTableDetails', 'ItemVariantAttribute', 'ItemAutoReorder',
+    'CustomerBankAccount', 'CustomerContact', 'CustomerAddress', 'CustomerDocument',
+    'CustomerGroupCreditLimit', 'SupplierAccount', 'SupplierDocument', 'DBProjectUser',
+    'FiscalYearCompanyDB', 'SalesInvoiceAdvance',
+    'LandedCostPurchaseReceipt', 'LandedCostTaxesAndCharges', 'ContactPhoneModel',
+    'ContactSocialModel', 'EmployeeHistoryInCompany', 'LeadTask', 'ProjectTemplateTask',
+    'ReportRole', 'ReportColumn', 'ReportFilter', 'JournalEntryAccountDB',
+    'JournalEntryTemplateAccountDB',
+    'CustomField', 'FormLayout', 'FileRecord', 'DriverLicenseCategory', 'DBProject',
+    'PaymentEntryReference', 'RegionCountry', 'TerritoryCountry',
+    'ShippingRuleCondition', 'ShippingRuleCountry',
+    'UniversalNotificationPreference', 'UniversalNotificationReminder'
+}
+
+
+def is_child_or_internal_model(name: str) -> bool:
+    """Return True if a model/DocType name represents a child table or internal sub-model."""
+    if not name:
+        return False
+    compact = name.replace(" ", "")
+    if compact in CHILD_EXCLUDE_EXACT:
+        return True
+    clean = compact
+    if clean.startswith('DB') and len(clean) > 2:
+        clean = clean[2:]
+    for s in ['Master', 'DB', 'Model']:
+        if clean.endswith(s) and len(clean) > len(s):
+            clean = clean[:-len(s)]
+            break
+    if clean in CHILD_EXCLUDE_EXACT:
+        return True
+    return any(clean.endswith(suf) and len(clean) > len(suf) for suf in CHILD_EXCLUDE_SUFFIXES)
+
+
 def get_dynamic_model_doctypes() -> set:
     """
     Intelligently discover standalone master and transaction DocTypes from
     SQLAlchemy models in app.models, automatically excluding child/sub-tables,
     junction rows, and technical logs/settings.
     """
-    EXCLUDE_SUFFIXES = (
-        'Item', 'Items', 'Tax', 'Taxes', 'Schedule', 'Schedules', 'Team', 'AccountDB',
-        'Detail', 'Details', 'Mapping', 'Mappings', 'Target', 'Targets', 'Filter', 'Filters',
-        'Column', 'Columns', 'Stop', 'Stops', 'Date', 'Dates', 'Allowed', 'Row', 'Rows',
-        'Balance', 'Balances', 'Log', 'Logs', 'AuditLog', 'AuditLogs', 'Setting', 'Settings',
-        'Permission', 'Permissions', 'Setter', 'Setters', 'Series', 'Qualification',
-        'Qualifications', 'History', 'Experience', 'Experiences', 'Conversion', 'Conversions',
-        'Barcode', 'Barcodes', 'Default', 'Defaults', 'Social', 'Socials', 'Phone', 'Phones',
-        'Attachment', 'Attachments', 'Tag', 'Tags', 'Event', 'Events', 'Approver', 'Approvers',
-        'Advance', 'Operation', 'Operations'
-    )
-
-    EXCLUDE_EXACT = {
-        'Base', 'OldCostCenter', 'TabSeries', 'TrialExtensionRequest',
-        'AddressLink', 'ItemTableDetails', 'ItemVariantAttribute', 'ItemAutoReorder',
-        'CustomerBankAccount', 'CustomerContact', 'CustomerAddress', 'CustomerDocument',
-        'CustomerGroupCreditLimit', 'SupplierAccount', 'SupplierDocument', 'DBProjectUser',
-        'FiscalYearCompanyDB', 'SalesInvoiceAdvance',
-        'LandedCostPurchaseReceipt', 'LandedCostTaxesAndCharges', 'ContactPhoneModel',
-        'ContactSocialModel', 'EmployeeHistoryInCompany', 'LeadTask', 'ProjectTemplateTask',
-        'ReportRole', 'ReportColumn', 'ReportFilter', 'JournalEntryAccountDB',
-        'JournalEntryTemplateAccountDB'
-    }
-
     discovered = set()
     for name, obj in inspect.getmembers(models, inspect.isclass):
         if not hasattr(obj, '__tablename__'):
             continue
-        if name in EXCLUDE_EXACT:
+        if name in CHILD_EXCLUDE_EXACT:
             continue
 
         clean = name
@@ -128,7 +152,7 @@ def get_dynamic_model_doctypes() -> set:
                 clean = clean[:-len(s)]
                 break
 
-        if any(clean.endswith(suf) for suf in EXCLUDE_SUFFIXES) or clean in EXCLUDE_EXACT:
+        if any(clean.endswith(suf) for suf in CHILD_EXCLUDE_SUFFIXES) or clean in CHILD_EXCLUDE_EXACT:
             continue
 
         discovered.add(clean)

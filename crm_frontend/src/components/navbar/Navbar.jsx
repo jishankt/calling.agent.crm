@@ -1947,6 +1947,8 @@ export const PAGES = [
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
   { title: "Role List", path: "/roles", icon: "R", keywords: ["role", "roles", "role list", "permission", "security"] },
   { title: "Role Permission Manager", path: "/settings/role-permissions", icon: "RPM", keywords: ["role permission manager", "role permissions", "permission manager", "access control", "permissions", "security", "roles", "erpnext"] },
+  { title: "User Permission", path: "/settings/user-permissions", icon: "UP", keywords: ["user permission", "user permissions", "record permission", "access control", "permissions", "erpnext", "frappe"] },
+  { title: "Employee Footprint", path: "/employee-footprints", icon: "EF", keywords: ["employee footprint", "activity log", "audit log", "user activity", "login", "logout"] },
   { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization", "business", "group"] },
   { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master", "gender list", "all genders"] },
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master", "salutation list", "all salutations"] },
@@ -2050,6 +2052,7 @@ export const PAGES = [
   { title: "Work Orders", path: "/work-orders", icon: "WO", keywords: ["work order", "manufacturing", "production"] },
   { title: "Subcontracting Orders", path: "/subcontracting-orders", icon: "SCO", keywords: ["subcontracting", "order"] },
   { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
+  { title: "Batches", path: "/batches", icon: "BA", keywords: ["batch", "batches", "lot", "expiry", "stock"] },
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
   { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
   { title: "Stock Reconciliation", path: "/stock-reconciliation", icon: "SR", keywords: ["stock reconciliation", "stock", "reconcile", "sr"] },
@@ -2068,6 +2071,8 @@ const getPages = () => [
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
   { title: "Role List", path: "/roles", icon: "R", keywords: ["role", "roles", "role list", "permission", "security"] },
   { title: "Role Permission Manager", path: "/settings/role-permissions", icon: "RPM", keywords: ["role permission manager", "role permissions", "permission manager", "access control", "permissions", "security", "roles", "erpnext"] },
+  { title: "User Permission", path: "/settings/user-permissions", icon: "UP", keywords: ["user permission", "user permissions", "record permission", "access control", "permissions", "erpnext", "frappe"] },
+  { title: "Employee Footprint", path: "/employee-footprints", icon: "EF", keywords: ["employee footprint", "activity log", "audit log", "user activity", "login", "logout"] },
   { title: "Companies", path: "/companies", icon: "C", keywords: ["company", "organization"] },
   { title: "Genders", path: "/genders", icon: "G", keywords: ["gender", "master"] },
   { title: "Salutations", path: "/salutations", icon: "S", keywords: ["title", "master"] },
@@ -2166,6 +2171,7 @@ const getPages = () => [
   { title: "Work Orders", path: "/work-orders", icon: "WO", keywords: ["work order", "manufacturing", "production"] },
   { title: "Subcontracting Orders", path: "/subcontracting-orders", icon: "SCO", keywords: ["subcontracting", "order"] },
   { title: "Stock Entry Types", path: "/stock-entry-types", icon: "SET", keywords: ["stock entry type"] },
+  { title: "Batches", path: "/batches", icon: "BA", keywords: ["batch", "batches", "lot", "expiry", "stock"] },
   { title: "Stock Ledger", path: "/stock-ledger", icon: "SL", keywords: ["stock ledger", "stock", "ledger", "inventory history"] },
   { title: "Integrations", path: "/integrations", icon: "I", keywords: ["integration", "integrations", "api"] },
   { title: "Material Requests", path: "/material-requests", icon: "MR", keywords: ["material request", "material", "request", "mr"] },
@@ -2205,6 +2211,10 @@ const getPageTitle = (pathname) => {
   if (pathname === "/users") return "Users";
   if (pathname === "/roles") return "Role List";
   if (pathname === "/settings/role-permissions" || pathname === "/roles/permissions") return "Role Permission Manager";
+  if (pathname === "/settings/user-permissions" || pathname === "/user-permissions") return "User Permissions";
+  if (pathname === "/settings/user-permissions/new" || pathname === "/user-permissions/new") return "New User Permission";
+  if (pathname.startsWith("/settings/user-permissions/") || pathname.startsWith("/user-permissions/")) return "User Permission";
+  if (pathname === "/employee-footprints" || pathname === "/settings/employee-footprints") return "Employee Footprint";
   if (pathname === "/roles/new") return "New Role";
   if (pathname.startsWith("/roles/")) return "Role Details";
   if (pathname === "/companies") return "Companies";
@@ -2441,6 +2451,9 @@ const getPageTitle = (pathname) => {
   if (pathname === "/stock-entry-types") return "Stock Entry Types";
   if (pathname === "/stock-entry-types/new") return "Create Stock Entry Type";
   if (pathname.includes("/stock-entry-types/") && pathname !== "/stock-entry-types" && pathname !== "/stock-entry-types/new") return "Stock Entry Type Details";
+  if (pathname === "/batches") return "Batches";
+  if (pathname === "/batches/new") return "Create Batch";
+  if (pathname.includes("/batches/") && pathname !== "/batches" && pathname !== "/batches/new") return "Batch Details";
   if (pathname === "/stock-entries") return pluralize(getDoctypeAlias('Stock Entry'));
   if (pathname === "/stock-entries/new") return "Create " + getDoctypeAlias('Stock Entry');
   if (pathname.includes("/stock-entries/") && pathname !== "/stock-entries" && pathname !== "/stock-entries/new") return `${getDoctypeAlias('Stock Entry')} Details`;
@@ -2607,6 +2620,8 @@ const getParentBreadcrumb = (pageTitle) => {
     "Create Subcontracting Order": { title: "Subcontracting Orders", path: "/subcontracting-orders" },
     "Stock Entry Type Details": { title: "Stock Entry Types", path: "/stock-entry-types" },
     "Create Stock Entry Type": { title: "Stock Entry Types", path: "/stock-entry-types" },
+    "Batch Details": { title: "Batches", path: "/batches" },
+    "Create Batch": { title: "Batches", path: "/batches" },
     "Material Request Details": { title: "Material Requests", path: "/material-requests" },
     "Create Material Request": { title: "Material Requests", path: "/material-requests" },
     "Stock Reconciliation Details": { title: "Stock Reconciliation", path: "/stock-reconciliation" },
@@ -2924,6 +2939,13 @@ export default function Navbar() {
   };
 
   const handleLogout = () => {
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    if (token) {
+      fetch(`${API_BASE_URL}/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
     localStorage.removeItem("token");
     localStorage.removeItem("access_token");
     localStorage.removeItem("user_email");

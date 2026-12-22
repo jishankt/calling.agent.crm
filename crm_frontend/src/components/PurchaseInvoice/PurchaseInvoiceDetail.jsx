@@ -888,7 +888,7 @@ const PurchaseInvoiceDetail = () => {
         const peMap = new Map();
         const newlyObservedIds = [];
         allPayments.forEach(pe => {
-          if (pe.status !== "Submitted" && pe.docstatus !== 1 && pe.doc_status !== "Submitted") return;
+          if (pe.status !== "Submitted" && pe.docstatus !== "Submitted" && pe.docstatus !== 1 && pe.doc_status !== "Submitted") return;
           const matchesStored = storedPeSet.has(String(pe.id));
           const matchesPI = Boolean(pe.purchase_invoice_id && piKeySet.has(String(pe.purchase_invoice_id)));
           const matchesRef = Boolean(
@@ -4271,12 +4271,7 @@ const PurchaseInvoiceDetail = () => {
               </h1>
 
               <div className="clp-status-pill" style={{ borderRadius: "6px" }}>
-                <div
-                  className="clp-status-dot"
-                  style={{
-                    background: form.status === "Submitted" ? "#10b981" : form.status === "Cancelled" ? "#ef4444" : "#f59e0b"
-                  }}
-                />
+                <div className="clp-status-dot" style={{ background: "#f59e0b" }} />
                 {form.status || "Draft"}
               </div>
             </div>

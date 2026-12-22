@@ -1,0 +1,11 @@
+project-includes = ["crm_backend"]
+search-path = ["crm_backend"]
+
+[errors]
+bad-argument-type = false
+bad-assignment = false
+bad-return = false
+missing-attribute = false
+no-matching-overload = false
+unsupported-operation = false
+deprecated = false

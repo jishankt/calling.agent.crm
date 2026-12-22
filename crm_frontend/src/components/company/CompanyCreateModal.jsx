@@ -15,7 +15,8 @@ import {
   Plus,
   Search,
   Settings,
-  MoreVertical
+  MoreVertical,
+  CheckCircle2
 } from "lucide-react";
 import { API_BASE_URL } from "../../config";
 import PermissionGuard from "../PermissionGuard";
@@ -267,7 +268,7 @@ const css = `
     align-items: center;
     gap: 5px;
     padding: 2px 7px;
-    border-radius: 9999px;
+    border-radius: 6px;
     font-size: 9.5px;
     font-weight: 700;
     background: #f1f5f9;
@@ -304,132 +305,6 @@ const css = `
     flex-shrink: 0 !important;
     width: auto !important;
     margin-left: auto !important;
-  }
-
-  /* 3D Primary Button */
-  .primary-btn-3d {
-    all: unset;
-    cursor: pointer;
-    position: relative;
-    border-radius: 6px;
-    background-color: rgba(0, 0, 0, 0.5);
-    box-shadow: -0.1em -0.1em 0.1em -0.05em rgba(5, 5, 5, 0.18), 0.025em 0.025em 0.05em 0 rgba(5, 5, 5, 0.08);
-    display: inline-block;
-    flex-shrink: 0 !important;
-    white-space: nowrap !important;
-  }
-  .primary-btn-3d::after {
-    content: "";
-    position: absolute;
-    z-index: 0;
-    width: calc(100% + 0.3em);
-    height: calc(100% + 0.3em);
-    top: -0.15em;
-    left: -0.15em;
-    border-radius: inherit;
-    background: linear-gradient(-135deg, rgba(5, 5, 5, 0.5), transparent 20%, transparent 100%);
-    filter: blur(0.0125em);
-    opacity: 0.15;
-    mix-blend-mode: multiply;
-  }
-  .primary-btn-3d .button-outer {
-    position: relative;
-    z-index: 1;
-    border-radius: inherit;
-    transition: box-shadow 300ms ease;
-    box-shadow: 0 0.04em 0.04em -0.01em rgba(5, 5, 5, 0.7), 0 0.01em 0.01em -0.01em rgba(5, 5, 5, 0.35), 0.1em 0.2em 0.08em -0.01em rgba(5, 5, 5, 0.18);
-  }
-  .primary-btn-3d:hover .button-outer {
-    box-shadow: 0 0 0 0 rgba(5, 5, 5, 1), 0 0 0 0 rgba(5, 5, 5, 0.5), 0 0 0 0 rgba(5, 5, 5, 0.25);
-  }
-  .primary-btn-3d .button-inner {
-    position: relative;
-    z-index: 1;
-    border-radius: inherit;
-    padding: 0 11px !important;
-    height: 27px !important;
-    min-height: 27px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    box-sizing: border-box !important;
-    white-space: nowrap !important;
-    background-image: linear-gradient(135deg, #1e293b, #0f172a);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    transition: box-shadow 300ms ease, clip-path 250ms ease, background-image 250ms ease, transform 250ms ease;
-    overflow: clip;
-    clip-path: inset(0 0 0 0 round 6px);
-  }
-  .primary-btn-3d:hover .button-inner {
-    clip-path: inset(clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) clamp(1px, 0.0625em, 2px) round 6px);
-  }
-  .primary-btn-3d .button-inner span {
-    position: relative;
-    z-index: 4;
-    font-family: "Inter", sans-serif;
-    letter-spacing: -0.01em;
-    font-weight: 600;
-    font-size: 11px;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap !important;
-    text-shadow: rgba(0, 0, 0, 0.5) 0 1px 2px;
-  }
-  .primary-btn-3d:hover .button-inner span {
-    transform: scale(0.975);
-  }
-  .primary-btn-3d:active .button-inner {
-    transform: scale(0.975);
-  }
-
-  .clp-save-btn-compact .button-inner {
-    height: 27px !important;
-    min-height: 27px !important;
-    padding: 0 11px !important;
-  }
-  .clp-save-btn-compact .button-inner span {
-    font-size: 11px !important;
-    gap: 5px !important;
-    font-weight: 600 !important;
-  }
-
-  /* Blue 3D in Light Mode */
-  html[data-theme="light"] .clp-save-btn-compact,
-  [data-theme="light"] .clp-save-btn-compact,
-  :root:not([data-theme="dark"]) .clp-save-btn-compact {
-    background-color: rgba(37, 99, 235, 0.25) !important;
-    box-shadow: -0.08em -0.08em 0.08em -0.04em rgba(37, 99, 235, 0.2), 0.025em 0.025em 0.05em 0 rgba(15, 23, 42, 0.12) !important;
-  }
-  html[data-theme="light"] .clp-save-btn-compact .button-outer,
-  [data-theme="light"] .clp-save-btn-compact .button-outer,
-  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-outer {
-    box-shadow: 0 0.03em 0.03em -0.01em rgba(30, 58, 138, 0.35), 0 0.01em 0.01em -0.01em rgba(30, 58, 138, 0.25), 0.08em 0.15em 0.08em -0.01em rgba(37, 99, 235, 0.15) !important;
-  }
-  html[data-theme="light"] .clp-save-btn-compact:hover .button-outer,
-  [data-theme="light"] .clp-save-btn-compact:hover .button-outer,
-  :root:not([data-theme="dark"]) .clp-save-btn-compact:hover .button-outer {
-    box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.6), 0 0 0 0 rgba(30, 58, 138, 0.4), 0 0 0 0 rgba(37, 99, 235, 0.25) !important;
-  }
-  html[data-theme="light"] .clp-save-btn-compact .button-inner,
-  [data-theme="light"] .clp-save-btn-compact .button-inner,
-  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner {
-    height: 27px !important;
-    min-height: 27px !important;
-    padding: 0 11px !important;
-    background-image: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.45) !important;
-    box-shadow: 0 1px 4px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -1px 1px rgba(15, 23, 42, 0.18) !important;
-  }
-  html[data-theme="light"] .clp-save-btn-compact .button-inner span,
-  [data-theme="light"] .clp-save-btn-compact .button-inner span,
-  :root:not([data-theme="dark"]) .clp-save-btn-compact .button-inner span {
-    font-size: 11px !important;
-    gap: 5px !important;
-    color: #ffffff !important;
-    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.45) !important;
-    font-weight: 600 !important;
   }
 
   /* Form Body & Unified Container */
@@ -1789,9 +1664,7 @@ export default function CompanyCreateModal({ isOpen, onClose, onSubmit, onSucces
               <div className="button-outer">
                 <div className="button-inner">
                   <span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 11, height: 11 }} strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <CheckCircle2 size={13} strokeWidth={2.5} />
                     {loading ? "Saving..." : (isEditing ? "Update" : "Save")}
                   </span>
                 </div>

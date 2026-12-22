@@ -1,3 +1,4 @@
+import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -5,6 +6,13 @@ import {
     Boxes,
     User,
     Phone,
+    Mail,
+    Edit3,
+    Trash2,
+    Copy,
+    TrendingUp,
+    Sparkles,
+    Printer,
     ShieldCheck,
     Calendar,
     Clock,
@@ -12,6 +20,7 @@ import {
     FileText,
     DollarSign,
     ChevronDown,
+    ChevronRight,
     ChevronUp,
     Plus,
     Settings,
@@ -404,22 +413,16 @@ const css = `
   .clp-btn-action:active {
     transform: translateY(0);
   }
-  .clp-btn-submit {
-    background: #eff6ff;
-    color: #2563eb;
-    border: 1px solid #bfdbfe;
-  }
-  .clp-btn-submit:hover {
-    background: #2563eb;
-    color: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
-  }
+  .clp-btn-submit,
+  .clp-btn-submit:hover,
   [data-theme="dark"] .clp-btn-submit,
-  html[data-theme="dark"] .clp-btn-submit {
-    background: rgba(37, 99, 235, 0.2) !important;
-    color: #60a5fa !important;
-    border: 1px solid rgba(59, 130, 246, 0.45) !important;
+  [data-theme="dark"] .clp-btn-submit:hover,
+  html[data-theme="dark"] .clp-btn-submit,
+  html[data-theme="dark"] .clp-btn-submit:hover {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #1d4ed8 !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
   }
   .clp-btn-cancel {
     background: #dc2626;
@@ -431,14 +434,16 @@ const css = `
     border-color: #b91c1c;
     box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
   }
-  .clp-btn-amend {
-    background: #fef3c7;
-    color: #d97706;
-    border: 1px solid #fcd34d;
-  }
-  .clp-btn-amend:hover {
-    background: #fde68a;
-    border-color: #f59e0b;
+  .clp-btn-amend,
+  .clp-btn-amend:hover,
+  [data-theme="dark"] .clp-btn-amend,
+  [data-theme="dark"] .clp-btn-amend:hover,
+  html[data-theme="dark"] .clp-btn-amend,
+  html[data-theme="dark"] .clp-btn-amend:hover {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+    border: 1px solid #d97706 !important;
+    box-shadow: 0 1px 3px rgba(245, 158, 11, 0.2);
   }
 
   /* 3D Primary Button */
@@ -1888,6 +1893,86 @@ const css = `
     color: var(--clp-text-muted);
     line-height: 1.35;
   }
+  /* ===== METRIC STRIP ===== */
+  .clp-metric-strip {
+    padding: 10px 24px;
+    background: var(--pl-header-bg, #ffffff);
+    border-bottom: 1px solid var(--pl-card-border, #e2e8f0);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  @media (min-width: 1600px) { .clp-metric-strip { padding: 10px 28px; gap: 16px; } }
+  @media (max-width: 1599px) and (min-width: 1440px) { .clp-metric-strip { padding: 10px 20px; gap: 12px; } }
+  @media (max-width: 1439px) and (min-width: 1280px) { .clp-metric-strip { padding: 8px 18px; gap: 10px; } }
+  @media (max-width: 1279px) and (min-width: 1024px) {
+    .clp-metric-strip { padding: 8px 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .clp-metric-strip { padding: 8px 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  }
+  @media (max-width: 767px) {
+    .clp-metric-strip {
+      padding: 8px 12px;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      scrollbar-width: none !important;
+      gap: 8px !important;
+    }
+    .clp-metric-strip::-webkit-scrollbar { display: none !important; }
+  }
+  .clp-metric-card {
+    background: var(--pl-card-bg, #ffffff);
+    border: 1px solid var(--pl-card-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    min-width: 0;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+  }
+  .clp-metric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .clp-metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--pl-muted, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .clp-metric-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--pl-text, #0f172a);
+  }
+  @media (max-width: 767px) {
+    .clp-metric-card {
+      flex: 0 0 auto !important;
+      min-width: 140px !important;
+      max-width: 185px !important;
+      padding: 7px 10px !important;
+      gap: 8px !important;
+      border-radius: 9px !important;
+    }
+    .clp-metric-icon { width: 28px !important; height: 28px !important; border-radius: 6px !important; }
+    .clp-metric-label { font-size: 9px !important; }
+    .clp-metric-value { font-size: 12px !important; }
+  }
 `;
 
 function TableDropdownSelect({
@@ -2041,6 +2126,9 @@ const DetailsPurchaseReceipt = () => {
 
     const [activeTab, setActiveTab] = useState("Details");
     const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
+    const [isReceiptIdCopied, setIsReceiptIdCopied] = useState(false);
+    const [openSummarySection, setOpenSummarySection] = useState("financials");
+    const toggleSummarySection = (sec) => setOpenSummarySection(prev => (prev === sec ? null : sec));
     const [openSidebarSections, setOpenSidebarSections] = useState({
         overview: true,
         totals: false,
@@ -3493,14 +3581,20 @@ const DetailsPurchaseReceipt = () => {
 
                         <div className="clp-title-row pl-title-row">
                             <h1 className="clp-title pl-title">
-                                {form.series || `Purchase Receipt #${id}`}
+                                {getDoctypeAlias("Purchase Receipt")}{" "}
+                                <span className="clp-lead-subtitle" style={{ fontSize: "12px", fontWeight: 400, color: "var(--pl-muted, #64748b)" }}>
+                                    · {form.series || `PR-${id}`}
+                                </span>
                             </h1>
-                            <div className={`clp-status-pill pl-status-pill ${form.status === "Submitted"
-                                ? "status-submitted"
-                                : form.status === "Cancelled"
-                                    ? "status-cancelled"
-                                    : "status-draft"
-                                }`}>
+                            <div
+                                className={`clp-status-pill pl-status-pill ${form.status === "Submitted"
+                                    ? "status-submitted"
+                                    : form.status === "Cancelled"
+                                        ? "status-cancelled"
+                                        : "status-draft"
+                                    }`}
+                                style={{ borderRadius: "6px" }}
+                            >
                                 <div className="clp-status-dot pl-status-dot" />
                                 {form.status || "Draft"}
                             </div>
@@ -3676,6 +3770,7 @@ const DetailsPurchaseReceipt = () => {
                                             gap: "8px",
                                         }}
                                     >
+                                        <Printer size={14} color="#64748b" />
                                         Print
                                     </button>
                                 </div>
@@ -3683,6 +3778,130 @@ const DetailsPurchaseReceipt = () => {
                         </div>
                     </div>
                 </header>
+
+                {/* 5-Card Metric Strip (Sales Order style) */}
+                <div className="clp-metric-strip">
+                    {/* Card 1: Purchase Receipt ID */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)'
+                        }}>
+                            <FileText size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'visible', flex: 1 }}>
+                            <div className="clp-metric-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>PURCHASE RECEIPT ID</span>
+                                {isReceiptIdCopied && (
+                                    <span style={{
+                                        background: '#10b981',
+                                        color: '#ffffff',
+                                        padding: '1px 6px',
+                                        borderRadius: '4px',
+                                        fontSize: '10px',
+                                        fontWeight: 700,
+                                        letterSpacing: '0.3px',
+                                        textTransform: 'none'
+                                    }}>
+                                        Copied!
+                                    </span>
+                                )}
+                            </div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span title={form.series || `PR-${id}`} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {form.series || `PR-${id}`}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const copyVal = form.series || `PR-${id}`;
+                                        if (copyVal) {
+                                            navigator.clipboard.writeText(copyVal);
+                                            setIsReceiptIdCopied(true);
+                                            setTimeout(() => setIsReceiptIdCopied(false), 2000);
+                                        }
+                                    }}
+                                    title="Copy Purchase Receipt ID"
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        color: isReceiptIdCopied ? '#10b981' : 'var(--pl-muted, #64748b)',
+                                        padding: '2px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        borderRadius: '4px',
+                                        flexShrink: 0,
+                                        transition: 'all 0.15s'
+                                    }}
+                                >
+                                    {isReceiptIdCopied ? <Check size={13} color="#10b981" /> : <Copy size={13} />}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 2: Grand Total */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)'
+                        }}>
+                            <DollarSign size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">GRAND TOTAL</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {(form.currency || currentCurrency || 'INR')} {(parseFloat(form.grand_total) || 0).toFixed(2)}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 3: Posting Date */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            background: 'rgba(37, 99, 235, 0.12)', color: 'var(--clp-primary, #2563eb)'
+                        }}>
+                            <Calendar size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">POSTING DATE</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {form.date || 'Not Set'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 4: Supplier */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            background: 'rgba(100, 116, 139, 0.12)', color: 'var(--pl-muted, #64748b)'
+                        }}>
+                            <User size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">SUPPLIER</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {form.supplier || '—'}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Card 5: Status & Warehouse */}
+                    <div className="clp-metric-card">
+                        <div className="clp-metric-icon" style={{
+                            background: 'rgba(100, 116, 139, 0.12)', color: 'var(--pl-muted, #64748b)'
+                        }}>
+                            <TrendingUp size={17} />
+                        </div>
+                        <div style={{ minWidth: 0, overflow: 'hidden', flex: 1 }}>
+                            <div className="clp-metric-label">STATUS &amp; WAREHOUSE</div>
+                            <div className="clp-metric-value" style={{ marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {form.status || 'Draft'} · {form.accepted_warehouse || 'Default'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 {/* Body */}
                 <div className="pl-body">
@@ -5702,155 +5921,303 @@ const DetailsPurchaseReceipt = () => {
                             </div>
                         </main>
 
-                        {/* Right Sidebar: Live Summary Column */}
+                        {/* Right Sidebar: Live Summary Column (Sales Order style) */}
                         <aside className="pl-summary-column">
-                            <div className="ls-panel">
-                                <div className="ls-panel-head">
-                                    <div className="ls-panel-head-left">
-                                        <div className="ls-panel-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                                                <rect x="3" y="3" width="18" height="18" rx="3" />
-                                                <path d="M9 9h6M9 12h6M9 15h4" />
-                                            </svg>
-                                        </div>
-                                        <span className="ls-panel-heading">Live Summary</span>
-                                    </div>
-                                    <span className="ls-panel-id">{form.series || `#${id}`}</span>
-                                </div>
+                            {(() => {
+                                const matchedSupplier = (suppliers || []).find(
+                                    (s) => (s.supplier_name || s.name) === form.supplier
+                                );
+                                const partyPhone = matchedSupplier?.mobile_no || matchedSupplier?.phone || "";
+                                const partyEmail = matchedSupplier?.email_id || matchedSupplier?.email || "";
+                                const displayCurrency = form.currency || currentCurrency || "INR";
+                                const itemCount = (items || []).filter(i => i.item_code || i.item_name).length;
+                                const addrCount = Array.isArray(addresses) ? addresses.length : 0;
 
-                                {/* Section 1: Overview */}
-                                <div className="ls-section">
-                                    <div className="ls-row" onClick={() => toggleSidebarSection("overview")}>
-                                        <div className="ls-row-left">
-                                            <div className="ls-row-icon">
-                                                <User size={12} />
+                                return (
+                                    <div className="clp-live-summary-sidebar">
+                                        {/* Header */}
+                                        <div className="clp-summary-header">
+                                            <div className="clp-summary-header-left">
+                                                <Sparkles size={16} className="clp-summary-sparkle-icon" style={{ color: "var(--clp-primary, #2563eb)" }} />
+                                                <span>Live Summary</span>
                                             </div>
-                                            <span className="ls-row-label">Overview</span>
+                                            <span className="clp-summary-doctype-badge" style={{ borderRadius: "6px" }}>Purchase Receipt</span>
                                         </div>
-                                        <div className="ls-row-right">
-                                            <span className="ls-row-preview">{form.supplier || "—"}</span>
-                                            <svg className={`ls-chevron ${openSidebarSections.overview ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                                <polyline points="9 18 15 12 9 6" />
-                                            </svg>
+
+                                        {/* 4 Action Buttons: Call, Email, Edit, Delete */}
+                                        <div className="clp-summary-actions-grid">
+                                            <a
+                                                href={partyPhone ? `tel:${partyPhone}` : undefined}
+                                                className="clp-summary-action-btn"
+                                                title={partyPhone ? `Call: ${partyPhone}` : "No phone number configured"}
+                                                style={{ pointerEvents: partyPhone ? "auto" : "none", opacity: partyPhone ? 1 : 0.45 }}
+                                                onClick={(e) => !partyPhone && e.preventDefault()}
+                                            >
+                                                <span className="clp-summary-action-icon call">
+                                                    <Phone size={15} />
+                                                </span>
+                                                <span className="clp-summary-action-label">Call</span>
+                                            </a>
+                                            <button
+                                                type="button"
+                                                className="clp-summary-action-btn"
+                                                title={partyEmail ? `Email: ${partyEmail}` : "No email address configured"}
+                                                style={{ opacity: partyEmail ? 1 : 0.45 }}
+                                                onClick={() => {
+                                                    if (partyEmail) {
+                                                        window.location.href = `mailto:${partyEmail}`;
+                                                    } else {
+                                                        alert("No email address configured for this supplier.");
+                                                    }
+                                                }}
+                                            >
+                                                <span className="clp-summary-action-icon email">
+                                                    <Mail size={15} />
+                                                </span>
+                                                <span className="clp-summary-action-label">Email</span>
+                                            </button>
+                                            <PermissionGuard doctype="Purchase Receipt" action="write">
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-action-btn"
+                                                    title="Edit Purchase Receipt Details"
+                                                    onClick={() => setActiveTab("Details")}
+                                                >
+                                                    <span className="clp-summary-action-icon edit">
+                                                        <Edit3 size={15} />
+                                                    </span>
+                                                    <span className="clp-summary-action-label">Edit</span>
+                                                </button>
+                                            </PermissionGuard>
+                                            <PermissionGuard doctype="Purchase Receipt" action="delete">
+                                                <button
+                                                    type="button"
+                                                    className="clp-summary-action-btn"
+                                                    title={form.status === "Draft" ? "Delete Purchase Receipt" : "Only draft purchase receipts can be deleted"}
+                                                    style={{ pointerEvents: form.status === "Draft" ? "auto" : "none", opacity: form.status === "Draft" ? 1 : 0.45 }}
+                                                    onClick={() => { }}
+                                                >
+                                                    <span className="clp-summary-action-icon delete">
+                                                        <Trash2 size={15} />
+                                                    </span>
+                                                    <span className="clp-summary-action-label">Delete</span>
+                                                </button>
+                                            </PermissionGuard>
                                         </div>
-                                    </div>
-                                    <div className={`ls-body ${openSidebarSections.overview ? "open" : ""}`}>
-                                        <div className="ls-body-inner">
-                                            <div className="ls-kv"><span className="ls-k">Supplier</span><span className="ls-v">{form.supplier || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Status</span><span className="ls-v">{form.status || "Draft"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Date</span><span className="ls-v">{form.date || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Items Count</span><span className="ls-v">{items.length}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Total Qty</span><span className="ls-v">{form.total_quantity || 0}</span></div>
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Grand Total</span>
-                                                <span className="ls-v" style={{ fontWeight: 700 }}>
-                                                    {currentCurrency} {Number(form.grand_total || 0).toFixed(2)}
+
+                                        {/* Identity Header */}
+                                        <div className="clp-summary-identity-header" style={{ padding: "12px 14px 10px", display: "flex", alignItems: "center", gap: "11px", borderBottom: "1px solid var(--clp-border-subtle)", background: "var(--clp-card-bg)" }}>
+                                            <div style={{ position: "relative", flexShrink: 0 }}>
+                                                <div className="clp-summary-avatar" style={{ width: "38px", height: "38px", borderRadius: "50%", background: "rgba(0, 168, 120, 0.15)", color: "#00A878", fontWeight: 700, fontSize: "13.5px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                                    {((form.supplier || form.series || `PR-${id}`).trim().replace(/^[^a-zA-Z0-9]+/, "")[0] || "P").toUpperCase()}
+                                                </div>
+                                            </div>
+                                            <div style={{ minWidth: 0, flex: 1 }}>
+                                                <h3 className="clp-summary-identity-name" style={{ margin: 0, fontSize: "13.5px", fontWeight: 700, color: "var(--clp-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                                    {form.supplier || form.series || `PR-${id}`}
+                                                </h3>
+                                                <span className="clp-summary-identity-sub" style={{ fontSize: "11px", color: "var(--clp-text-secondary)", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                                    {form.series || `PR-${id}`} • Supplier
                                                 </span>
                                             </div>
-                                            <div className="ls-kv"><span className="ls-k">Warehouse</span><span className="ls-v">{form.accepted_warehouse || "—"}</span></div>
                                         </div>
-                                    </div>
-                                </div>
 
-                                {/* Section 2: Totals & Taxes */}
-                                <div className="ls-section">
-                                    <div className="ls-row" onClick={() => toggleSidebarSection("totals")}>
-                                        <div className="ls-row-left">
-                                            <div className="ls-row-icon">
-                                                <DollarSign size={12} />
+                                        {/* Accordion Sections List */}
+                                        <div className="clp-summary-accordion-list">
+                                            {/* 1. Financial & Totals */}
+                                            <div className={`clp-summary-section-box ${openSummarySection === "financials" ? "is-active-step" : ""}`}>
+                                                <div className="clp-summary-section-header" onClick={() => toggleSummarySection("financials")}>
+                                                    <div className="clp-summary-section-title-wrap">
+                                                        {openSummarySection === "financials" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                        <DollarSign size={13} style={{ color: "var(--clp-primary, #2563eb)" }} />
+                                                        <span>Financial &amp; Totals</span>
+                                                    </div>
+                                                    <span className="clp-summary-count-badge has-filled" style={{ width: "auto", padding: "0 6px", borderRadius: "4px", fontSize: "10.5px" }}>
+                                                        {displayCurrency}
+                                                    </span>
+                                                </div>
+                                                {openSummarySection === "financials" && (
+                                                    <div className="clp-summary-section-body">
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Net Total</span>
+                                                            <span className="clp-summary-field-val">{displayCurrency} {(parseFloat(form.total) || 0).toFixed(2)}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Total Taxes</span>
+                                                            <span className="clp-summary-field-val">{displayCurrency} {(parseFloat(form.total_taxes_and_charges) || 0).toFixed(2)}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Discount</span>
+                                                            <span className="clp-summary-field-val">
+                                                                {form.additional_discount_percentage
+                                                                    ? `${form.additional_discount_percentage}%`
+                                                                    : `${displayCurrency} ${(parseFloat(form.additional_discount_amount) || 0).toFixed(2)}`}
+                                                            </span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row" style={{ borderTop: "1px solid var(--clp-border-subtle)", paddingTop: "6px", marginTop: "2px" }}>
+                                                            <span className="clp-summary-field-label" style={{ fontWeight: 700, color: "var(--clp-text-primary)" }}>Grand Total</span>
+                                                            <span className="clp-summary-field-val" style={{ color: "var(--clp-primary, #2563eb)", fontWeight: 800, fontSize: "13px" }}>{displayCurrency} {(parseFloat(form.grand_total) || 0).toFixed(2)}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
-                                            <span className="ls-row-label">Totals & Taxes</span>
-                                        </div>
-                                        <div className="ls-row-right">
-                                            <span className="ls-row-preview">{currentCurrency} {Number(form.grand_total || 0).toFixed(2)}</span>
-                                            <svg className={`ls-chevron ${openSidebarSections.totals ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                                <polyline points="9 18 15 12 9 6" />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div className={`ls-body ${openSidebarSections.totals ? "open" : ""}`}>
-                                        <div className="ls-body-inner">
-                                            <div className="ls-kv"><span className="ls-k">Net Total</span><span className="ls-v">{currentCurrency} {Number(form.total || 0).toFixed(2)}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Taxes & Charges</span><span className="ls-v">{currentCurrency} {Number(form.total_taxes_and_charges || 0).toFixed(2)}</span></div>
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Discount</span>
-                                                <span className="ls-v">
-                                                    {form.additional_discount_percentage
-                                                        ? `${form.additional_discount_percentage}%`
-                                                        : form.additional_discount_amount
-                                                            ? `${currentCurrency} ${Number(form.additional_discount_amount).toFixed(2)}`
-                                                            : "0.00"}
-                                                </span>
-                                            </div>
-                                            <div className="ls-kv">
-                                                <span className="ls-k">Grand Total</span>
-                                                <span className="ls-v" style={{ fontWeight: 700 }}>
-                                                    {currentCurrency} {Number(form.grand_total || 0).toFixed(2)}
-                                                </span>
-                                            </div>
-                                            <div className="ls-kv"><span className="ls-k">Currency</span><span className="ls-v">{form.currency || currentCurrency}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Exchange Rate</span><span className="ls-v">{form.exchange_rate || 1}</span></div>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* Section 3: Logistics & Details */}
-                                <div className="ls-section">
-                                    <div className="ls-row" onClick={() => toggleSidebarSection("logistics")}>
-                                        <div className="ls-row-left">
-                                            <div className="ls-row-icon">
-                                                <Truck size={12} />
+                                            {/* 2. Supplier & Receipt */}
+                                            <div className={`clp-summary-section-box ${openSummarySection === "supplier" ? "is-active-step" : ""}`}>
+                                                <div className="clp-summary-section-header" onClick={() => toggleSummarySection("supplier")}>
+                                                    <div className="clp-summary-section-title-wrap">
+                                                        {openSummarySection === "supplier" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                        <User size={13} style={{ color: "var(--clp-primary, #2563eb)" }} />
+                                                        <span>Supplier &amp; Receipt</span>
+                                                    </div>
+                                                    <span className="clp-summary-count-badge has-filled" style={{ width: "auto", padding: "0 6px", borderRadius: "4px", fontSize: "10px" }}>
+                                                        {String(form.status || "Draft")}
+                                                    </span>
+                                                </div>
+                                                {openSummarySection === "supplier" && (
+                                                    <div className="clp-summary-section-body">
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Supplier</span>
+                                                            <span className="clp-summary-field-val">{form.supplier || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Status</span>
+                                                            <span className="clp-summary-field-val">{String(form.status || "Draft")}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Posting Date</span>
+                                                            <span className="clp-summary-field-val">{form.date || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Required By</span>
+                                                            <span className="clp-summary-field-val">{form.required_by || "—"}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
-                                            <span className="ls-row-label">Logistics & Details</span>
-                                        </div>
-                                        <div className="ls-row-right">
-                                            <span className="ls-row-preview">{form.accepted_warehouse || form.shipping_rule || "—"}</span>
-                                            <svg className={`ls-chevron ${openSidebarSections.logistics ? "open" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                                <polyline points="9 18 15 12 9 6" />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div className={`ls-body ${openSidebarSections.logistics ? "open" : ""}`}>
-                                        <div className="ls-body-inner">
-                                            <div className="ls-kv"><span className="ls-k">Accepted Warehouse</span><span className="ls-v">{form.accepted_warehouse || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Rejected Warehouse</span><span className="ls-v">{form.rejected_warehouse || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Shipping Rule</span><span className="ls-v">{form.shipping_rule || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Incoterm</span><span className="ls-v">{form.incoterm || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Transporter</span><span className="ls-v">{form.transporter_name || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Vehicle No</span><span className="ls-v">{form.vehicle_number || "—"}</span></div>
-                                            <div className="ls-kv"><span className="ls-k">Required By</span><span className="ls-v">{form.required_by || "—"}</span></div>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                {/* Section 3: Record Actions (RecordSidebar) */}
-                                <div className="ls-record-wrap">
-                                    <div className="ls-record-head">
-                                        <div className="ls-panel-icon">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: 13, height: 13 }}>
-                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                                <circle cx="9" cy="7" r="4" />
-                                            </svg>
+                                            {/* 3. Items & Pricing */}
+                                            <div className={`clp-summary-section-box ${openSummarySection === "items" ? "is-active-step" : ""}`}>
+                                                <div className="clp-summary-section-header" onClick={() => toggleSummarySection("items")}>
+                                                    <div className="clp-summary-section-title-wrap">
+                                                        {openSummarySection === "items" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                        <Boxes size={13} style={{ color: "var(--clp-primary, #2563eb)" }} />
+                                                        <span>Items &amp; Pricing</span>
+                                                    </div>
+                                                    <span className="clp-summary-count-badge has-filled" style={{ width: "auto", padding: "0 6px", borderRadius: "4px", fontSize: "10px" }}>
+                                                        {itemCount} item{itemCount !== 1 ? "s" : ""}
+                                                    </span>
+                                                </div>
+                                                {openSummarySection === "items" && (
+                                                    <div className="clp-summary-section-body">
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Item Count</span>
+                                                            <span className="clp-summary-field-val">{itemCount}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Total Qty</span>
+                                                            <span className="clp-summary-field-val">{form.total_quantity || 0}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Accepted Whse</span>
+                                                            <span className="clp-summary-field-val">{form.accepted_warehouse || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Rejected Whse</span>
+                                                            <span className="clp-summary-field-val">{form.rejected_warehouse || "—"}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* 4. Addresses & Logistics */}
+                                            <div className={`clp-summary-section-box ${openSummarySection === "addresses" ? "is-active-step" : ""}`}>
+                                                <div className="clp-summary-section-header" onClick={() => toggleSummarySection("addresses")}>
+                                                    <div className="clp-summary-section-title-wrap">
+                                                        {openSummarySection === "addresses" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                        <Truck size={13} style={{ color: "var(--clp-primary, #2563eb)" }} />
+                                                        <span>Addresses &amp; Logistics</span>
+                                                    </div>
+                                                    <span className="clp-summary-count-badge has-filled" style={{ width: "auto", padding: "0 6px", borderRadius: "4px", fontSize: "10px" }}>
+                                                        {addrCount} addr
+                                                    </span>
+                                                </div>
+                                                {openSummarySection === "addresses" && (
+                                                    <div className="clp-summary-section-body">
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Address Count</span>
+                                                            <span className="clp-summary-field-val">{addrCount}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Shipping Rule</span>
+                                                            <span className="clp-summary-field-val">{form.shipping_rule || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Incoterm</span>
+                                                            <span className="clp-summary-field-val">{form.incoterm || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Transporter</span>
+                                                            <span className="clp-summary-field-val">{form.transporter_name || "—"}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* 5. More Information */}
+                                            <div className={`clp-summary-section-box ${openSummarySection === "more" ? "is-active-step" : ""}`}>
+                                                <div className="clp-summary-section-header" onClick={() => toggleSummarySection("more")}>
+                                                    <div className="clp-summary-section-title-wrap">
+                                                        {openSummarySection === "more" ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                        <Info size={13} style={{ color: "var(--clp-primary, #2563eb)" }} />
+                                                        <span>More Information</span>
+                                                    </div>
+                                                    <span className="clp-summary-count-badge has-filled" style={{ width: "auto", padding: "0 6px", borderRadius: "4px", fontSize: "10px" }}>
+                                                        {displayCurrency}
+                                                    </span>
+                                                </div>
+                                                {openSummarySection === "more" && (
+                                                    <div className="clp-summary-section-body">
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Currency</span>
+                                                            <span className="clp-summary-field-val">{displayCurrency}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Project</span>
+                                                            <span className="clp-summary-field-val">{form.project || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Cost Center</span>
+                                                            <span className="clp-summary-field-val">{form.cost_center || "—"}</span>
+                                                        </div>
+                                                        <div className="clp-summary-field-row">
+                                                            <span className="clp-summary-field-label">Exchange Rate</span>
+                                                            <span className="clp-summary-field-val">{form.exchange_rate || 1}</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Record Sidebar utilities (Assigned To, Attachments, Tags, Shared With) */}
+                                            <div style={{ marginTop: "6px" }}>
+                                                <RecordSidebar
+                                                    doctype="purchaseReceipts"
+                                                    docId={id || "new"}
+                                                    assignedTo={assignedTo}
+                                                    onAssignedTo={setAssignedTo}
+                                                    ownerOptions={[]}
+                                                    tags={Array.isArray(tags) ? tags.join(", ") : tags || ""}
+                                                    onTagsChange={(newTags) => setTags(typeof newTags === "string" ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags)}
+                                                    pendingAttachments={pendingAttachments}
+                                                    onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                                                    onRemovePendingAttachment={() => { }}
+                                                    refreshTrigger={sidebarRefresh}
+                                                />
+                                            </div>
                                         </div>
-                                        <span className="ls-record-heading">Record Actions</span>
                                     </div>
-                                    <div className="ls-record-body">
-                                        <RecordSidebar
-                                            doctype="purchaseReceipts"
-                                            docId={id || "new"}
-                                            assignedTo={assignedTo}
-                                            onAssignedTo={setAssignedTo}
-                                            ownerOptions={[]}
-                                            tags={Array.isArray(tags) ? tags.join(", ") : tags || ""}
-                                            onTagsChange={(newTags) => setTags(typeof newTags === "string" ? newTags.split(",").map(t => t.trim()).filter(Boolean) : newTags)}
-                                            pendingAttachments={pendingAttachments}
-                                            onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
-                                            onRemovePendingAttachment={() => { }}
-                                            refreshTrigger={sidebarRefresh}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
+                                );
+                            })()}
                         </aside>
                     </div>
                 </div>

@@ -515,7 +515,10 @@ const ListLeaveBlockList = () => {
 
   const fetchLists = () => {
     setLoading(true);
-    fetch(`${API_BASE_URL}/leave-block-lists/`)
+    const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+    fetch(`${API_BASE_URL}/leave-block-lists/`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch leave block lists");
         return res.json();
@@ -619,8 +622,10 @@ const ListLeaveBlockList = () => {
     e.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this leave block list?")) return;
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       const res = await fetch(`${API_BASE_URL}/leave-block-lists/${id}`, {
         method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok || res.status === 204) {
         setLists((prev) => prev.filter((item) => item.id !== id));
@@ -637,9 +642,13 @@ const ListLeaveBlockList = () => {
   const handleDeleteSelected = async () => {
     if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected leave block lists?`)) return;
     try {
+      const token = localStorage.getItem("access_token") || localStorage.getItem("token");
       await Promise.all(
         selectedIds.map((id) =>
-          fetch(`${API_BASE_URL}/leave-block-lists/${id}`, { method: "DELETE" })
+          fetch(`${API_BASE_URL}/leave-block-lists/${id}`, {
+            method: "DELETE",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          })
         )
       );
       setLists((prev) => prev.filter((item) => !selectedIds.includes(item.id)));

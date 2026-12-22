@@ -130,9 +130,14 @@ import CreateStockEntry from '../components/StockEntry/CreateStockEntry'
 import StockEntryDetails from '../components/StockEntry/StockEntryDetails'
 import ListStockLedger from '../components/StockLedger/ListStockLedger'
 import DetailStockLedger from '../components/StockLedger/DetailStockLedger'
-import WorkOrderModal from '../components/StockEntry/WorkOrderModal'
-import SubcontractingOrderModal from '../components/StockEntry/SubcontractingOrderModal'
-import StockEntryTypeModal from '../components/StockEntry/StockEntryTypeModal'
+import WorkOrderList from '../components/StockEntry/WorkOrderList'
+import WorkOrderForm from '../components/StockEntry/WorkOrderForm'
+import SubcontractingOrderList from '../components/StockEntry/SubcontractingOrderList'
+import SubcontractingOrderForm from '../components/StockEntry/SubcontractingOrderForm'
+import StockEntryTypeList from '../components/StockEntry/StockEntryTypeList'
+import StockEntryTypeForm from '../components/StockEntry/StockEntryTypeForm'
+import BatchList from '../components/Batch/BatchList'
+import BatchForm from '../components/Batch/BatchForm'
 
 
 
@@ -271,6 +276,9 @@ import LeadSettings from '../components/lead/LeadSettings'
 
 import DynamicRouterComponent from "./DynamicRouterComponent";
 import AdminSettings from '../Pages/AdminSettings'
+import UserPermissionList from '../components/userPermissions/UserPermissionList'
+import UserPermissionForm from '../components/userPermissions/UserPermissionForm'
+import EmployeeFootprintList from '../components/employeeFootprint/EmployeeFootprintList'
 
 import TrialBlocker from '../components/common/TrialBlocker'
 
@@ -396,6 +404,8 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/(?:warehouse-types|app\/Dynamic\/warehousetype)(?:\/|$)/, doctype: "WarehouseType", action: "read" },
   { pattern: /^\/stock-entry-types\/new(?:\/|$)/, doctype: "StockEntryType", action: "create" },
   { pattern: /^\/stock-entry-types(?:\/|$)/, doctype: "StockEntryType", action: "read" },
+  { pattern: /^\/batches\/new(?:\/|$)/, doctype: "Batch", action: "create" },
+  { pattern: /^\/batches(?:\/|$)/, doctype: "Batch", action: "read" },
   { pattern: /^\/stock-entries\/new(?:\/|$)/, doctype: "StockEntry", action: "create" },
   { pattern: /^\/stock-entries\/edit(?:\/|$)/, doctype: "StockEntry", action: "write" },
   { pattern: /^\/stock-entries(?:\/|$)/, doctype: "StockEntry", action: "read" },
@@ -578,6 +588,9 @@ const ROUTE_DOCTYPE_RULES = [
   { pattern: /^\/client(?:_|\s|%20|-)scripts(?:\/|$)/, doctype: "ClientScript", action: "read", adminOnly: true },
   { pattern: /^\/doctypes(?:\/|$)/, doctype: "DocType", action: "read", adminOnly: true },
   { pattern: /^\/(?:modules|create-module)(?:\/|$)/, doctype: "ModuleDef", action: "read", adminOnly: true },
+  { pattern: /^\/(?:settings\/)?user-permissions\/new(?:\/|$)/, doctype: "UserPermission", action: "create" },
+  { pattern: /^\/(?:settings\/)?user-permissions(?:\/|$)/, doctype: "UserPermission", action: "read" },
+  { pattern: /^\/(?:settings\/)?employee-footprints(?:\/|$)/, doctype: "EmployeeFootprint", action: "read" },
 ];
 
 function RoutePermissionGuard({ children }) {
@@ -1018,9 +1031,18 @@ function UserRouter() {
         <Route path="/stock-ledger" element={<ListStockLedger />} />
         <Route path="/app/stock-ledger/:id" element={<DetailStockLedger />} />
         <Route path="/stock-ledger/:id" element={<DetailStockLedger />} />
-        <Route path="/work-orders/new" element={<WorkOrderModal isOpen={true} onClose={() => window.history.back()} />} />
-        <Route path="/subcontracting-orders/new" element={<SubcontractingOrderModal isOpen={true} onClose={() => window.history.back()} />} />
-        <Route path="/stock-entry-types/new" element={<StockEntryTypeModal isOpen={true} onClose={() => window.history.back()} />} />
+        <Route path="/work-orders" element={<WorkOrderList />} />
+        <Route path="/work-orders/new" element={<WorkOrderForm />} />
+        <Route path="/work-orders/:id" element={<WorkOrderForm />} />
+        <Route path="/subcontracting-orders" element={<SubcontractingOrderList />} />
+        <Route path="/subcontracting-orders/new" element={<SubcontractingOrderForm />} />
+        <Route path="/subcontracting-orders/:id" element={<SubcontractingOrderForm />} />
+        <Route path="/stock-entry-types" element={<StockEntryTypeList />} />
+        <Route path="/stock-entry-types/new" element={<StockEntryTypeForm />} />
+        <Route path="/stock-entry-types/:id" element={<StockEntryTypeForm />} />
+        <Route path="/batches" element={<BatchList />} />
+        <Route path="/batches/new" element={<BatchForm />} />
+        <Route path="/batches/:id" element={<BatchForm />} />
 
         <Route path="/companies/new" element={<CompanyCreateRouteWrapper />} />
         <Route path="/users" element={<UserListScreen currentModule="users" />} />
@@ -1400,6 +1422,14 @@ function UserRouter() {
         <Route path="/exchange-rates/:id" element={<DetailExchangeRate />} />
         <Route path="/admin/settings" element={<AdminSettings />} />
         <Route path="/settings/role-permissions" element={<RolePermissionsManager />} />
+        <Route path="/settings/user-permissions" element={<UserPermissionList />} />
+        <Route path="/settings/user-permissions/new" element={<UserPermissionForm />} />
+        <Route path="/settings/user-permissions/:id" element={<UserPermissionForm />} />
+        <Route path="/user-permissions" element={<UserPermissionList />} />
+        <Route path="/user-permissions/new" element={<UserPermissionForm />} />
+        <Route path="/user-permissions/:id" element={<UserPermissionForm />} />
+        <Route path="/employee-footprints" element={<EmployeeFootprintList />} />
+        <Route path="/settings/employee-footprints" element={<EmployeeFootprintList />} />
         <Route path="/settings/permissions/:doctype" element={<RoleFieldPermissionPage />} />
         <Route path="/integrations" element={<IntegrationList />} />
         <Route path="/integration/new" element={<CreateIntegration />} />

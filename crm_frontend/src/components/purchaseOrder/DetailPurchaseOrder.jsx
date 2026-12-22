@@ -440,25 +440,25 @@ const css = `
   .clp-btn-action:active {
     transform: translateY(0);
   }
-  .clp-btn-submit {
-    background: rgba(37, 99, 235, 0.12);
-    color: #2563eb;
-    border: 1px solid rgba(37, 99, 235, 0.35);
-  }
-  .clp-btn-submit:hover {
+  .clp-page--detail .clp-btn-submit {
     background: #2563eb;
     color: #ffffff;
-    border-color: #2563eb;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    border: 1px solid #1d4ed8;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
   }
-  [data-theme="dark"] .clp-btn-submit,
-  html[data-theme="dark"] .clp-btn-submit {
-    background: rgba(37, 99, 235, 0.2);
-    color: #60a5fa;
-    border: 1px solid rgba(59, 130, 246, 0.45);
+  .clp-page--detail .clp-btn-submit:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #1d4ed8;
   }
-  [data-theme="dark"] .clp-btn-submit:hover,
-  html[data-theme="dark"] .clp-btn-submit:hover {
+  [data-theme="dark"] .clp-page--detail .clp-btn-submit,
+  html[data-theme="dark"] .clp-page--detail .clp-btn-submit {
+    background: #2563eb;
+    color: #ffffff;
+    border: 1px solid #3b82f6;
+  }
+  [data-theme="dark"] .clp-page--detail .clp-btn-submit:hover,
+  html[data-theme="dark"] .clp-page--detail .clp-btn-submit:hover {
     background: #2563eb;
     color: #ffffff;
   }
@@ -485,25 +485,25 @@ const css = `
     background: #ef4444;
     color: #ffffff;
   }
-  .clp-btn-amend {
-    background: rgba(245, 158, 11, 0.12);
-    color: #d97706;
-    border: 1px solid rgba(245, 158, 11, 0.35);
-  }
-  .clp-btn-amend:hover {
+  .clp-page--detail .clp-btn-amend {
     background: #f59e0b;
     color: #ffffff;
-    border-color: #f59e0b;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+    border: 1px solid #d97706;
+    box-shadow: 0 1px 3px rgba(245, 158, 11, 0.2);
   }
-  [data-theme="dark"] .clp-btn-amend,
-  html[data-theme="dark"] .clp-btn-amend {
-    background: rgba(245, 158, 11, 0.18);
-    color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.4);
+  .clp-page--detail .clp-btn-amend:hover {
+    background: #f59e0b;
+    color: #ffffff;
+    border-color: #d97706;
   }
-  [data-theme="dark"] .clp-btn-amend:hover,
-  html[data-theme="dark"] .clp-btn-amend:hover {
+  [data-theme="dark"] .clp-page--detail .clp-btn-amend,
+  html[data-theme="dark"] .clp-page--detail .clp-btn-amend {
+    background: #f59e0b;
+    color: #ffffff;
+    border: 1px solid #fbbf24;
+  }
+  [data-theme="dark"] .clp-page--detail .clp-btn-amend:hover,
+  html[data-theme="dark"] .clp-page--detail .clp-btn-amend:hover {
     background: #f59e0b;
     color: #ffffff;
   }
@@ -4121,6 +4121,8 @@ const DetailPurchaseOrder = () => {
     const poRef = form.series || (id && id !== "new" ? String(id) : "");
     const sourceData = {
       ...form,
+      accepted_warehouse: form.accepted_warehouse || form.set_target_warehouse || "",
+      tc_details: tcDetails || "",
       purchase_order: poRef,
       purchase_order_id: poRef,
       items: items.map(item => ({

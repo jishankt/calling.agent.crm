@@ -2,9 +2,10 @@ import "../../styles/clp-theme.css";
 import { getDoctypeAlias } from "../../utils/doctypeAliases";
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
-import { Settings, MoreVertical, Printer, FileText, DollarSign, Calendar, User, Activity, ChevronDown, ChevronRight } from "lucide-react";
+import { Settings, MoreVertical, Printer, FileText, DollarSign, Calendar, User, Activity, ChevronDown, ChevronRight, Sparkles, Phone, Mail, Edit3, Trash2 } from "lucide-react";
 import SearchableSelect from "../common/SearchableSelect";
 import ToggleSwitch from "../common/ToggleSwitch";
+import RecordSidebar from "../common/RecordSidebar";
 import { useCompanyCurrency } from "../../hooks/useCompanyCurrency";
 import { API_BASE_URL } from "../../config";
 import SalesTaxTable, { fetchAndApplyTaxTemplate } from "../salestaxtable/SalesTaxTable";
@@ -30,9 +31,13 @@ const DetailsPaymentEntry = () => {
     const [loading, setLoading] = useState(false);
 
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+    const [assignedTo, setAssignedTo] = useState("");
+    const [tags, setTags] = useState([]);
+    const [pendingAttachments, setPendingAttachments] = useState([]);
+    const [sidebarRefresh, setSidebarRefresh] = useState(0);
     const [openSummarySections, setOpenSummarySections] = useState({
-        financial: false,
-        details: true,
+        financial: true,
+        details: false,
         accounts: false,
     });
     const toggleSummarySection = (key) =>
@@ -262,6 +267,10 @@ const DetailsPaymentEntry = () => {
                         setEntryId(data.id);
                         setIsSaved(true);
                         setDocStatus(data.docstatus || "Draft");
+                        if (data.assigned_to) setAssignedTo(data.assigned_to);
+                        if (data.tags) {
+                            setTags(typeof data.tags === "string" ? data.tags.split(",").map(t => t.trim()).filter(Boolean) : (Array.isArray(data.tags) ? data.tags : []));
+                        }
                         let savedDraft = {};
                         try {
                             const rawDraft = sessionStorage.getItem(`peDetailFormData_${id}`);
@@ -753,6 +762,30 @@ const DetailsPaymentEntry = () => {
         }
     };
 
+    const handleDeleteDocument = async () => {
+        if (docStatus !== "Draft") {
+            alert("Cannot delete a submitted or cancelled document.");
+            return;
+        }
+        if (!window.confirm("Are you sure you want to delete this Payment Entry?")) return;
+        const token = localStorage.getItem("access_token") || localStorage.getItem("token");
+        try {
+            const res = await fetch(`${API_BASE_URL}/payment-entries/${entryId || id}`, {
+                method: "DELETE",
+                headers: token ? { Authorization: `Bearer ${token}` } : {}
+            });
+            if (res.ok) {
+                navigate("/payment-entries");
+            } else {
+                const err = await res.json().catch(() => ({}));
+                alert(err.detail || "Failed to delete Payment Entry.");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Network error while deleting Payment Entry.");
+        }
+    };
+
     const handleSubmitDocument = async () => {
         // Validate custom fields
         if (paymentEntryCustom && typeof paymentEntryCustom.validateForm === 'function') {
@@ -890,6 +923,30 @@ const DetailsPaymentEntry = () => {
         background: var(--clp-bg, #f8f9fa);
         min-height: 100vh;
         color: var(--clp-text-primary, #1e293b);
+    }
+
+    .clp-page--detail.pe-page .clp-btn-submit,
+    .clp-page--detail.pe-page .clp-btn-submit:hover,
+    [data-theme="dark"] .clp-page--detail.pe-page .clp-btn-submit,
+    [data-theme="dark"] .clp-page--detail.pe-page .clp-btn-submit:hover,
+    html[data-theme="dark"] .clp-page--detail.pe-page .clp-btn-submit,
+    html[data-theme="dark"] .clp-page--detail.pe-page .clp-btn-submit:hover {
+        background: #2563eb !important;
+        color: #ffffff !important;
+        border: 1px solid #1d4ed8 !important;
+        box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .clp-page--detail.pe-page .clp-btn-amend,
+    .clp-page--detail.pe-page .clp-btn-amend:hover,
+    [data-theme="dark"] .clp-page--detail.pe-page .clp-btn-amend,
+    [data-theme="dark"] .clp-page--detail.pe-page .clp-btn-amend:hover,
+    html[data-theme="dark"] .clp-page--detail.pe-page .clp-btn-amend,
+    html[data-theme="dark"] .clp-page--detail.pe-page .clp-btn-amend:hover {
+        background: #f59e0b !important;
+        color: #ffffff !important;
+        border: 1px solid #d97706 !important;
+        box-shadow: 0 1px 3px rgba(245, 158, 11, 0.2);
     }
 
     .pe-workspace {
@@ -1353,26 +1410,20 @@ const DetailsPaymentEntry = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                             <div className="clp-title-row">
                                 <h1 className="clp-title">
-                                    {formData.series ? `${formData.series} (${id})` : `Payment Entry ${id}`}
+                                    {getDoctypeAlias('Payment Entry')}{" "}
+                                    <span className="clp-lead-subtitle" style={{ fontSize: '12px', fontWeight: 400, color: 'var(--clp-text-muted)' }}>
+                                        · {formData.series || `PE-${id}`}
+                                    </span>
                                 </h1>
-                                <span className="clp-status-pill" style={{ borderRadius: "8px" }}>
-                                    <span className="clp-status-dot" />
+                                <div className="clp-status-pill" style={{ borderRadius: "6px" }}>
+                                    <div className="clp-status-dot" style={{ background: "#f59e0b" }} />
                                     {`${docStatus}${isDirty ? " (Unsaved Changes)" : ""}`}
-                                </span>
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     <div className="clp-header-actions">
-                        <button
-                            type="button"
-                            className="clp-btn clp-btn-secondary"
-                            onClick={() => window.print()}
-                            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                        >
-                            <Printer size={14} /> Print
-                        </button>
-
                         {docStatus === "Draft" && (!isSaved || isDirty) && (
                             <PermissionGuard doctype="Payment Entry" action="write">
                                 <button type="button" className="primary-btn-3d clp-save-btn-compact" onClick={handleSave} disabled={loading || isReadOnly}>
@@ -1422,6 +1473,70 @@ const DetailsPaymentEntry = () => {
                                 </button>
                             </PermissionGuard>
                         )}
+
+                        <div ref={moreMenuRef} style={{ position: "relative" }}>
+                            <button
+                                type="button"
+                                className="clp-btn clp-btn-secondary"
+                                onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                                title="More Actions"
+                                style={{
+                                    width: "32px",
+                                    height: "32px",
+                                    padding: 0,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    borderRadius: "8px",
+                                }}
+                            >
+                                <MoreVertical size={15} />
+                            </button>
+                            {isMoreMenuOpen && (
+                                <div
+                                    style={{
+                                        position: "absolute",
+                                        top: "calc(100% + 6px)",
+                                        right: 0,
+                                        minWidth: "150px",
+                                        background: "var(--clp-card-bg, #ffffff)",
+                                        border: "1px solid var(--clp-border, #e2e8f0)",
+                                        borderRadius: "8px",
+                                        boxShadow: "0 8px 24px rgba(15, 23, 42, 0.14)",
+                                        padding: "4px",
+                                        zIndex: 1000,
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIsMoreMenuOpen(false);
+                                            window.print();
+                                        }}
+                                        style={{
+                                            width: "100%",
+                                            padding: "8px 10px",
+                                            border: "none",
+                                            background: "transparent",
+                                            color: "var(--clp-text-primary, #1e293b)",
+                                            fontSize: "13px",
+                                            fontWeight: 500,
+                                            borderRadius: "6px",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "8px",
+                                            cursor: "pointer",
+                                            textAlign: "left",
+                                        }}
+                                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--clp-hover-bg, #f1f5f9)"; }}
+                                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                                    >
+                                        <Printer size={14} />
+                                        <span>Print</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </header>
 
@@ -2118,76 +2233,194 @@ const DetailsPaymentEntry = () => {
                             </form>
                         </main>
 
-                        <aside className="pe-summary-card">
-                            <div className="pe-summary-header">
-                                <span>Live Summary</span>
-                                <span className="pe-summary-pill">Payment Entry</span>
+                        <div className="clp-live-summary-sidebar">
+                            <div className="clp-summary-header">
+                                <div className="clp-summary-header-left">
+                                    <Sparkles size={16} className="clp-summary-sparkle-icon" style={{ color: 'var(--clp-primary)' }} />
+                                    <span>Live Summary</span>
+                                </div>
+                                <span className="clp-summary-doctype-badge" style={{ borderRadius: "6px" }}>Payment Entry</span>
                             </div>
 
-                            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
-                                <div style={{ width: 34, height: 34, borderRadius: "50%", background: "#d1fae5", color: "#059669", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
-                                    {(formData.party_name || formData.party || "P").charAt(0).toUpperCase()}
+                            {(() => {
+                                const selectedParty = parties.find(
+                                    (p) => (p.full_name || p.customer_name || p.supplier_name || p.employee_name || p.name || p.id) === (formData.party_name || formData.party)
+                                );
+                                const partyPhone = selectedParty?.mobile_no || selectedParty?.phone || selectedParty?.phone_no || "";
+                                const partyEmail = selectedParty?.email_id || selectedParty?.email || "";
+                                return (
+                                    <div className="clp-summary-actions-grid">
+                                        <a
+                                            href={partyPhone ? `tel:${partyPhone}` : undefined}
+                                            className="clp-summary-action-btn"
+                                            title={partyPhone ? `Call: ${partyPhone}` : "No phone number configured"}
+                                            style={{ pointerEvents: partyPhone ? "auto" : "none", opacity: partyPhone ? 1 : 0.45 }}
+                                            onClick={(e) => !partyPhone && e.preventDefault()}
+                                        >
+                                            <span className="clp-summary-action-icon call">
+                                                <Phone size={15} />
+                                            </span>
+                                            <span className="clp-summary-action-label">Call</span>
+                                        </a>
+                                        <button
+                                            type="button"
+                                            className="clp-summary-action-btn"
+                                            title={partyEmail ? `Email: ${partyEmail}` : "No email address configured"}
+                                            style={{ opacity: partyEmail ? 1 : 0.45 }}
+                                            onClick={() => {
+                                                if (partyEmail) {
+                                                    window.location.href = `mailto:${partyEmail}`;
+                                                } else {
+                                                    alert("No email address configured for this record.");
+                                                }
+                                            }}
+                                        >
+                                            <span className="clp-summary-action-icon email">
+                                                <Mail size={15} />
+                                            </span>
+                                            <span className="clp-summary-action-label">Email</span>
+                                        </button>
+                                        <PermissionGuard doctype="Payment Entry" action="write">
+                                            <button
+                                                type="button"
+                                                className="clp-summary-action-btn"
+                                                title="Edit Payment Entry Details"
+                                                onClick={() => {
+                                                    const el = document.getElementById("payment-entry-details-form");
+                                                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                                }}
+                                            >
+                                                <span className="clp-summary-action-icon edit">
+                                                    <Edit3 size={15} />
+                                                </span>
+                                                <span className="clp-summary-action-label">Edit</span>
+                                            </button>
+                                        </PermissionGuard>
+                                        <PermissionGuard doctype="Payment Entry" action="delete">
+                                            <button
+                                                type="button"
+                                                className="clp-summary-action-btn"
+                                                title={docStatus === "Draft" ? "Delete Payment Entry" : "Only draft entries can be deleted"}
+                                                style={{ pointerEvents: docStatus === "Draft" ? "auto" : "none", opacity: docStatus === "Draft" ? 1 : 0.45 }}
+                                                onClick={handleDeleteDocument}
+                                            >
+                                                <span className="clp-summary-action-icon delete">
+                                                    <Trash2 size={15} />
+                                                </span>
+                                                <span className="clp-summary-action-label">Delete</span>
+                                            </button>
+                                        </PermissionGuard>
+                                    </div>
+                                );
+                            })()}
+
+                            <div className="clp-summary-identity-header" style={{ padding: '12px 14px 10px', display: 'flex', alignItems: 'center', gap: '11px', borderBottom: '1px solid var(--clp-border-subtle)', background: 'var(--clp-card-bg)' }}>
+                                <div style={{ position: 'relative', flexShrink: 0 }}>
+                                    <div className="clp-summary-avatar" style={{ width: '38px', height: '38px', borderRadius: '50%', background: 'rgba(0, 168, 120, 0.15)', color: '#00A878', fontWeight: 700, fontSize: '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        {((formData.party_name || formData.party || formData.series || `PE-${entryId}`).trim().replace(/^[^a-zA-Z0-9]+/, '')[0] || 'P').toUpperCase()}
+                                    </div>
                                 </div>
-                                <div style={{ minWidth: 0 }}>
-                                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--clp-text-primary, #0f172a)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                    <h3 className="clp-summary-identity-name" style={{ margin: 0, fontSize: '13.5px', fontWeight: 700, color: 'var(--clp-text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         {formData.party_name || formData.party || "No Party Selected"}
-                                    </div>
-                                    <div style={{ fontSize: 11, color: "var(--clp-text-muted, #64748b)" }}>
-                                        {(formData.series || `PE-${entryId}`)} · {formData.payment_type}
-                                    </div>
+                                    </h3>
+                                    <span className="clp-summary-identity-sub" style={{ fontSize: '11px', color: 'var(--clp-text-secondary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {(formData.series || `PE-${entryId}`)} · {formData.payment_type || "Receive"}
+                                    </span>
                                 </div>
                             </div>
 
-                            <div className="pe-summary-acc">
-                                <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("financial")}>
-                                    <span>Financial &amp; Totals</span>
-                                    {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                </button>
-                                {openSummarySections.financial && (
-                                    <div style={{ padding: "6px 0" }}>
-                                        <div className="pe-summary-kv">
-                                            <span className="pe-summary-k">Paid Amount</span>
-                                            <span className="pe-summary-v">{(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}</span>
+                            <div className="clp-summary-accordion-list">
+                                <div className={`clp-summary-section-box ${openSummarySections.financial ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("financial")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.financial ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <DollarSign size={13} style={{ color: 'var(--clp-primary)' }} />
+                                            <span>Financial &amp; Totals</span>
                                         </div>
-                                        <div className="pe-summary-kv">
-                                            <span className="pe-summary-k">Mode</span>
-                                            <span className="pe-summary-v">{formData.mode_of_payment || "—"}</span>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10.5px' }}>
+                                            {formData.account_currency || companyCurrency || "INR"}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.financial && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Mode of Payment</span>
+                                                <span className="clp-summary-field-val">{formData.mode_of_payment || "—"}</span>
+                                            </div>
+                                            <div className="clp-summary-field-row">
+                                                <span className="clp-summary-field-label">Received Amount</span>
+                                                <span className="clp-summary-field-val">
+                                                    {(formData.account_currency || companyCurrency || "INR")} {Number(formData.received_amount || 0).toFixed(2)}
+                                                </span>
+                                            </div>
+                                            <div className="clp-summary-field-row" style={{ borderTop: '1px solid var(--clp-border-subtle)', paddingTop: '6px', marginTop: '2px' }}>
+                                                <span className="clp-summary-field-label" style={{ fontWeight: 700, color: 'var(--clp-text-primary)' }}>Paid Amount</span>
+                                                <span className="clp-summary-field-val" style={{ color: 'var(--clp-primary)', fontWeight: 800, fontSize: '13px' }}>
+                                                    {(formData.account_currency || companyCurrency || "INR")} {Number(formData.paid_amount || 0).toFixed(2)}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className={`clp-summary-section-box ${openSummarySections.details ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("details")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <User size={13} style={{ color: 'var(--clp-primary)' }} />
+                                            <span>Payment &amp; Party Details</span>
+                                        </div>
+                                        <span className="clp-summary-count-badge has-filled" style={{ width: 'auto', padding: '0 6px', borderRadius: '4px', fontSize: '10.5px' }}>
+                                            {docStatus}
+                                        </span>
+                                    </div>
+                                    {openSummarySections.details && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Series</span><span className="clp-summary-field-val">{formData.series || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Posting Date</span><span className="clp-summary-field-val">{formData.posting_date || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Payment Type</span><span className="clp-summary-field-val">{formData.payment_type || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Party Type</span><span className="clp-summary-field-val">{formData.party_type || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Party</span><span className="clp-summary-field-val">{formData.party_name || formData.party || "—"}</span></div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className={`clp-summary-section-box ${openSummarySections.accounts ? "is-active-step" : ""}`}>
+                                    <div className="clp-summary-section-header" onClick={() => toggleSummarySection("accounts")}>
+                                        <div className="clp-summary-section-title-wrap">
+                                            {openSummarySections.accounts ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                            <FileText size={13} style={{ color: 'var(--clp-primary)' }} />
+                                            <span>Accounts &amp; Dimensions</span>
                                         </div>
                                     </div>
-                                )}
-                            </div>
+                                    {openSummarySections.accounts && (
+                                        <div className="clp-summary-section-body">
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Paid From</span><span className="clp-summary-field-val">{formData.account_paid_from || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Paid To</span><span className="clp-summary-field-val">{formData.account_paid_to || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Project</span><span className="clp-summary-field-val">{formData.project || "—"}</span></div>
+                                            <div className="clp-summary-field-row"><span className="clp-summary-field-label">Cost Center</span><span className="clp-summary-field-val">{formData.cost_center || "—"}</span></div>
+                                        </div>
+                                    )}
+                                </div>
 
-                            <div className="pe-summary-acc">
-                                <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("details")}>
-                                    <span>Payment &amp; Party Details</span>
-                                    {openSummarySections.details ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                </button>
-                                {openSummarySections.details && (
-                                    <div style={{ padding: "6px 0" }}>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Series</span><span className="pe-summary-v">{formData.series || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Posting Date</span><span className="pe-summary-v">{formData.posting_date || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Payment Type</span><span className="pe-summary-v">{formData.payment_type || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Party Type</span><span className="pe-summary-v">{formData.party_type || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Party</span><span className="pe-summary-v">{formData.party_name || formData.party || "—"}</span></div>
-                                    </div>
-                                )}
+                                <div style={{ marginTop: '6px' }}>
+                                    <RecordSidebar
+                                        doctype="payment-entries"
+                                        docId={id || "new"}
+                                        assignedTo={assignedTo}
+                                        onAssignedTo={setAssignedTo}
+                                        ownerOptions={[]}
+                                        tags={tags.join(", ")}
+                                        onTagsChange={(newTags) => setTags(newTags.split(",").map(t => t.trim()).filter(Boolean))}
+                                        pendingAttachments={pendingAttachments}
+                                        onAddPendingAttachment={(file) => setPendingAttachments(prev => [...prev, file])}
+                                        onRemovePendingAttachment={() => { }}
+                                        refreshTrigger={sidebarRefresh}
+                                    />
+                                </div>
                             </div>
-
-                            <div className="pe-summary-acc">
-                                <button type="button" className="pe-summary-acc-btn" onClick={() => toggleSummarySection("accounts")}>
-                                    <span>Accounts &amp; Dimensions</span>
-                                    {openSummarySections.accounts ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                </button>
-                                {openSummarySections.accounts && (
-                                    <div style={{ padding: "6px 0" }}>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Paid From</span><span className="pe-summary-v">{formData.account_paid_from || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Paid To</span><span className="pe-summary-v">{formData.account_paid_to || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Project</span><span className="pe-summary-v">{formData.project || "—"}</span></div>
-                                        <div className="pe-summary-kv"><span className="pe-summary-k">Cost Center</span><span className="pe-summary-v">{formData.cost_center || "—"}</span></div>
-                                    </div>
-                                )}
-                            </div>
-                        </aside>
+                        </div>
                     </div>
                 </div>
             </div>

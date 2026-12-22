@@ -6,7 +6,7 @@ import { setDoctypeAliases } from '../../utils/doctypeAliases';
  * Custom hook to fetch all DocTypes Dynamically from the backend.
  * It prevents hardcoding of DocTypes in frontend components.
  */
-export const useDoctypes = () => {
+export const useDoctypes = ({ excludeChild = false } = {}) => {
     const [doctypes, setDoctypes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -15,7 +15,8 @@ export const useDoctypes = () => {
         setLoading(true);
         try {
             const token = localStorage.getItem("access_token") || localStorage.getItem("token");
-            const res = await fetch(`${API_BASE_URL}/system/doctypes`, {
+            const query = excludeChild ? "?exclude_child=true" : "";
+            const res = await fetch(`${API_BASE_URL}/system/doctypes${query}`, {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }

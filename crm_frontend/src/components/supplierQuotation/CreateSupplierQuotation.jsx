@@ -104,7 +104,7 @@ const CreateSupplierQuotation = () => {
     };
 
     const [formData, setFormData] = useState(() => {
-        const hasPrefill = location.state?.sqPrefillData || sessionStorage.getItem('sqPrefillData');
+        const hasPrefill = location.state?.sqPrefillData || location.state?.sourceData || sessionStorage.getItem('sqPrefillData');
         const saved = sessionStorage.getItem('sqFormData');
         if (saved && !hasPrefill) {
             try { return JSON.parse(saved); } catch (e) { console.error(e); }
@@ -123,7 +123,7 @@ const CreateSupplierQuotation = () => {
 
     const [items, setItems] = useState(() => {
         let savedItems = null;
-        const hasPrefill = location.state?.sqPrefillData || sessionStorage.getItem('sqPrefillData');
+        const hasPrefill = location.state?.sqPrefillData || location.state?.sourceData || sessionStorage.getItem('sqPrefillData');
         const saved = sessionStorage.getItem('soItemsData');
         if (saved && !hasPrefill) {
             try {
@@ -159,12 +159,12 @@ const CreateSupplierQuotation = () => {
         return savedItems;
     });
     const [taxes, setTaxes] = useState(() => {
-        const hasPrefill = location.state?.sqPrefillData || sessionStorage.getItem('sqPrefillData');
+        const hasPrefill = location.state?.sqPrefillData || location.state?.sourceData || sessionStorage.getItem('sqPrefillData');
         const saved = sessionStorage.getItem('sqTaxesData');
         return (saved && !hasPrefill) ? JSON.parse(saved) : [{ id: Date.now(), type: "", account_head: "", tax_rate: 0, amount: 0, total: 0 }];
     });
     const [payment_schedule, setPaymentSchedule] = useState(() => {
-        const hasPrefill = location.state?.sqPrefillData || sessionStorage.getItem('sqPrefillData');
+        const hasPrefill = location.state?.sqPrefillData || location.state?.sourceData || sessionStorage.getItem('sqPrefillData');
         const saved = sessionStorage.getItem('soPaymentScheduleData');
         return (saved && !hasPrefill) ? JSON.parse(saved) : [];
     });
@@ -197,6 +197,19 @@ const CreateSupplierQuotation = () => {
 
     const [docStatus, setDocStatus] = useState("Draft");
     const isReadOnly = docStatus === "Submitted" || docStatus === "Cancelled";
+
+    useEffect(() => {
+        if (companyCurrency) {
+            setFormData(prev => {
+                if (prev.currency) return prev;
+                return {
+                    ...prev,
+                    currency: companyCurrency,
+                    base_currency: prev.base_currency || companyCurrency.trim().substring(0, 3),
+                };
+            });
+        }
+    }, [companyCurrency]);
 
     const fetchExchangeRate = async (selectedCurrency) => {
         if (!companyCurrency) return;
@@ -580,6 +593,8 @@ const CreateSupplierQuotation = () => {
         let prefill = null;
         if (location.state && location.state.sqPrefillData) {
             prefill = location.state.sqPrefillData;
+        } else if (location.state && location.state.sourceData) {
+            prefill = location.state.sourceData;
         } else {
             const prefillStr = sessionStorage.getItem('sqPrefillData');
             if (prefillStr) {
@@ -626,6 +641,11 @@ const CreateSupplierQuotation = () => {
             setFormData(prev => ({
                 ...prev,
                 customer: prefill.customer || prev.customer,
+                supplier: prefill.supplier || prev.supplier,
+                project: prefill.project || prev.project,
+                cost_center: prefill.cost_center || prev.cost_center,
+                company: prefill.company || prev.company,
+                valid_till: prefill.valid_till || prefill.required_by || prefill.schedule_date || prev.valid_till,
                 currency: prefill.currency || prev.currency,
                 price_list: prefill.price_list || prev.price_list,
                 tax_category: prefill.tax_category || prev.tax_category,
@@ -635,19 +655,34 @@ const CreateSupplierQuotation = () => {
                 tc_details: prefill.tc_details || prev.tc_details,
             }));
 
+            if (prefill.tags) {
+                const parsedTags = Array.isArray(prefill.tags)
+                    ? prefill.tags
+                    : String(prefill.tags).split(",").map(t => t.trim()).filter(Boolean);
+                if (parsedTags.length > 0) {
+                    setTags(prev => Array.from(new Set([...(Array.isArray(prev) ? prev : []), ...parsedTags])));
+                }
+            }
+
             if (Array.isArray(prefill.items) && prefill.items.length > 0) {
-                setItems(prefill.items.map(it => ({
-                    id: Date.now() + Math.random(),
-                    item_code: it.item_code || "",
-                    item_name: it.item_name || "",
-                    qty: it.qty || 0,
-                    rate: it.rate || 0,
-                    amount: it.amount || 0,
-                    tax: it.tax || 0,
-                    discount: it.discount || 0,
-                    total: it.total || 0,
-                    uom: it.uom || "",
-                })));
+                setItems(prefill.items.map(it => {
+                    const q = Number(it.qty ?? it.quantity ?? 0);
+                    const r = Number(it.rate ?? it.valuation_rate ?? 0);
+                    return {
+                        id: Date.now() + Math.random(),
+                        item_code: it.item_code || "",
+                        item_name: it.item_name || "",
+                        description: it.description || it.item_name || "",
+                        qty: q,
+                        rate: r,
+                        amount: Number(it.amount ?? (q * r)),
+                        tax: it.tax || 0,
+                        discount: it.discount || 0,
+                        total: Number(it.total ?? (q * r)),
+                        uom: it.uom || "",
+                        warehouse: it.warehouse || "",
+                    };
+                }));
             }
 
             if (Array.isArray(prefill.taxes) && prefill.taxes.length > 0) {
@@ -1053,7 +1088,8 @@ const CreateSupplierQuotation = () => {
 
         const requiredFields = [
             { field: 'supplier', name: 'Supplier' },
-            { field: 'date', name: 'Date' }
+            { field: 'date', name: 'Date' },
+            { field: 'currency', name: 'Currency' }
         ];
 
         for (const req of requiredFields) {

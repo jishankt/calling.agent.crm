@@ -5,7 +5,7 @@ import CustomizeFormModal from "../CustomizeFormModal";
 import { API_BASE_URL } from "../../config";
 import { getMaterialRequests, deleteMaterialRequest } from "../../services/materialRequestService";
 import useGlobalPageSize, { paginateItems } from "../../hooks/useGlobalPageSize";
-import PaginationBar from "../../components/common/PaginationBar";
+import PageSizeSelector from "../common/PageSizeSelector";
 
 const css = `
     /* --- KyleCRM Dark Theme (Linear / Shopify Admin Inspired Density) --- */
@@ -19,6 +19,62 @@ const css = `
     }
 
     /* Main Layout */
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-top: 1px solid #1e2638;
+      background: #0f1422;
+      font-size: 12px;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    html[data-theme="light"] .pagination,
+    [data-theme="light"] .pagination {
+      background: #ffffff;
+      border-top-color: #e2e8f0;
+      color: #64748b;
+    }
+
+    .page-btn {
+      padding: 5px 12px;
+      border: 1px solid #263044;
+      background: #131827;
+      border-radius: 6px;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #d946ef;
+    }
+
+    html[data-theme="light"] .page-btn,
+    [data-theme="light"] .page-btn {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #334155;
+    }
+
+    html[data-theme="light"] .page-btn:hover:not(:disabled),
+    [data-theme="light"] .page-btn:hover:not(:disabled) {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #d946ef;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
     .main-content {
       flex: 1;
       display: flex;
@@ -1606,15 +1662,39 @@ const MaterialRequestList = () => {
                                 </>
                             )}
                         </div>
-                        {!loading && !error && viewMode === 'table' && (
-                            <PaginationBar
-                                totalItems={(filteredRequests || []).length}
-                                currentPage={__pgPage}
-                                pageSize={__pgSize}
-                                onPageChange={__setPgPage}
-                                onPageSizeChange={__setPgSize}
-                            />
-                        )}
+                        {!loading && !error && viewMode === 'table' && (() => {
+                            const totalCount = (filteredRequests || []).length;
+                            const totalPages = Math.max(1, Math.ceil(totalCount / __pgSize));
+                            const safePage = Math.min(__pgPage, totalPages);
+                            const startIdx = totalCount > 0 ? (safePage - 1) * __pgSize + 1 : 0;
+                            const endIdx = Math.min(safePage * __pgSize, totalCount);
+                            return (
+                                <div className="pagination">
+                                    <PageSizeSelector value={__pgSize} onChange={__setPgSize} onPageReset={() => __setPgPage(1)} />
+                                    <span>
+                                        Showing {startIdx} - {endIdx} of {totalCount} entries (Page {safePage} of {totalPages})
+                                    </span>
+                                    <div style={{ display: "flex", gap: "8px" }}>
+                                        <button
+                                            type="button"
+                                            className="page-btn"
+                                            disabled={safePage <= 1}
+                                            onClick={() => __setPgPage((p) => Math.max(1, p - 1))}
+                                        >
+                                            Previous
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="page-btn"
+                                            disabled={safePage >= totalPages}
+                                            onClick={() => __setPgPage((p) => Math.min(totalPages, p + 1))}
+                                        >
+                                            Next
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })()}
                     </div>
                 </div>
             </div>

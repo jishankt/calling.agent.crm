@@ -2,6 +2,17 @@ import { useState, useCallback } from "react";
 
 export const DEFAULT_PAGE_SIZE = 15;
 export const PAGE_SIZE_OPTIONS = [15, 25, 50, 100];
+const GLOBAL_PAGE_SIZE_KEY = "globalPageSize";
+
+function readInitialPageSize() {
+  try {
+    const raw = localStorage.getItem(GLOBAL_PAGE_SIZE_KEY);
+    const parsed = Number(raw);
+    return PAGE_SIZE_OPTIONS.includes(parsed) ? parsed : DEFAULT_PAGE_SIZE;
+  } catch {
+    return DEFAULT_PAGE_SIZE;
+  }
+}
 
 export function paginateItems(items, currentPage, pageSize) {
   const list = Array.isArray(items) ? items : [];
@@ -12,12 +23,17 @@ export function paginateItems(items, currentPage, pageSize) {
 }
 
 export function useGlobalPageSize() {
-  const [pageSize, setPageSizeState] = useState(DEFAULT_PAGE_SIZE);
+  const [pageSize, setPageSizeState] = useState(readInitialPageSize);
 
   const setPageSize = useCallback((nextValue) => {
     const parsed = Number(nextValue);
     const valid = PAGE_SIZE_OPTIONS.includes(parsed) ? parsed : DEFAULT_PAGE_SIZE;
     setPageSizeState(valid);
+    try {
+      localStorage.setItem(GLOBAL_PAGE_SIZE_KEY, String(valid));
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
   return [pageSize, setPageSize];

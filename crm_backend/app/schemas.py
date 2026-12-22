@@ -8064,3 +8064,134 @@ class BrandResponse(BrandBase):
     brand_defaults: List[BrandDefaultResponse] = []
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# ── User Permission DocType Schemas (ERPNext / Frappe) ───────────────────────
+class UserPermissionBase(BaseModel):
+    user: str = Field(..., min_length=1, max_length=255, description="User email or identifier")
+    allow: str = Field(..., min_length=1, max_length=100, description="DocType to restrict (e.g. Company, Customer, Territory)")
+    for_value: str = Field(..., min_length=1, max_length=255, description="Specific allowed record value/ID/name")
+    is_default: bool = Field(default=False, description="Set as default value for this user and DocType")
+    apply_to_all_doctypes: bool = Field(default=True, description="Apply restriction to all DocTypes linking to `allow`")
+    applicable_for: Optional[str] = Field(default=None, max_length=100, description="Target DocType when apply_to_all_doctypes is False")
+    hide_descendants: bool = Field(default=False, description="Hide child/descendant nodes for tree DocTypes")
+
+
+class UserPermissionCreate(UserPermissionBase):
+    pass
+
+
+class UserPermissionUpdate(BaseModel):
+    user: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    allow: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    for_value: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    is_default: Optional[bool] = None
+    apply_to_all_doctypes: Optional[bool] = None
+    applicable_for: Optional[str] = Field(default=None, max_length=100)
+    hide_descendants: Optional[bool] = None
+
+
+class UserPermissionBulkCreate(BaseModel):
+    users: List[str] = Field(..., min_length=1)
+    allow: str = Field(..., min_length=1, max_length=100)
+    for_values: List[str] = Field(..., min_length=1)
+    is_default: bool = False
+    apply_to_all_doctypes: bool = True
+    applicable_for: Optional[str] = None
+    hide_descendants: bool = False
+
+
+class UserPermissionResponse(UserPermissionBase):
+    id: int
+    owner: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ── Employee Footprint DocType Schemas ───────────────────────────────────────
+class EmployeeFootprintResponse(BaseModel):
+    id: int
+    user_email: str
+    user_name: Optional[str] = None
+    session_id: Optional[str] = None
+    doctype: str
+    doc_id: Optional[str] = None
+    activity_type: str
+    description: Optional[str] = None
+    http_method: Optional[str] = None
+    endpoint: Optional[str] = None
+    ip_address: Optional[str] = None
+    status_code: Optional[int] = None
+    activity_date: date
+    activity_time: str
+    created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EmployeeFootprintDaySummary(BaseModel):
+    date: str
+    first_login: Optional[str] = None
+    last_logout: Optional[str] = None
+    total_activities: int
+    counts_by_activity: Dict[str, int] = {}
+    doctypes_touched: List[str] = []
+
+
+# ── Batch DocType Schemas (ERPNext Stock) ────────────────────────────────────
+class BatchBase(BaseModel):
+    batch_id: str = Field(..., min_length=1, max_length=140)
+    item_code: str = Field(..., min_length=1, max_length=140)
+    item_name: Optional[str] = Field(default=None, max_length=255)
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    disabled: bool = False
+    company: Optional[str] = Field(default=None, max_length=255)
+    supplier: Optional[str] = Field(default=None, max_length=255)
+    supplier_batch_no: Optional[str] = Field(default=None, max_length=140)
+    stock_uom: Optional[str] = Field(default=None, max_length=100)
+    use_batchwise_valuation: bool = False
+    reference_doctype: Optional[str] = Field(default=None, max_length=100)
+    reference_name: Optional[str] = Field(default=None, max_length=140)
+    produced_qty: Optional[float] = 0.0
+    description: Optional[str] = None
+
+
+class BatchCreate(BatchBase):
+    pass
+
+
+class BatchUpdate(BaseModel):
+    batch_id: Optional[str] = Field(default=None, min_length=1, max_length=140)
+    item_code: Optional[str] = Field(default=None, min_length=1, max_length=140)
+    item_name: Optional[str] = Field(default=None, max_length=255)
+    manufacturing_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    disabled: Optional[bool] = None
+    company: Optional[str] = Field(default=None, max_length=255)
+    supplier: Optional[str] = Field(default=None, max_length=255)
+    supplier_batch_no: Optional[str] = Field(default=None, max_length=140)
+    stock_uom: Optional[str] = Field(default=None, max_length=100)
+    use_batchwise_valuation: Optional[bool] = None
+    reference_doctype: Optional[str] = Field(default=None, max_length=100)
+    reference_name: Optional[str] = Field(default=None, max_length=140)
+    produced_qty: Optional[float] = None
+    description: Optional[str] = None
+
+
+class BatchWarehouseBalance(BaseModel):
+    warehouse: str
+    actual_qty: float = 0.0
+
+
+class BatchResponse(BatchBase):
+    id: str
+    batch_qty: float = 0.0
+    warehouse_balances: List[BatchWarehouseBalance] = []
+    created_by: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)

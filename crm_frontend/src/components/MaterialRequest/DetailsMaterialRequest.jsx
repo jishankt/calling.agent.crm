@@ -1160,7 +1160,7 @@ const DetailsMaterialRequest = () => {
                                 Material Request <span className="clp-lead-subtitle" style={{ fontSize: '12px', fontWeight: 400, color: 'var(--clp-text-muted)' }}>· {id || formData.series}</span>
                             </h1>
                             <div className="clp-status-pill" style={{ borderRadius: "6px" }}>
-                                <div className="clp-status-dot" style={{ background: docStatus === 'Submitted' ? '#10B981' : docStatus === 'Cancelled' ? '#EF4444' : '#F59E0B' }} />
+                                <div className="clp-status-dot" style={{ background: '#f59e0b' }} />
                                 {docStatus === "Draft" && isDirty ? "Draft (Unsaved)" : docStatus}
                             </div>
                         </div>
