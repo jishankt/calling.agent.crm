@@ -21,6 +21,8 @@ export default defineConfig({
   base: '/crm/',
   plugins: [react()],
   server: {
+    host: true,
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

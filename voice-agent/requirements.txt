@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+httpx
+numpy
+scipy
+faster-whisper
+piper-tts
+
+gTTS

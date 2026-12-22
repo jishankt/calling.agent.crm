@@ -1943,6 +1943,7 @@ const navbarCss = `
 export const PAGES = [
   { title: "Dashboard", path: "/dashboard", icon: "D", keywords: ["home", "main"] },
   { title: "Leads", path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
+  { title: "AI Voice Call", path: "/ai-calls", icon: "AI", keywords: ["call", "voice", "ai call", "phone", "exotel"] },
   { title: "Opportunities", path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
   { title: "Role List", path: "/roles", icon: "R", keywords: ["role", "roles", "role list", "permission", "security"] },
@@ -2067,6 +2068,7 @@ export const PAGES = [
 const getPages = () => [
   { title: "Dashboard", path: "/dashboard", icon: "D", keywords: ["home", "main"] },
   { title: pluralize(getDoctypeAlias('Lead')), path: "/leadlist", icon: "L", keywords: ["lead", "customer", "client"] },
+  { title: "AI Voice Call", path: "/ai-calls", icon: "AI", keywords: ["call", "voice", "ai call", "phone", "exotel"] },
   { title: pluralize(getDoctypeAlias('Opportunity')), path: "/opportunity", icon: "O", keywords: ["deal", "sales", "opp"] },
   { title: "Users", path: "/users", icon: "U", keywords: ["team", "staff", "employee"] },
   { title: "Role List", path: "/roles", icon: "R", keywords: ["role", "roles", "role list", "permission", "security"] },
@@ -2207,6 +2209,7 @@ const getPageTitle = (pathname) => {
   if (pathname === "/dashboard") return "Dashboard";
   if (pathname === "/integrations") return "Integrations";
   if (pathname === "/leadlist") return pluralize(getDoctypeAlias('Lead'));
+  if (pathname === "/ai-calls") return "AI Voice Call";
   if (pathname === "/opportunity") return pluralize(getDoctypeAlias('Opportunity'));
   if (pathname === "/users") return "Users";
   if (pathname === "/roles") return "Role List";

@@ -58,3 +58,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Voice model binaries
+*.onnx
+*.onnx.json

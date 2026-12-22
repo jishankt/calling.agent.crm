@@ -14,7 +14,7 @@ function App() {
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <PermissionProvider>
         <ConfirmDialogProvider>
-          <BrowserRouter>
+          <BrowserRouter basename="/crm">
             <GlobalClientScriptProvider>
               <Routes>
                 <Route path="/*" element={<UserRouter />} />

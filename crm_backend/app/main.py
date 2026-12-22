@@ -1489,3 +1489,6 @@ app.include_router(field_section_permissions.router)
 
 from app.api import notifications
 app.include_router(notifications.router)
+
+from app.api import voice
+app.include_router(voice.router)

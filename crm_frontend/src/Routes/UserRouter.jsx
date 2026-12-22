@@ -8,6 +8,7 @@ import SsoCallback from '../Pages/SsoCallback'
 import DashboardPage from '../Pages/DashboardPage'
 import UserDocumentation from '../Pages/UserDocumentation'
 import LeadListPage from '../Pages/LeadListPage'
+import AiVoiceCallPage from '../Pages/AiVoiceCallPage'
 import LeadScreen from '../components/lead/LeadScreen'
 import CreateLeadPage from '../components/lead/CreateLeadPage'
 import OpportunityPage from '../Pages/OpportunityPage'
@@ -1018,6 +1019,7 @@ function UserRouter() {
         <Route path='/data-import/new' element={<CreateDataImport />} />
         <Route path='/data-import/:id' element={<DetailDataImport />} />
         <Route path='/leadlist' element={<LeadListPage />} />
+        <Route path='/ai-calls' element={<AiVoiceCallPage />} />
         <Route path='/lead/new' element={<CreateLeadPage />} />
         <Route path='/lead/:id' element={<LeadScreen />} />
         <Route path="/opportunities/new" element={<CreateOpportunityPage />} />
