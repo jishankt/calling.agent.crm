@@ -16,6 +16,7 @@ from app.schemas import *
 from app.models import *
 from app.auth import get_current_user, create_access_token, get_password_hash, verify_password, SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, pwd_context
 from app.utils import ADMIN_ROLES, get_utc_now, convert_to_utc, sync_user_to_master, UPLOAD_DIR, LEADS_UPLOAD_DIR
+from app.permissions import filter_query_by_owner
 
 router = APIRouter()
 DOCTYPES = [
@@ -35,88 +36,39 @@ async def dashboard(
     
     print(f"Dashboard requested by: {user_email} (Role: {user_role})")
     
-    # Start with base queries
-    customers_query = db.query(models.Customer)
-    leads_query = db.query(models.Lead)
-    opportunities_query = db.query(models.Opportunity)
-    revenue_query = db.query(models.Opportunity)
-    tasks_query = db.query(models.Task)
-    
-    # Apply role-based filters
-    if user_role in ADMIN_ROLES:
-        # Admins see everything - no filter needed
-        print("Admin access - showing all data")
-        
-    elif user_role == "sales_manager":
-        # Managers see all leads (can add territory filter later)
-        print("Manager access - showing all data for now")
-        
-    else:
-        # Regular users (sales_user, support_agent, user) see only their own records
-        print(f"User access - showing only records assigned to {user_email}")
-        user_idents = [user_email.strip().lower()] if user_email else []
+    def _scoped_query(doctype: str, model):
         try:
-            db_user = db.query(models.User).filter(func.lower(models.User.email) == user_email.lower()).first() if user_email else None
-            if db_user:
-                if db_user.first_name:
-                    user_idents.append(db_user.first_name.strip().lower())
-                full_n = f"{db_user.first_name or ''} {db_user.last_name or ''}".strip().lower()
-                if full_n:
-                    user_idents.append(full_n)
-                user_idents.append(str(db_user.id))
-        except Exception:
-            pass
+            return filter_query_by_owner(db, current_user, doctype, db.query(model), model, action="read")
+        except HTTPException:
+            return None
 
-        lead_filters = []
-        for ident in user_idents:
-            if not ident:
-                continue
-            lead_filters.append(func.lower(models.Lead.assigned_to) == ident)
-            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"{ident},%"))
-            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%, {ident},%"))
-            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%,{ident},%"))
-            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%, {ident}"))
-            lead_filters.append(func.lower(models.Lead.assigned_to).like(f"%,{ident}"))
-            lead_filters.append(func.lower(models.Lead.assigned_to).ilike(f"%{ident}%"))
-            lead_filters.append(func.lower(models.Lead.lead_owner) == ident)
-            lead_filters.append(func.lower(models.Lead.lead_owner).ilike(f"%{ident}%"))
+    customers_query = _scoped_query("Customer", models.Customer)
+    leads_query = _scoped_query("Lead", models.Lead)
+    opportunities_query = _scoped_query("Opportunity", models.Opportunity)
+    revenue_query = _scoped_query("Opportunity", models.Opportunity)
+    tasks_query = _scoped_query("Task", models.Task)
 
-        if lead_filters:
-            leads_query = leads_query.filter(or_(*lead_filters))
-        else:
-            leads_query = leads_query.filter(models.Lead.assigned_to == user_email)
-        customers_query = customers_query.filter(
-            or_(
-                models.Customer.created_by == user_email,
-                models.Customer.account_manager == user_email
-            )
-        )
-        opportunities_query = opportunities_query.filter(
-            models.Opportunity.opportunity_owner == user_email
-        )
-        revenue_query = revenue_query.filter(
-            models.Opportunity.opportunity_owner == user_email
-        )
-        tasks_query = tasks_query.filter(
-            or_(
-                models.Task.assigned_to == user_email,
-                models.Task.created_by == user_email
-            )
-        )
-    
     # Execute queries
-    total_customers = customers_query.count()
-    total_leads = leads_query.count()
-    total_opportunities = opportunities_query.count()
-    
-    total_revenue = revenue_query.with_entities(
-        func.coalesce(func.sum(models.Opportunity.deal_value), 0)
-    ).scalar()
+    total_customers = customers_query.count() if customers_query is not None else 0
+    total_leads = leads_query.count() if leads_query is not None else 0
+    total_opportunities = opportunities_query.count() if opportunities_query is not None else 0
 
-    completed_tasks_query = tasks_query.filter(
-        func.lower(models.Task.status).in_(["completed", "closed", "done"])
+    total_revenue = (
+        revenue_query.with_entities(
+            func.coalesce(func.sum(models.Opportunity.deal_value), 0)
+        ).scalar()
+        if revenue_query is not None
+        else 0
     )
-    tasks_completed = completed_tasks_query.count()
+
+    completed_tasks_query = (
+        tasks_query.filter(
+            func.lower(models.Task.status).in_(["completed", "closed", "done"])
+        )
+        if tasks_query is not None
+        else None
+    )
+    tasks_completed = completed_tasks_query.count() if completed_tasks_query is not None else 0
 
     # Month-over-month trend calculation helper
     now = datetime.now(timezone.utc)
@@ -133,36 +85,56 @@ async def dashboard(
         sign = "+" if pct >= 0 else ""
         return f"{sign}{pct:.1f}% vs last month"
 
-    curr_customers = customers_query.filter(models.Customer.created_at >= curr_month_start).count()
-    prev_customers = customers_query.filter(
-        models.Customer.created_at >= prev_month_start,
-        models.Customer.created_at < prev_month_end
-    ).count()
+    curr_customers = customers_query.filter(models.Customer.created_at >= curr_month_start).count() if customers_query is not None else 0
+    prev_customers = (
+        customers_query.filter(
+            models.Customer.created_at >= prev_month_start,
+            models.Customer.created_at < prev_month_end
+        ).count()
+        if customers_query is not None
+        else 0
+    )
 
-    curr_deals = opportunities_query.filter(models.Opportunity.created_at >= curr_month_start).count()
-    prev_deals = opportunities_query.filter(
-        models.Opportunity.created_at >= prev_month_start,
-        models.Opportunity.created_at < prev_month_end
-    ).count()
+    curr_deals = opportunities_query.filter(models.Opportunity.created_at >= curr_month_start).count() if opportunities_query is not None else 0
+    prev_deals = (
+        opportunities_query.filter(
+            models.Opportunity.created_at >= prev_month_start,
+            models.Opportunity.created_at < prev_month_end
+        ).count()
+        if opportunities_query is not None
+        else 0
+    )
 
-    curr_revenue = float(revenue_query.filter(models.Opportunity.created_at >= curr_month_start).with_entities(
-        func.coalesce(func.sum(models.Opportunity.deal_value), 0)
-    ).scalar() or 0)
-    prev_revenue = float(revenue_query.filter(
-        models.Opportunity.created_at >= prev_month_start,
-        models.Opportunity.created_at < prev_month_end
-    ).with_entities(
-        func.coalesce(func.sum(models.Opportunity.deal_value), 0)
-    ).scalar() or 0)
+    curr_revenue = (
+        float(revenue_query.filter(models.Opportunity.created_at >= curr_month_start).with_entities(
+            func.coalesce(func.sum(models.Opportunity.deal_value), 0)
+        ).scalar() or 0)
+        if revenue_query is not None
+        else 0.0
+    )
+    prev_revenue = (
+        float(revenue_query.filter(
+            models.Opportunity.created_at >= prev_month_start,
+            models.Opportunity.created_at < prev_month_end
+        ).with_entities(
+            func.coalesce(func.sum(models.Opportunity.deal_value), 0)
+        ).scalar() or 0)
+        if revenue_query is not None
+        else 0.0
+    )
 
-    curr_tasks = completed_tasks_query.filter(models.Task.created_at >= curr_month_start).count()
-    prev_tasks = completed_tasks_query.filter(
-        models.Task.created_at >= prev_month_start,
-        models.Task.created_at < prev_month_end
-    ).count()
+    curr_tasks = completed_tasks_query.filter(models.Task.created_at >= curr_month_start).count() if completed_tasks_query is not None else 0
+    prev_tasks = (
+        completed_tasks_query.filter(
+            models.Task.created_at >= prev_month_start,
+            models.Task.created_at < prev_month_end
+        ).count()
+        if completed_tasks_query is not None
+        else 0
+    )
 
     # Real monthly sales & pipeline breakdown from opportunities
-    all_opps = opportunities_query.all()
+    all_opps = opportunities_query.all() if opportunities_query is not None else []
     month_buckets = []
     m_cursor = curr_month_start
     for _ in range(6):
@@ -200,7 +172,7 @@ async def dashboard(
     ]
 
     # Query recent 5 opportunities for the Recent Deals section
-    raw_recent = opportunities_query.order_by(models.Opportunity.id.desc()).limit(5).all()
+    raw_recent = opportunities_query.order_by(models.Opportunity.id.desc()).limit(5).all() if opportunities_query is not None else []
     recent_deals = []
     for opp in raw_recent:
         recent_deals.append({
